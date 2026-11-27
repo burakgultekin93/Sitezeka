@@ -256,6 +256,18 @@ importers:
         specifier: ^5.6.0
         version: 5.9.3
 
+  packages/eslestirme:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.20.7)(lightningcss@1.33.0)
+
   packages/hesap:
     dependencies:
       decimal.js:

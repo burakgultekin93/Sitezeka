@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @sitezeka/web dev",
     "build": "pnpm --filter @sitezeka/web build",
-    "test": "pnpm --filter @sitezeka/hesap test",
+    "test": "pnpm -r --if-present test",
     "test:e2e": "pnpm --filter @sitezeka/web test:e2e",
     "lint": "pnpm -r --if-present lint",
     "db:migrate": "prisma migrate dev",
