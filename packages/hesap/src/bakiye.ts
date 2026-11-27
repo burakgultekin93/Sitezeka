@@ -88,7 +88,7 @@ export function bakiyeHesapla(
     if (o.tarih > hesapTarihi) throw new HesapHatasi("Ödeme tarihi hesap tarihinden sonra");
     for (const d of durumlar) tazminatIsle(d, o.tarih, ayar);
     let kalan = o.tutarKurus;
-    const tazminatOnce = ayar.mahsupSirasi !== "ANAPARA_ONCE" && ayar.tazminatSirasi === "TAZMINAT_ONCE";
+    const tazminatOnce = ayar.tazminatSirasi === "TAZMINAT_ONCE";
     const turler: ("TAZMINAT" | "ANAPARA")[] = tazminatOnce ? ["TAZMINAT", "ANAPARA"] : ["ANAPARA", "TAZMINAT"];
     for (const d of siraliBorclar(durumlar, ayar)) {
       for (const tur of turler) {

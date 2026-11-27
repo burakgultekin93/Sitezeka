@@ -28,7 +28,6 @@ enum GecikmeYontemi {
 enum MahsupSirasi {
   ESKI_BORC_ONCE
   KALEM_SIRASI
-  ANAPARA_ONCE
 }
 
 enum TazminatSirasi {

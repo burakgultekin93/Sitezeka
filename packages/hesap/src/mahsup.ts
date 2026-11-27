@@ -1,7 +1,7 @@
 import type { GecikmeYontemi } from "./gecikme";
 import type { Tarih } from "./tarih";
 
-export type MahsupSirasi = "ESKI_BORC_ONCE" | "KALEM_SIRASI" | "ANAPARA_ONCE";
+export type MahsupSirasi = "ESKI_BORC_ONCE" | "KALEM_SIRASI";
 export type TazminatSirasi = "TAZMINAT_ONCE" | "ANAPARA_ONCE";
 
 /** SiteAyar ile uyumlu alanlar (prisma SiteAyar). */

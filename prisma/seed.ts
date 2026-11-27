@@ -1,17 +1,150 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type KalemKodu, type Periyot } from "@prisma/client";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { resolve } from "node:path";
 
 const prisma = new PrismaClient();
+const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
+const oku = <T>(f: string): T => JSON.parse(readFileSync(resolve(DIR, f), "utf8")) as T;
+const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
+const DEMO_AD = "Kalevar Demo Sitesi";
+
+const KALEM_AD: Record<string, string> = {
+  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer",
+};
+const PERIYOT: Record<string, Periyot> = { aylik: "AYLIK", "6ay": "ALTI_AYLIK", yillik: "YILLIK", "yaz-kis": "YAZ_KIS" };
+
+/** "1500,00" -> 150000 (kuruş, Float yok). Negatif desteklenir. */
+function kurus(s: string): number {
+  const m = /^(-?)(\d+)(?:,(\d{1,2}))?$/.exec(s.trim());
+  if (!m) throw new Error(`Geçersiz tutar: ${s}`);
+  const v = Number(m[2]) * 100 + Number((m[3] ?? "").padEnd(2, "0") || "0");
+  return m[1] ? -v : v;
+}
+const trTarih = (s: string) => { const [g, a, y] = s.split("."); return gun(`${y}-${a!.padStart(2, "0")}-${g!.padStart(2, "0")}`); };
+
+async function temizle() {
+  const siteler = await prisma.site.findMany({ where: { ad: DEMO_AD }, select: { id: true } });
+  for (const { id: siteId } of siteler) {
+    const w = { siteId };
+    await prisma.mahsup.deleteMany({ where: w });
+    await prisma.odeme.deleteMany({ where: w });
+    await prisma.bankaHareket.deleteMany({ where: w });
+    await prisma.giderDagitim.deleteMany({ where: w });
+    await prisma.tahakkuk.deleteMany({ where: w });
+    await prisma.gider.deleteMany({ where: w });
+    await prisma.yukumlulukKaydi.deleteMany({ where: w });
+    await prisma.yukumluluk.deleteMany({ where: w });
+    await prisma.daireKisi.deleteMany({ where: w });
+    await prisma.kisi.deleteMany({ where: w });
+    await prisma.daire.deleteMany({ where: w });
+    await prisma.blok.deleteMany({ where: w });
+    await prisma.kalem.deleteMany({ where: w });
+    await prisma.denetimIzi.deleteMany({ where: w });
+    await prisma.siteAyar.deleteMany({ where: w });
+    await prisma.site.delete({ where: { id: siteId } });
+  }
+}
 
 async function main() {
-  const site = await prisma.site.create({
-    data: { ad: "Demo Sitesi", ayar: { create: {} } },
-  });
-  const blok = await prisma.blok.create({ data: { siteId: site.id, ad: "A" } });
-  for (const [no, pay] of [["1", 50], ["2", 50]] as const) {
-    await prisma.daire.create({
-      data: { siteId: site.id, blokId: blok.id, no, m2: 100, kisiSayisi: 2, arsaPayi: pay, arsaPayiPayda: 100 },
+  const siteJ = oku<any>("site.json");
+  const kisiJ = oku<any>("kisiler.json");
+  const thJ = oku<any>("tahakkuklar.json");
+  const odJ = oku<any>("odemeler.json");
+  const ykJ = oku<any>("yukumlulukler.json");
+  const csv = readFileSync(resolve(DIR, "banka-ekstresi.csv"), "utf8");
+  const referans = gun(siteJ.referansTarih);
+
+  await temizle();
+  const site = await prisma.site.create({ data: { ad: siteJ.ad, ayar: { create: {} } } });
+  const siteId = site.id;
+
+  const blokId: Record<string, string> = {};
+  for (const b of siteJ.bloklar) blokId[b.kod] = (await prisma.blok.create({ data: { siteId, ad: b.ad } })).id;
+
+  const kisiSayisi: Record<string, number> = {};
+  for (const k of kisiJ.kisiler) kisiSayisi[k.daireId] = (kisiSayisi[k.daireId] ?? 0) + 1;
+
+  const daireId: Record<string, string> = {};
+  for (const d of siteJ.daireler) {
+    daireId[d.id] = (await prisma.daire.create({
+      data: {
+        siteId, blokId: blokId[d.blok]!, no: String(d.no), m2: d.m2, kisiSayisi: kisiSayisi[d.id] ?? 1,
+        arsaPayi: d.arsaPayi.pay, arsaPayiPayda: d.arsaPayi.payda,
+      },
+    })).id;
+  }
+
+  for (const k of kisiJ.kisiler) {
+    const kisi = await prisma.kisi.create({
+      data: { siteId, ad: `${k.ad} ${k.soyad}`, telefon: k.telefon, eposta: k.eposta },
+    });
+    await prisma.daireKisi.create({
+      data: {
+        siteId, daireId: daireId[k.daireId]!, kisiId: kisi.id,
+        rol: k.rol === "malik" ? "MALIK" : "KIRACI", baslangic: gun("2026-01-01"),
+      },
     });
   }
+
+  const kalemId: Record<string, string> = {};
+  for (const kod of Object.keys(KALEM_AD)) {
+    kalemId[kod] = (await prisma.kalem.create({ data: { siteId, kod: kod as KalemKodu, ad: KALEM_AD[kod]! } })).id;
+  }
+
+  const thId: Record<string, string> = {};
+  for (const t of thJ.tahakkuklar) {
+    thId[t.id] = (await prisma.tahakkuk.create({
+      data: {
+        siteId, daireId: daireId[t.daireId]!, kalemId: kalemId[t.kalemKod]!, donem: t.donem,
+        tutarKurus: t.tutar, vade: gun(t.vade), aciklama: `${t.kalemAd} ${t.donem}`,
+      },
+    })).id;
+  }
+
+  let mahsupSayisi = 0;
+  for (const o of odJ.odemeler) {
+    const odeme = await prisma.odeme.create({
+      data: {
+        siteId, daireId: daireId[o.daireId]!, tutarKurus: o.tutar, tarih: gun(o.tarih),
+        kaynak: o.yontem === "nakit" ? "MANUEL" : "BANKA",
+      },
+    });
+    let sira = 1;
+    for (const m of o.mahsup) {
+      await prisma.mahsup.create({
+        data: { siteId, odemeId: odeme.id, tahakkukId: thId[m.tahakkukId]!, tur: "ANAPARA", tutarKurus: m.tutar, sira: sira++ },
+      });
+      mahsupSayisi++;
+    }
+  }
+
+  const satirlar = csv.split(/\r?\n/).slice(1).filter((s) => s.trim());
+  const hash = createHash("sha256").update(csv).digest("hex");
+  for (const s of satirlar) {
+    const [tarih, aciklama, tutar] = s.split(";");
+    await prisma.bankaHareket.create({
+      data: { siteId, tarih: trTarih(tarih!), aciklama: aciklama!, tutarKurus: kurus(tutar!), hamSatir: s, dosyaHash: hash, durum: "YENI" },
+    });
+  }
+
+  const ykId: Record<string, string> = {};
+  for (const y of ykJ.yukumlulukler) {
+    ykId[y.id] = (await prisma.yukumluluk.create({
+      data: { siteId, ad: y.ad, tur: String(y.tur).toUpperCase(), periyot: PERIYOT[y.periyot] ?? "AYLIK", baslangic: gun("2026-06-01"), sorumlu: y.tedarikci ?? null },
+    })).id;
+  }
+  for (const e of ykJ.olaylar) {
+    const yapildi = e.durum === "yapildi";
+    await prisma.yukumlulukKaydi.create({
+      data: {
+        siteId, yukumlulukId: ykId[e.yukumlulukId]!, donem: e.donem, sonTarih: gun(e.vade),
+        durum: yapildi ? "YAPILDI" : gun(e.vade) < referans ? "GECIKTI" : "BEKLIYOR",
+        tamamlanma: yapildi && e.tamamlanmaTarihi ? gun(e.tamamlanmaTarihi) : null,
+      },
+    });
+  }
+  console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }
 
 main().finally(() => prisma.$disconnect());
