@@ -2,7 +2,7 @@ import { PrismaClient, type KalemKodu, type Periyot, type YukumlulukTuru } from 
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
-import { bakiyeHesapla, type Borc } from "../packages/hesap/src/index";
+import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/index";
 
 const prisma = new PrismaClient();
 const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
@@ -157,10 +157,16 @@ async function main() {
     });
   }
 
+  // Başlangıç: JSON'daki en erken olayın ayı (en geç 2026-06-01). Motor ile DB aynı olayları üretsin (ör. hidrofor 6 aylık: Mayıs/Kasım).
+  const ykBaslangic = (id: string): string => {
+    const donemler = ykJ.olaylar.filter((e: any) => e.yukumlulukId === id).map((e: any) => e.donem as string).sort();
+    const ilk = donemler[0] ? `${donemler[0]}-01` : "2026-06-01";
+    return ilk < "2026-06-01" ? ilk : "2026-06-01";
+  };
   const ykId: Record<string, string> = {};
   for (const y of ykJ.yukumlulukler) {
     ykId[y.id] = (await prisma.yukumluluk.create({
-      data: { siteId, ad: y.ad, tur: String(y.tur).toUpperCase() as YukumlulukTuru, periyot: PERIYOT[y.periyot] ?? "AYLIK", baslangic: gun("2026-06-01"),
+      data: { siteId, ad: y.ad, tur: String(y.tur).toUpperCase() as YukumlulukTuru, periyot: PERIYOT[y.periyot] ?? "AYLIK", baslangic: gun(ykBaslangic(y.id)),
         vadeGunu: y.vadeGun === "SON_GUN" ? 0 : Number(y.vadeGun ?? 15),
         aylar: y.periyot === "yaz-kis" ? JSON.stringify(y.aylar ?? [6, 11]) : (y.aylar ? JSON.stringify(y.aylar) : null),
         bitis: y.bitis ? gun(y.bitis) : null, sorumlu: y.tedarikci ?? null },
@@ -175,6 +181,28 @@ async function main() {
         tamamlanma: yapildi && e.tamamlanmaTarihi ? gun(e.tamamlanmaTarihi) : null,
       },
     });
+  }
+  // Ortak giderler (Eylül/Ekim 2026): ONAYLI, aidattan karşılanmış kabul edilir -> Tahakkuk OLUŞTURULMAZ (borçlar değişmez).
+  // İşaret: Gider.belgeDosya = AIDATTAN_KARSILANDI (fatura kaynaklı giderlerde belgeDosya bu değerde değildir).
+  const daireSatirlari = await prisma.daire.findMany({ where: { siteId }, include: { blok: true }, orderBy: [{ blok: { ad: "asc" } }, { no: "asc" }] });
+  daireSatirlari.sort((x, y) => (x.blok.ad === y.blok.ad ? Number(x.no) - Number(y.no) : x.blok.ad < y.blok.ad ? -1 : 1));
+  const bolumler = daireSatirlari.map((d) => ({ id: d.id, arsaPayi: d.arsaPayi })); // payda tüm dairelerde aynı (12000)
+  const ORTAK_GIDERLER: { donem: string; kalem: string; tedarikci: string; tutar: number; anahtar: "ESIT" | "ARSA_PAYI"; sonOdeme: string }[] = [
+    { donem: "2026-09", kalem: "ELEKTRIK", tedarikci: "DEMO ELEKTRIK A.S. (ortak alan)", tutar: 1084000, anahtar: "ARSA_PAYI", sonOdeme: "2026-09-20" },
+    { donem: "2026-09", kalem: "SU", tedarikci: "DEMO SU IDARESI", tutar: 412000, anahtar: "ESIT", sonOdeme: "2026-09-20" },
+    { donem: "2026-09", kalem: "DIGER", tedarikci: "DEMO ASANSOR BAKIM LTD.", tutar: 480000, anahtar: "ESIT", sonOdeme: "2026-09-15" },
+    { donem: "2026-10", kalem: "ELEKTRIK", tedarikci: "DEMO ELEKTRIK A.S. (ortak alan)", tutar: 1126000, anahtar: "ARSA_PAYI", sonOdeme: "2026-10-20" },
+    { donem: "2026-10", kalem: "SU", tedarikci: "DEMO SU IDARESI", tutar: 398000, anahtar: "ESIT", sonOdeme: "2026-10-20" },
+    { donem: "2026-10", kalem: "DIGER", tedarikci: "DEMO ASANSOR BAKIM LTD.", tutar: 480000, anahtar: "ESIT", sonOdeme: "2026-10-15" },
+  ];
+  for (const g of ORTAK_GIDERLER) {
+    const gider = await prisma.gider.create({
+      data: { siteId, kalemId: kalemId[g.kalem]!, tedarikci: g.tedarikci, donem: g.donem, tutarKurus: g.tutar, sonOdeme: gun(g.sonOdeme),
+        dagitimAnahtari: g.anahtar, durum: "ONAYLI", belgeDosya: "AIDATTAN_KARSILANDI" },
+    });
+    for (const p of giderDagit(g.tutar, bolumler, g.anahtar)) {
+      await prisma.giderDagitim.create({ data: { siteId, giderId: gider.id, daireId: p.id, tutarKurus: p.payKurus } });
+    }
   }
   // Genel kurul demo: 1 TASLAK olağan toplantı + hukukun önerdiği standart gündem (sablonlar/README).
   const toplanti = await prisma.toplanti.create({

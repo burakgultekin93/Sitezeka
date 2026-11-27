@@ -3,7 +3,7 @@
  * PİLOT NOTU: giriş (SMS OTP / e-posta bağlantısı), oturum ve "kullanıcı yalnız kendi dairesi" yetkisi zorunludur.
  * KVKK: siteSeffafligi() başka dairenin kodu/adı/borcu döndürmez; sakinOzeti() yalnız verilen dairenin verisini döndürür.
  */
-import { bakiyeHesapla } from "@sitezeka/hesap";
+import { bakiyeHesapla, tahsilatOrani as tahsilatOraniHesapla } from "@sitezeka/hesap";
 import { eksikListesi } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { ayarDonustur, BUGUN, daireBul, siteGetir } from "./daireler";
@@ -113,7 +113,7 @@ export interface SiteSeffafligi {
   donem: string;
   giderToplamKurus: number;
   giderKategorileri: { kategori: string; tutarKurus: number }[];
-  /** Vadesi gelmiş tahakkukun tahsil edilen yüzdesi (0-100, 1 ondalık). */
+  /** Tek tanım (packages/hesap tahsilatOrani): son 6 ay, vadesi gelmiş anapara, tazminat hariç; 0-100, 1 ondalık. */
   tahsilatOrani: number;
   yapilanlar: string[];
   eksikler: string[];
@@ -136,13 +136,11 @@ export async function siteSeffafligi(): Promise<SiteSeffafligi> {
   for (const g of giderler) kat.set(kalemAdi(g.kalem.kod), (kat.get(kalemAdi(g.kalem.kod)) ?? 0) + g.tutarKurus);
   const giderKategorileri = [...kat].map(([kategori, tutarKurus]) => ({ kategori, tutarKurus })).sort((a, b) => b.tutarKurus - a.tutarKurus);
 
-  let vadesiGelen = 0;
-  let acik = 0;
-  for (const d of daireler) {
-    for (const b of d.borclar) if (b.vade <= BUGUN) vadesiGelen += b.tutarKurus;
-    for (const b of d.bakiye.borclar) if (b.vade <= BUGUN) acik += b.anaparaKurus;
-  }
-  const tahsilatOrani = vadesiGelen === 0 ? 100 : Math.round(((vadesiGelen - acik) / vadesiGelen) * 1000) / 10;
+  const tahsilatOrani = tahsilatOraniHesapla(
+    daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id, anaparaKurus: b.anaparaKurus, vade: b.vade }))),
+    daireler.flatMap((d) => d.bakiye.mahsuplar),
+    BUGUN,
+  ).oran;
 
   const { yuk, kayit } = await yukumlulukleriYukle();
   const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI });

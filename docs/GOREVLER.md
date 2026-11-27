@@ -38,7 +38,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-23 | Banka eşleştirme motoru (kural + DEMO_MODE AI önerisi), packages/eslestirme | backend | ✅ | cevap anahtarına karşı doğruluk ölçülür, testler geçiyor | kural %89,6, kural+demoAI %95,7; yüksek güven 131, yanlış 0; test: pnpm --filter @sitezeka/eslestirme test |
 | G-24 | Banka eşleştirme ekranı (yükle → öneriler → toplu onay) | frontend | ✅ | e2e + ekran görüntüsü | G-23 sonrası |
 | G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend | ✅ | spec kabul kriterleri | |
-| G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend ✅ | 🧪 | spec kabul kriterleri | seed hidrofor başlangıcı 2026-05-01 olmalı (Kasım 4 eksik) + g26 e2e fixme kaldır → G-41 |
+| G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend ✅ | ✅ | spec kabul kriterleri | seed hidrofor başlangıcı 2026-05-01 olmalı (Kasım 4 eksik) + g26 e2e fixme kaldır → G-41 |
 | G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend ✅ | ✅ | spec kabul kriterleri | |
 | G-28 | Genel kurul şablonları (TASLAK) | hukuk | ✅ | çağrı, hazirun, tutanak, karar defteri | |
 | G-29 | Genel kurul sihirbazı + .docx | backend ✅ + frontend 🔄 | 🔄 | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
@@ -65,6 +65,9 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") + G-37 9 maddelik hatırlatma değişikliği | backend | ✅ | migrate+seed | |
 | G-39 | Tek komutla demo: pnpm demo (install+migrate+seed+build+start), pnpm demo:sifirla; sabit demo tarihi tek yerde | backend | 🧪 | temiz klonda tek komut çalışır | pnpm demo build doğrulaması dev kapalıyken QA turunda; apps/web BUGUN → DEMO_BUGUN frontend |
 | G-40 | Sunucu veri katmanı: asistan (AsistanVeri + action) ve genel kurul (nisap, oy, belge indirme route) — yalnız yeni dosyalar | backend | ✅ | tsc temiz, birim/duman testi | G-29/G-32 frontend hızlansın |
-| G-41 | Seed hidrofor (YK-03) başlangıcı → Kasım 2026 4 eksik; packages/takvim ile DB birebir; g26 e2e test.fixme kaldır | backend | 🔄 | e2e 4 eksik geçer | |
+| G-41 | Seed hidrofor (YK-03) başlangıcı → Kasım 2026 4 eksik; packages/takvim ile DB birebir; g26 e2e test.fixme kaldır | backend | ✅ | e2e 4 eksik geçer | |
 - Tarih girişleri ekran görüntüsünde ABD biçimi (11/01/2026): Playwright locale tr-TR + html lang="tr"; mümkünse tarih alanları gg.aa.yyyy
 - asansor-bakim.svg'de "Aylık periyodik bakım (2 asansör)" metni taşıyor (packages/fatura/scripts/svg-uret.ts) — hash güncellemesiyle
+- faturalar/actions.ts faturaDemoSifirla + /faturalar listesi: belgeDosya="AIDATTAN_KARSILANDI" giderleri hariç tut (OR null / not) — yoksa sıfırlama sakin gider paylarını siler
+- panel/page.tsx:38 tahsilat oranı 1 ondalık (%88,7) biçimi kontrol
+- (pilot) Gider "aidattan karşılandı" işareti belgeDosya alanında — pilotta ayrı alan/enum

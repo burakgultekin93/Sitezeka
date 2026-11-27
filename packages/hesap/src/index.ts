@@ -6,3 +6,4 @@ export * from "./dagitim";
 export * from "./mahsup";
 export * from "./bakiye";
 export * from "./demo";
+export * from "./tahsilat-orani";

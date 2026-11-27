@@ -1,3 +1,4 @@
+import { tahsilatOrani } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 import { eksikFaturaSayisi } from "./fatura";
@@ -7,7 +8,7 @@ export interface PanelVeri {
   gecikenDaire: number;
   daireSayisi: number;
   toplamAlacakKurus: number;
-  tahsilatOrani: number; // yalnızca gösterim yüzdesi
+  tahsilatOrani: number; // 0-100, 1 ondalık; packages/hesap tahsilatOrani
   grafik: { ay: string; tahakkukKurus: number; tahsilKurus: number }[];
   bankaBekleyen: number;
   eksikYukumluluk: number;
@@ -45,14 +46,18 @@ export async function panelVeri(): Promise<PanelVeri> {
   }));
   const buAy = BUGUN.slice(0, 7);
   const buAyOdemeleri = odemeler.filter((o) => o.tarih.toISOString().slice(0, 7) === buAy);
-  const topTah = grafik.reduce((s, g) => s + g.tahakkukKurus, 0);
-  const topTahsil = grafik.reduce((s, g) => s + g.tahsilKurus, 0);
+  // Tek tanım (packages/hesap tahsilatOrani): son 6 ay, vadesi gelmiş anapara, tazminat hariç. Sakin portalıyla aynı.
+  const oran = tahsilatOrani(
+    daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id, anaparaKurus: b.anaparaKurus, vade: b.vade }))),
+    daireler.flatMap((d) => d.bakiye.mahsuplar),
+    BUGUN,
+  ).oran;
 
   return {
     gecikenDaire: daireler.filter((d) => d.gecikmis).length,
     daireSayisi: daireler.length,
     toplamAlacakKurus: daireler.reduce((s, d) => s + d.borcKurus, 0),
-    tahsilatOrani: topTah === 0 ? 0 : Math.min(100, Math.round((topTahsil * 100) / topTah)),
+    tahsilatOrani: oran,
     grafik,
     bankaBekleyen,
     eksikYukumluluk,

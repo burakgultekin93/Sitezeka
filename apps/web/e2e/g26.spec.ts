@@ -15,9 +15,7 @@ const panelSayi = async (page: Page) => {
 
 const ozetSayi = async (page: Page) => Number(((await page.getByTestId("eksik-ozet").textContent()) ?? "").match(/(\d+) eksik/)?.[1]);
 
-// Seed (prisma/seed.ts) hidrofor 6 aylık yükümlülüğünü Haziran'dan başlatıyor; kurala göre Kasım olayı çıkmıyor (3 eksik).
-// Seed baslangic=2026-05-01 olunca bu test etkinleştirilmeli (Müdür'e not).
-test.fixme("takvim: demo verisinde Kasım 2026 tam 4 eksik (Bakım 3, Fatura 1)", async ({ page }) => {
+test("takvim: demo verisinde Kasım 2026 tam 4 eksik (Bakım 3, Fatura 1)", async ({ page }) => {
   await sifirla(page);
   await expect(page.getByTestId("eksik-ozet")).toHaveText("Kasım 2026: 4 eksik");
   await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Bakım 3");

@@ -2,6 +2,7 @@
 import { PrismaClient } from "@prisma/client";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { eksikListesi, type Kayit, type Yukumluluk } from "../packages/takvim/src/index";
 import { bakiyeHesapla, DEMO_BUGUN, type Borc } from "../packages/hesap/src/index";
 
 const prisma = new PrismaClient();
@@ -84,6 +85,33 @@ async function main() {
   if (beklenenSayi !== vadesiGecmisBorclu.length || beklenen.join() !== vadesiGecmisBorclu.join()) {
     console.log(`HATA: README beklenen liste farklı: ${beklenen.join(", ")}`);
     hata = true;
+  }
+  // Takvim: DB'den kurulan yükümlülüklerle Kasım 2026 eksikleri README ile aynı (4) olmalı (motor = DB = JSON).
+  {
+    const [yk, kk] = await Promise.all([
+      prisma.yukumluluk.findMany({ where: { siteId } }), prisma.yukumlulukKaydi.findMany({ where: { siteId } }),
+    ]);
+    const yuk: Yukumluluk[] = yk.map((y) => ({
+      id: y.id, ad: y.ad, kategori: y.tur, periyot: y.periyot, baslangic: iso(y.baslangic), ...(y.bitis ? { bitis: iso(y.bitis) } : {}),
+      vadeGunu: y.vadeGunu === 0 ? "SON_GUN" : y.vadeGunu, ...(y.aylar ? { aylar: JSON.parse(y.aylar) as number[] } : {}), aktif: y.aktif,
+    }));
+    const kayit: Kayit[] = kk.map((k) => ({ yukumlulukId: k.yukumlulukId, donem: k.donem, durum: k.durum, tamamlanma: k.tamamlanma ? iso(k.tamamlanma) : null }));
+    const ykJson = JSON.parse(readFileSync(resolve(__dirname, "../demo-dosyalar/demo-veri/yukumlulukler.json"), "utf8")) as { yukumlulukler: { id: string; ad: string }[] };
+    const idOf = new Map(ykJson.yukumlulukler.map((y) => [y.ad, y.id]));
+    const kasim = eksikListesi(yuk, kayit, HESAP_TARIHI, { baslangic: "2026-06-01" }).eksikler
+      .filter((o) => o.donem === "2026-11").map((o) => idOf.get(o.ad) ?? o.ad).sort();
+    const rb = readme.match(/\*\*Eksik yükümlülükler[^\n]*/)?.[0] ?? "";
+    const beklenenEksik = [...rb.matchAll(/(YK-\d+)/g)].map((m) => m[1]!).sort();
+    console.log(`Takvim Kasım 2026 eksik: ${kasim.length} -> ${kasim.join(", ")} (README: ${beklenenEksik.join(", ")})`);
+    if (kasim.length !== 4 || kasim.join() !== beklenenEksik.join()) { console.log("HATA: Kasım eksikleri README ile uyuşmuyor"); hata = true; }
+  }
+  // Ortak giderler: ONAYLI, dağıtım toplamı = gider tutarı, aidattan karşılandı işareti var, ek tahakkuk yok.
+  {
+    const giderler = await prisma.gider.findMany({ where: { siteId, belgeDosya: "AIDATTAN_KARSILANDI" }, include: { dagitimlar: true } });
+    const bozuk = giderler.filter((g) => g.durum !== "ONAYLI" || g.dagitimlar.reduce((s, x) => s + x.tutarKurus, 0) !== g.tutarKurus || g.dagitimlar.length !== 48);
+    const giderTahakkuk = await prisma.tahakkuk.count({ where: { siteId, giderId: { in: giderler.map((g) => g.id) } } });
+    console.log(`Ortak gider: ${giderler.length} kayıt, bozuk ${bozuk.length}, bağlı tahakkuk ${giderTahakkuk}`);
+    if (giderler.length !== 6 || bozuk.length > 0 || giderTahakkuk > 0) hata = true;
   }
   borclular.sort((x, y) => x.no - y.no);
   const satirlar = borclular.map((b) => `| B-${b.no} | ${b.ay} | ${tl(b.anapara)} | ${tl(b.tazminat)} | ${tl(b.toplam)} |`);
