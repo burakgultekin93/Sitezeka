@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 import { eksikFaturaSayisi } from "./fatura";
+import { eksikSayisi } from "./takvim";
 
 export interface PanelVeri {
   gecikenDaire: number;
@@ -10,6 +11,8 @@ export interface PanelVeri {
   grafik: { ay: string; tahakkukKurus: number; tahsilKurus: number }[];
   bankaBekleyen: number;
   eksikYukumluluk: number;
+  buAyToplananKurus: number;
+  buAyOdemeSayisi: number;
   eksikFatura: number;
 }
 
@@ -31,7 +34,7 @@ export async function panelVeri(): Promise<PanelVeri> {
     db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF", donem: { in: aylar } }, select: { donem: true, tutarKurus: true } }),
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, select: { tarih: true, tutarKurus: true } }),
     db.bankaHareket.count({ where: { siteId, durum: "YENI" } }),
-    db.yukumlulukKaydi.count({ where: { siteId, donem: BUGUN.slice(0, 7), durum: { not: "YAPILDI" } } }),
+    eksikSayisi(),
     eksikFaturaSayisi(),
   ]);
 
@@ -40,6 +43,8 @@ export async function panelVeri(): Promise<PanelVeri> {
     tahakkukKurus: tahakkuklar.filter((t) => t.donem === ay).reduce((s, t) => s + t.tutarKurus, 0),
     tahsilKurus: odemeler.filter((o) => o.tarih.toISOString().slice(0, 7) === ay).reduce((s, o) => s + o.tutarKurus, 0),
   }));
+  const buAy = BUGUN.slice(0, 7);
+  const buAyOdemeleri = odemeler.filter((o) => o.tarih.toISOString().slice(0, 7) === buAy);
   const topTah = grafik.reduce((s, g) => s + g.tahakkukKurus, 0);
   const topTahsil = grafik.reduce((s, g) => s + g.tahsilKurus, 0);
 
@@ -51,6 +56,8 @@ export async function panelVeri(): Promise<PanelVeri> {
     grafik,
     bankaBekleyen,
     eksikYukumluluk,
+    buAyToplananKurus: buAyOdemeleri.reduce((s, o) => s + o.tutarKurus, 0),
+    buAyOdemeSayisi: buAyOdemeleri.length,
     eksikFatura,
   };
 }

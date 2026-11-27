@@ -46,7 +46,7 @@ export default async function PanelSayfasi() {
         <Gorev ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />
         <Gorev ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
         <Gorev ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
-        <Gorev ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yasal yükümlülük bu ay eksik" href="/takvim" />
+        <Gorev ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />
       </section>
 
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -65,9 +65,11 @@ export default async function PanelSayfasi() {
           <p className="mt-2 text-sm text-muted-foreground">{p.daireSayisi} daire üzerinden</p>
         </Card>
         <Card className="p-5">
-          <CardDescription>Bu ay eksik yükümlülük</CardDescription>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">{p.eksikYukumluluk}</p>
-          <p className="mt-2 text-sm text-muted-foreground">Takvim sayfasında listelenir</p>
+          <CardDescription>Bu ay toplanan</CardDescription>
+          <p className="mt-2 text-3xl">
+            <Tutar kurus={p.buAyToplananKurus} tur="alacak" className="text-3xl font-semibold" />
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{ayBicim(BUGUN)} · {p.buAyOdemeSayisi} ödeme</p>
         </Card>
       </section>
 

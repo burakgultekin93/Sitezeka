@@ -153,7 +153,7 @@ export function TahsilatAyarFormu({
           {ayar.gecikmeYontemi === "TAM_AY" && (
             <div role="alert" className="flex gap-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-warning-text">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <p><strong>Yalnızca yönetim planı veya kurul kararı dayanağı varsa kullanın.</strong> Aksi halde gecikme bedeli olması gerekenden yüksek çıkabilir.</p>
+              <p><strong>Yalnızca yönetim planı veya kurul kararı dayanağı varsa kullanın.</strong> Kanundaki gün esasından farklı sonuç verir; çoğu durumda daha düşük tazminat çıkar.</p>
             </div>
           )}
           <div className="mt-1 flex gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">

@@ -47,10 +47,13 @@ function Logo() {
 export function UygulamaKabugu({ siteAdi, children }: { siteAdi: string; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
   return (
-    <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-card lg:block">
-        <Logo />
-        <Gezinti />
+    <div className="min-h-screen lg:flex">
+      {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
+      <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
+        <div className="sticky top-0 max-h-screen overflow-y-auto">
+          <Logo />
+          <Gezinti />
+        </div>
       </aside>
 
       {acik && (
@@ -68,7 +71,7 @@ export function UygulamaKabugu({ siteAdi, children }: { siteAdi: string; childre
         </div>
       )}
 
-      <div className="lg:pl-64">
+      <div className="lg:min-w-0 lg:flex-1">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur sm:px-6">
           <button
             aria-label="Menüyü aç"

@@ -1,6 +1,15 @@
-import { CalendarClock } from "lucide-react";
-import { Yakinda } from "@/components/yakinda";
+import { SayfaBasligi } from "@/components/sayfa-basligi";
+import { TakvimEkrani } from "@/components/takvim/takvim-ekrani";
+import { takvimVeri } from "@/lib/veri/takvim";
 
-export default function Sayfa() {
-  return <Yakinda baslik="Takvim" ikon={CalendarClock} aciklama="Yasal yükümlülük takvimi ve eksik listesi hazırlanıyor." />;
+export const dynamic = "force-dynamic";
+
+export default async function Sayfa() {
+  const veri = await takvimVeri();
+  return (
+    <>
+      <SayfaBasligi baslik="Takvim" aciklama="Bakım, fatura ve yasal kontroller: neyin yapıldığını, neyin unutulduğunu tek bakışta görün." />
+      <TakvimEkrani veri={veri} />
+    </>
+  );
 }
