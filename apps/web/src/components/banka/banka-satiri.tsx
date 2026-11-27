@@ -1,0 +1,121 @@
+"use client";
+import * as React from "react";
+import { Bot, Check, ChevronDown, Pencil, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tutar } from "@/components/tutar";
+import { GuvenCubugu } from "./guven-cubugu";
+import { ayBicim, KALEM_ADI, tarihBicim } from "@/lib/format";
+import type { BankaSatir, DaireSecenegi } from "@/lib/veri/banka-tipler";
+
+const KALEM: Record<string, string> = { ...KALEM_ADI, ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer" };
+const KATEGORI: Record<string, string> = {
+  "banka-masrafi": "Banka masrafı", elektrik: "Elektrik", dogalgaz: "Doğalgaz", su: "Su", asansor: "Asansör bakım",
+  jenerator: "Jeneratör bakım", hidrofor: "Hidrofor bakım", kazan: "Kazan bakım", temizlik: "Temizlik", personel: "Personel maaşı",
+  sigorta: "Sigorta", bakim: "Bakım-onarım", faiz: "Faiz geliri",
+};
+
+export function BankaSatiri({
+  satir, daireler, mesgul, onOnayla, onGiderOnayla, onAskiya,
+}: {
+  satir: BankaSatir;
+  daireler: DaireSecenegi[];
+  mesgul: boolean;
+  onOnayla: (hareketId: string, daireKod: string) => void;
+  onGiderOnayla: (hareketId: string) => void;
+  onAskiya: (hareketId: string) => void;
+}) {
+  const [neden, setNeden] = React.useState(false);
+  const tahsilat = satir.tutarKurus > 0 && satir.tur !== "FAIZ_GELIRI";
+  const yuksek = satir.durum === "ONERI_YUKSEK";
+  const [duzelt, setDuzelt] = React.useState(false);
+  const [secili, setSecili] = React.useState(satir.daire ?? "");
+  const askida = satir.kayitDurumu === "ASKIDA";
+  const ai = satir.kaynak === "AI";
+  const secimGoster = tahsilat && (!yuksek || duzelt);
+  const sakin = daireler.find((d) => d.kod === (secimGoster ? secili : satir.daire))?.sakin;
+  const nedenId = `neden-${satir.id}`;
+
+  return (
+    <li data-testid="banka-satiri" data-sira={satir.sira}
+      className={`rounded-[var(--radius-card)] border bg-card p-4 shadow-card ${ai ? "border-accent/40 bg-accent-soft/40" : "border-border"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs tabular-nums text-muted-foreground">{tarihBicim(satir.tarih)}{askida && <Badge tone="neutral" className="ml-2">Askıda</Badge>}</p>
+          <p className="mt-0.5 break-words font-medium">{satir.aciklama}</p>
+        </div>
+        <Tutar kurus={satir.tutarKurus} tur={satir.tutarKurus > 0 ? "alacak" : "notr"} className="text-base" />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {satir.durum !== "ESLESMEDI" ? (
+          <p className="text-sm">
+            <span className="text-muted-foreground">Öneri: </span>
+            {tahsilat ? (
+              <>
+                <strong>{satir.daire}</strong>{sakin ? ` · ${sakin}` : ""}
+                {satir.kalem && <> · {KALEM[satir.kalem] ?? satir.kalem}{satir.donem ? ` · ${ayBicim(satir.donem)}` : ""}</>}
+              </>
+            ) : (
+              <strong>{KATEGORI[satir.kategori ?? ""] ?? satir.kategori ?? "Gider"}</strong>
+            )}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{tahsilat ? "Eşleşen daire bulunamadı. Daireyi siz seçin ya da askıya alın." : "Gider türü anlaşılamadı. Satır kaybolmaz; onaylayabilirsiniz."}</p>
+        )}
+        {satir.durum !== "ESLESMEDI" && <GuvenCubugu guven={satir.guven} />}
+        {satir.kaynak && (
+          <Badge tone={ai ? "accent" : "success"}>
+            {ai ? <Bot className="size-3" aria-hidden /> : <ShieldCheck className="size-3" aria-hidden />}
+            {ai ? "AI önerisi" : "Kural"}
+          </Badge>
+        )}
+      </div>
+
+      {ai && (
+        <p className="mt-2 text-xs text-accent">AI önerisi: toplu onaya girmez, tek tek siz onaylarsınız.</p>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {satir.nedenler.length > 0 && (
+          <Button variant="ghost" size="sm" aria-expanded={neden} aria-controls={nedenId} onClick={() => setNeden(!neden)}>
+            Neden? <ChevronDown className={neden ? "rotate-180" : ""} />
+          </Button>
+        )}
+        {secimGoster && (
+          <>
+            <label className="sr-only" htmlFor={`daire-${satir.id}`}>Daire seçin</label>
+            <select id={`daire-${satir.id}`} value={secili} onChange={(e) => setSecili(e.target.value)}
+              className="h-11 min-w-44 rounded-lg border border-border bg-card px-3 text-sm">
+              <option value="">Daire seçin…</option>
+              {daireler.map((d) => <option key={d.kod} value={d.kod}>{d.kod} · {d.sakin}</option>)}
+            </select>
+          </>
+        )}
+        <div className="ml-auto flex flex-wrap gap-2">
+          {tahsilat && yuksek && !duzelt && (
+            <Button variant="ghost" size="sm" onClick={() => setDuzelt(true)}><Pencil /> Düzelt</Button>
+          )}
+          {tahsilat && satir.durum === "ESLESMEDI" && !askida && (
+            <Button variant="outline" size="sm" disabled={mesgul} onClick={() => onAskiya(satir.id)}>Askıya al</Button>
+          )}
+          {tahsilat ? (
+            (!yuksek || duzelt) && (
+              <Button size="sm" variant={ai ? "accent" : "default"} disabled={mesgul || !secili} onClick={() => onOnayla(satir.id, secili)}>
+                <Check /> {ai && secili === satir.daire ? "AI önerisini onayla" : "Onayla"}
+              </Button>
+            )
+          ) : (
+            <Button size="sm" variant="outline" disabled={mesgul} onClick={() => onGiderOnayla(satir.id)}><Check /> Onayla</Button>
+          )}
+        </div>
+      </div>
+
+      {neden && (
+        <ul id={nedenId} className="mt-3 list-disc space-y-1 rounded-lg bg-muted px-8 py-3 text-sm text-foreground">
+          {satir.nedenler.map((n, i) => <li key={i}>{n}</li>)}
+        </ul>
+      )}
+    </li>
+  );
+}

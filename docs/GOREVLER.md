@@ -36,7 +36,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
 | G-23 | Banka eşleştirme motoru (kural + DEMO_MODE AI önerisi), packages/eslestirme | backend | ✅ | cevap anahtarına karşı doğruluk ölçülür, testler geçiyor | kural %89,6, kural+demoAI %95,7; yüksek güven 131, yanlış 0; test: pnpm --filter @sitezeka/eslestirme test |
-| G-24 | Banka eşleştirme ekranı (yükle → öneriler → toplu onay) | frontend | 🔄 | e2e + ekran görüntüsü | G-23 sonrası |
+| G-24 | Banka eşleştirme ekranı (yükle → öneriler → toplu onay) | frontend | ✅ | e2e + ekran görüntüsü | G-23 sonrası |
 | G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend | ✅ | spec kabul kriterleri | |
 | G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend ⏳ | 🔄 | spec kabul kriterleri | |
 | G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend ⏳ | 🔄 | spec kabul kriterleri | |
@@ -48,3 +48,6 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 - Panelde "eksik yükümlülük 4" iki kartta tekrar ediyor → birini kaldır/değiştir
 - Masaüstünde sol menü arka planı sayfa sonuna kadar uzanmıyor (uzun sayfalarda ~900px'te bitiyor)
 - /ayarlar/tahsilat TAM_AY uyarısı "olması gerekenden yüksek çıkabilir" diyor; onaylı TAM_AY = yalnız tamamlanan ay → genelde DÜŞÜK çıkar. Metin: "Kanundaki gün esasından farklı sonuç verir" gibi nötr olmalı
+- /banka özet şeridi: "200 · 131 · 63 · 6 · 76 gider" toplamı aşıyor (giderler kategorilerin içinde) → "124 tahsilat + 76 gider" ayrımı netleşsin
+- /banka AI "neden" metinleri isimle eşleşmeden söz ediyor ("Gönderen adı ... örtüşüyor"); ONAY-05 gereği AI'ya isim gitmiyor → isim eşleşmesi kural kaynaklı gösterilmeli ya da metin değişmeli (demo-cevaplar.json)
+- next build ile next dev aynı .next'i paylaşıyor; e2e öncesi dev kapatılmalı (README/çalıştırma notu)

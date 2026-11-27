@@ -24,7 +24,7 @@ test("menüden gezinme", async ({ page }) => {
   await page.getByRole("tab", { name: "Birleşik" }).click();
   await expect(page.getByText("Toplam güncel borç")).toBeVisible();
   await menu.getByRole("link", { name: "Banka" }).click();
-  await expect(page.getByText("Çok yakında")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Banka ekstresi" })).toBeVisible();
 });
 
 test("bakiye: B-3 ve B-7 toplam borcu hesap motoruyla aynı", async ({ page }) => {

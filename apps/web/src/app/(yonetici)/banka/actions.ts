@@ -1,0 +1,159 @@
+"use server";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { revalidatePath } from "next/cache";
+import { EkstreHatasi } from "@sitezeka/eslestirme";
+import { db } from "@/lib/db";
+import { siteGetir } from "@/lib/veri/daireler";
+import { bankaVeriGetir, demoModuAcik, ekstreIceAktar } from "@/lib/veri/banka";
+import { daireOdemesiMi, durumOnayiMi, topluOnayaUygun, type BankaSatir } from "@/lib/veri/banka-tipler";
+
+const KULLANICI = "Demo yönetici";
+export interface IslemSonucu { tamam: boolean; mesaj: string; sayi?: number; toplamKurus?: number }
+
+function yenile() {
+  revalidatePath("/banka");
+  revalidatePath("/panel");
+  revalidatePath("/daireler");
+  revalidatePath("/bakiye");
+}
+
+export async function ekstreYukle(csv: string): Promise<IslemSonucu> {
+  try {
+    if (csv.length > 2_000_000) return { tamam: false, mesaj: "Dosya çok büyük (en fazla 2 MB)." };
+    const s = await ekstreIceAktar(csv);
+    yenile();
+    return s.eklenen === 0
+      ? { tamam: true, sayi: 0, mesaj: "Bu dosya daha önce yüklenmiş; aynı satırlar ikinci kez eklenmedi. Bekleyen hareketler listeleniyor." }
+      : { tamam: true, sayi: s.eklenen, mesaj: `${s.eklenen} satır okundu${s.tekrar ? `, ${s.tekrar} satır daha önce yüklenmişti` : ""}.` };
+  } catch (e) {
+    if (e instanceof EkstreHatasi) return { tamam: false, mesaj: `Dosya okunamadı. ${e.message}` };
+    return { tamam: false, mesaj: "Dosya okunamadı. Tarih, açıklama ve tutar sütunlarını içeren bir CSV seçin." };
+  }
+}
+
+/** demo-dosyalar altındaki örnek ekstreyi yükler. */
+export async function ornekEkstreYukle(): Promise<IslemSonucu> {
+  const csv = await readFile(path.resolve(process.cwd(), "../../demo-dosyalar/demo-veri/banka-ekstresi.csv"), "utf8");
+  return ekstreYukle(csv);
+}
+
+interface OnayGirdisi { satir: BankaSatir; daireKod: string; kaynakNot: string }
+
+async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number; toplamKurus: number }> {
+  const site = await siteGetir();
+  const daireler = await db.daire.findMany({ where: { siteId: site.id }, include: { blok: true } });
+  const daireId = new Map(daireler.map((d) => [`${d.blok.ad.replace(" Blok", "")}-${d.no}`, d.id]));
+  // Yalnızca hâlâ bekleyen ve ödemesi olmayan hareketler (çift ödeme olmaz)
+  const bekleyen = await db.bankaHareket.findMany({
+    where: { siteId: site.id, id: { in: girdiler.map((g) => g.satir.id) }, durum: { in: ["YENI", "ASKIDA"] }, odeme: null },
+    select: { id: true, tarih: true, tutarKurus: true },
+  });
+  const hareket = new Map(bekleyen.map((h) => [h.id, h]));
+  const islemler: { g: OnayGirdisi; h: (typeof bekleyen)[number]; dId: string }[] = [];
+  let toplamKurus = 0;
+  for (const g of girdiler) {
+    const h = hareket.get(g.satir.id);
+    const dId = daireId.get(g.daireKod);
+    if (!h || !dId || h.tutarKurus <= 0) continue;
+    toplamKurus += h.tutarKurus;
+    islemler.push({ g, h, dId });
+  }
+  await db.$transaction(async (tx) => {
+    for (const { g, h, dId } of islemler) {
+      const odeme = await tx.odeme.create({
+        data: { siteId: site.id, daireId: dId, tutarKurus: h.tutarKurus, tarih: h.tarih, kaynak: "BANKA", bankaHareketId: h.id },
+      });
+      await tx.bankaHareket.update({
+        where: { id: h.id },
+        data: { durum: "ONAYLI", oneriDaireId: dId, guven: String(g.satir.guven / 100), neden: g.satir.nedenler.join(" ") || null },
+      });
+      await tx.denetimIzi.create({
+        data: {
+          siteId: site.id, tablo: "Odeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI,
+          sonraki: JSON.stringify({ daire: g.daireKod, tutarKurus: h.tutarKurus, bankaHareketId: h.id, guven: g.satir.guven, kaynak: g.satir.kaynak }),
+          neden: g.kaynakNot,
+        },
+      });
+    }
+  }, { timeout: 60_000, maxWait: 20_000 });
+  yenile();
+  return { sayi: islemler.length, toplamKurus };
+}
+
+/** Gider/faiz satırlarında yalnız durum günceller (Gider kaydı bu görevde yok). */
+async function durumOnayla(satirlar: BankaSatir[], kaynakNot: string): Promise<number> {
+  const site = await siteGetir();
+  const bekleyen = new Set((await db.bankaHareket.findMany({
+    where: { siteId: site.id, id: { in: satirlar.map((s) => s.id) }, durum: { in: ["YENI", "ASKIDA"] }, odeme: null }, select: { id: true },
+  })).map((h) => h.id));
+  const liste = satirlar.filter((s) => bekleyen.has(s.id) && durumOnayiMi(s));
+  await db.$transaction(async (tx) => {
+    for (const s of liste) {
+      await tx.bankaHareket.update({ where: { id: s.id }, data: { durum: "ONAYLI", guven: String(s.guven / 100), neden: s.nedenler.join(" ") || null } });
+      await tx.denetimIzi.create({
+        data: { siteId: site.id, tablo: "BankaHareket", kayitId: s.id, islem: "DUZELT", kullanici: KULLANICI, sonraki: JSON.stringify({ durum: "ONAYLI", tur: s.tur, kategori: s.kategori ?? null }), neden: kaynakNot },
+      });
+    }
+  }, { timeout: 60_000, maxWait: 20_000 });
+  return liste.length;
+}
+
+/** Yüksek güvenli KURAL eşleşmelerini onaylar. Liste sunucuda yeniden hesaplanır; AI satırları asla girmez. */
+export async function topluOnayla(): Promise<IslemSonucu> {
+  const veri = await bankaVeriGetir();
+  const uygun = veri.satirlar.filter(topluOnayaUygun);
+  if (uygun.length === 0) return { tamam: false, mesaj: "Onaylanacak yüksek güvenli satır yok." };
+  const s = await odemeleriKaydet(uygun.filter(daireOdemesiMi).map((satir) => ({ satir, daireKod: satir.daire!, kaynakNot: "Banka eşleştirme: toplu onay (yüksek güven, kural)" })));
+  const diger = await durumOnayla(uygun, "Banka eşleştirme: toplu onay, gider/faiz satırı (yalnız durum güncellemesi)");
+  yenile();
+  return { tamam: true, sayi: s.sayi, toplamKurus: s.toplamKurus, mesaj: `${s.sayi} ödeme kaydedildi${diger ? `, ${diger} gider/faiz satırı onaylandı` : ""}.` };
+}
+
+/** Tek satır onayı (AI önerisi ya da elle düzeltilmiş daire). */
+export async function tekOnayla(hareketId: string, daireKod: string): Promise<IslemSonucu> {
+  const veri = await bankaVeriGetir();
+  const satir = veri.satirlar.find((s) => s.id === hareketId);
+  if (!satir || satir.tutarKurus <= 0) return { tamam: false, mesaj: "Bu satır artık onaylanamaz." };
+  if (!veri.daireler.some((d) => d.kod === daireKod)) return { tamam: false, mesaj: "Daire bulunamadı." };
+  const duzeltildi = satir.daire !== daireKod;
+  const kaynak = satir.kaynak === "AI" ? "AI önerisi" : "kural önerisi";
+  const s = await odemeleriKaydet([{
+    satir: duzeltildi ? { ...satir, guven: 100, nedenler: ["Yönetici daireyi elle seçti."], kaynak: null } : satir,
+    daireKod,
+    kaynakNot: duzeltildi ? `Banka eşleştirme: yönetici daireyi düzeltti (${kaynak} ${satir.daire ?? "yok"} yerine ${daireKod})` : `Banka eşleştirme: tek tek onay (${kaynak})`,
+  }]);
+  return s.sayi === 1 ? { tamam: true, sayi: 1, toplamKurus: s.toplamKurus, mesaj: `${daireKod} dairesine ödeme kaydedildi.` } : { tamam: false, mesaj: "Bu satır zaten işlenmiş." };
+}
+
+/** Gider/faiz satırı onayı: bu görevde yalnız durum güncellemesi. */
+export async function giderOnayla(hareketId: string): Promise<IslemSonucu> {
+  const veri = await bankaVeriGetir();
+  const satir = veri.satirlar.find((s) => s.id === hareketId);
+  if (!satir || !durumOnayiMi(satir)) return { tamam: false, mesaj: "Bu satır artık onaylanamaz." };
+  const n = await durumOnayla([satir], "Banka eşleştirme: gider/faiz satırı onaylandı (yalnız durum güncellemesi)");
+  yenile();
+  return n === 1 ? { tamam: true, sayi: 1, mesaj: "Gider satırı onaylandı." } : { tamam: false, mesaj: "Bu satır zaten işlenmiş." };
+}
+
+/** Eşleşmeyen satırı kaybetmeden askıya alır. */
+export async function askiyaAl(hareketId: string): Promise<IslemSonucu> {
+  const site = await siteGetir();
+  const r = await db.bankaHareket.updateMany({ where: { id: hareketId, siteId: site.id, durum: "YENI" }, data: { durum: "ASKIDA" } });
+  yenile();
+  return r.count === 1 ? { tamam: true, sayi: 1, mesaj: "Satır askıya alındı; kaybolmaz." } : { tamam: false, mesaj: "Satır zaten işlenmiş." };
+}
+
+/** Yalnız DEMO_MODE: banka kaynaklı onayları geri alır, hareketleri YENI yapar. */
+export async function demoSifirla(): Promise<IslemSonucu> {
+  if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
+  const site = await siteGetir();
+  const silinen = await db.$transaction(async (tx) => {
+    const o = await tx.odeme.deleteMany({ where: { siteId: site.id, kaynak: "BANKA", bankaHareketId: { not: null } } });
+    await tx.bankaHareket.updateMany({ where: { siteId: site.id }, data: { durum: "YENI", oneriDaireId: null, guven: null, neden: null } });
+    await tx.denetimIzi.create({ data: { siteId: site.id, tablo: "BankaHareket", kayitId: "demo", islem: "DUZELT", kullanici: KULLANICI, neden: `DEMO sıfırlama: ${o.count} banka ödemesi silindi, hareketler YENI yapıldı` } });
+    return o.count;
+  });
+  yenile();
+  return { tamam: true, sayi: silinen, mesaj: "Demo verisi sıfırlandı." };
+}
