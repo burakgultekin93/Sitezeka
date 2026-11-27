@@ -11,9 +11,12 @@
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
+    "@sitezeka/asistan": "workspace:*",
     "@sitezeka/eslestirme": "workspace:*",
     "@sitezeka/fatura": "workspace:*",
+    "@sitezeka/genel-kurul": "workspace:*",
     "@sitezeka/hesap": "workspace:*",
+    "@sitezeka/takvim": "workspace:*",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "lucide-react": "^0.460.0",

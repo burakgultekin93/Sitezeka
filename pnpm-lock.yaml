@@ -206,12 +206,18 @@ importers:
       '@prisma/client':
         specifier: ^6.0.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      '@sitezeka/asistan':
+        specifier: workspace:*
+        version: link:../../packages/asistan
       '@sitezeka/eslestirme':
         specifier: workspace:*
         version: link:../../packages/eslestirme
       '@sitezeka/fatura':
         specifier: workspace:*
         version: link:../../packages/fatura
+      '@sitezeka/genel-kurul':
+        specifier: workspace:*
+        version: link:../../packages/genel-kurul
       '@sitezeka/hesap':
         specifier: workspace:*
         version: link:../../packages/hesap

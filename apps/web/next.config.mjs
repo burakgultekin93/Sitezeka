@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   devIndicators: false,
-  transpilePackages: ["@sitezeka/hesap", "@sitezeka/eslestirme", "@sitezeka/fatura"],
+  transpilePackages: ["@sitezeka/hesap", "@sitezeka/eslestirme", "@sitezeka/fatura", "@sitezeka/takvim", "@sitezeka/asistan", "@sitezeka/genel-kurul"],
   experimental: { serverActions: { bodySizeLimit: "8mb" } },
   // packages/eslestirme kaynağı "./x.js" ile .ts dosyalarını içe aktarır (NodeNext); webpack'in bunu .ts'e çözmesi için.
   webpack: (config) => {
