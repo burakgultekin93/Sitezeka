@@ -4,7 +4,12 @@ import { ChevronLeft } from "lucide-react";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { BakiyeGorunum } from "@/components/bakiye-gorunum";
 import { BUGUN, daireBul } from "@/lib/veri/daireler";
-import { KALEM_ADI, tarihBicim } from "@/lib/format";
+import { KALEM_ADI, ayBicim, paraBicim, tarihBicim } from "@/lib/format";
+import { gunFarki } from "@sitezeka/hesap";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Tutar } from "@/components/tutar";
+import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +21,8 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
   const s = d.bakiye;
   const kartlar = ["AIDAT", "YAKIT", "DEMIRBAS"].map((kalem) => {
     const k = s.kalemBakiyeleri[kalem] ?? { anaparaKurus: 0, tazminatKurus: 0, toplamKurus: 0 };
-    return { kalem, ad: KALEM_ADI[kalem] ?? kalem, anaparaKurus: k.anaparaKurus, gecikmeKurus: k.tazminatKurus, toplamKurus: k.toplamKurus };
+    const acik = s.borclar.filter((b) => b.kalem === kalem && b.toplamKurus > 0).map((b) => b.vade).sort()[0];
+    return { kalem, ad: KALEM_ADI[kalem] ?? kalem, anaparaKurus: k.anaparaKurus, gecikmeKurus: k.tazminatKurus, toplamKurus: k.toplamKurus, enEskiVade: acik ? tarihBicim(acik) : undefined };
   });
   const satirlar = s.borclar.map((b) => ({
     id: b.id,
@@ -27,6 +33,51 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
     toplamKurus: b.toplamKurus,
   }));
 
+  // Dönem dökümü: her borçlandırma için tutar, mahsup edilen, kalan, gecikme günü.
+  const ham = new Map(d.borclar.map((b) => [b.id, b]));
+  const donemler = s.borclar
+    .map((b) => {
+      const h = ham.get(b.id)!;
+      const mahsupEdilen = h.tutarKurus - b.anaparaKurus;
+      return {
+        id: b.id,
+        donem: h.donem,
+        kalemAd: KALEM_ADI[b.kalem] ?? b.kalem,
+        vade: b.vade,
+        tutarKurus: h.tutarKurus,
+        mahsupEdilenKurus: mahsupEdilen,
+        kalanKurus: b.toplamKurus,
+        gecikmeGunu: b.anaparaKurus > 0 && b.vade < BUGUN ? gunFarki(b.vade, BUGUN) : 0,
+      };
+    })
+    .sort((x, y) => (x.donem < y.donem ? -1 : x.donem > y.donem ? 1 : x.kalemAd.localeCompare(y.kalemAd, "tr")));
+
+  // Mahsup satırları: ödeme tarihine göre grupla, "Eylül aidatı 1.500,00 ₺, tazminat 23,00 ₺" biçimi.
+  const odemeToplam = new Map<string, number>();
+  for (const o of d.odemeler) odemeToplam.set(o.tarih, (odemeToplam.get(o.tarih) ?? 0) + o.tutarKurus);
+  const mahsupGrup = new Map<string, Map<string, { anapara: number; tazminat: number }>>();
+  for (const m of s.mahsuplar) {
+    const g = mahsupGrup.get(m.odemeTarihi) ?? new Map();
+    const k = g.get(m.borcId) ?? { anapara: 0, tazminat: 0 };
+    if (m.tur === "ANAPARA") k.anapara += m.tutarKurus;
+    else k.tazminat += m.tutarKurus;
+    g.set(m.borcId, k);
+    mahsupGrup.set(m.odemeTarihi, g);
+  }
+  const mahsupSatirlari = [...odemeToplam.keys()].sort().reverse().map((tarih) => {
+    const parcalar: string[] = [];
+    for (const [borcId, k] of mahsupGrup.get(tarih) ?? []) {
+      const h = ham.get(borcId)!;
+      const ay = h.donem.slice(0, 4) === tarih.slice(0, 4) ? ayBicim(h.donem).split(" ")[0] : ayBicim(h.donem);
+      const kalemAd = (KALEM_ADI[h.kalem] ?? h.kalem).toLocaleLowerCase("tr");
+      const p = [];
+      if (k.anapara > 0) p.push(`${ay} ${kalemAd} ${paraBicim(k.anapara)}`);
+      if (k.tazminat > 0) p.push(`${p.length ? "" : ay + " " + kalemAd + " "}tazminat ${paraBicim(k.tazminat)}`.trim());
+      parcalar.push(p.join(", "));
+    }
+    return { tarih, tutarKurus: odemeToplam.get(tarih)!, parcalar };
+  });
+
   return (
     <>
       <Link href="/daireler" className="mb-3 inline-flex h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -34,6 +85,70 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
       </Link>
       <SayfaBasligi baslik={`${d.id} · ${d.sakin}`} aciklama={`Bakiye durumu, ${tarihBicim(BUGUN)} itibarıyla`} />
       <BakiyeGorunum kartlar={kartlar} satirlar={satirlar} toplamKurus={s.borcBakiyesiKurus} alacakKurus={s.alacakBakiyesiKurus} />
+
+      <Card className="mt-6 overflow-hidden">
+        <CardHeader>
+          <CardTitle>Dönem dökümü</CardTitle>
+          <CardDescription>Her ayın borcu, ödemelerle ne kadarının kapandığı ve kalan tutar (gecikme bedeli dahil).</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <THead>
+                <TR className="hover:bg-transparent">
+                  <TH>Dönem</TH>
+                  <TH>Kalem</TH>
+                  <TH align="right">Borçlandırma</TH>
+                  <TH align="right">Ödemeyle kapanan</TH>
+                  <TH align="right">Kalan</TH>
+                  <TH align="right">Gecikme</TH>
+                </TR>
+              </THead>
+              <TBody>
+                {donemler.map((r) => (
+                  <TR key={r.id}>
+                    <TD className="whitespace-nowrap">{ayBicim(r.donem)}</TD>
+                    <TD>{r.kalemAd}</TD>
+                    <TD align="right"><Tutar kurus={r.tutarKurus} tur="notr" className="font-normal" /></TD>
+                    <TD align="right"><Tutar kurus={r.mahsupEdilenKurus} tur="alacak" className="font-normal" /></TD>
+                    <TD align="right"><Tutar kurus={r.kalanKurus} tur="borc" /></TD>
+                    <TD align="right">
+                      {r.gecikmeGunu > 0 ? <Badge tone="warning">{r.gecikmeGunu} gün</Badge> : <span className="text-muted-foreground">—</span>}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Ödemeler nereye işlendi?</CardTitle>
+          <CardDescription>
+            Her ödeme, Ayarlar &gt; Tahsilat’taki sıraya göre borçlara dağıtılır.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {mahsupSatirlari.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Bu daire için henüz ödeme kaydı yok.</p>
+          ) : (
+            <ul className="divide-y divide-border" aria-label="Mahsup satırları">
+              {mahsupSatirlari.map((m) => (
+                <li key={m.tarih} className="py-3 text-sm">
+                  <p>
+                    <span className="font-medium">Ödeme {tarihBicim(m.tarih)}</span> <Tutar kurus={m.tutarKurus} tur="alacak" />
+                  </p>
+                  <p className="mt-1 text-muted-foreground">
+                    {m.parcalar.length ? `→ ${m.parcalar.join(" · ")}` : "→ Hiçbir borca işlenmedi"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </>
   );
 }

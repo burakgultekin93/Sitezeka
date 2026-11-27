@@ -11,6 +11,7 @@ export interface KalemKart {
   anaparaKurus: number;
   gecikmeKurus: number;
   toplamKurus: number;
+  enEskiVade?: string; // biçimlenmiş; ödenmemiş borcun en eski vadesi
 }
 export interface BorcSatiri {
   id: string;
@@ -32,7 +33,16 @@ export function BakiyeGorunum({
   toplamKurus: number;
   alacakKurus: number;
 }) {
-  const [gorunum, setGorunum] = React.useState("kalem");
+  const [gorunum, setGorunumDurum] = React.useState("kalem");
+  // Görünüm tercihi tarayıcıda saklanır; sayfa yenilense korunur (kabul kriteri 4).
+  React.useEffect(() => {
+    const k = window.localStorage.getItem("sitezeka.bakiyeGorunum");
+    if (k === "kalem" || k === "birlesik") setGorunumDurum(k);
+  }, []);
+  function setGorunum(v: string) {
+    setGorunumDurum(v);
+    window.localStorage.setItem("sitezeka.bakiyeGorunum", v);
+  }
   const acikBorclar = satirlar.filter((s) => s.toplamKurus > 0);
   return (
     <>
@@ -60,6 +70,10 @@ export function BakiyeGorunum({
             <Tutar kurus={toplamKurus} tur="borc" className="text-4xl font-semibold" />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">Aidat, yakıt ve demirbaş tek tutarda toplandı.</p>
+          <dl className="mt-4 grid max-w-md gap-1 text-sm text-muted-foreground">
+            <div className="flex justify-between"><dt>Ana borç</dt><dd><Tutar kurus={kartlar.reduce((t, k) => t + k.anaparaKurus, 0)} tur="notr" className="font-normal" /></dd></div>
+            <div className="flex justify-between"><dt>Gecikme bedeli</dt><dd><Tutar kurus={kartlar.reduce((t, k) => t + k.gecikmeKurus, 0)} tur="notr" className="font-normal" /></dd></div>
+          </dl>
         </Card>
       ) : (
         <div role="tabpanel" aria-labelledby="tab-kalem" className="grid gap-3 sm:grid-cols-3">
@@ -77,6 +91,10 @@ export function BakiyeGorunum({
                 <div className="flex justify-between">
                   <dt>Gecikme bedeli</dt>
                   <dd><Tutar kurus={k.gecikmeKurus} tur="notr" className="font-normal" /></dd>
+                </div>
+                <div className="flex justify-between border-t border-border pt-1">
+                  <dt>En eski vade</dt>
+                  <dd className="tabular-nums">{k.toplamKurus > 0 && k.enEskiVade ? k.enEskiVade : "—"}</dd>
                 </div>
               </dl>
             </Card>

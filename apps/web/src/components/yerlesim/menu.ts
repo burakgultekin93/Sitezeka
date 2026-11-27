@@ -1,4 +1,4 @@
-import { Building2, CalendarClock, FileText, Landmark, LayoutDashboard, Sparkles, Users, Wallet } from "lucide-react";
+import { Building2, CalendarClock, FileText, Landmark, LayoutDashboard, Settings, Sparkles, Users, Wallet } from "lucide-react";
 
 export const MENU = [
   { href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard },
@@ -9,4 +9,5 @@ export const MENU = [
   { href: "/takvim", ad: "Takvim", ikon: CalendarClock },
   { href: "/genel-kurul", ad: "Genel Kurul", ikon: Users },
   { href: "/asistan", ad: "AI Asistan", ikon: Sparkles },
+  { href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings },
 ];
