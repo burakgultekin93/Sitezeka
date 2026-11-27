@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ARAC_SEMALARI, bankaBekleyen, borcluDaireler, cevapUret, claudeFetchIstemcisi, daireBorclari, daireOzeti, eksikYukumlulukler,
-  genelKurulDurumu, hatirlatmaTaslagi, istekGovdesiOlustur, niyetCoz, ONERI_SORULARI, soruMaskele, tahsilatOzeti, tl, type ClaudeIstemci,
+  genelKurulDurumu, hatirlatmaTaslagi, smsMetni, istekGovdesiOlustur, niyetCoz, ONERI_SORULARI, soruMaskele, tahsilatOzeti, tl, type ClaudeIstemci,
 } from "../src/index.js";
 import { demoVeri } from "./veri.js";
 
@@ -244,7 +244,25 @@ describe("araçlar", () => {
   it("NAZIK ve RESMI tonda tehdit/icra dili yok", () => {
     for (const ton of ["NAZIK", "RESMI"] as const) {
       const t = hatirlatmaTaslagi(veri, { daireler: ["B-3"], ton }).taslaklar![0]!;
-      expect(t.metin).not.toMatch(/icra|haciz|dava|ihtar/i);
+      expect(t.metin).not.toMatch(/icra|haciz|dava|ihtar|yasal yol|hukuki işlem|son uyarı|derhal|tahsil|sonuçlarına katlan|\bilan\b|\bpano\b|diğer sakin/i);
+      expect(t.metin).toContain("Kat Mülkiyeti Kanunu m.20 uyarınca");
+      expect(t.metin).not.toMatch(/DOĞRULANMADI/);
+      expect(t.metin).toMatch(/bilgilendirme amaçlıdır, ödeme tarihine göre değişebilir/);
+      expect(t.metin).not.toContain("{{");
+      expect(t.metin).not.toMatch(/TR\d{2}/);
+      expect(t.metin).toContain("Site yönetim ofisi, hafta içi 09.00-17.00");
+      expect(t.metin).not.toMatch(/aylık aidat ödemeniz/);
+      expect(t.ortakAlanUyarisi).toMatch(/pano\/WhatsApp/);
+      expect(t.kanal).toBe("EPOSTA");
+      for (const baska of ["B-7", "B-11", "B-14"]) expect(t.metin).not.toContain(baska);
     }
+  });
+  it("malik adı yoksa genel hitap + uyarı; SMS şablonunda tutar yok", () => {
+    const v2 = { ...veri, daireler: veri.daireler.map((d) => (d.kod === "B-3" ? { ...d, malikAd: undefined } : d)) };
+    const t = hatirlatmaTaslagi(v2, { daireler: ["B-3"] }).taslaklar![0]!;
+    expect(t.metin).toContain("Sayın B-3 sakini,");
+    expect(t.metin).not.toMatch(/maliki\/kiracısı/);
+    expect(t.uyari!.join(" ")).toMatch(/malik adı/);
+    expect(smsMetni("B-3", veri)).not.toMatch(/\d+,\d{2}|TL/);
   });
 });

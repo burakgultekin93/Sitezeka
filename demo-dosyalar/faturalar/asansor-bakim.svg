@@ -6,7 +6,7 @@
   <text x="50" y="125" font-size="14" fill="#666">Sayın Örnek Site Yönetimi - Sahte Adres Mah. Deneme Sok. No:1</text>
   <line x1="50" y1="145" x2="550" y2="145" stroke="#ccc"/>
   <text x="50" y="190" font-size="18" fill="#444">Sözleşme No</text><text x="330" y="190" font-size="18" font-weight="bold" fill="#111">AS-2026-0042</text>
-  <text x="50" y="228" font-size="18" fill="#444">Hizmet</text><text x="330" y="228" font-size="18" font-weight="bold" fill="#111">Aylık periyodik bakım (2 asansör)</text>
+  <text x="50" y="228" font-size="18" fill="#444">Hizmet</text><text x="330" y="228" font-size="18" font-weight="bold" fill="#111">Aylık bakım (2 asansör)</text>
   <text x="50" y="266" font-size="18" fill="#444">Fatura Dönemi</text><text x="330" y="266" font-size="18" font-weight="bold" fill="#111">01.11.2026 - 30.11.2026</text>
   <text x="50" y="304" font-size="18" fill="#444">Matrah</text><text x="330" y="304" font-size="18" font-weight="bold" fill="#111">2.708,33 TL</text>
   <text x="50" y="342" font-size="18" fill="#444">KDV %20</text><text x="330" y="342" font-size="18" font-weight="bold" fill="#111">541,67 TL</text>

@@ -215,6 +215,9 @@ importers:
       '@sitezeka/hesap':
         specifier: workspace:*
         version: link:../../packages/hesap
+      '@sitezeka/takvim':
+        specifier: workspace:*
+        version: link:../../packages/takvim
       class-variance-authority:
         specifier: ^0.7.0
         version: 0.7.1

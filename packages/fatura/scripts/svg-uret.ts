@@ -24,7 +24,7 @@ const faturalar: F[] = [
   },
   {
     dosya: "asansor-bakim.svg", firma: "Örnek Asansör Bakım Ltd. Şti.", baslik: "ASANSÖR BAKIM FATURASI", renk: "#4d7c0f",
-    satirlar: [["Sözleşme No", "AS-2026-0042"], ["Hizmet", "Aylık periyodik bakım (2 asansör)"], ["Fatura Dönemi", "01.11.2026 - 30.11.2026"],
+    satirlar: [["Sözleşme No", "AS-2026-0042"], ["Hizmet", "Aylık bakım (2 asansör)"], ["Fatura Dönemi", "01.11.2026 - 30.11.2026"],
       ["Matrah", "2.708,33 TL"], ["KDV %20", "541,67 TL"], ["Son Ödeme Tarihi", "10.12.2026"]],
     toplam: "3.250,00 TL",
   },

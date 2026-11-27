@@ -30,6 +30,8 @@ export interface AsistanVeri {
   kayitlar?: Kayit[];
   bankaBekleyen?: BankaBekleyenSatir[];
   genelKurul?: GenelKurulBilgi;
+  /** Site ayarları; yoksa demo sabitleri kullanılır */
+  siteAyar?: { iletisim?: string; odemeYolu?: string; sonOdemeOnerisi?: string };
 }
 
 export type Ton = "NAZIK" | "RESMI";
@@ -38,7 +40,14 @@ export type AracAdi =
   | "banka_bekleyen" | "hatirlatma_taslagi" | "genel_kurul_durumu";
 
 export interface Tablo { basliklar: string[]; satirlar: string[][]; toplam?: string[] }
-export interface Taslak { daire: string; alici: string; ton: Ton; metin: string; durum: "taslak" }
+export interface Taslak {
+  daire: string; alici: string; ton: Ton; metin: string; durum: "taslak";
+  uyari?: string[];
+  /** GRUP/PANO kanalı bilerek tanımlı değil */
+  kanal?: "EPOSTA" | "SMS" | "PORTAL";
+  /** Taslak ekranında ayrı alanda gösterilir; metnin parçası değildir */
+  ortakAlanUyarisi?: string;
+}
 
 export interface AracSonucu {
   arac: AracAdi;

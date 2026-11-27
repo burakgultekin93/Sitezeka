@@ -62,6 +62,6 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ⏳ | rapor, kritik hata 0 | |
 | G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ⏳ | | |
 | G-37 | Hatırlatma taslak dili hukuk incelemesi (packages/asistan şablonları) | hukuk | ✅ | öneri metinleri + risk notu | |
-| G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") + G-37 9 maddelik hatırlatma değişikliği | backend | 🔄 | migrate+seed | |
+| G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") + G-37 9 maddelik hatırlatma değişikliği | backend | ✅ | migrate+seed | |
 - Tarih girişleri ekran görüntüsünde ABD biçimi (11/01/2026): Playwright locale tr-TR + html lang="tr"; mümkünse tarih alanları gg.aa.yyyy
 - asansor-bakim.svg'de "Aylık periyodik bakım (2 asansör)" metni taşıyor (packages/fatura/scripts/svg-uret.ts) — hash güncellemesiyle

@@ -189,16 +189,56 @@ export function genelKurulDurumu(veri: AsistanVeri): AracSonucu {
 
 export const TASLAK_BASLIK = "TASLAK — YÖNETİCİ ONAYI BEKLİYOR (gönderilmedi)";
 
+/**
+ * Atıf cümlesi sabittir. DOĞRULANMADI: KMK m.20 güncel metni (7579 değişikliği) ve gecikme yöntemi
+ * avukat onayında kesinleşecek (ONAY-04); bu not kullanıcıya görünen metne yazılmaz.
+ */
+export const KMK_ATIF = "Kat Mülkiyeti Kanunu m.20 uyarınca";
+/** Taslak ekranında ayrı alan olarak gösterilir; mektup metninin parçası DEĞİLDİR. */
+export const PANO_UYARISI = "Metin yalnızca ilgili daireye özeldir; pano/WhatsApp grubunda paylaşmayın.";
+/** Site ayarı yoksa demo sabitleri (gerçek IBAN/kişi verisi yok). */
+export const DEMO_ILETISIM = "Site yönetim ofisi, hafta içi 09.00-17.00";
+export const DEMO_ODEME_YOLU = "banka bilgileri için yönetimle iletişime geçin";
+
 function taslakMetni(b: DaireBorc, d: DaireKaydi | undefined, ton: Ton, veri: AsistanVeri): string {
-  const hitap = d?.malikAd ? `Sayın ${d.malikAd},` : `${b.daire} no'lu bağımsız bölüm maliki/kiracısı,`;
+  const hitap = d?.malikAd ? `Sayın ${d.malikAd},` : `Sayın ${b.daire} sakini,`;
   const site = veri.siteAd ?? "sitemiz";
+  const iletisim = veri.siteAyar?.iletisim ?? DEMO_ILETISIM;
+  const odemeYolu = veri.siteAyar?.odemeYolu ?? DEMO_ODEME_YOLU;
+  const oneri = veri.siteAyar?.sonOdemeOnerisi;
   const kalemler = b.kalemler.map((k) => `${kalemAd(k.kalem)}: ${tl(k.toplamKurus)}`).join("; ");
-  const borcSatiri = `${tarihTR(veri.bugun)} itibarıyla ${b.daire} no'lu bağımsız bölümünüze ait toplam borç ${tl(b.toplamKurus)} olarak görünmektedir (anapara ${tl(b.anaparaKurus)}, gecikme tazminatı ${tl(b.tazminatKurus)}; ${kalemler}).`;
-  const ayCumlesi = b.borcluAy > 0 ? ` ${b.borcluAy} aylık aidat ödemeniz açık görünmektedir.` : "";
+  const tutarlar = [
+    `Kalemler: ${kalemler}`,
+    `Anapara: ${tl(b.anaparaKurus)}`,
+    `Gecikme tazminatı: ${tl(b.tazminatKurus)} (${KMK_ATIF} hesaplanmıştır)`,
+    `Toplam: ${tl(b.toplamKurus)}`,
+    "Bu tutarlar bilgilendirme amaçlıdır, ödeme tarihine göre değişebilir.",
+  ];
+  const odemeSatiri = `Ödeme yolu: ${odemeYolu} (açıklama kısmına daire numaranızı yazmanız eşleştirmeyi kolaylaştırır).${oneri ? ` Önerilen ödeme tarihi: ${tarihTR(oneri)}.` : ""}`;
+  const kvkk = "Bu mesaj yalnızca sizinle paylaşılmıştır. Kişisel verileriniz aidat takibi amacıyla işlenir.";
   if (ton === "NAZIK") {
-    return [TASLAK_BASLIK, "", hitap, "", `${site} yönetiminden iyi günler dileriz.`, `${borcSatiri}${ayCumlesi}`, "Ödemenizi yapmış olmanız durumunda bu mesajı dikkate almayınız. Bir yanlışlık olduğunu düşünüyorsanız veya ödeme planı konusunda görüşmek isterseniz bize ulaşabilirsiniz.", "", "Teşekkür ederiz.", `${site} Yönetimi`].join("\n");
+    return [
+      TASLAK_BASLIK, "", hitap, "",
+      `${site} yönetiminden iyi günler dileriz.`,
+      `Kayıtlarımıza göre ${tarihTR(veri.bugun)} itibarıyla ${b.daire} no'lu bağımsız bölümünüze ait ödenmemiş tutar görünmektedir:`,
+      ...tutarlar, "",
+      `Ödemeyi yaptıysanız bu mesajı dikkate almayınız. Bir yanlışlık gördüğünüzü düşünüyorsanız veya ödeme konusunda görüşmek isterseniz ${iletisim} üzerinden bize ulaşabilirsiniz.`,
+      odemeSatiri, "", kvkk, "", "Teşekkür ederiz.", `${site} Yönetimi`,
+    ].join("\n");
   }
-  return [TASLAK_BASLIK, "", hitap, "", `${borcSatiri}${ayCumlesi}`, "Söz konusu borcun en kısa sürede ödenmesini, ödeme yapılmış ise dekontun yönetime iletilmesini rica ederiz. Ödeme koşullarınız için yönetimle görüşebilirsiniz.", "", `${site} Yönetimi`].join("\n");
+  return [
+    TASLAK_BASLIK, "", hitap, "",
+    `${tarihTR(veri.bugun)} tarihli kayıtlarımıza göre ${b.daire} no'lu bağımsız bölümünüze ait aşağıdaki tutarlar ödenmemiş görünmektedir:`,
+    ...tutarlar, "",
+    `Ödemenin ${oneri ? `${tarihTR(oneri)} tarihine kadar ` : ""}yapılmasını rica ederiz. ${odemeSatiri} Ödeme yapılmışsa dekontun, tutarlara itiraz veya düzeltme talebiniz varsa gerekçenizin ${iletisim} aracılığıyla iletilmesi yeterlidir. Ödeme planı için görüşme talep edebilirsiniz.`,
+    "", "Bu bildirim yalnızca ilgili bağımsız bölüm için hazırlanmıştır. Kişisel verileriniz aidat takibi amacıyla işlenir.", "", `${site} Yönetimi`,
+  ].join("\n");
+}
+
+/** Pilot SMS şablonu: tutar dökümü yok, reklam yok (Müdür kararı G-37). Gönderim yok; yalnız şablon. */
+export function smsMetni(daire: string, veri: AsistanVeri): string {
+  const iletisim = veri.siteAyar?.iletisim ?? DEMO_ILETISIM;
+  return `${veri.siteAd ?? "Site"} yönetimi: ${daire} için bilgilendirme mevcuttur. Ayrıntı için ${iletisim}.`;
 }
 
 export function hatirlatmaTaslagi(veri: AsistanVeri, girdi: { daireler: string[]; ton?: Ton }): AracSonucu {
@@ -210,13 +250,16 @@ export function hatirlatmaTaslagi(veri: AsistanVeri, girdi: { daireler: string[]
     const b = borclar.find((x) => x.daire === kod);
     if (!b || b.toplamKurus <= 0) continue;
     const d = veri.daireler.find((x) => x.kod === kod);
-    taslaklar.push({ daire: kod, alici: b.malik, ton, metin: taslakMetni(b, d, ton, veri), durum: "taslak" });
+    const uyari: string[] = [];
+    if (!d?.malikAd) uyari.push(`${kod} için malik adı kayıtlı değil; hitap genel ("Sayın ${kod} sakini") kullanıldı. Göndermeden önce alıcıyı doğrulayın.`);
+    if (!veri.siteAyar?.iletisim || !veri.siteAyar?.odemeYolu) uyari.push("Site ayarlarında iletişim/ödeme yolu tanımlı değil; demo varsayılanı kullanıldı.");
+    taslaklar.push({ daire: kod, alici: b.malik, ton, metin: taslakMetni(b, d, ton, veri), durum: "taslak", uyari, kanal: "EPOSTA", ortakAlanUyarisi: PANO_UYARISI });
   }
   return {
     arac: "hatirlatma_taslagi",
     girdi: { daireler: girdi.daireler, ton },
-    ozet: `${taslaklar.length} ayrı hatırlatma taslağı hazırlandı (${ton === "NAZIK" ? "nazik" : "resmi"} ton). Hiçbiri gönderilmedi.`,
-    filtre: `Her daireye yalnızca kendi borcunu içeren ayrı metin; ton: ${ton === "NAZIK" ? "nazik" : "resmi"}. Şablon tabanlı, tutarlar hesap motorundan.`,
+    ozet: `${taslaklar.length} ayrı hatırlatma taslağı hazırlandı (${ton === "NAZIK" ? "nazik" : "resmi"} ton). Hiçbiri gönderilmedi. ${PANO_UYARISI}`,
+    filtre: `Her daireye yalnızca kendi borcunu içeren ayrı metin; ton: ${ton === "NAZIK" ? "nazik" : "resmi"}. Şablon tabanlı, tutarlar hesap motorundan. ${PANO_UYARISI}`,
     veri: taslaklar,
     llmVeri: taslaklar.map((t) => ({ daire: t.daire, ton: t.ton })),
     taslaklar,
