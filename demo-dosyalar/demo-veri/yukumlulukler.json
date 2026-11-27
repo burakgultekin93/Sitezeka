@@ -109,7 +109,7 @@
       "donem": "2026-07",
       "vade": "2026-07-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-07-09",
+      "tamamlanmaTarihi": "2026-07-11",
       "tutar": 480000
     },
     {
@@ -118,7 +118,7 @@
       "donem": "2026-08",
       "vade": "2026-08-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-08-09",
+      "tamamlanmaTarihi": "2026-08-17",
       "tutar": 480000
     },
     {
@@ -127,7 +127,7 @@
       "donem": "2026-09",
       "vade": "2026-09-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-09-09",
+      "tamamlanmaTarihi": "2026-09-15",
       "tutar": 480000
     },
     {
@@ -136,7 +136,7 @@
       "donem": "2026-10",
       "vade": "2026-10-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-10-09",
+      "tamamlanmaTarihi": "2026-10-14",
       "tutar": 480000
     },
     {
@@ -154,7 +154,7 @@
       "donem": "2026-06",
       "vade": "2026-06-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-06-12",
+      "tamamlanmaTarihi": "2026-06-10",
       "tutar": 320000
     },
     {
@@ -163,7 +163,7 @@
       "donem": "2026-07",
       "vade": "2026-07-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-07-15",
+      "tamamlanmaTarihi": "2026-07-17",
       "tutar": 320000
     },
     {
@@ -172,7 +172,7 @@
       "donem": "2026-08",
       "vade": "2026-08-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-08-17",
+      "tamamlanmaTarihi": "2026-08-09",
       "tutar": 320000
     },
     {
@@ -181,7 +181,7 @@
       "donem": "2026-09",
       "vade": "2026-09-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-09-09",
+      "tamamlanmaTarihi": "2026-09-15",
       "tutar": 320000
     },
     {
@@ -190,7 +190,7 @@
       "donem": "2026-10",
       "vade": "2026-10-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-10-09",
+      "tamamlanmaTarihi": "2026-10-14",
       "tutar": 320000
     },
     {
@@ -208,7 +208,7 @@
       "donem": "2026-05",
       "vade": "2026-05-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-05-14",
+      "tamamlanmaTarihi": "2026-05-15",
       "tutar": 245000
     },
     {
@@ -226,7 +226,7 @@
       "donem": "2026-06",
       "vade": "2026-06-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-06-16",
+      "tamamlanmaTarihi": "2026-06-09",
       "tutar": 600000
     },
     {
@@ -235,7 +235,7 @@
       "donem": "2026-11",
       "vade": "2026-11-15",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-11-15",
+      "tamamlanmaTarihi": "2026-11-09",
       "tutar": 600000
     },
     {
@@ -244,7 +244,7 @@
       "donem": "2026-06",
       "vade": "2026-06-25",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-06-27",
+      "tamamlanmaTarihi": "2026-06-21",
       "tutar": 5600000
     },
     {
@@ -253,7 +253,7 @@
       "donem": "2026-07",
       "vade": "2026-07-25",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-07-27",
+      "tamamlanmaTarihi": "2026-07-24",
       "tutar": 5600000
     },
     {
@@ -262,7 +262,7 @@
       "donem": "2026-08",
       "vade": "2026-08-25",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-08-23",
+      "tamamlanmaTarihi": "2026-08-24",
       "tutar": 5600000
     },
     {
@@ -271,7 +271,7 @@
       "donem": "2026-09",
       "vade": "2026-09-25",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-09-27",
+      "tamamlanmaTarihi": "2026-09-25",
       "tutar": 5600000
     },
     {
@@ -289,7 +289,7 @@
       "donem": "2026-11",
       "vade": "2026-11-25",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-11-20",
+      "tamamlanmaTarihi": "2026-11-27",
       "tutar": 5600000
     },
     {
@@ -298,8 +298,8 @@
       "donem": "2026-06",
       "vade": "2026-06-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-06-22",
-      "tutar": 1121200
+      "tamamlanmaTarihi": "2026-06-14",
+      "tutar": 1161200
     },
     {
       "id": "YO-024",
@@ -307,8 +307,8 @@
       "donem": "2026-07",
       "vade": "2026-07-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-07-17",
-      "tutar": 1101500
+      "tamamlanmaTarihi": "2026-07-14",
+      "tutar": 1103700
     },
     {
       "id": "YO-025",
@@ -316,8 +316,8 @@
       "donem": "2026-08",
       "vade": "2026-08-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-08-18",
-      "tutar": 1027800
+      "tamamlanmaTarihi": "2026-08-14",
+      "tutar": 934300
     },
     {
       "id": "YO-026",
@@ -325,8 +325,8 @@
       "donem": "2026-09",
       "vade": "2026-09-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-09-20",
-      "tutar": 1134300
+      "tamamlanmaTarihi": "2026-09-17",
+      "tutar": 934300
     },
     {
       "id": "YO-027",
@@ -335,7 +335,7 @@
       "vade": "2026-10-20",
       "durum": "yapildi",
       "tamamlanmaTarihi": "2026-10-22",
-      "tutar": 1224800
+      "tutar": 1195800
     },
     {
       "id": "YO-028",
@@ -343,8 +343,8 @@
       "donem": "2026-11",
       "vade": "2026-11-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-11-18",
-      "tutar": 1115100
+      "tamamlanmaTarihi": "2026-11-14",
+      "tutar": 932500
     },
     {
       "id": "YO-029",
@@ -352,8 +352,8 @@
       "donem": "2026-06",
       "vade": "2026-06-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-06-20",
-      "tutar": 432200
+      "tamamlanmaTarihi": "2026-06-21",
+      "tutar": 425000
     },
     {
       "id": "YO-030",
@@ -361,8 +361,8 @@
       "donem": "2026-07",
       "vade": "2026-07-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-07-19",
-      "tutar": 381300
+      "tamamlanmaTarihi": "2026-07-22",
+      "tutar": 428300
     },
     {
       "id": "YO-031",
@@ -370,8 +370,8 @@
       "donem": "2026-08",
       "vade": "2026-08-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-08-22",
-      "tutar": 418100
+      "tamamlanmaTarihi": "2026-08-18",
+      "tutar": 442400
     },
     {
       "id": "YO-032",
@@ -380,7 +380,7 @@
       "vade": "2026-09-20",
       "durum": "yapildi",
       "tamamlanmaTarihi": "2026-09-14",
-      "tutar": 414200
+      "tutar": 448800
     },
     {
       "id": "YO-033",
@@ -388,8 +388,8 @@
       "donem": "2026-10",
       "vade": "2026-10-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-10-16",
-      "tutar": 407500
+      "tamamlanmaTarihi": "2026-10-18",
+      "tutar": 393600
     },
     {
       "id": "YO-034",
@@ -398,7 +398,7 @@
       "vade": "2026-11-20",
       "durum": "yapilmadi",
       "tamamlanmaTarihi": null,
-      "tutar": 413600
+      "tutar": 449600
     },
     {
       "id": "YO-035",
@@ -406,8 +406,8 @@
       "donem": "2026-06",
       "vade": "2026-06-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-06-21",
-      "tutar": 765100
+      "tamamlanmaTarihi": "2026-06-17",
+      "tutar": 976700
     },
     {
       "id": "YO-036",
@@ -415,8 +415,8 @@
       "donem": "2026-07",
       "vade": "2026-07-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-07-19",
-      "tutar": 844100
+      "tamamlanmaTarihi": "2026-07-18",
+      "tutar": 893800
     },
     {
       "id": "YO-037",
@@ -424,8 +424,8 @@
       "donem": "2026-08",
       "vade": "2026-08-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-08-21",
-      "tutar": 937200
+      "tamamlanmaTarihi": "2026-08-20",
+      "tutar": 1013600
     },
     {
       "id": "YO-038",
@@ -433,8 +433,8 @@
       "donem": "2026-09",
       "vade": "2026-09-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-09-21",
-      "tutar": 764500
+      "tamamlanmaTarihi": "2026-09-22",
+      "tutar": 1115400
     },
     {
       "id": "YO-039",
@@ -442,8 +442,8 @@
       "donem": "2026-10",
       "vade": "2026-10-20",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-10-21",
-      "tutar": 793200
+      "tamamlanmaTarihi": "2026-10-18",
+      "tutar": 992000
     },
     {
       "id": "YO-040",
@@ -452,7 +452,7 @@
       "vade": "2026-11-20",
       "durum": "yapildi",
       "tamamlanmaTarihi": "2026-11-20",
-      "tutar": 1148500
+      "tutar": 1085100
     },
     {
       "id": "YO-041",
@@ -460,7 +460,7 @@
       "donem": "2026-06",
       "vade": "2026-06-05",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-06-05",
+      "tamamlanmaTarihi": "2026-05-30",
       "tutar": 1800000
     },
     {
@@ -469,7 +469,7 @@
       "donem": "2026-07",
       "vade": "2026-07-05",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-07-06",
+      "tamamlanmaTarihi": "2026-07-04",
       "tutar": 1800000
     },
     {
@@ -478,7 +478,7 @@
       "donem": "2026-08",
       "vade": "2026-08-05",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-08-07",
+      "tamamlanmaTarihi": "2026-08-03",
       "tutar": 1800000
     },
     {
@@ -487,7 +487,7 @@
       "donem": "2026-09",
       "vade": "2026-09-05",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-09-06",
+      "tamamlanmaTarihi": "2026-09-07",
       "tutar": 1800000
     },
     {
@@ -496,7 +496,7 @@
       "donem": "2026-10",
       "vade": "2026-10-05",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-10-02",
+      "tamamlanmaTarihi": "2026-10-03",
       "tutar": 1800000
     },
     {
@@ -505,7 +505,7 @@
       "donem": "2026-11",
       "vade": "2026-11-05",
       "durum": "yapildi",
-      "tamamlanmaTarihi": "2026-10-31",
+      "tamamlanmaTarihi": "2026-10-30",
       "tutar": 1800000
     }
   ],

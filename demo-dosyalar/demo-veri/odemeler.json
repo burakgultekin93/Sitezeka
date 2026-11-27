@@ -3,351 +3,378 @@
   "para": "kuruş (tam sayı)",
   "odemeler": [
     {
-      "daireId": "B-1",
-      "tarih": "2026-06-05",
-      "tutar": 196200,
-      "yontem": "havale",
+      "daireId": "A-1",
+      "tarih": "2026-06-01",
+      "tutar": 154200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0097",
-          "tutar": 196200
+          "tahakkukId": "TH-0001",
+          "tur": "ANAPARA",
+          "tutar": 154200
         }
       ],
       "id": "OD-0001"
     },
     {
-      "daireId": "C-11",
-      "tarih": "2026-06-05",
-      "tutar": 140400,
-      "yontem": "havale",
+      "daireId": "A-12",
+      "tarih": "2026-06-01",
+      "tutar": 133200,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0253",
-          "tutar": 140400
+          "tahakkukId": "TH-0067",
+          "tur": "ANAPARA",
+          "tutar": 133200
         }
       ],
       "id": "OD-0002"
     },
     {
       "daireId": "A-15",
-      "tarih": "2026-06-06",
+      "tarih": "2026-06-01",
       "tutar": 107400,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0085",
+          "tur": "ANAPARA",
           "tutar": 107400
         }
       ],
       "id": "OD-0003"
     },
     {
-      "daireId": "A-7",
-      "tarih": "2026-06-06",
-      "tutar": 237000,
+      "daireId": "A-5",
+      "tarih": "2026-06-01",
+      "tutar": 149400,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0037",
-          "tutar": 237000
+          "tahakkukId": "TH-0025",
+          "tur": "ANAPARA",
+          "tutar": 149400
         }
       ],
       "id": "OD-0004"
     },
     {
-      "daireId": "B-10",
-      "tarih": "2026-06-06",
-      "tutar": 155400,
-      "yontem": "havale",
+      "daireId": "A-6",
+      "tarih": "2026-06-01",
+      "tutar": 151200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0151",
-          "tutar": 155400
+          "tahakkukId": "TH-0031",
+          "tur": "ANAPARA",
+          "tutar": 151200
         }
       ],
       "id": "OD-0005"
     },
     {
-      "daireId": "B-6",
-      "tarih": "2026-06-06",
-      "tutar": 157200,
-      "yontem": "havale",
+      "daireId": "B-16",
+      "tarih": "2026-06-01",
+      "tutar": 133200,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0127",
-          "tutar": 157200
+          "tahakkukId": "TH-0187",
+          "tur": "ANAPARA",
+          "tutar": 133200
         }
       ],
       "id": "OD-0006"
     },
     {
-      "daireId": "B-9",
-      "tarih": "2026-06-06",
-      "tutar": 104400,
+      "daireId": "C-12",
+      "tarih": "2026-06-01",
+      "tutar": 145200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0145",
-          "tutar": 104400
+          "tahakkukId": "TH-0259",
+          "tur": "ANAPARA",
+          "tutar": 145200
         }
       ],
       "id": "OD-0007"
     },
     {
       "daireId": "C-14",
-      "tarih": "2026-06-06",
+      "tarih": "2026-06-01",
       "tutar": 158400,
-      "yontem": "eft",
+      "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0271",
+          "tur": "ANAPARA",
           "tutar": 158400
         }
       ],
       "id": "OD-0008"
     },
     {
-      "daireId": "C-8",
-      "tarih": "2026-06-06",
+      "daireId": "C-5",
+      "tarih": "2026-06-01",
       "tutar": 132600,
-      "yontem": "eft",
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0235",
+          "tahakkukId": "TH-0217",
+          "tur": "ANAPARA",
           "tutar": 132600
         }
       ],
       "id": "OD-0009"
     },
     {
-      "daireId": "A-3",
-      "tarih": "2026-06-07",
-      "tutar": 142200,
-      "yontem": "havale",
+      "daireId": "A-11",
+      "tarih": "2026-06-02",
+      "tutar": 140400,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0013",
-          "tutar": 142200
+          "tahakkukId": "TH-0061",
+          "tur": "ANAPARA",
+          "tutar": 140400
         }
       ],
       "id": "OD-0010"
     },
     {
-      "daireId": "B-14",
-      "tarih": "2026-06-07",
-      "tutar": 195000,
+      "daireId": "B-10",
+      "tarih": "2026-06-02",
+      "tutar": 155400,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0175",
-          "tutar": 195000
+          "tahakkukId": "TH-0151",
+          "tur": "ANAPARA",
+          "tutar": 155400
         }
       ],
       "id": "OD-0011"
     },
     {
-      "daireId": "B-7",
-      "tarih": "2026-06-07",
-      "tutar": 99600,
+      "daireId": "B-5",
+      "tarih": "2026-06-02",
+      "tutar": 146400,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0133",
-          "tutar": 99600
+          "tahakkukId": "TH-0121",
+          "tur": "ANAPARA",
+          "tutar": 146400
         }
       ],
       "id": "OD-0012"
     },
     {
-      "daireId": "C-6",
-      "tarih": "2026-06-07",
-      "tutar": 93600,
-      "yontem": "havale",
+      "daireId": "B-6",
+      "tarih": "2026-06-02",
+      "tutar": 157200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0223",
-          "tutar": 93600
+          "tahakkukId": "TH-0127",
+          "tur": "ANAPARA",
+          "tutar": 157200
         }
       ],
       "id": "OD-0013"
     },
     {
-      "daireId": "A-12",
-      "tarih": "2026-06-08",
-      "tutar": 133200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0067",
-          "tutar": 133200
-        }
-      ],
-      "id": "OD-0014"
-    },
-    {
-      "daireId": "A-4",
-      "tarih": "2026-06-08",
-      "tutar": 102600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0019",
-          "tutar": 102600
-        }
-      ],
-      "id": "OD-0015"
-    },
-    {
-      "daireId": "B-16",
-      "tarih": "2026-06-08",
-      "tutar": 133200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0187",
-          "tutar": 133200
-        }
-      ],
-      "id": "OD-0016"
-    },
-    {
-      "daireId": "B-4",
-      "tarih": "2026-06-08",
-      "tutar": 108600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0115",
-          "tutar": 108600
-        }
-      ],
-      "id": "OD-0017"
-    },
-    {
       "daireId": "B-8",
-      "tarih": "2026-06-08",
+      "tarih": "2026-06-02",
       "tutar": 238800,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0139",
+          "tur": "ANAPARA",
           "tutar": 238800
+        }
+      ],
+      "id": "OD-0014"
+    },
+    {
+      "daireId": "B-9",
+      "tarih": "2026-06-02",
+      "tutar": 104400,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0145",
+          "tur": "ANAPARA",
+          "tutar": 104400
+        }
+      ],
+      "id": "OD-0015"
+    },
+    {
+      "daireId": "C-11",
+      "tarih": "2026-06-02",
+      "tutar": 140400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0253",
+          "tur": "ANAPARA",
+          "tutar": 140400
+        }
+      ],
+      "id": "OD-0016"
+    },
+    {
+      "daireId": "C-2",
+      "tarih": "2026-06-02",
+      "tutar": 234000,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0199",
+          "tur": "ANAPARA",
+          "tutar": 234000
+        }
+      ],
+      "id": "OD-0017"
+    },
+    {
+      "daireId": "C-7",
+      "tarih": "2026-06-02",
+      "tutar": 154200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0229",
+          "tur": "ANAPARA",
+          "tutar": 154200
         }
       ],
       "id": "OD-0018"
     },
     {
-      "daireId": "C-1",
-      "tarih": "2026-06-08",
-      "tutar": 210000,
-      "yontem": "havale",
+      "daireId": "A-3",
+      "tarih": "2026-06-03",
+      "tutar": 142200,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0193",
-          "tutar": 210000
+          "tahakkukId": "TH-0013",
+          "tur": "ANAPARA",
+          "tutar": 142200
         }
       ],
       "id": "OD-0019"
     },
     {
-      "daireId": "C-12",
-      "tarih": "2026-06-08",
-      "tutar": 145200,
-      "yontem": "havale",
+      "daireId": "B-11",
+      "tarih": "2026-06-03",
+      "tutar": 107400,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0259",
-          "tutar": 145200
+          "tahakkukId": "TH-0157",
+          "tur": "ANAPARA",
+          "tutar": 107400
         }
       ],
       "id": "OD-0020"
     },
     {
-      "daireId": "C-16",
-      "tarih": "2026-06-08",
-      "tutar": 105600,
-      "yontem": "havale",
+      "daireId": "B-12",
+      "tarih": "2026-06-03",
+      "tutar": 143400,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0283",
-          "tutar": 105600
+          "tahakkukId": "TH-0163",
+          "tur": "ANAPARA",
+          "tutar": 143400
         }
       ],
       "id": "OD-0021"
     },
     {
-      "daireId": "C-3",
-      "tarih": "2026-06-08",
-      "tutar": 205200,
-      "yontem": "havale",
+      "daireId": "B-2",
+      "tarih": "2026-06-03",
+      "tutar": 151200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0205",
-          "tutar": 205200
+          "tahakkukId": "TH-0103",
+          "tur": "ANAPARA",
+          "tutar": 151200
         }
       ],
       "id": "OD-0022"
     },
     {
-      "daireId": "C-9",
-      "tarih": "2026-06-08",
-      "tutar": 98400,
+      "daireId": "B-4",
+      "tarih": "2026-06-03",
+      "tutar": 108600,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0241",
-          "tutar": 98400
+          "tahakkukId": "TH-0115",
+          "tur": "ANAPARA",
+          "tutar": 108600
         }
       ],
       "id": "OD-0023"
     },
     {
-      "daireId": "A-1",
-      "tarih": "2026-06-09",
-      "tutar": 154200,
+      "daireId": "C-1",
+      "tarih": "2026-06-03",
+      "tutar": 210000,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0001",
-          "tutar": 154200
+          "tahakkukId": "TH-0193",
+          "tur": "ANAPARA",
+          "tutar": 210000
         }
       ],
       "id": "OD-0024"
     },
     {
-      "daireId": "A-11",
-      "tarih": "2026-06-09",
-      "tutar": 140400,
-      "yontem": "havale",
+      "daireId": "C-4",
+      "tarih": "2026-06-03",
+      "tutar": 95400,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0061",
-          "tutar": 140400
+          "tahakkukId": "TH-0211",
+          "tur": "ANAPARA",
+          "tutar": 95400
         }
       ],
       "id": "OD-0025"
     },
     {
-      "daireId": "A-13",
-      "tarih": "2026-06-09",
-      "tutar": 105600,
-      "yontem": "havale",
+      "daireId": "C-8",
+      "tarih": "2026-06-03",
+      "tutar": 132600,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0073",
-          "tutar": 105600
+          "tahakkukId": "TH-0235",
+          "tur": "ANAPARA",
+          "tutar": 132600
         }
       ],
       "id": "OD-0026"
     },
     {
       "daireId": "A-14",
-      "tarih": "2026-06-09",
+      "tarih": "2026-06-04",
       "tutar": 95400,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0079",
+          "tur": "ANAPARA",
           "tutar": 95400
         }
       ],
@@ -355,337 +382,363 @@
     },
     {
       "daireId": "A-16",
-      "tarih": "2026-06-09",
+      "tarih": "2026-06-04",
       "tutar": 222000,
-      "yontem": "eft",
+      "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0091",
+          "tur": "ANAPARA",
           "tutar": 222000
         }
       ],
       "id": "OD-0028"
     },
     {
-      "daireId": "A-5",
-      "tarih": "2026-06-09",
-      "tutar": 149400,
-      "yontem": "eft",
+      "daireId": "A-4",
+      "tarih": "2026-06-04",
+      "tutar": 102600,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0025",
-          "tutar": 149400
+          "tahakkukId": "TH-0019",
+          "tur": "ANAPARA",
+          "tutar": 102600
         }
       ],
       "id": "OD-0029"
     },
     {
-      "daireId": "A-6",
-      "tarih": "2026-06-09",
-      "tutar": 151200,
-      "yontem": "nakit",
+      "daireId": "A-7",
+      "tarih": "2026-06-04",
+      "tutar": 237000,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0031",
-          "tutar": 151200
+          "tahakkukId": "TH-0037",
+          "tur": "ANAPARA",
+          "tutar": 237000
         }
       ],
       "id": "OD-0030"
     },
     {
-      "daireId": "A-9",
-      "tarih": "2026-06-09",
-      "tutar": 137400,
+      "daireId": "B-1",
+      "tarih": "2026-06-04",
+      "tutar": 196200,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0049",
-          "tutar": 137400
+          "tahakkukId": "TH-0097",
+          "tur": "ANAPARA",
+          "tutar": 196200
         }
       ],
       "id": "OD-0031"
     },
     {
-      "daireId": "B-12",
-      "tarih": "2026-06-09",
-      "tutar": 143400,
+      "daireId": "C-16",
+      "tarih": "2026-06-04",
+      "tutar": 105600,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0163",
-          "tutar": 143400
+          "tahakkukId": "TH-0283",
+          "tur": "ANAPARA",
+          "tutar": 105600
         }
       ],
       "id": "OD-0032"
     },
     {
-      "daireId": "B-2",
-      "tarih": "2026-06-09",
-      "tutar": 151200,
+      "daireId": "C-3",
+      "tarih": "2026-06-04",
+      "tutar": 205200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0103",
-          "tutar": 151200
+          "tahakkukId": "TH-0205",
+          "tur": "ANAPARA",
+          "tutar": 205200
         }
       ],
       "id": "OD-0033"
     },
     {
-      "daireId": "B-5",
-      "tarih": "2026-06-09",
-      "tutar": 146400,
+      "daireId": "C-6",
+      "tarih": "2026-06-04",
+      "tutar": 93600,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0121",
-          "tutar": 146400
+          "tahakkukId": "TH-0223",
+          "tur": "ANAPARA",
+          "tutar": 93600
         }
       ],
       "id": "OD-0034"
     },
     {
-      "daireId": "C-10",
-      "tarih": "2026-06-09",
-      "tutar": 152400,
-      "yontem": "nakit",
+      "daireId": "A-13",
+      "tarih": "2026-06-05",
+      "tutar": 105600,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0247",
-          "tutar": 152400
+          "tahakkukId": "TH-0073",
+          "tur": "ANAPARA",
+          "tutar": 105600
         }
       ],
       "id": "OD-0035"
     },
     {
-      "daireId": "C-2",
-      "tarih": "2026-06-09",
-      "tutar": 234000,
-      "yontem": "eft",
+      "daireId": "A-9",
+      "tarih": "2026-06-05",
+      "tutar": 137400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0199",
-          "tutar": 234000
+          "tahakkukId": "TH-0049",
+          "tur": "ANAPARA",
+          "tutar": 137400
         }
       ],
       "id": "OD-0036"
     },
     {
-      "daireId": "C-4",
-      "tarih": "2026-06-09",
-      "tutar": 95400,
-      "yontem": "havale",
+      "daireId": "B-14",
+      "tarih": "2026-06-05",
+      "tutar": 195000,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0211",
-          "tutar": 95400
+          "tahakkukId": "TH-0175",
+          "tur": "ANAPARA",
+          "tutar": 195000
         }
       ],
       "id": "OD-0037"
     },
     {
-      "daireId": "C-5",
-      "tarih": "2026-06-09",
-      "tutar": 132600,
-      "yontem": "nakit",
+      "daireId": "B-7",
+      "tarih": "2026-06-05",
+      "tutar": 99600,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0217",
-          "tutar": 132600
+          "tahakkukId": "TH-0133",
+          "tur": "ANAPARA",
+          "tutar": 99600
         }
       ],
       "id": "OD-0038"
     },
     {
-      "daireId": "C-7",
-      "tarih": "2026-06-09",
-      "tutar": 154200,
-      "yontem": "eft",
+      "daireId": "C-10",
+      "tarih": "2026-06-05",
+      "tutar": 152400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0229",
-          "tutar": 154200
+          "tahakkukId": "TH-0247",
+          "tur": "ANAPARA",
+          "tutar": 152400
         }
       ],
       "id": "OD-0039"
     },
     {
-      "daireId": "B-11",
-      "tarih": "2026-06-10",
-      "tutar": 107400,
-      "yontem": "havale",
+      "daireId": "C-9",
+      "tarih": "2026-06-05",
+      "tutar": 98400,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0157",
-          "tutar": 107400
+          "tahakkukId": "TH-0241",
+          "tur": "ANAPARA",
+          "tutar": 98400
         }
       ],
       "id": "OD-0040"
     },
     {
-      "daireId": "C-15",
-      "tarih": "2026-06-28",
-      "tutar": 102600,
+      "daireId": "A-16",
+      "tarih": "2026-07-01",
+      "tutar": 222000,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0277",
-          "tutar": 102600
+          "tahakkukId": "TH-0092",
+          "tur": "ANAPARA",
+          "tutar": 222000
         }
       ],
       "id": "OD-0041"
     },
     {
-      "daireId": "B-13",
-      "tarih": "2026-07-02",
-      "tutar": 154200,
+      "daireId": "A-3",
+      "tarih": "2026-07-01",
+      "tutar": 142200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0169",
-          "tutar": 154200
+          "tahakkukId": "TH-0014",
+          "tur": "ANAPARA",
+          "tutar": 142200
         }
       ],
       "id": "OD-0042"
     },
     {
-      "daireId": "A-11",
-      "tarih": "2026-07-05",
-      "tutar": 140400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0062",
-          "tutar": 140400
-        }
-      ],
-      "id": "OD-0043"
-    },
-    {
-      "daireId": "A-15",
-      "tarih": "2026-07-05",
-      "tutar": 107400,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0086",
-          "tutar": 107400
-        }
-      ],
-      "id": "OD-0044"
-    },
-    {
-      "daireId": "A-5",
-      "tarih": "2026-07-05",
-      "tutar": 149400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0026",
-          "tutar": 149400
-        }
-      ],
-      "id": "OD-0045"
-    },
-    {
-      "daireId": "A-1",
-      "tarih": "2026-07-06",
-      "tutar": 154200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0002",
-          "tutar": 154200
-        }
-      ],
-      "id": "OD-0046"
-    },
-    {
-      "daireId": "A-13",
-      "tarih": "2026-07-06",
-      "tutar": 105600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0074",
-          "tutar": 105600
-        }
-      ],
-      "id": "OD-0047"
-    },
-    {
-      "daireId": "A-3",
-      "tarih": "2026-07-06",
-      "tutar": 142200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0014",
-          "tutar": 142200
-        }
-      ],
-      "id": "OD-0048"
-    },
-    {
       "daireId": "A-4",
-      "tarih": "2026-07-06",
+      "tarih": "2026-07-01",
       "tutar": 102600,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0020",
+          "tur": "ANAPARA",
           "tutar": 102600
         }
       ],
-      "id": "OD-0049"
+      "id": "OD-0043"
+    },
+    {
+      "daireId": "A-6",
+      "tarih": "2026-07-01",
+      "tutar": 151200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0032",
+          "tur": "ANAPARA",
+          "tutar": 151200
+        }
+      ],
+      "id": "OD-0044"
+    },
+    {
+      "daireId": "B-16",
+      "tarih": "2026-07-01",
+      "tutar": 133200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0188",
+          "tur": "ANAPARA",
+          "tutar": 133200
+        }
+      ],
+      "id": "OD-0045"
     },
     {
       "daireId": "B-5",
-      "tarih": "2026-07-06",
+      "tarih": "2026-07-01",
       "tutar": 146400,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0122",
+          "tur": "ANAPARA",
           "tutar": 146400
+        }
+      ],
+      "id": "OD-0046"
+    },
+    {
+      "daireId": "B-9",
+      "tarih": "2026-07-01",
+      "tutar": 104400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0146",
+          "tur": "ANAPARA",
+          "tutar": 104400
+        }
+      ],
+      "id": "OD-0047"
+    },
+    {
+      "daireId": "C-12",
+      "tarih": "2026-07-01",
+      "tutar": 145200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0260",
+          "tur": "ANAPARA",
+          "tutar": 145200
+        }
+      ],
+      "id": "OD-0048"
+    },
+    {
+      "daireId": "C-3",
+      "tarih": "2026-07-01",
+      "tutar": 205200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0206",
+          "tur": "ANAPARA",
+          "tutar": 205200
+        }
+      ],
+      "id": "OD-0049"
+    },
+    {
+      "daireId": "A-11",
+      "tarih": "2026-07-02",
+      "tutar": 140400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0062",
+          "tur": "ANAPARA",
+          "tutar": 140400
         }
       ],
       "id": "OD-0050"
     },
     {
-      "daireId": "B-8",
-      "tarih": "2026-07-06",
-      "tutar": 238800,
+      "daireId": "A-12",
+      "tarih": "2026-07-02",
+      "tutar": 133200,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0140",
-          "tutar": 238800
+          "tahakkukId": "TH-0068",
+          "tur": "ANAPARA",
+          "tutar": 133200
         }
       ],
       "id": "OD-0051"
     },
     {
-      "daireId": "C-1",
-      "tarih": "2026-07-06",
-      "tutar": 210000,
-      "yontem": "havale",
+      "daireId": "B-1",
+      "tarih": "2026-07-02",
+      "tutar": 196200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0194",
-          "tutar": 210000
+          "tahakkukId": "TH-0098",
+          "tur": "ANAPARA",
+          "tutar": 196200
         }
       ],
       "id": "OD-0052"
     },
     {
       "daireId": "C-14",
-      "tarih": "2026-07-06",
+      "tarih": "2026-07-02",
       "tutar": 158400,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0272",
+          "tur": "ANAPARA",
           "tutar": 158400
         }
       ],
@@ -693,471 +746,882 @@
     },
     {
       "daireId": "C-2",
-      "tarih": "2026-07-06",
+      "tarih": "2026-07-02",
       "tutar": 234000,
-      "yontem": "havale",
+      "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0200",
+          "tur": "ANAPARA",
           "tutar": 234000
         }
       ],
       "id": "OD-0054"
     },
     {
-      "daireId": "A-7",
-      "tarih": "2026-07-07",
-      "tutar": 237000,
+      "daireId": "A-13",
+      "tarih": "2026-07-03",
+      "tutar": 105600,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0038",
-          "tutar": 237000
+          "tahakkukId": "TH-0074",
+          "tur": "ANAPARA",
+          "tutar": 105600
         }
       ],
       "id": "OD-0055"
     },
     {
-      "daireId": "B-11",
-      "tarih": "2026-07-07",
+      "daireId": "A-15",
+      "tarih": "2026-07-03",
       "tutar": 107400,
-      "yontem": "eft",
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0158",
+          "tahakkukId": "TH-0086",
+          "tur": "ANAPARA",
           "tutar": 107400
         }
       ],
       "id": "OD-0056"
     },
     {
-      "daireId": "B-12",
-      "tarih": "2026-07-07",
-      "tutar": 143400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0164",
-          "tutar": 143400
-        }
-      ],
-      "id": "OD-0057"
-    },
-    {
-      "daireId": "B-16",
-      "tarih": "2026-07-07",
-      "tutar": 133200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0188",
-          "tutar": 133200
-        }
-      ],
-      "id": "OD-0058"
-    },
-    {
-      "daireId": "C-3",
-      "tarih": "2026-07-07",
-      "tutar": 205200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0206",
-          "tutar": 205200
-        }
-      ],
-      "id": "OD-0059"
-    },
-    {
-      "daireId": "C-8",
-      "tarih": "2026-07-07",
-      "tutar": 132600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0236",
-          "tutar": 132600
-        }
-      ],
-      "id": "OD-0060"
-    },
-    {
-      "daireId": "A-6",
-      "tarih": "2026-07-08",
-      "tutar": 151200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0032",
-          "tutar": 151200
-        }
-      ],
-      "id": "OD-0061"
-    },
-    {
       "daireId": "B-10",
-      "tarih": "2026-07-08",
+      "tarih": "2026-07-03",
       "tutar": 155400,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0152",
+          "tur": "ANAPARA",
           "tutar": 155400
         }
       ],
-      "id": "OD-0062"
+      "id": "OD-0057"
     },
     {
-      "daireId": "B-14",
-      "tarih": "2026-07-08",
-      "tutar": 195000,
+      "daireId": "B-8",
+      "tarih": "2026-07-03",
+      "tutar": 238800,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0140",
+          "tur": "ANAPARA",
+          "tutar": 238800
+        }
+      ],
+      "id": "OD-0058"
+    },
+    {
+      "daireId": "C-1",
+      "tarih": "2026-07-03",
+      "tutar": 210000,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0176",
-          "tutar": 195000
+          "tahakkukId": "TH-0194",
+          "tur": "ANAPARA",
+          "tutar": 210000
         }
       ],
-      "id": "OD-0063"
-    },
-    {
-      "daireId": "B-2",
-      "tarih": "2026-07-08",
-      "tutar": 151200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0104",
-          "tutar": 151200
-        }
-      ],
-      "id": "OD-0064"
-    },
-    {
-      "daireId": "B-4",
-      "tarih": "2026-07-08",
-      "tutar": 108600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0116",
-          "tutar": 108600
-        }
-      ],
-      "id": "OD-0065"
-    },
-    {
-      "daireId": "C-12",
-      "tarih": "2026-07-08",
-      "tutar": 145200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0260",
-          "tutar": 145200
-        }
-      ],
-      "id": "OD-0066"
-    },
-    {
-      "daireId": "C-4",
-      "tarih": "2026-07-08",
-      "tutar": 95400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0212",
-          "tutar": 95400
-        }
-      ],
-      "id": "OD-0067"
-    },
-    {
-      "daireId": "C-5",
-      "tarih": "2026-07-08",
-      "tutar": 132600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0218",
-          "tutar": 132600
-        }
-      ],
-      "id": "OD-0068"
-    },
-    {
-      "daireId": "A-14",
-      "tarih": "2026-07-09",
-      "tutar": 95400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0080",
-          "tutar": 95400
-        }
-      ],
-      "id": "OD-0069"
-    },
-    {
-      "daireId": "A-16",
-      "tarih": "2026-07-09",
-      "tutar": 222000,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0092",
-          "tutar": 222000
-        }
-      ],
-      "id": "OD-0070"
-    },
-    {
-      "daireId": "A-9",
-      "tarih": "2026-07-09",
-      "tutar": 137400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0050",
-          "tutar": 137400
-        }
-      ],
-      "id": "OD-0071"
-    },
-    {
-      "daireId": "B-1",
-      "tarih": "2026-07-09",
-      "tutar": 196200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0098",
-          "tutar": 196200
-        }
-      ],
-      "id": "OD-0072"
-    },
-    {
-      "daireId": "B-6",
-      "tarih": "2026-07-09",
-      "tutar": 157200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0128",
-          "tutar": 157200
-        }
-      ],
-      "id": "OD-0073"
-    },
-    {
-      "daireId": "B-9",
-      "tarih": "2026-07-09",
-      "tutar": 104400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0146",
-          "tutar": 104400
-        }
-      ],
-      "id": "OD-0074"
+      "id": "OD-0059"
     },
     {
       "daireId": "C-10",
-      "tarih": "2026-07-09",
+      "tarih": "2026-07-03",
       "tutar": 152400,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0248",
+          "tur": "ANAPARA",
           "tutar": 152400
         }
       ],
-      "id": "OD-0075"
-    },
-    {
-      "daireId": "C-11",
-      "tarih": "2026-07-09",
-      "tutar": 140400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0254",
-          "tutar": 140400
-        }
-      ],
-      "id": "OD-0076"
-    },
-    {
-      "daireId": "C-16",
-      "tarih": "2026-07-09",
-      "tutar": 105600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0284",
-          "tutar": 105600
-        }
-      ],
-      "id": "OD-0077"
+      "id": "OD-0060"
     },
     {
       "daireId": "C-6",
-      "tarih": "2026-07-09",
+      "tarih": "2026-07-03",
       "tutar": 93600,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0224",
+          "tur": "ANAPARA",
           "tutar": 93600
+        }
+      ],
+      "id": "OD-0061"
+    },
+    {
+      "daireId": "C-7",
+      "tarih": "2026-07-03",
+      "tutar": 154200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0230",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        }
+      ],
+      "id": "OD-0062"
+    },
+    {
+      "daireId": "C-8",
+      "tarih": "2026-07-03",
+      "tutar": 132600,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0236",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        }
+      ],
+      "id": "OD-0063"
+    },
+    {
+      "daireId": "A-1",
+      "tarih": "2026-07-04",
+      "tutar": 154200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0002",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        }
+      ],
+      "id": "OD-0064"
+    },
+    {
+      "daireId": "A-5",
+      "tarih": "2026-07-04",
+      "tutar": 149400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0026",
+          "tur": "ANAPARA",
+          "tutar": 149400
+        }
+      ],
+      "id": "OD-0065"
+    },
+    {
+      "daireId": "A-7",
+      "tarih": "2026-07-04",
+      "tutar": 237000,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0038",
+          "tur": "ANAPARA",
+          "tutar": 237000
+        }
+      ],
+      "id": "OD-0066"
+    },
+    {
+      "daireId": "B-12",
+      "tarih": "2026-07-04",
+      "tutar": 143400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0164",
+          "tur": "ANAPARA",
+          "tutar": 143400
+        }
+      ],
+      "id": "OD-0067"
+    },
+    {
+      "daireId": "C-4",
+      "tarih": "2026-07-04",
+      "tutar": 95400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0212",
+          "tur": "ANAPARA",
+          "tutar": 95400
+        }
+      ],
+      "id": "OD-0068"
+    },
+    {
+      "daireId": "C-5",
+      "tarih": "2026-07-04",
+      "tutar": 132600,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0218",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        }
+      ],
+      "id": "OD-0069"
+    },
+    {
+      "daireId": "C-9",
+      "tarih": "2026-07-04",
+      "tutar": 98400,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0242",
+          "tur": "ANAPARA",
+          "tutar": 98400
+        }
+      ],
+      "id": "OD-0070"
+    },
+    {
+      "daireId": "A-14",
+      "tarih": "2026-07-05",
+      "tutar": 95400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0080",
+          "tur": "ANAPARA",
+          "tutar": 95400
+        }
+      ],
+      "id": "OD-0071"
+    },
+    {
+      "daireId": "A-9",
+      "tarih": "2026-07-05",
+      "tutar": 137400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0050",
+          "tur": "ANAPARA",
+          "tutar": 137400
+        }
+      ],
+      "id": "OD-0072"
+    },
+    {
+      "daireId": "B-11",
+      "tarih": "2026-07-05",
+      "tutar": 107400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0158",
+          "tur": "ANAPARA",
+          "tutar": 107400
+        }
+      ],
+      "id": "OD-0073"
+    },
+    {
+      "daireId": "B-14",
+      "tarih": "2026-07-05",
+      "tutar": 195000,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0176",
+          "tur": "ANAPARA",
+          "tutar": 195000
+        }
+      ],
+      "id": "OD-0074"
+    },
+    {
+      "daireId": "B-2",
+      "tarih": "2026-07-05",
+      "tutar": 151200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0104",
+          "tur": "ANAPARA",
+          "tutar": 151200
+        }
+      ],
+      "id": "OD-0075"
+    },
+    {
+      "daireId": "B-4",
+      "tarih": "2026-07-05",
+      "tutar": 108600,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0116",
+          "tur": "ANAPARA",
+          "tutar": 108600
+        }
+      ],
+      "id": "OD-0076"
+    },
+    {
+      "daireId": "B-6",
+      "tarih": "2026-07-05",
+      "tutar": 157200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0128",
+          "tur": "ANAPARA",
+          "tutar": 157200
+        }
+      ],
+      "id": "OD-0077"
+    },
+    {
+      "daireId": "C-11",
+      "tarih": "2026-07-05",
+      "tutar": 140400,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0254",
+          "tur": "ANAPARA",
+          "tutar": 140400
         }
       ],
       "id": "OD-0078"
     },
     {
-      "daireId": "C-7",
-      "tarih": "2026-07-09",
-      "tutar": 154200,
-      "yontem": "nakit",
+      "daireId": "C-16",
+      "tarih": "2026-07-05",
+      "tutar": 105600,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0230",
-          "tutar": 154200
+          "tahakkukId": "TH-0284",
+          "tur": "ANAPARA",
+          "tutar": 105600
         }
       ],
       "id": "OD-0079"
     },
     {
-      "daireId": "C-9",
-      "tarih": "2026-07-09",
-      "tutar": 98400,
-      "yontem": "havale",
+      "daireId": "A-10",
+      "tarih": "2026-07-10",
+      "tutar": 225425,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0242",
-          "tutar": 98400
+          "tahakkukId": "TH-0055",
+          "tur": "TAZMINAT",
+          "tutar": 12425
+        },
+        {
+          "tahakkukId": "TH-0055",
+          "tur": "ANAPARA",
+          "tutar": 213000
         }
       ],
       "id": "OD-0080"
     },
     {
-      "daireId": "A-12",
-      "tarih": "2026-07-10",
-      "tutar": 133200,
+      "daireId": "C-15",
+      "tarih": "2026-07-18",
+      "tutar": 109953,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0068",
-          "tutar": 133200
+          "tahakkukId": "TH-0277",
+          "tur": "TAZMINAT",
+          "tutar": 7353
+        },
+        {
+          "tahakkukId": "TH-0277",
+          "tur": "ANAPARA",
+          "tutar": 102600
         }
       ],
       "id": "OD-0081"
     },
     {
-      "daireId": "C-13",
-      "tarih": "2026-07-26",
-      "tutar": 199200,
+      "daireId": "B-14",
+      "tarih": "2026-07-30",
+      "tutar": 195000,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0265",
-          "tutar": 199200
+          "tahakkukId": "TH-0177",
+          "tur": "ANAPARA",
+          "tutar": 195000
         }
       ],
       "id": "OD-0082"
     },
     {
-      "daireId": "A-8",
-      "tarih": "2026-08-03",
-      "tutar": 108600,
-      "yontem": "havale",
+      "daireId": "B-15",
+      "tarih": "2026-07-31",
+      "tutar": 229478,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0044",
-          "tutar": 108600
+          "tahakkukId": "TH-0181",
+          "tur": "TAZMINAT",
+          "tutar": 10024
+        },
+        {
+          "tahakkukId": "TH-0181",
+          "tur": "ANAPARA",
+          "tutar": 107400
+        },
+        {
+          "tahakkukId": "TH-0182",
+          "tur": "TAZMINAT",
+          "tutar": 4654
+        },
+        {
+          "tahakkukId": "TH-0182",
+          "tur": "ANAPARA",
+          "tutar": 107400
         }
       ],
       "id": "OD-0083"
     },
     {
-      "daireId": "A-12",
-      "tarih": "2026-08-05",
-      "tutar": 133200,
-      "yontem": "eft",
+      "daireId": "A-11",
+      "tarih": "2026-08-01",
+      "tutar": 140400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0069",
-          "tutar": 133200
+          "tahakkukId": "TH-0063",
+          "tur": "ANAPARA",
+          "tutar": 140400
         }
       ],
       "id": "OD-0084"
     },
     {
-      "daireId": "A-16",
-      "tarih": "2026-08-05",
-      "tutar": 222000,
-      "yontem": "eft",
+      "daireId": "A-13",
+      "tarih": "2026-08-01",
+      "tutar": 105600,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0093",
-          "tutar": 222000
+          "tahakkukId": "TH-0075",
+          "tur": "ANAPARA",
+          "tutar": 105600
         }
       ],
       "id": "OD-0085"
     },
     {
-      "daireId": "A-4",
-      "tarih": "2026-08-05",
-      "tutar": 102600,
+      "daireId": "A-14",
+      "tarih": "2026-08-01",
+      "tutar": 95400,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0021",
-          "tutar": 102600
+          "tahakkukId": "TH-0081",
+          "tur": "ANAPARA",
+          "tutar": 95400
         }
       ],
       "id": "OD-0086"
     },
     {
-      "daireId": "A-7",
-      "tarih": "2026-08-05",
-      "tutar": 237000,
-      "yontem": "havale",
+      "daireId": "A-16",
+      "tarih": "2026-08-01",
+      "tutar": 222000,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0039",
-          "tutar": 237000
+          "tahakkukId": "TH-0093",
+          "tur": "ANAPARA",
+          "tutar": 222000
         }
       ],
       "id": "OD-0087"
     },
     {
-      "daireId": "B-1",
-      "tarih": "2026-08-05",
-      "tutar": 196200,
-      "yontem": "eft",
+      "daireId": "A-4",
+      "tarih": "2026-08-01",
+      "tutar": 102600,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0099",
-          "tutar": 196200
+          "tahakkukId": "TH-0021",
+          "tur": "ANAPARA",
+          "tutar": 102600
         }
       ],
       "id": "OD-0088"
     },
     {
+      "daireId": "A-6",
+      "tarih": "2026-08-01",
+      "tutar": 151200,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0033",
+          "tur": "ANAPARA",
+          "tutar": 151200
+        }
+      ],
+      "id": "OD-0089"
+    },
+    {
+      "daireId": "A-9",
+      "tarih": "2026-08-01",
+      "tutar": 137400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0051",
+          "tur": "ANAPARA",
+          "tutar": 137400
+        }
+      ],
+      "id": "OD-0090"
+    },
+    {
+      "daireId": "B-12",
+      "tarih": "2026-08-01",
+      "tutar": 143400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0165",
+          "tur": "ANAPARA",
+          "tutar": 143400
+        }
+      ],
+      "id": "OD-0091"
+    },
+    {
+      "daireId": "B-2",
+      "tarih": "2026-08-01",
+      "tutar": 151200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0105",
+          "tur": "ANAPARA",
+          "tutar": 151200
+        }
+      ],
+      "id": "OD-0092"
+    },
+    {
+      "daireId": "B-5",
+      "tarih": "2026-08-01",
+      "tutar": 146400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0123",
+          "tur": "ANAPARA",
+          "tutar": 146400
+        }
+      ],
+      "id": "OD-0093"
+    },
+    {
+      "daireId": "C-12",
+      "tarih": "2026-08-01",
+      "tutar": 145200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0261",
+          "tur": "ANAPARA",
+          "tutar": 145200
+        }
+      ],
+      "id": "OD-0094"
+    },
+    {
+      "daireId": "C-16",
+      "tarih": "2026-08-01",
+      "tutar": 105600,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0285",
+          "tur": "ANAPARA",
+          "tutar": 105600
+        }
+      ],
+      "id": "OD-0095"
+    },
+    {
+      "daireId": "C-8",
+      "tarih": "2026-08-01",
+      "tutar": 132600,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0237",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        }
+      ],
+      "id": "OD-0096"
+    },
+    {
+      "daireId": "A-12",
+      "tarih": "2026-08-02",
+      "tutar": 133200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0069",
+          "tur": "ANAPARA",
+          "tutar": 133200
+        }
+      ],
+      "id": "OD-0097"
+    },
+    {
+      "daireId": "A-5",
+      "tarih": "2026-08-02",
+      "tutar": 149400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0027",
+          "tur": "ANAPARA",
+          "tutar": 149400
+        }
+      ],
+      "id": "OD-0098"
+    },
+    {
+      "daireId": "B-4",
+      "tarih": "2026-08-02",
+      "tutar": 108600,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0117",
+          "tur": "ANAPARA",
+          "tutar": 108600
+        }
+      ],
+      "id": "OD-0099"
+    },
+    {
+      "daireId": "B-8",
+      "tarih": "2026-08-02",
+      "tutar": 238800,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0141",
+          "tur": "ANAPARA",
+          "tutar": 238800
+        }
+      ],
+      "id": "OD-0100"
+    },
+    {
+      "daireId": "C-7",
+      "tarih": "2026-08-02",
+      "tutar": 154200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0231",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        }
+      ],
+      "id": "OD-0101"
+    },
+    {
+      "daireId": "C-9",
+      "tarih": "2026-08-02",
+      "tutar": 98400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0243",
+          "tur": "ANAPARA",
+          "tutar": 98400
+        }
+      ],
+      "id": "OD-0102"
+    },
+    {
+      "daireId": "C-14",
+      "tarih": "2026-08-03",
+      "tutar": 158400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0273",
+          "tur": "ANAPARA",
+          "tutar": 158400
+        }
+      ],
+      "id": "OD-0103"
+    },
+    {
+      "daireId": "C-5",
+      "tarih": "2026-08-03",
+      "tutar": 132600,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0219",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        }
+      ],
+      "id": "OD-0104"
+    },
+    {
+      "daireId": "C-6",
+      "tarih": "2026-08-03",
+      "tutar": 93600,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0225",
+          "tur": "ANAPARA",
+          "tutar": 93600
+        }
+      ],
+      "id": "OD-0105"
+    },
+    {
+      "daireId": "A-1",
+      "tarih": "2026-08-04",
+      "tutar": 154200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0003",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        }
+      ],
+      "id": "OD-0106"
+    },
+    {
+      "daireId": "A-15",
+      "tarih": "2026-08-04",
+      "tutar": 107400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0087",
+          "tur": "ANAPARA",
+          "tutar": 107400
+        }
+      ],
+      "id": "OD-0107"
+    },
+    {
+      "daireId": "A-7",
+      "tarih": "2026-08-04",
+      "tutar": 237000,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0039",
+          "tur": "ANAPARA",
+          "tutar": 237000
+        }
+      ],
+      "id": "OD-0108"
+    },
+    {
       "daireId": "B-10",
-      "tarih": "2026-08-05",
+      "tarih": "2026-08-04",
       "tutar": 155400,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0153",
+          "tur": "ANAPARA",
           "tutar": 155400
         }
       ],
-      "id": "OD-0089"
+      "id": "OD-0109"
+    },
+    {
+      "daireId": "B-6",
+      "tarih": "2026-08-04",
+      "tutar": 157200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0129",
+          "tur": "ANAPARA",
+          "tutar": 157200
+        }
+      ],
+      "id": "OD-0110"
+    },
+    {
+      "daireId": "B-9",
+      "tarih": "2026-08-04",
+      "tutar": 104400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0147",
+          "tur": "ANAPARA",
+          "tutar": 104400
+        }
+      ],
+      "id": "OD-0111"
+    },
+    {
+      "daireId": "C-1",
+      "tarih": "2026-08-04",
+      "tutar": 210000,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0195",
+          "tur": "ANAPARA",
+          "tutar": 210000
+        }
+      ],
+      "id": "OD-0112"
+    },
+    {
+      "daireId": "A-3",
+      "tarih": "2026-08-05",
+      "tutar": 142200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0015",
+          "tur": "ANAPARA",
+          "tutar": 142200
+        }
+      ],
+      "id": "OD-0113"
+    },
+    {
+      "daireId": "B-1",
+      "tarih": "2026-08-05",
+      "tutar": 196200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0099",
+          "tur": "ANAPARA",
+          "tutar": 196200
+        }
+      ],
+      "id": "OD-0114"
     },
     {
       "daireId": "B-16",
@@ -1167,436 +1631,155 @@
       "mahsup": [
         {
           "tahakkukId": "TH-0189",
+          "tur": "ANAPARA",
           "tutar": 133200
-        }
-      ],
-      "id": "OD-0090"
-    },
-    {
-      "daireId": "B-2",
-      "tarih": "2026-08-05",
-      "tutar": 151200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0105",
-          "tutar": 151200
-        }
-      ],
-      "id": "OD-0091"
-    },
-    {
-      "daireId": "B-5",
-      "tarih": "2026-08-05",
-      "tutar": 146400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0123",
-          "tutar": 146400
-        }
-      ],
-      "id": "OD-0092"
-    },
-    {
-      "daireId": "C-8",
-      "tarih": "2026-08-05",
-      "tutar": 132600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0237",
-          "tutar": 132600
-        }
-      ],
-      "id": "OD-0093"
-    },
-    {
-      "daireId": "C-9",
-      "tarih": "2026-08-05",
-      "tutar": 98400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0243",
-          "tutar": 98400
-        }
-      ],
-      "id": "OD-0094"
-    },
-    {
-      "daireId": "A-1",
-      "tarih": "2026-08-06",
-      "tutar": 154200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0003",
-          "tutar": 154200
-        }
-      ],
-      "id": "OD-0095"
-    },
-    {
-      "daireId": "B-8",
-      "tarih": "2026-08-06",
-      "tutar": 238800,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0141",
-          "tutar": 238800
-        }
-      ],
-      "id": "OD-0096"
-    },
-    {
-      "daireId": "B-9",
-      "tarih": "2026-08-06",
-      "tutar": 104400,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0147",
-          "tutar": 104400
-        }
-      ],
-      "id": "OD-0097"
-    },
-    {
-      "daireId": "C-14",
-      "tarih": "2026-08-06",
-      "tutar": 158400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0273",
-          "tutar": 158400
-        }
-      ],
-      "id": "OD-0098"
-    },
-    {
-      "daireId": "C-2",
-      "tarih": "2026-08-06",
-      "tutar": 234000,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0201",
-          "tutar": 234000
-        }
-      ],
-      "id": "OD-0099"
-    },
-    {
-      "daireId": "C-5",
-      "tarih": "2026-08-06",
-      "tutar": 132600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0219",
-          "tutar": 132600
-        }
-      ],
-      "id": "OD-0100"
-    },
-    {
-      "daireId": "A-11",
-      "tarih": "2026-08-07",
-      "tutar": 140400,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0063",
-          "tutar": 140400
-        }
-      ],
-      "id": "OD-0101"
-    },
-    {
-      "daireId": "A-5",
-      "tarih": "2026-08-07",
-      "tutar": 149400,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0027",
-          "tutar": 149400
-        }
-      ],
-      "id": "OD-0102"
-    },
-    {
-      "daireId": "A-9",
-      "tarih": "2026-08-07",
-      "tutar": 137400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0051",
-          "tutar": 137400
-        }
-      ],
-      "id": "OD-0103"
-    },
-    {
-      "daireId": "C-3",
-      "tarih": "2026-08-07",
-      "tutar": 205200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0207",
-          "tutar": 205200
-        }
-      ],
-      "id": "OD-0104"
-    },
-    {
-      "daireId": "C-7",
-      "tarih": "2026-08-07",
-      "tutar": 154200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0231",
-          "tutar": 154200
-        }
-      ],
-      "id": "OD-0105"
-    },
-    {
-      "daireId": "A-6",
-      "tarih": "2026-08-08",
-      "tutar": 151200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0033",
-          "tutar": 151200
-        }
-      ],
-      "id": "OD-0106"
-    },
-    {
-      "daireId": "A-8",
-      "tarih": "2026-08-08",
-      "tutar": 108600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0043",
-          "tutar": 108600
-        }
-      ],
-      "id": "OD-0107"
-    },
-    {
-      "daireId": "B-14",
-      "tarih": "2026-08-08",
-      "tutar": 195000,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0177",
-          "tutar": 195000
-        }
-      ],
-      "id": "OD-0108"
-    },
-    {
-      "daireId": "B-4",
-      "tarih": "2026-08-08",
-      "tutar": 108600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0117",
-          "tutar": 108600
-        }
-      ],
-      "id": "OD-0109"
-    },
-    {
-      "daireId": "C-1",
-      "tarih": "2026-08-08",
-      "tutar": 210000,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0195",
-          "tutar": 210000
-        }
-      ],
-      "id": "OD-0110"
-    },
-    {
-      "daireId": "C-10",
-      "tarih": "2026-08-08",
-      "tutar": 152400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0249",
-          "tutar": 152400
-        }
-      ],
-      "id": "OD-0111"
-    },
-    {
-      "daireId": "C-12",
-      "tarih": "2026-08-08",
-      "tutar": 145200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0261",
-          "tutar": 145200
-        }
-      ],
-      "id": "OD-0112"
-    },
-    {
-      "daireId": "C-16",
-      "tarih": "2026-08-08",
-      "tutar": 105600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0285",
-          "tutar": 105600
-        }
-      ],
-      "id": "OD-0113"
-    },
-    {
-      "daireId": "C-6",
-      "tarih": "2026-08-08",
-      "tutar": 93600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0225",
-          "tutar": 93600
-        }
-      ],
-      "id": "OD-0114"
-    },
-    {
-      "daireId": "A-13",
-      "tarih": "2026-08-09",
-      "tutar": 105600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0075",
-          "tutar": 105600
         }
       ],
       "id": "OD-0115"
     },
     {
-      "daireId": "A-14",
-      "tarih": "2026-08-09",
-      "tutar": 95400,
-      "yontem": "havale",
+      "daireId": "C-10",
+      "tarih": "2026-08-05",
+      "tutar": 152400,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0081",
-          "tutar": 95400
+          "tahakkukId": "TH-0249",
+          "tur": "ANAPARA",
+          "tutar": 152400
         }
       ],
       "id": "OD-0116"
     },
     {
-      "daireId": "A-15",
-      "tarih": "2026-08-09",
-      "tutar": 107400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0087",
-          "tutar": 107400
-        }
-      ],
-      "id": "OD-0117"
-    },
-    {
-      "daireId": "A-3",
-      "tarih": "2026-08-09",
-      "tutar": 142200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0015",
-          "tutar": 142200
-        }
-      ],
-      "id": "OD-0118"
-    },
-    {
-      "daireId": "B-12",
-      "tarih": "2026-08-09",
-      "tutar": 143400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0165",
-          "tutar": 143400
-        }
-      ],
-      "id": "OD-0119"
-    },
-    {
-      "daireId": "B-6",
-      "tarih": "2026-08-09",
-      "tutar": 157200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0129",
-          "tutar": 157200
-        }
-      ],
-      "id": "OD-0120"
-    },
-    {
       "daireId": "C-11",
-      "tarih": "2026-08-09",
+      "tarih": "2026-08-05",
       "tutar": 140400,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0255",
+          "tur": "ANAPARA",
           "tutar": 140400
         }
       ],
-      "id": "OD-0121"
+      "id": "OD-0117"
+    },
+    {
+      "daireId": "C-2",
+      "tarih": "2026-08-05",
+      "tutar": 234000,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0201",
+          "tur": "ANAPARA",
+          "tutar": 234000
+        }
+      ],
+      "id": "OD-0118"
+    },
+    {
+      "daireId": "C-3",
+      "tarih": "2026-08-05",
+      "tutar": 205200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0207",
+          "tur": "ANAPARA",
+          "tutar": 205200
+        }
+      ],
+      "id": "OD-0119"
     },
     {
       "daireId": "C-4",
-      "tarih": "2026-08-09",
+      "tarih": "2026-08-05",
       "tutar": 95400,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0213",
+          "tur": "ANAPARA",
           "tutar": 95400
+        }
+      ],
+      "id": "OD-0120"
+    },
+    {
+      "daireId": "A-10",
+      "tarih": "2026-08-06",
+      "tutar": 224360,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0056",
+          "tur": "TAZMINAT",
+          "tutar": 11360
+        },
+        {
+          "tahakkukId": "TH-0056",
+          "tur": "ANAPARA",
+          "tutar": 213000
+        }
+      ],
+      "id": "OD-0121"
+    },
+    {
+      "daireId": "B-13",
+      "tarih": "2026-08-06",
+      "tutar": 332558,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0169",
+          "tur": "TAZMINAT",
+          "tutar": 15934
+        },
+        {
+          "tahakkukId": "TH-0169",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        },
+        {
+          "tahakkukId": "TH-0170",
+          "tur": "TAZMINAT",
+          "tutar": 8224
+        },
+        {
+          "tahakkukId": "TH-0170",
+          "tur": "ANAPARA",
+          "tutar": 154200
         }
       ],
       "id": "OD-0122"
     },
     {
-      "daireId": "B-13",
-      "tarih": "2026-08-12",
-      "tutar": 154200,
-      "yontem": "eft",
+      "daireId": "C-13",
+      "tarih": "2026-08-09",
+      "tutar": 431600,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0170",
-          "tutar": 154200
+          "tahakkukId": "TH-0265",
+          "tur": "TAZMINAT",
+          "tutar": 21580
+        },
+        {
+          "tahakkukId": "TH-0265",
+          "tur": "ANAPARA",
+          "tutar": 199200
+        },
+        {
+          "tahakkukId": "TH-0266",
+          "tur": "TAZMINAT",
+          "tutar": 11620
+        },
+        {
+          "tahakkukId": "TH-0266",
+          "tur": "ANAPARA",
+          "tutar": 199200
         }
       ],
       "id": "OD-0123"
@@ -1604,2196 +1787,2566 @@
     {
       "daireId": "A-2",
       "tarih": "2026-08-16",
-      "tutar": 208200,
-      "yontem": "eft",
+      "tutar": 455958,
+      "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0007",
+          "tur": "TAZMINAT",
+          "tutar": 24984
+        },
+        {
+          "tahakkukId": "TH-0007",
+          "tur": "ANAPARA",
+          "tutar": 208200
+        },
+        {
+          "tahakkukId": "TH-0008",
+          "tur": "TAZMINAT",
+          "tutar": 14574
+        },
+        {
+          "tahakkukId": "TH-0008",
+          "tur": "ANAPARA",
           "tutar": 208200
         }
       ],
       "id": "OD-0124"
     },
     {
-      "daireId": "A-10",
-      "tarih": "2026-08-18",
-      "tutar": 213000,
-      "yontem": "eft",
+      "daireId": "A-8",
+      "tarih": "2026-08-22",
+      "tutar": 240006,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0056",
-          "tutar": 213000
+          "tahakkukId": "TH-0043",
+          "tur": "TAZMINAT",
+          "tutar": 14118
+        },
+        {
+          "tahakkukId": "TH-0043",
+          "tur": "ANAPARA",
+          "tutar": 108600
+        },
+        {
+          "tahakkukId": "TH-0044",
+          "tur": "TAZMINAT",
+          "tutar": 8688
+        },
+        {
+          "tahakkukId": "TH-0044",
+          "tur": "ANAPARA",
+          "tutar": 108600
         }
       ],
       "id": "OD-0125"
     },
     {
       "daireId": "A-10",
-      "tarih": "2026-08-19",
-      "tutar": 213000,
-      "yontem": "havale",
+      "tarih": "2026-08-29",
+      "tutar": 221520,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0055",
+          "tahakkukId": "TH-0057",
+          "tur": "TAZMINAT",
+          "tutar": 8520
+        },
+        {
+          "tahakkukId": "TH-0057",
+          "tur": "ANAPARA",
           "tutar": 213000
         }
       ],
       "id": "OD-0126"
     },
     {
-      "daireId": "C-13",
-      "tarih": "2026-08-23",
-      "tutar": 199200,
-      "yontem": "eft",
+      "daireId": "A-12",
+      "tarih": "2026-08-31",
+      "tutar": 133200,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0266",
-          "tutar": 199200
+          "tahakkukId": "TH-0070",
+          "tur": "ANAPARA",
+          "tutar": 133200
         }
       ],
       "id": "OD-0127"
     },
     {
-      "daireId": "B-15",
-      "tarih": "2026-08-24",
-      "tutar": 107400,
-      "yontem": "eft",
+      "daireId": "B-11",
+      "tarih": "2026-08-31",
+      "tutar": 29654,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0181",
-          "tutar": 107400
+          "tahakkukId": "TH-0159",
+          "tur": "TAZMINAT",
+          "tutar": 4654
+        },
+        {
+          "tahakkukId": "TH-0159",
+          "tur": "ANAPARA",
+          "tutar": 25000
         }
       ],
       "id": "OD-0128"
     },
     {
-      "daireId": "C-15",
-      "tarih": "2026-09-02",
-      "tutar": 102600,
+      "daireId": "A-14",
+      "tarih": "2026-09-01",
+      "tutar": 120400,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0279",
-          "tutar": 102600
+          "tahakkukId": "TH-0082",
+          "tur": "ANAPARA",
+          "tutar": 95400
+        },
+        {
+          "tahakkukId": "TH-0350",
+          "tur": "ANAPARA",
+          "tutar": 25000
         }
       ],
       "id": "OD-0129"
     },
     {
-      "daireId": "A-5",
-      "tarih": "2026-09-05",
-      "tutar": 174400,
-      "yontem": "eft",
+      "daireId": "A-16",
+      "tarih": "2026-09-01",
+      "tutar": 247000,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0028",
-          "tutar": 149400
+          "tahakkukId": "TH-0094",
+          "tur": "ANAPARA",
+          "tutar": 222000
         },
         {
-          "tahakkukId": "TH-0341",
+          "tahakkukId": "TH-0352",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0130"
     },
     {
-      "daireId": "A-9",
-      "tarih": "2026-09-05",
-      "tutar": 162400,
-      "yontem": "nakit",
+      "daireId": "A-4",
+      "tarih": "2026-09-01",
+      "tutar": 127600,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0052",
-          "tutar": 137400
+          "tahakkukId": "TH-0022",
+          "tur": "ANAPARA",
+          "tutar": 102600
         },
         {
-          "tahakkukId": "TH-0345",
+          "tahakkukId": "TH-0340",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0131"
     },
     {
-      "daireId": "B-1",
-      "tarih": "2026-09-05",
-      "tutar": 221200,
+      "daireId": "A-9",
+      "tarih": "2026-09-01",
+      "tutar": 162400,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0100",
-          "tutar": 196200
+          "tahakkukId": "TH-0052",
+          "tur": "ANAPARA",
+          "tutar": 137400
         },
         {
-          "tahakkukId": "TH-0353",
+          "tahakkukId": "TH-0345",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0132"
     },
     {
-      "daireId": "B-12",
-      "tarih": "2026-09-05",
-      "tutar": 168400,
-      "yontem": "eft",
+      "daireId": "B-1",
+      "tarih": "2026-09-01",
+      "tutar": 221200,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0166",
-          "tutar": 143400
+          "tahakkukId": "TH-0100",
+          "tur": "ANAPARA",
+          "tutar": 196200
         },
         {
-          "tahakkukId": "TH-0364",
+          "tahakkukId": "TH-0353",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0133"
     },
     {
-      "daireId": "C-10",
-      "tarih": "2026-09-05",
-      "tutar": 177400,
-      "yontem": "nakit",
+      "daireId": "B-16",
+      "tarih": "2026-09-01",
+      "tutar": 158200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0250",
-          "tutar": 152400
+          "tahakkukId": "TH-0190",
+          "tur": "ANAPARA",
+          "tutar": 133200
         },
         {
-          "tahakkukId": "TH-0378",
+          "tahakkukId": "TH-0368",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0134"
     },
     {
-      "daireId": "C-14",
-      "tarih": "2026-09-05",
-      "tutar": 183400,
-      "yontem": "havale",
+      "daireId": "B-6",
+      "tarih": "2026-09-01",
+      "tutar": 182200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0274",
-          "tutar": 158400
+          "tahakkukId": "TH-0130",
+          "tur": "ANAPARA",
+          "tutar": 157200
         },
         {
-          "tahakkukId": "TH-0382",
+          "tahakkukId": "TH-0358",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0135"
     },
     {
-      "daireId": "C-16",
-      "tarih": "2026-09-05",
-      "tutar": 130600,
-      "yontem": "eft",
+      "daireId": "B-9",
+      "tarih": "2026-09-01",
+      "tutar": 129400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0286",
-          "tutar": 105600
+          "tahakkukId": "TH-0148",
+          "tur": "ANAPARA",
+          "tutar": 104400
         },
         {
-          "tahakkukId": "TH-0384",
+          "tahakkukId": "TH-0361",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0136"
     },
     {
-      "daireId": "A-1",
-      "tarih": "2026-09-06",
-      "tutar": 179200,
+      "daireId": "C-1",
+      "tarih": "2026-09-01",
+      "tutar": 235000,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0004",
-          "tutar": 154200
+          "tahakkukId": "TH-0196",
+          "tur": "ANAPARA",
+          "tutar": 210000
         },
         {
-          "tahakkukId": "TH-0337",
+          "tahakkukId": "TH-0369",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0137"
     },
     {
-      "daireId": "A-13",
-      "tarih": "2026-09-06",
-      "tutar": 130600,
+      "daireId": "C-11",
+      "tarih": "2026-09-01",
+      "tutar": 165400,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0076",
-          "tutar": 105600
+          "tahakkukId": "TH-0256",
+          "tur": "ANAPARA",
+          "tutar": 140400
         },
         {
-          "tahakkukId": "TH-0349",
+          "tahakkukId": "TH-0379",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0138"
     },
     {
-      "daireId": "A-3",
-      "tarih": "2026-09-06",
-      "tutar": 167200,
-      "yontem": "havale",
+      "daireId": "C-2",
+      "tarih": "2026-09-01",
+      "tutar": 259000,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0016",
-          "tutar": 142200
+          "tahakkukId": "TH-0202",
+          "tur": "ANAPARA",
+          "tutar": 234000
         },
         {
-          "tahakkukId": "TH-0339",
+          "tahakkukId": "TH-0370",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0139"
     },
     {
-      "daireId": "B-6",
-      "tarih": "2026-09-06",
-      "tutar": 182200,
+      "daireId": "C-7",
+      "tarih": "2026-09-01",
+      "tutar": 179200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0130",
-          "tutar": 157200
+          "tahakkukId": "TH-0232",
+          "tur": "ANAPARA",
+          "tutar": 154200
         },
         {
-          "tahakkukId": "TH-0358",
+          "tahakkukId": "TH-0375",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0140"
     },
     {
-      "daireId": "C-3",
-      "tarih": "2026-09-06",
-      "tutar": 230200,
-      "yontem": "havale",
+      "daireId": "C-8",
+      "tarih": "2026-09-01",
+      "tutar": 157600,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0208",
-          "tutar": 205200
+          "tahakkukId": "TH-0238",
+          "tur": "ANAPARA",
+          "tutar": 132600
         },
         {
-          "tahakkukId": "TH-0371",
+          "tahakkukId": "TH-0376",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0141"
     },
     {
-      "daireId": "C-4",
-      "tarih": "2026-09-06",
-      "tutar": 120400,
+      "daireId": "A-6",
+      "tarih": "2026-09-02",
+      "tutar": 176200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0214",
-          "tutar": 95400
+          "tahakkukId": "TH-0034",
+          "tur": "ANAPARA",
+          "tutar": 151200
         },
         {
-          "tahakkukId": "TH-0372",
+          "tahakkukId": "TH-0342",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0142"
     },
     {
-      "daireId": "C-8",
-      "tarih": "2026-09-06",
-      "tutar": 157600,
-      "yontem": "nakit",
+      "daireId": "B-10",
+      "tarih": "2026-09-02",
+      "tutar": 180400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0238",
-          "tutar": 132600
+          "tahakkukId": "TH-0154",
+          "tur": "ANAPARA",
+          "tutar": 155400
         },
         {
-          "tahakkukId": "TH-0376",
+          "tahakkukId": "TH-0362",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0143"
     },
     {
-      "daireId": "A-15",
-      "tarih": "2026-09-07",
-      "tutar": 132400,
+      "daireId": "B-2",
+      "tarih": "2026-09-02",
+      "tutar": 176200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0088",
-          "tutar": 107400
+          "tahakkukId": "TH-0106",
+          "tur": "ANAPARA",
+          "tutar": 151200
         },
         {
-          "tahakkukId": "TH-0351",
+          "tahakkukId": "TH-0354",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0144"
     },
     {
-      "daireId": "A-7",
-      "tarih": "2026-09-07",
-      "tutar": 262000,
+      "daireId": "B-4",
+      "tarih": "2026-09-02",
+      "tutar": 133600,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0040",
-          "tutar": 237000
+          "tahakkukId": "TH-0118",
+          "tur": "ANAPARA",
+          "tutar": 108600
         },
         {
-          "tahakkukId": "TH-0343",
+          "tahakkukId": "TH-0356",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0145"
     },
     {
-      "daireId": "B-15",
-      "tarih": "2026-09-07",
-      "tutar": 107400,
-      "yontem": "eft",
+      "daireId": "C-14",
+      "tarih": "2026-09-02",
+      "tutar": 183400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0183",
-          "tutar": 107400
+          "tahakkukId": "TH-0274",
+          "tur": "ANAPARA",
+          "tutar": 158400
+        },
+        {
+          "tahakkukId": "TH-0382",
+          "tur": "ANAPARA",
+          "tutar": 25000
         }
       ],
       "id": "OD-0146"
     },
     {
-      "daireId": "B-4",
-      "tarih": "2026-09-07",
-      "tutar": 133600,
-      "yontem": "nakit",
+      "daireId": "C-4",
+      "tarih": "2026-09-02",
+      "tutar": 120400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0118",
-          "tutar": 108600
+          "tahakkukId": "TH-0214",
+          "tur": "ANAPARA",
+          "tutar": 95400
         },
         {
-          "tahakkukId": "TH-0356",
+          "tahakkukId": "TH-0372",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0147"
     },
     {
-      "daireId": "B-9",
-      "tarih": "2026-09-07",
-      "tutar": 129400,
-      "yontem": "eft",
+      "daireId": "A-2",
+      "tarih": "2026-09-03",
+      "tutar": 218263,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0148",
-          "tutar": 104400
+          "tahakkukId": "TH-0009",
+          "tur": "TAZMINAT",
+          "tutar": 10063
         },
         {
-          "tahakkukId": "TH-0361",
-          "tutar": 25000
+          "tahakkukId": "TH-0009",
+          "tur": "ANAPARA",
+          "tutar": 208200
         }
       ],
       "id": "OD-0148"
     },
     {
-      "daireId": "C-5",
-      "tarih": "2026-09-07",
-      "tutar": 157600,
+      "daireId": "A-3",
+      "tarih": "2026-09-03",
+      "tutar": 167200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0220",
-          "tutar": 132600
+          "tahakkukId": "TH-0016",
+          "tur": "ANAPARA",
+          "tutar": 142200
         },
         {
-          "tahakkukId": "TH-0373",
+          "tahakkukId": "TH-0339",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0149"
     },
     {
-      "daireId": "C-6",
-      "tarih": "2026-09-07",
-      "tutar": 118600,
-      "yontem": "eft",
+      "daireId": "A-7",
+      "tarih": "2026-09-03",
+      "tutar": 262000,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0226",
-          "tutar": 93600
+          "tahakkukId": "TH-0040",
+          "tur": "ANAPARA",
+          "tutar": 237000
         },
         {
-          "tahakkukId": "TH-0374",
+          "tahakkukId": "TH-0343",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0150"
     },
     {
-      "daireId": "C-7",
-      "tarih": "2026-09-07",
-      "tutar": 179200,
-      "yontem": "havale",
+      "daireId": "B-12",
+      "tarih": "2026-09-03",
+      "tutar": 168400,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0232",
-          "tutar": 154200
+          "tahakkukId": "TH-0166",
+          "tur": "ANAPARA",
+          "tutar": 143400
         },
         {
-          "tahakkukId": "TH-0375",
+          "tahakkukId": "TH-0364",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0151"
     },
     {
-      "daireId": "C-9",
-      "tarih": "2026-09-07",
-      "tutar": 123400,
+      "daireId": "B-14",
+      "tarih": "2026-09-03",
+      "tutar": 25000,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0244",
-          "tutar": 98400
-        },
-        {
-          "tahakkukId": "TH-0377",
+          "tahakkukId": "TH-0178",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0152"
     },
     {
-      "daireId": "A-11",
-      "tarih": "2026-09-08",
-      "tutar": 165400,
-      "yontem": "havale",
+      "daireId": "C-10",
+      "tarih": "2026-09-03",
+      "tutar": 177400,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0064",
-          "tutar": 140400
+          "tahakkukId": "TH-0250",
+          "tur": "ANAPARA",
+          "tutar": 152400
         },
         {
-          "tahakkukId": "TH-0347",
+          "tahakkukId": "TH-0378",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0153"
     },
     {
-      "daireId": "A-12",
-      "tarih": "2026-09-08",
-      "tutar": 133200,
+      "daireId": "C-5",
+      "tarih": "2026-09-03",
+      "tutar": 157600,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0070",
-          "tutar": 133200
+          "tahakkukId": "TH-0220",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        },
+        {
+          "tahakkukId": "TH-0373",
+          "tur": "ANAPARA",
+          "tutar": 25000
         }
       ],
       "id": "OD-0154"
     },
     {
-      "daireId": "A-16",
-      "tarih": "2026-09-08",
-      "tutar": 247000,
-      "yontem": "havale",
+      "daireId": "C-6",
+      "tarih": "2026-09-03",
+      "tutar": 118600,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0094",
-          "tutar": 222000
+          "tahakkukId": "TH-0226",
+          "tur": "ANAPARA",
+          "tutar": 93600
         },
         {
-          "tahakkukId": "TH-0352",
+          "tahakkukId": "TH-0374",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0155"
     },
     {
-      "daireId": "A-4",
-      "tarih": "2026-09-08",
-      "tutar": 127600,
-      "yontem": "havale",
+      "daireId": "A-1",
+      "tarih": "2026-09-04",
+      "tutar": 179200,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0022",
-          "tutar": 102600
+          "tahakkukId": "TH-0004",
+          "tur": "ANAPARA",
+          "tutar": 154200
         },
         {
-          "tahakkukId": "TH-0340",
+          "tahakkukId": "TH-0337",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0156"
     },
     {
-      "daireId": "A-6",
-      "tarih": "2026-09-08",
-      "tutar": 176200,
+      "daireId": "A-13",
+      "tarih": "2026-09-04",
+      "tutar": 130600,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0034",
-          "tutar": 151200
+          "tahakkukId": "TH-0076",
+          "tur": "ANAPARA",
+          "tutar": 105600
         },
         {
-          "tahakkukId": "TH-0342",
+          "tahakkukId": "TH-0349",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0157"
     },
     {
-      "daireId": "B-11",
-      "tarih": "2026-09-08",
-      "tutar": 25000,
-      "yontem": "eft",
+      "daireId": "A-5",
+      "tarih": "2026-09-04",
+      "tutar": 174400,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0363",
+          "tahakkukId": "TH-0028",
+          "tur": "ANAPARA",
+          "tutar": 149400
+        },
+        {
+          "tahakkukId": "TH-0341",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0158"
     },
     {
-      "daireId": "B-2",
-      "tarih": "2026-09-08",
-      "tutar": 176200,
+      "daireId": "B-5",
+      "tarih": "2026-09-04",
+      "tutar": 171400,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0106",
-          "tutar": 151200
+          "tahakkukId": "TH-0124",
+          "tur": "ANAPARA",
+          "tutar": 146400
         },
         {
-          "tahakkukId": "TH-0354",
+          "tahakkukId": "TH-0357",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0159"
     },
     {
-      "daireId": "C-1",
-      "tarih": "2026-09-08",
-      "tutar": 235000,
-      "yontem": "eft",
+      "daireId": "B-8",
+      "tarih": "2026-09-04",
+      "tutar": 263800,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0196",
-          "tutar": 210000
+          "tahakkukId": "TH-0142",
+          "tur": "ANAPARA",
+          "tutar": 238800
         },
         {
-          "tahakkukId": "TH-0369",
+          "tahakkukId": "TH-0360",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0160"
     },
     {
-      "daireId": "A-14",
-      "tarih": "2026-09-09",
-      "tutar": 120400,
-      "yontem": "eft",
+      "daireId": "C-3",
+      "tarih": "2026-09-04",
+      "tutar": 230200,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0082",
-          "tutar": 95400
+          "tahakkukId": "TH-0208",
+          "tur": "ANAPARA",
+          "tutar": 205200
         },
         {
-          "tahakkukId": "TH-0350",
+          "tahakkukId": "TH-0371",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0161"
     },
     {
-      "daireId": "A-2",
-      "tarih": "2026-09-09",
-      "tutar": 208200,
+      "daireId": "A-11",
+      "tarih": "2026-09-05",
+      "tutar": 165400,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0009",
-          "tutar": 208200
+          "tahakkukId": "TH-0064",
+          "tur": "ANAPARA",
+          "tutar": 140400
+        },
+        {
+          "tahakkukId": "TH-0347",
+          "tur": "ANAPARA",
+          "tutar": 25000
         }
       ],
       "id": "OD-0162"
     },
     {
-      "daireId": "B-10",
-      "tarih": "2026-09-09",
-      "tutar": 180400,
-      "yontem": "havale",
+      "daireId": "A-15",
+      "tarih": "2026-09-05",
+      "tutar": 132400,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0154",
-          "tutar": 155400
+          "tahakkukId": "TH-0088",
+          "tur": "ANAPARA",
+          "tutar": 107400
         },
         {
-          "tahakkukId": "TH-0362",
+          "tahakkukId": "TH-0351",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0163"
     },
     {
-      "daireId": "B-16",
-      "tarih": "2026-09-09",
-      "tutar": 158200,
-      "yontem": "eft",
+      "daireId": "B-7",
+      "tarih": "2026-09-05",
+      "tutar": 40438,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0190",
-          "tutar": 133200
+          "tahakkukId": "TH-0134",
+          "tur": "TAZMINAT",
+          "tutar": 10292
         },
         {
-          "tahakkukId": "TH-0368",
-          "tutar": 25000
+          "tahakkukId": "TH-0134",
+          "tur": "ANAPARA",
+          "tutar": 30146
         }
       ],
       "id": "OD-0164"
     },
     {
-      "daireId": "B-5",
-      "tarih": "2026-09-09",
-      "tutar": 171400,
+      "daireId": "C-12",
+      "tarih": "2026-09-05",
+      "tutar": 170200,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0124",
-          "tutar": 146400
+          "tahakkukId": "TH-0262",
+          "tur": "ANAPARA",
+          "tutar": 145200
         },
         {
-          "tahakkukId": "TH-0357",
+          "tahakkukId": "TH-0380",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0165"
     },
     {
-      "daireId": "B-7",
-      "tarih": "2026-09-09",
-      "tutar": 25000,
+      "daireId": "C-16",
+      "tarih": "2026-09-05",
+      "tutar": 130600,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0359",
+          "tahakkukId": "TH-0286",
+          "tur": "ANAPARA",
+          "tutar": 105600
+        },
+        {
+          "tahakkukId": "TH-0384",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0166"
     },
     {
-      "daireId": "B-8",
-      "tarih": "2026-09-09",
-      "tutar": 263800,
-      "yontem": "eft",
+      "daireId": "C-9",
+      "tarih": "2026-09-05",
+      "tutar": 123400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0142",
-          "tutar": 238800
+          "tahakkukId": "TH-0244",
+          "tur": "ANAPARA",
+          "tutar": 98400
         },
         {
-          "tahakkukId": "TH-0360",
+          "tahakkukId": "TH-0377",
+          "tur": "ANAPARA",
           "tutar": 25000
         }
       ],
       "id": "OD-0167"
     },
     {
-      "daireId": "C-11",
-      "tarih": "2026-09-09",
-      "tutar": 165400,
-      "yontem": "eft",
+      "daireId": "C-15",
+      "tarih": "2026-09-06",
+      "tutar": 221445,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0256",
-          "tutar": 140400
+          "tahakkukId": "TH-0278",
+          "tur": "TAZMINAT",
+          "tutar": 10773
         },
         {
-          "tahakkukId": "TH-0379",
-          "tutar": 25000
+          "tahakkukId": "TH-0278",
+          "tur": "ANAPARA",
+          "tutar": 102600
+        },
+        {
+          "tahakkukId": "TH-0279",
+          "tur": "TAZMINAT",
+          "tutar": 5472
+        },
+        {
+          "tahakkukId": "TH-0279",
+          "tur": "ANAPARA",
+          "tutar": 102600
         }
       ],
       "id": "OD-0168"
     },
     {
-      "daireId": "C-12",
+      "daireId": "A-8",
       "tarih": "2026-09-09",
-      "tutar": 170200,
-      "yontem": "eft",
+      "tutar": 114935,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0262",
-          "tutar": 145200
+          "tahakkukId": "TH-0045",
+          "tur": "TAZMINAT",
+          "tutar": 6335
         },
         {
-          "tahakkukId": "TH-0380",
-          "tutar": 25000
+          "tahakkukId": "TH-0045",
+          "tur": "ANAPARA",
+          "tutar": 108600
         }
       ],
       "id": "OD-0169"
     },
     {
-      "daireId": "C-2",
-      "tarih": "2026-09-09",
-      "tutar": 259000,
+      "daireId": "C-13",
+      "tarih": "2026-09-14",
+      "tutar": 212480,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0202",
-          "tutar": 234000
+          "tahakkukId": "TH-0267",
+          "tur": "TAZMINAT",
+          "tutar": 13280
         },
         {
-          "tahakkukId": "TH-0370",
-          "tutar": 25000
+          "tahakkukId": "TH-0267",
+          "tur": "ANAPARA",
+          "tutar": 199200
         }
       ],
       "id": "OD-0170"
     },
     {
-      "daireId": "B-14",
-      "tarih": "2026-09-11",
-      "tutar": 25000,
-      "yontem": "nakit",
+      "daireId": "A-10",
+      "tarih": "2026-09-29",
+      "tutar": 221520,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0366",
-          "tutar": 25000
+          "tahakkukId": "TH-0058",
+          "tur": "TAZMINAT",
+          "tutar": 8520
+        },
+        {
+          "tahakkukId": "TH-0058",
+          "tur": "ANAPARA",
+          "tutar": 213000
         }
       ],
       "id": "OD-0171"
     },
     {
-      "daireId": "A-2",
-      "tarih": "2026-09-14",
-      "tutar": 208200,
+      "daireId": "A-1",
+      "tarih": "2026-10-01",
+      "tutar": 154200,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0008",
-          "tutar": 208200
+          "tahakkukId": "TH-0005",
+          "tur": "ANAPARA",
+          "tutar": 154200
         }
       ],
       "id": "OD-0172"
     },
     {
-      "daireId": "B-15",
-      "tarih": "2026-09-14",
-      "tutar": 107400,
+      "daireId": "A-13",
+      "tarih": "2026-10-01",
+      "tutar": 105600,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0182",
-          "tutar": 107400
+          "tahakkukId": "TH-0077",
+          "tur": "ANAPARA",
+          "tutar": 105600
         }
       ],
       "id": "OD-0173"
     },
     {
-      "daireId": "A-8",
-      "tarih": "2026-09-17",
-      "tutar": 108600,
-      "yontem": "eft",
+      "daireId": "A-14",
+      "tarih": "2026-10-01",
+      "tutar": 95400,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0045",
-          "tutar": 108600
+          "tahakkukId": "TH-0083",
+          "tur": "ANAPARA",
+          "tutar": 95400
         }
       ],
       "id": "OD-0174"
     },
     {
-      "daireId": "B-15",
-      "tarih": "2026-09-25",
+      "daireId": "A-15",
+      "tarih": "2026-10-01",
       "tutar": 107400,
-      "yontem": "eft",
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0184",
+          "tahakkukId": "TH-0089",
+          "tur": "ANAPARA",
           "tutar": 107400
         }
       ],
       "id": "OD-0175"
     },
     {
-      "daireId": "C-13",
-      "tarih": "2026-09-25",
-      "tutar": 199200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0267",
-          "tutar": 199200
-        }
-      ],
-      "id": "OD-0176"
-    },
-    {
-      "daireId": "C-15",
-      "tarih": "2026-09-25",
-      "tutar": 102600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0278",
-          "tutar": 102600
-        }
-      ],
-      "id": "OD-0177"
-    },
-    {
-      "daireId": "B-13",
-      "tarih": "2026-09-29",
-      "tutar": 154200,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0171",
-          "tutar": 154200
-        }
-      ],
-      "id": "OD-0178"
-    },
-    {
-      "daireId": "B-13",
-      "tarih": "2026-09-30",
-      "tutar": 154200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0172",
-          "tutar": 154200
-        }
-      ],
-      "id": "OD-0179"
-    },
-    {
-      "daireId": "A-9",
-      "tarih": "2026-10-05",
-      "tutar": 137400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0053",
-          "tutar": 137400
-        }
-      ],
-      "id": "OD-0180"
-    },
-    {
-      "daireId": "B-6",
-      "tarih": "2026-10-05",
-      "tutar": 157200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0131",
-          "tutar": 157200
-        }
-      ],
-      "id": "OD-0181"
-    },
-    {
-      "daireId": "C-1",
-      "tarih": "2026-10-05",
-      "tutar": 210000,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0197",
-          "tutar": 210000
-        }
-      ],
-      "id": "OD-0182"
-    },
-    {
-      "daireId": "C-10",
-      "tarih": "2026-10-05",
-      "tutar": 152400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0251",
-          "tutar": 152400
-        }
-      ],
-      "id": "OD-0183"
-    },
-    {
-      "daireId": "C-14",
-      "tarih": "2026-10-05",
-      "tutar": 158400,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0275",
-          "tutar": 158400
-        }
-      ],
-      "id": "OD-0184"
-    },
-    {
-      "daireId": "C-2",
-      "tarih": "2026-10-05",
-      "tutar": 234000,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0203",
-          "tutar": 234000
-        }
-      ],
-      "id": "OD-0185"
-    },
-    {
-      "daireId": "C-3",
-      "tarih": "2026-10-05",
-      "tutar": 205200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0209",
-          "tutar": 205200
-        }
-      ],
-      "id": "OD-0186"
-    },
-    {
-      "daireId": "C-9",
-      "tarih": "2026-10-05",
-      "tutar": 98400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0245",
-          "tutar": 98400
-        }
-      ],
-      "id": "OD-0187"
-    },
-    {
-      "daireId": "A-13",
-      "tarih": "2026-10-06",
-      "tutar": 105600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0077",
-          "tutar": 105600
-        }
-      ],
-      "id": "OD-0188"
-    },
-    {
-      "daireId": "A-15",
-      "tarih": "2026-10-06",
-      "tutar": 107400,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0089",
-          "tutar": 107400
-        }
-      ],
-      "id": "OD-0189"
-    },
-    {
-      "daireId": "A-16",
-      "tarih": "2026-10-06",
-      "tutar": 222000,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0095",
-          "tutar": 222000
-        }
-      ],
-      "id": "OD-0190"
-    },
-    {
-      "daireId": "A-3",
-      "tarih": "2026-10-06",
-      "tutar": 142200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0017",
-          "tutar": 142200
-        }
-      ],
-      "id": "OD-0191"
-    },
-    {
-      "daireId": "A-6",
-      "tarih": "2026-10-06",
-      "tutar": 151200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0035",
-          "tutar": 151200
-        }
-      ],
-      "id": "OD-0192"
-    },
-    {
-      "daireId": "B-10",
-      "tarih": "2026-10-06",
-      "tutar": 155400,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0155",
-          "tutar": 155400
-        }
-      ],
-      "id": "OD-0193"
-    },
-    {
-      "daireId": "B-1",
-      "tarih": "2026-10-07",
-      "tutar": 196200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0101",
-          "tutar": 196200
-        }
-      ],
-      "id": "OD-0194"
-    },
-    {
-      "daireId": "B-2",
-      "tarih": "2026-10-07",
-      "tutar": 151200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0107",
-          "tutar": 151200
-        }
-      ],
-      "id": "OD-0195"
-    },
-    {
-      "daireId": "C-16",
-      "tarih": "2026-10-07",
-      "tutar": 105600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0287",
-          "tutar": 105600
-        }
-      ],
-      "id": "OD-0196"
-    },
-    {
-      "daireId": "C-4",
-      "tarih": "2026-10-07",
-      "tutar": 57200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0215",
-          "tutar": 57200
-        }
-      ],
-      "id": "OD-0197"
-    },
-    {
-      "daireId": "C-5",
-      "tarih": "2026-10-07",
-      "tutar": 132600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0221",
-          "tutar": 132600
-        }
-      ],
-      "id": "OD-0198"
-    },
-    {
-      "daireId": "A-11",
-      "tarih": "2026-10-08",
-      "tutar": 140400,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0065",
-          "tutar": 140400
-        }
-      ],
-      "id": "OD-0199"
-    },
-    {
-      "daireId": "B-4",
-      "tarih": "2026-10-08",
-      "tutar": 108600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0119",
-          "tutar": 108600
-        }
-      ],
-      "id": "OD-0200"
-    },
-    {
-      "daireId": "B-5",
-      "tarih": "2026-10-08",
-      "tutar": 146400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0125",
-          "tutar": 146400
-        }
-      ],
-      "id": "OD-0201"
-    },
-    {
-      "daireId": "B-8",
-      "tarih": "2026-10-08",
-      "tutar": 238800,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0143",
-          "tutar": 238800
-        }
-      ],
-      "id": "OD-0202"
-    },
-    {
-      "daireId": "B-9",
-      "tarih": "2026-10-08",
-      "tutar": 62600,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0149",
-          "tutar": 62600
-        }
-      ],
-      "id": "OD-0203"
-    },
-    {
-      "daireId": "C-12",
-      "tarih": "2026-10-08",
-      "tutar": 145200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0263",
-          "tutar": 145200
-        }
-      ],
-      "id": "OD-0204"
-    },
-    {
-      "daireId": "C-6",
-      "tarih": "2026-10-08",
-      "tutar": 93600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0227",
-          "tutar": 93600
-        }
-      ],
-      "id": "OD-0205"
-    },
-    {
-      "daireId": "C-8",
-      "tarih": "2026-10-08",
-      "tutar": 132600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0239",
-          "tutar": 132600
-        }
-      ],
-      "id": "OD-0206"
-    },
-    {
-      "daireId": "A-1",
-      "tarih": "2026-10-09",
-      "tutar": 154200,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0005",
-          "tutar": 154200
-        }
-      ],
-      "id": "OD-0207"
-    },
-    {
-      "daireId": "A-14",
-      "tarih": "2026-10-09",
-      "tutar": 95400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0083",
-          "tutar": 95400
-        }
-      ],
-      "id": "OD-0208"
-    },
-    {
-      "daireId": "A-4",
-      "tarih": "2026-10-09",
-      "tutar": 102600,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0023",
-          "tutar": 102600
-        }
-      ],
-      "id": "OD-0209"
-    },
-    {
-      "daireId": "A-5",
-      "tarih": "2026-10-09",
-      "tutar": 149400,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0029",
-          "tutar": 149400
-        }
-      ],
-      "id": "OD-0210"
-    },
-    {
-      "daireId": "A-7",
-      "tarih": "2026-10-09",
-      "tutar": 142200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0041",
-          "tutar": 142200
-        }
-      ],
-      "id": "OD-0211"
-    },
-    {
       "daireId": "B-12",
-      "tarih": "2026-10-09",
+      "tarih": "2026-10-01",
       "tutar": 143400,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0167",
+          "tur": "ANAPARA",
           "tutar": 143400
         }
       ],
-      "id": "OD-0212"
+      "id": "OD-0176"
     },
     {
-      "daireId": "B-16",
-      "tarih": "2026-10-09",
-      "tutar": 79900,
+      "daireId": "B-6",
+      "tarih": "2026-10-01",
+      "tutar": 157200,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0191",
-          "tutar": 79900
+          "tahakkukId": "TH-0131",
+          "tur": "ANAPARA",
+          "tutar": 157200
         }
       ],
-      "id": "OD-0213"
+      "id": "OD-0177"
     },
     {
-      "daireId": "C-11",
-      "tarih": "2026-10-09",
-      "tutar": 140400,
+      "daireId": "C-1",
+      "tarih": "2026-10-01",
+      "tutar": 210000,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0257",
-          "tutar": 140400
+          "tahakkukId": "TH-0197",
+          "tur": "ANAPARA",
+          "tutar": 210000
         }
       ],
-      "id": "OD-0214"
+      "id": "OD-0178"
+    },
+    {
+      "daireId": "C-10",
+      "tarih": "2026-10-01",
+      "tutar": 152400,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0251",
+          "tur": "ANAPARA",
+          "tutar": 152400
+        }
+      ],
+      "id": "OD-0179"
+    },
+    {
+      "daireId": "C-2",
+      "tarih": "2026-10-01",
+      "tutar": 234000,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0203",
+          "tur": "ANAPARA",
+          "tutar": 234000
+        }
+      ],
+      "id": "OD-0180"
+    },
+    {
+      "daireId": "C-4",
+      "tarih": "2026-10-01",
+      "tutar": 57200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0215",
+          "tur": "ANAPARA",
+          "tutar": 57200
+        }
+      ],
+      "id": "OD-0181"
+    },
+    {
+      "daireId": "C-5",
+      "tarih": "2026-10-01",
+      "tutar": 132600,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0221",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        }
+      ],
+      "id": "OD-0182"
     },
     {
       "daireId": "C-7",
-      "tarih": "2026-10-09",
+      "tarih": "2026-10-01",
       "tutar": 154200,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0233",
+          "tur": "ANAPARA",
           "tutar": 154200
+        }
+      ],
+      "id": "OD-0183"
+    },
+    {
+      "daireId": "A-6",
+      "tarih": "2026-10-02",
+      "tutar": 151200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0035",
+          "tur": "ANAPARA",
+          "tutar": 151200
+        }
+      ],
+      "id": "OD-0184"
+    },
+    {
+      "daireId": "B-4",
+      "tarih": "2026-10-02",
+      "tutar": 108600,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0119",
+          "tur": "ANAPARA",
+          "tutar": 108600
+        }
+      ],
+      "id": "OD-0185"
+    },
+    {
+      "daireId": "C-12",
+      "tarih": "2026-10-02",
+      "tutar": 145200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0263",
+          "tur": "ANAPARA",
+          "tutar": 145200
+        }
+      ],
+      "id": "OD-0186"
+    },
+    {
+      "daireId": "C-3",
+      "tarih": "2026-10-02",
+      "tutar": 205200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0209",
+          "tur": "ANAPARA",
+          "tutar": 205200
+        }
+      ],
+      "id": "OD-0187"
+    },
+    {
+      "daireId": "C-9",
+      "tarih": "2026-10-02",
+      "tutar": 98400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0245",
+          "tur": "ANAPARA",
+          "tutar": 98400
+        }
+      ],
+      "id": "OD-0188"
+    },
+    {
+      "daireId": "A-11",
+      "tarih": "2026-10-03",
+      "tutar": 140400,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0065",
+          "tur": "ANAPARA",
+          "tutar": 140400
+        }
+      ],
+      "id": "OD-0189"
+    },
+    {
+      "daireId": "A-5",
+      "tarih": "2026-10-03",
+      "tutar": 149400,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0029",
+          "tur": "ANAPARA",
+          "tutar": 149400
+        }
+      ],
+      "id": "OD-0190"
+    },
+    {
+      "daireId": "A-9",
+      "tarih": "2026-10-03",
+      "tutar": 137400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0053",
+          "tur": "ANAPARA",
+          "tutar": 137400
+        }
+      ],
+      "id": "OD-0191"
+    },
+    {
+      "daireId": "C-6",
+      "tarih": "2026-10-03",
+      "tutar": 93600,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0227",
+          "tur": "ANAPARA",
+          "tutar": 93600
+        }
+      ],
+      "id": "OD-0192"
+    },
+    {
+      "daireId": "A-3",
+      "tarih": "2026-10-04",
+      "tutar": 142200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0017",
+          "tur": "ANAPARA",
+          "tutar": 142200
+        }
+      ],
+      "id": "OD-0193"
+    },
+    {
+      "daireId": "A-4",
+      "tarih": "2026-10-04",
+      "tutar": 102600,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0023",
+          "tur": "ANAPARA",
+          "tutar": 102600
+        }
+      ],
+      "id": "OD-0194"
+    },
+    {
+      "daireId": "B-8",
+      "tarih": "2026-10-04",
+      "tutar": 238800,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0143",
+          "tur": "ANAPARA",
+          "tutar": 238800
+        }
+      ],
+      "id": "OD-0195"
+    },
+    {
+      "daireId": "B-9",
+      "tarih": "2026-10-04",
+      "tutar": 62600,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0149",
+          "tur": "ANAPARA",
+          "tutar": 62600
+        }
+      ],
+      "id": "OD-0196"
+    },
+    {
+      "daireId": "C-14",
+      "tarih": "2026-10-04",
+      "tutar": 158400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0275",
+          "tur": "ANAPARA",
+          "tutar": 158400
+        }
+      ],
+      "id": "OD-0197"
+    },
+    {
+      "daireId": "C-16",
+      "tarih": "2026-10-04",
+      "tutar": 105600,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0287",
+          "tur": "ANAPARA",
+          "tutar": 105600
+        }
+      ],
+      "id": "OD-0198"
+    },
+    {
+      "daireId": "C-8",
+      "tarih": "2026-10-04",
+      "tutar": 132600,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0239",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        }
+      ],
+      "id": "OD-0199"
+    },
+    {
+      "daireId": "A-16",
+      "tarih": "2026-10-05",
+      "tutar": 222000,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0095",
+          "tur": "ANAPARA",
+          "tutar": 222000
+        }
+      ],
+      "id": "OD-0200"
+    },
+    {
+      "daireId": "A-7",
+      "tarih": "2026-10-05",
+      "tutar": 142200,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0041",
+          "tur": "ANAPARA",
+          "tutar": 142200
+        }
+      ],
+      "id": "OD-0201"
+    },
+    {
+      "daireId": "B-1",
+      "tarih": "2026-10-05",
+      "tutar": 196200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0101",
+          "tur": "ANAPARA",
+          "tutar": 196200
+        }
+      ],
+      "id": "OD-0202"
+    },
+    {
+      "daireId": "B-10",
+      "tarih": "2026-10-05",
+      "tutar": 155400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0155",
+          "tur": "ANAPARA",
+          "tutar": 155400
+        }
+      ],
+      "id": "OD-0203"
+    },
+    {
+      "daireId": "B-16",
+      "tarih": "2026-10-05",
+      "tutar": 79900,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0191",
+          "tur": "ANAPARA",
+          "tutar": 79900
+        }
+      ],
+      "id": "OD-0204"
+    },
+    {
+      "daireId": "B-2",
+      "tarih": "2026-10-05",
+      "tutar": 151200,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0107",
+          "tur": "ANAPARA",
+          "tutar": 151200
+        }
+      ],
+      "id": "OD-0205"
+    },
+    {
+      "daireId": "B-5",
+      "tarih": "2026-10-05",
+      "tutar": 146400,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0125",
+          "tur": "ANAPARA",
+          "tutar": 146400
+        }
+      ],
+      "id": "OD-0206"
+    },
+    {
+      "daireId": "C-11",
+      "tarih": "2026-10-05",
+      "tutar": 140400,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0257",
+          "tur": "ANAPARA",
+          "tutar": 140400
+        }
+      ],
+      "id": "OD-0207"
+    },
+    {
+      "daireId": "C-15",
+      "tarih": "2026-10-05",
+      "tutar": 107730,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0280",
+          "tur": "TAZMINAT",
+          "tutar": 5130
+        },
+        {
+          "tahakkukId": "TH-0280",
+          "tur": "ANAPARA",
+          "tutar": 102600
+        }
+      ],
+      "id": "OD-0208"
+    },
+    {
+      "daireId": "A-2",
+      "tarih": "2026-10-06",
+      "tutar": 218957,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0010",
+          "tur": "TAZMINAT",
+          "tutar": 10757
+        },
+        {
+          "tahakkukId": "TH-0010",
+          "tur": "ANAPARA",
+          "tutar": 208200
+        }
+      ],
+      "id": "OD-0209"
+    },
+    {
+      "daireId": "B-15",
+      "tarih": "2026-10-06",
+      "tutar": 231447,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0183",
+          "tur": "TAZMINAT",
+          "tutar": 11098
+        },
+        {
+          "tahakkukId": "TH-0183",
+          "tur": "ANAPARA",
+          "tutar": 107400
+        },
+        {
+          "tahakkukId": "TH-0184",
+          "tur": "TAZMINAT",
+          "tutar": 5549
+        },
+        {
+          "tahakkukId": "TH-0184",
+          "tur": "ANAPARA",
+          "tutar": 107400
+        }
+      ],
+      "id": "OD-0210"
+    },
+    {
+      "daireId": "C-15",
+      "tarih": "2026-10-20",
+      "tutar": 25833,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0383",
+          "tur": "TAZMINAT",
+          "tutar": 833
+        },
+        {
+          "tahakkukId": "TH-0383",
+          "tur": "ANAPARA",
+          "tutar": 25000
+        }
+      ],
+      "id": "OD-0211"
+    },
+    {
+      "daireId": "A-8",
+      "tarih": "2026-10-23",
+      "tutar": 143246,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0046",
+          "tur": "TAZMINAT",
+          "tutar": 8688
+        },
+        {
+          "tahakkukId": "TH-0046",
+          "tur": "ANAPARA",
+          "tutar": 108600
+        },
+        {
+          "tahakkukId": "TH-0344",
+          "tur": "TAZMINAT",
+          "tutar": 958
+        },
+        {
+          "tahakkukId": "TH-0344",
+          "tur": "ANAPARA",
+          "tutar": 25000
+        }
+      ],
+      "id": "OD-0212"
+    },
+    {
+      "daireId": "B-13",
+      "tarih": "2026-10-23",
+      "tutar": 366997,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0171",
+          "tur": "TAZMINAT",
+          "tutar": 20303
+        },
+        {
+          "tahakkukId": "TH-0171",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        },
+        {
+          "tahakkukId": "TH-0172",
+          "tur": "TAZMINAT",
+          "tutar": 12336
+        },
+        {
+          "tahakkukId": "TH-0172",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        },
+        {
+          "tahakkukId": "TH-0365",
+          "tur": "TAZMINAT",
+          "tutar": 958
+        },
+        {
+          "tahakkukId": "TH-0365",
+          "tur": "ANAPARA",
+          "tutar": 25000
+        }
+      ],
+      "id": "OD-0213"
+    },
+    {
+      "daireId": "A-10",
+      "tarih": "2026-10-24",
+      "tutar": 26000,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0346",
+          "tur": "TAZMINAT",
+          "tutar": 1000
+        },
+        {
+          "tahakkukId": "TH-0346",
+          "tur": "ANAPARA",
+          "tutar": 25000
+        }
+      ],
+      "id": "OD-0214"
+    },
+    {
+      "daireId": "B-15",
+      "tarih": "2026-10-27",
+      "tutar": 137463,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0367",
+          "tur": "TAZMINAT",
+          "tutar": 1125
+        },
+        {
+          "tahakkukId": "TH-0367",
+          "tur": "ANAPARA",
+          "tutar": 25000
+        },
+        {
+          "tahakkukId": "TH-0185",
+          "tur": "TAZMINAT",
+          "tutar": 3938
+        },
+        {
+          "tahakkukId": "TH-0185",
+          "tur": "ANAPARA",
+          "tutar": 107400
         }
       ],
       "id": "OD-0215"
     },
     {
-      "daireId": "A-10",
-      "tarih": "2026-10-13",
-      "tutar": 213000,
+      "daireId": "A-14",
+      "tarih": "2026-11-01",
+      "tutar": 158836,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0057",
-          "tutar": 213000
+          "tahakkukId": "TH-0084",
+          "tur": "ANAPARA",
+          "tutar": 95400
+        },
+        {
+          "tahakkukId": "TH-0302",
+          "tur": "ANAPARA",
+          "tutar": 63436
         }
       ],
       "id": "OD-0216"
     },
     {
       "daireId": "A-2",
-      "tarih": "2026-10-13",
-      "tutar": 208200,
-      "yontem": "havale",
+      "tarih": "2026-11-01",
+      "tutar": 243902,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0010",
+          "tahakkukId": "TH-0338",
+          "tur": "TAZMINAT",
+          "tutar": 1333
+        },
+        {
+          "tahakkukId": "TH-0338",
+          "tur": "ANAPARA",
+          "tutar": 25000
+        },
+        {
+          "tahakkukId": "TH-0011",
+          "tur": "TAZMINAT",
+          "tutar": 9369
+        },
+        {
+          "tahakkukId": "TH-0011",
+          "tur": "ANAPARA",
           "tutar": 208200
         }
       ],
       "id": "OD-0217"
     },
     {
-      "daireId": "C-15",
-      "tarih": "2026-10-13",
-      "tutar": 102600,
-      "yontem": "eft",
+      "daireId": "B-10",
+      "tarih": "2026-11-01",
+      "tutar": 259113,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0280",
-          "tutar": 102600
+          "tahakkukId": "TH-0156",
+          "tur": "ANAPARA",
+          "tutar": 155400
+        },
+        {
+          "tahakkukId": "TH-0314",
+          "tur": "ANAPARA",
+          "tutar": 103713
         }
       ],
       "id": "OD-0218"
     },
     {
-      "daireId": "C-13",
-      "tarih": "2026-10-22",
-      "tutar": 199200,
-      "yontem": "eft",
+      "daireId": "B-5",
+      "tarih": "2026-11-01",
+      "tutar": 244071,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0268",
-          "tutar": 199200
+          "tahakkukId": "TH-0126",
+          "tur": "ANAPARA",
+          "tutar": 146400
+        },
+        {
+          "tahakkukId": "TH-0309",
+          "tur": "ANAPARA",
+          "tutar": 97671
         }
       ],
       "id": "OD-0219"
     },
     {
-      "daireId": "A-2",
-      "tarih": "2026-10-23",
-      "tutar": 25000,
-      "yontem": "havale",
+      "daireId": "B-8",
+      "tarih": "2026-11-01",
+      "tutar": 397894,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0338",
-          "tutar": 25000
+          "tahakkukId": "TH-0144",
+          "tur": "ANAPARA",
+          "tutar": 238800
+        },
+        {
+          "tahakkukId": "TH-0312",
+          "tur": "ANAPARA",
+          "tutar": 159094
         }
       ],
       "id": "OD-0220"
     },
     {
-      "daireId": "A-10",
-      "tarih": "2026-10-28",
-      "tutar": 213000,
-      "yontem": "havale",
+      "daireId": "C-10",
+      "tarih": "2026-11-01",
+      "tutar": 254099,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0058",
-          "tutar": 213000
+          "tahakkukId": "TH-0252",
+          "tur": "ANAPARA",
+          "tutar": 152400
+        },
+        {
+          "tahakkukId": "TH-0330",
+          "tur": "ANAPARA",
+          "tutar": 101699
         }
       ],
       "id": "OD-0221"
     },
     {
-      "daireId": "B-13",
-      "tarih": "2026-10-29",
-      "tutar": 154200,
-      "yontem": "nakit",
+      "daireId": "C-11",
+      "tarih": "2026-11-01",
+      "tutar": 234044,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0173",
-          "tutar": 154200
+          "tahakkukId": "TH-0258",
+          "tur": "ANAPARA",
+          "tutar": 140400
+        },
+        {
+          "tahakkukId": "TH-0331",
+          "tur": "ANAPARA",
+          "tutar": 93644
         }
       ],
       "id": "OD-0222"
     },
     {
-      "daireId": "A-8",
-      "tarih": "2026-10-31",
-      "tutar": 25000,
+      "daireId": "C-6",
+      "tarih": "2026-11-01",
+      "tutar": 156029,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0344",
-          "tutar": 25000
+          "tahakkukId": "TH-0228",
+          "tur": "ANAPARA",
+          "tutar": 93600
+        },
+        {
+          "tahakkukId": "TH-0326",
+          "tur": "ANAPARA",
+          "tutar": 62429
         }
       ],
       "id": "OD-0223"
     },
     {
-      "daireId": "C-13",
-      "tarih": "2026-10-31",
-      "tutar": 25000,
-      "yontem": "havale",
+      "daireId": "C-7",
+      "tarih": "2026-11-01",
+      "tutar": 256906,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0381",
-          "tutar": 25000
+          "tahakkukId": "TH-0234",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        },
+        {
+          "tahakkukId": "TH-0327",
+          "tur": "ANAPARA",
+          "tutar": 102706
         }
       ],
       "id": "OD-0224"
     },
     {
-      "daireId": "B-15",
-      "tarih": "2026-11-02",
-      "tutar": 107400,
-      "yontem": "nakit",
+      "daireId": "C-9",
+      "tarih": "2026-11-01",
+      "tutar": 163850,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0185",
-          "tutar": 107400
+          "tahakkukId": "TH-0246",
+          "tur": "ANAPARA",
+          "tutar": 98400
+        },
+        {
+          "tahakkukId": "TH-0329",
+          "tur": "ANAPARA",
+          "tutar": 65450
         }
       ],
       "id": "OD-0225"
     },
     {
-      "daireId": "A-8",
-      "tarih": "2026-11-04",
-      "tutar": 108600,
-      "yontem": "eft",
+      "daireId": "A-11",
+      "tarih": "2026-11-02",
+      "tutar": 234044,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0047",
-          "tutar": 108600
+          "tahakkukId": "TH-0066",
+          "tur": "ANAPARA",
+          "tutar": 140400
+        },
+        {
+          "tahakkukId": "TH-0299",
+          "tur": "ANAPARA",
+          "tutar": 93644
         }
       ],
       "id": "OD-0226"
     },
     {
-      "daireId": "A-13",
-      "tarih": "2026-11-05",
-      "tutar": 176085,
-      "yontem": "eft",
+      "daireId": "A-16",
+      "tarih": "2026-11-02",
+      "tutar": 370018,
+      "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0078",
-          "tutar": 105600
+          "tahakkukId": "TH-0096",
+          "tur": "ANAPARA",
+          "tutar": 222000
         },
         {
-          "tahakkukId": "TH-0301",
-          "tutar": 70485
+          "tahakkukId": "TH-0304",
+          "tur": "ANAPARA",
+          "tutar": 148018
         }
       ],
       "id": "OD-0227"
     },
     {
       "daireId": "A-4",
-      "tarih": "2026-11-05",
+      "tarih": "2026-11-02",
       "tutar": 171071,
       "yontem": "eft",
       "mahsup": [
         {
           "tahakkukId": "TH-0024",
+          "tur": "ANAPARA",
           "tutar": 102600
         },
         {
           "tahakkukId": "TH-0292",
+          "tur": "ANAPARA",
           "tutar": 68471
         }
       ],
       "id": "OD-0228"
     },
     {
-      "daireId": "A-8",
-      "tarih": "2026-11-05",
-      "tutar": 108600,
+      "daireId": "A-6",
+      "tarih": "2026-11-02",
+      "tutar": 251892,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0046",
-          "tutar": 108600
+          "tahakkukId": "TH-0036",
+          "tur": "ANAPARA",
+          "tutar": 151200
+        },
+        {
+          "tahakkukId": "TH-0294",
+          "tur": "ANAPARA",
+          "tutar": 100692
         }
       ],
       "id": "OD-0229"
     },
     {
-      "daireId": "B-1",
-      "tarih": "2026-11-05",
-      "tutar": 327100,
+      "daireId": "B-14",
+      "tarih": "2026-11-02",
+      "tutar": 156801,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0102",
-          "tutar": 196200
+          "tahakkukId": "TH-0178",
+          "tur": "TAZMINAT",
+          "tutar": 16433
         },
         {
-          "tahakkukId": "TH-0305",
-          "tutar": 130900
+          "tahakkukId": "TH-0178",
+          "tur": "ANAPARA",
+          "tutar": 140368
         }
       ],
       "id": "OD-0230"
     },
     {
-      "daireId": "B-10",
-      "tarih": "2026-11-05",
-      "tutar": 259113,
-      "yontem": "havale",
+      "daireId": "B-16",
+      "tarih": "2026-11-02",
+      "tutar": 224296,
+      "yontem": "nakit",
       "mahsup": [
         {
-          "tahakkukId": "TH-0156",
-          "tutar": 155400
+          "tahakkukId": "TH-0191",
+          "tur": "TAZMINAT",
+          "tutar": 2487
         },
         {
-          "tahakkukId": "TH-0314",
-          "tutar": 103713
+          "tahakkukId": "TH-0191",
+          "tur": "ANAPARA",
+          "tutar": 53300
+        },
+        {
+          "tahakkukId": "TH-0192",
+          "tur": "ANAPARA",
+          "tutar": 133200
+        },
+        {
+          "tahakkukId": "TH-0320",
+          "tur": "ANAPARA",
+          "tutar": 35309
         }
       ],
       "id": "OD-0231"
     },
     {
       "daireId": "B-2",
-      "tarih": "2026-11-05",
+      "tarih": "2026-11-02",
       "tutar": 251892,
-      "yontem": "eft",
+      "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0108",
+          "tur": "ANAPARA",
           "tutar": 151200
         },
         {
           "tahakkukId": "TH-0306",
+          "tur": "ANAPARA",
           "tutar": 100692
         }
       ],
       "id": "OD-0232"
     },
     {
-      "daireId": "B-5",
-      "tarih": "2026-11-05",
-      "tutar": 244071,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0126",
-          "tutar": 146400
-        },
-        {
-          "tahakkukId": "TH-0309",
-          "tutar": 97671
-        }
-      ],
-      "id": "OD-0233"
-    },
-    {
-      "daireId": "B-6",
-      "tarih": "2026-11-05",
-      "tutar": 261920,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0132",
-          "tutar": 157200
-        },
-        {
-          "tahakkukId": "TH-0310",
-          "tutar": 104720
-        }
-      ],
-      "id": "OD-0234"
-    },
-    {
-      "daireId": "C-11",
-      "tarih": "2026-11-05",
-      "tutar": 234044,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0258",
-          "tutar": 140400
-        },
-        {
-          "tahakkukId": "TH-0331",
-          "tutar": 93644
-        }
-      ],
-      "id": "OD-0235"
-    },
-    {
       "daireId": "C-12",
-      "tarih": "2026-11-05",
+      "tarih": "2026-11-02",
       "tutar": 241865,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0264",
+          "tur": "ANAPARA",
           "tutar": 145200
         },
         {
           "tahakkukId": "TH-0332",
+          "tur": "ANAPARA",
           "tutar": 96665
         }
       ],
-      "id": "OD-0236"
+      "id": "OD-0233"
     },
     {
-      "daireId": "C-8",
-      "tarih": "2026-11-05",
+      "daireId": "C-4",
+      "tarih": "2026-11-02",
+      "tutar": 160619,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0215",
+          "tur": "TAZMINAT",
+          "tutar": 1783
+        },
+        {
+          "tahakkukId": "TH-0215",
+          "tur": "ANAPARA",
+          "tutar": 38200
+        },
+        {
+          "tahakkukId": "TH-0216",
+          "tur": "ANAPARA",
+          "tutar": 95400
+        },
+        {
+          "tahakkukId": "TH-0324",
+          "tur": "ANAPARA",
+          "tutar": 25236
+        }
+      ],
+      "id": "OD-0234"
+    },
+    {
+      "daireId": "C-5",
+      "tarih": "2026-11-02",
       "tutar": 221209,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0240",
+          "tahakkukId": "TH-0222",
+          "tur": "ANAPARA",
           "tutar": 132600
         },
         {
-          "tahakkukId": "TH-0328",
+          "tahakkukId": "TH-0325",
+          "tur": "ANAPARA",
           "tutar": 88609
         }
       ],
-      "id": "OD-0237"
-    },
-    {
-      "daireId": "A-3",
-      "tarih": "2026-11-06",
-      "tutar": 236851,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0018",
-          "tutar": 142200
-        },
-        {
-          "tahakkukId": "TH-0291",
-          "tutar": 94651
-        }
-      ],
-      "id": "OD-0238"
-    },
-    {
-      "daireId": "A-6",
-      "tarih": "2026-11-06",
-      "tutar": 251892,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0036",
-          "tutar": 151200
-        },
-        {
-          "tahakkukId": "TH-0294",
-          "tutar": 100692
-        }
-      ],
-      "id": "OD-0239"
-    },
-    {
-      "daireId": "A-9",
-      "tarih": "2026-11-06",
-      "tutar": 229030,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0054",
-          "tutar": 137400
-        },
-        {
-          "tahakkukId": "TH-0297",
-          "tutar": 91630
-        }
-      ],
-      "id": "OD-0240"
-    },
-    {
-      "daireId": "B-16",
-      "tarih": "2026-11-06",
-      "tutar": 221809,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0192",
-          "tutar": 133200
-        },
-        {
-          "tahakkukId": "TH-0320",
-          "tutar": 88609
-        }
-      ],
-      "id": "OD-0241"
-    },
-    {
-      "daireId": "C-14",
-      "tarih": "2026-11-06",
-      "tutar": 264127,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0276",
-          "tutar": 158400
-        },
-        {
-          "tahakkukId": "TH-0334",
-          "tutar": 105727
-        }
-      ],
-      "id": "OD-0242"
-    },
-    {
-      "daireId": "C-2",
-      "tarih": "2026-11-06",
-      "tutar": 390073,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0204",
-          "tutar": 234000
-        },
-        {
-          "tahakkukId": "TH-0322",
-          "tutar": 156073
-        }
-      ],
-      "id": "OD-0243"
+      "id": "OD-0235"
     },
     {
       "daireId": "A-1",
-      "tarih": "2026-11-07",
+      "tarih": "2026-11-03",
       "tutar": 256906,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0006",
+          "tur": "ANAPARA",
           "tutar": 154200
         },
         {
           "tahakkukId": "TH-0289",
+          "tur": "ANAPARA",
           "tutar": 102706
         }
       ],
-      "id": "OD-0244"
+      "id": "OD-0236"
     },
     {
-      "daireId": "A-11",
-      "tarih": "2026-11-07",
-      "tutar": 234044,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0066",
-          "tutar": 140400
-        },
-        {
-          "tahakkukId": "TH-0299",
-          "tutar": 93644
-        }
-      ],
-      "id": "OD-0245"
-    },
-    {
-      "daireId": "A-14",
-      "tarih": "2026-11-07",
-      "tutar": 158836,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0084",
-          "tutar": 95400
-        },
-        {
-          "tahakkukId": "TH-0302",
-          "tutar": 63436
-        }
-      ],
-      "id": "OD-0246"
-    },
-    {
-      "daireId": "A-7",
-      "tarih": "2026-11-07",
-      "tutar": 395087,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0042",
-          "tutar": 237000
-        },
-        {
-          "tahakkukId": "TH-0295",
-          "tutar": 158087
-        }
-      ],
-      "id": "OD-0247"
-    },
-    {
-      "daireId": "B-11",
-      "tarih": "2026-11-07",
+      "daireId": "A-15",
+      "tarih": "2026-11-03",
       "tutar": 178892,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0162",
+          "tahakkukId": "TH-0090",
+          "tur": "ANAPARA",
           "tutar": 107400
         },
         {
-          "tahakkukId": "TH-0315",
+          "tahakkukId": "TH-0303",
+          "tur": "ANAPARA",
           "tutar": 71492
         }
       ],
-      "id": "OD-0248"
+      "id": "OD-0237"
     },
     {
-      "daireId": "B-14",
-      "tarih": "2026-11-07",
-      "tutar": 129893,
+      "daireId": "A-7",
+      "tarih": "2026-11-03",
+      "tutar": 399669,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0318",
-          "tutar": 129893
+          "tahakkukId": "TH-0041",
+          "tur": "TAZMINAT",
+          "tutar": 4582
+        },
+        {
+          "tahakkukId": "TH-0041",
+          "tur": "ANAPARA",
+          "tutar": 94800
+        },
+        {
+          "tahakkukId": "TH-0042",
+          "tur": "ANAPARA",
+          "tutar": 237000
+        },
+        {
+          "tahakkukId": "TH-0295",
+          "tur": "ANAPARA",
+          "tutar": 63287
         }
       ],
-      "id": "OD-0249"
+      "id": "OD-0238"
+    },
+    {
+      "daireId": "B-11",
+      "tarih": "2026-11-03",
+      "tutar": 204850,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0159",
+          "tur": "TAZMINAT",
+          "tutar": 8789
+        },
+        {
+          "tahakkukId": "TH-0159",
+          "tur": "ANAPARA",
+          "tutar": 82400
+        },
+        {
+          "tahakkukId": "TH-0160",
+          "tur": "TAZMINAT",
+          "tutar": 10561
+        },
+        {
+          "tahakkukId": "TH-0160",
+          "tur": "ANAPARA",
+          "tutar": 103100
+        }
+      ],
+      "id": "OD-0239"
+    },
+    {
+      "daireId": "B-4",
+      "tarih": "2026-11-03",
+      "tutar": 181098,
+      "yontem": "nakit",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0120",
+          "tur": "ANAPARA",
+          "tutar": 108600
+        },
+        {
+          "tahakkukId": "TH-0308",
+          "tur": "ANAPARA",
+          "tutar": 72498
+        }
+      ],
+      "id": "OD-0240"
     },
     {
       "daireId": "B-7",
-      "tarih": "2026-11-07",
-      "tutar": 116457,
-      "yontem": "havale",
+      "tarih": "2026-11-03",
+      "tutar": 154252,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0138",
-          "tutar": 50000
+          "tahakkukId": "TH-0134",
+          "tur": "TAZMINAT",
+          "tutar": 6830
         },
         {
-          "tahakkukId": "TH-0311",
-          "tutar": 66457
+          "tahakkukId": "TH-0134",
+          "tur": "ANAPARA",
+          "tutar": 69454
+        },
+        {
+          "tahakkukId": "TH-0135",
+          "tur": "TAZMINAT",
+          "tutar": 14940
+        },
+        {
+          "tahakkukId": "TH-0135",
+          "tur": "ANAPARA",
+          "tutar": 63028
         }
       ],
-      "id": "OD-0250"
+      "id": "OD-0241"
     },
     {
       "daireId": "B-9",
-      "tarih": "2026-11-07",
-      "tutar": 173878,
-      "yontem": "havale",
+      "tarih": "2026-11-03",
+      "tutar": 175898,
+      "yontem": "eft",
       "mahsup": [
         {
+          "tahakkukId": "TH-0149",
+          "tur": "TAZMINAT",
+          "tutar": 2020
+        },
+        {
+          "tahakkukId": "TH-0149",
+          "tur": "ANAPARA",
+          "tutar": 41800
+        },
+        {
           "tahakkukId": "TH-0150",
+          "tur": "ANAPARA",
           "tutar": 104400
         },
         {
           "tahakkukId": "TH-0313",
-          "tutar": 69478
+          "tur": "ANAPARA",
+          "tutar": 27678
         }
       ],
-      "id": "OD-0251"
+      "id": "OD-0242"
     },
     {
-      "daireId": "C-13",
-      "tarih": "2026-11-07",
-      "tutar": 199200,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0269",
-          "tutar": 199200
-        }
-      ],
-      "id": "OD-0252"
-    },
-    {
-      "daireId": "C-4",
-      "tarih": "2026-11-07",
-      "tutar": 158836,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0216",
-          "tutar": 95400
-        },
-        {
-          "tahakkukId": "TH-0324",
-          "tutar": 63436
-        }
-      ],
-      "id": "OD-0253"
-    },
-    {
-      "daireId": "C-5",
-      "tarih": "2026-11-07",
-      "tutar": 221209,
+      "daireId": "C-16",
+      "tarih": "2026-11-03",
+      "tutar": 176085,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0222",
-          "tutar": 132600
+          "tahakkukId": "TH-0288",
+          "tur": "ANAPARA",
+          "tutar": 105600
         },
         {
-          "tahakkukId": "TH-0325",
-          "tutar": 88609
+          "tahakkukId": "TH-0336",
+          "tur": "ANAPARA",
+          "tutar": 70485
         }
       ],
-      "id": "OD-0254"
-    },
-    {
-      "daireId": "C-9",
-      "tarih": "2026-11-07",
-      "tutar": 163850,
-      "yontem": "nakit",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0246",
-          "tutar": 98400
-        },
-        {
-          "tahakkukId": "TH-0329",
-          "tutar": 65450
-        }
-      ],
-      "id": "OD-0255"
-    },
-    {
-      "daireId": "A-16",
-      "tarih": "2026-11-08",
-      "tutar": 370018,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0096",
-          "tutar": 222000
-        },
-        {
-          "tahakkukId": "TH-0304",
-          "tutar": 148018
-        }
-      ],
-      "id": "OD-0256"
-    },
-    {
-      "daireId": "B-12",
-      "tarih": "2026-11-08",
-      "tutar": 239058,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0168",
-          "tutar": 143400
-        },
-        {
-          "tahakkukId": "TH-0316",
-          "tutar": 95658
-        }
-      ],
-      "id": "OD-0257"
+      "id": "OD-0243"
     },
     {
       "daireId": "C-3",
-      "tarih": "2026-11-08",
+      "tarih": "2026-11-03",
       "tutar": 342141,
       "yontem": "havale",
       "mahsup": [
         {
           "tahakkukId": "TH-0210",
+          "tur": "ANAPARA",
           "tutar": 205200
         },
         {
           "tahakkukId": "TH-0323",
+          "tur": "ANAPARA",
           "tutar": 136941
         }
       ],
-      "id": "OD-0258"
+      "id": "OD-0244"
     },
     {
-      "daireId": "A-15",
-      "tarih": "2026-11-09",
-      "tutar": 178892,
+      "daireId": "C-8",
+      "tarih": "2026-11-03",
+      "tutar": 221209,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0240",
+          "tur": "ANAPARA",
+          "tutar": 132600
+        },
+        {
+          "tahakkukId": "TH-0328",
+          "tur": "ANAPARA",
+          "tutar": 88609
+        }
+      ],
+      "id": "OD-0245"
+    },
+    {
+      "daireId": "A-13",
+      "tarih": "2026-11-04",
+      "tutar": 176085,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0090",
-          "tutar": 107400
+          "tahakkukId": "TH-0078",
+          "tur": "ANAPARA",
+          "tutar": 105600
         },
         {
-          "tahakkukId": "TH-0303",
-          "tutar": 71492
+          "tahakkukId": "TH-0301",
+          "tur": "ANAPARA",
+          "tutar": 70485
         }
       ],
-      "id": "OD-0259"
+      "id": "OD-0246"
     },
     {
-      "daireId": "A-5",
-      "tarih": "2026-11-09",
-      "tutar": 249085,
+      "daireId": "A-3",
+      "tarih": "2026-11-04",
+      "tutar": 236851,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0030",
-          "tutar": 149400
+          "tahakkukId": "TH-0018",
+          "tur": "ANAPARA",
+          "tutar": 142200
         },
         {
-          "tahakkukId": "TH-0293",
-          "tutar": 99685
+          "tahakkukId": "TH-0291",
+          "tur": "ANAPARA",
+          "tutar": 94651
         }
       ],
-      "id": "OD-0260"
+      "id": "OD-0247"
     },
     {
-      "daireId": "B-4",
-      "tarih": "2026-11-09",
-      "tutar": 181098,
-      "yontem": "havale",
+      "daireId": "B-6",
+      "tarih": "2026-11-04",
+      "tutar": 261920,
+      "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0120",
-          "tutar": 108600
+          "tahakkukId": "TH-0132",
+          "tur": "ANAPARA",
+          "tutar": 157200
         },
         {
-          "tahakkukId": "TH-0308",
-          "tutar": 72498
+          "tahakkukId": "TH-0310",
+          "tur": "ANAPARA",
+          "tutar": 104720
         }
       ],
-      "id": "OD-0261"
-    },
-    {
-      "daireId": "B-8",
-      "tarih": "2026-11-09",
-      "tutar": 397894,
-      "yontem": "havale",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0144",
-          "tutar": 238800
-        },
-        {
-          "tahakkukId": "TH-0312",
-          "tutar": 159094
-        }
-      ],
-      "id": "OD-0262"
+      "id": "OD-0248"
     },
     {
       "daireId": "C-1",
-      "tarih": "2026-11-09",
+      "tarih": "2026-11-04",
       "tutar": 349962,
       "yontem": "nakit",
       "mahsup": [
         {
           "tahakkukId": "TH-0198",
+          "tur": "ANAPARA",
           "tutar": 210000
         },
         {
           "tahakkukId": "TH-0321",
+          "tur": "ANAPARA",
           "tutar": 139962
         }
       ],
-      "id": "OD-0263"
+      "id": "OD-0249"
     },
     {
-      "daireId": "C-10",
-      "tarih": "2026-11-09",
-      "tutar": 254099,
+      "daireId": "C-2",
+      "tarih": "2026-11-04",
+      "tutar": 390073,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0252",
-          "tutar": 152400
+          "tahakkukId": "TH-0204",
+          "tur": "ANAPARA",
+          "tutar": 234000
         },
         {
-          "tahakkukId": "TH-0330",
-          "tutar": 101699
+          "tahakkukId": "TH-0322",
+          "tur": "ANAPARA",
+          "tutar": 156073
         }
       ],
-      "id": "OD-0264"
+      "id": "OD-0250"
     },
     {
-      "daireId": "C-16",
-      "tarih": "2026-11-09",
-      "tutar": 176085,
+      "daireId": "A-5",
+      "tarih": "2026-11-05",
+      "tutar": 249085,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0030",
+          "tur": "ANAPARA",
+          "tutar": 149400
+        },
+        {
+          "tahakkukId": "TH-0293",
+          "tur": "ANAPARA",
+          "tutar": 99685
+        }
+      ],
+      "id": "OD-0251"
+    },
+    {
+      "daireId": "A-9",
+      "tarih": "2026-11-05",
+      "tutar": 229030,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0288",
-          "tutar": 105600
+          "tahakkukId": "TH-0054",
+          "tur": "ANAPARA",
+          "tutar": 137400
         },
         {
-          "tahakkukId": "TH-0336",
-          "tutar": 70485
+          "tahakkukId": "TH-0297",
+          "tur": "ANAPARA",
+          "tutar": 91630
         }
       ],
-      "id": "OD-0265"
+      "id": "OD-0252"
     },
     {
-      "daireId": "C-6",
-      "tarih": "2026-11-09",
-      "tutar": 156029,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0228",
-          "tutar": 93600
-        },
-        {
-          "tahakkukId": "TH-0326",
-          "tutar": 62429
-        }
-      ],
-      "id": "OD-0266"
-    },
-    {
-      "daireId": "C-7",
-      "tarih": "2026-11-09",
-      "tutar": 256906,
-      "yontem": "eft",
-      "mahsup": [
-        {
-          "tahakkukId": "TH-0234",
-          "tutar": 154200
-        },
-        {
-          "tahakkukId": "TH-0327",
-          "tutar": 102706
-        }
-      ],
-      "id": "OD-0267"
-    },
-    {
-      "daireId": "A-2",
-      "tarih": "2026-11-10",
-      "tutar": 208200,
+      "daireId": "B-1",
+      "tarih": "2026-11-05",
+      "tutar": 327100,
       "yontem": "havale",
       "mahsup": [
         {
-          "tahakkukId": "TH-0011",
-          "tutar": 208200
+          "tahakkukId": "TH-0102",
+          "tur": "ANAPARA",
+          "tutar": 196200
+        },
+        {
+          "tahakkukId": "TH-0305",
+          "tur": "ANAPARA",
+          "tutar": 130900
         }
       ],
-      "id": "OD-0268"
+      "id": "OD-0253"
     },
     {
-      "daireId": "C-15",
-      "tarih": "2026-11-25",
-      "tutar": 25000,
+      "daireId": "B-12",
+      "tarih": "2026-11-05",
+      "tutar": 239058,
       "yontem": "eft",
       "mahsup": [
         {
-          "tahakkukId": "TH-0383",
+          "tahakkukId": "TH-0168",
+          "tur": "ANAPARA",
+          "tutar": 143400
+        },
+        {
+          "tahakkukId": "TH-0316",
+          "tur": "ANAPARA",
+          "tutar": 95658
+        }
+      ],
+      "id": "OD-0254"
+    },
+    {
+      "daireId": "C-14",
+      "tarih": "2026-11-05",
+      "tutar": 264127,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0276",
+          "tur": "ANAPARA",
+          "tutar": 158400
+        },
+        {
+          "tahakkukId": "TH-0334",
+          "tur": "ANAPARA",
+          "tutar": 105727
+        }
+      ],
+      "id": "OD-0255"
+    },
+    {
+      "daireId": "A-8",
+      "tarih": "2026-11-08",
+      "tutar": 114754,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0047",
+          "tur": "TAZMINAT",
+          "tutar": 6154
+        },
+        {
+          "tahakkukId": "TH-0047",
+          "tur": "ANAPARA",
+          "tutar": 108600
+        }
+      ],
+      "id": "OD-0256"
+    },
+    {
+      "daireId": "C-13",
+      "tarih": "2026-11-08",
+      "tutar": 457561,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0268",
+          "tur": "TAZMINAT",
+          "tutar": 21248
+        },
+        {
+          "tahakkukId": "TH-0268",
+          "tur": "ANAPARA",
+          "tutar": 199200
+        },
+        {
+          "tahakkukId": "TH-0381",
+          "tur": "TAZMINAT",
+          "tutar": 1625
+        },
+        {
+          "tahakkukId": "TH-0381",
+          "tur": "ANAPARA",
           "tutar": 25000
+        },
+        {
+          "tahakkukId": "TH-0269",
+          "tur": "TAZMINAT",
+          "tutar": 11288
+        },
+        {
+          "tahakkukId": "TH-0269",
+          "tur": "ANAPARA",
+          "tutar": 199200
         }
       ],
-      "id": "OD-0269"
+      "id": "OD-0257"
+    },
+    {
+      "daireId": "B-13",
+      "tarih": "2026-11-11",
+      "tutar": 163709,
+      "yontem": "havale",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0173",
+          "tur": "TAZMINAT",
+          "tutar": 9509
+        },
+        {
+          "tahakkukId": "TH-0173",
+          "tur": "ANAPARA",
+          "tutar": 154200
+        }
+      ],
+      "id": "OD-0258"
+    },
+    {
+      "daireId": "B-15",
+      "tarih": "2026-11-26",
+      "tutar": 111159,
+      "yontem": "eft",
+      "mahsup": [
+        {
+          "tahakkukId": "TH-0186",
+          "tur": "TAZMINAT",
+          "tutar": 3759
+        },
+        {
+          "tahakkukId": "TH-0186",
+          "tur": "ANAPARA",
+          "tutar": 107400
+        }
+      ],
+      "id": "OD-0259"
     }
   ]
 }

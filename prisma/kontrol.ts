@@ -1,6 +1,6 @@
 // Seed doğrulama: pnpm exec tsx prisma/kontrol.ts
 import { PrismaClient } from "@prisma/client";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { bakiyeHesapla, type Borc } from "../packages/hesap/src/index";
 
@@ -35,6 +35,7 @@ async function main() {
   });
   const borclular: { no: number; ay: number; anapara: number; tazminat: number; toplam: number }[] = [];
   let fark = 0;
+  const vadesiGecmisBorclu: string[] = [];
   for (const d of daireler) {
     const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade) }));
     const r = bakiyeHesapla(borclar, d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus })), HESAP_TARIHI, ayar);
@@ -62,6 +63,7 @@ async function main() {
         console.log(`FARK ${d.blok.ad} ${d.no} ${kod}: anapara ${f1} kuruş, ödenen tazminat ${f2} kuruş`);
       }
     }
+    if (r.borclar.some((b) => b.anaparaKurus > 0 && b.vade <= HESAP_TARIHI)) vadesiGecmisBorclu.push(`${d.blok.ad[0]}-${d.no}`);
     if (d.blok.ad !== "B Blok") continue;
     const acikAidatAy = new Set(
       r.borclar.filter((b) => b.kalem === "AIDAT" && b.anaparaKurus > 0 && b.vade <= HESAP_TARIHI)
@@ -71,6 +73,18 @@ async function main() {
   }
   console.log(`Motor-DB karşılaştırma: ${daireler.length} daire, fark sayısı ${fark}`);
   if (fark > 0) hata = true;
+
+  // Vadesi geçmiş anapara borcu olan daire sayısı: README'deki beklenen liste ile karşılaştır.
+  vadesiGecmisBorclu.sort();
+  const readme = readFileSync(resolve(__dirname, "../demo-dosyalar/demo-veri/README.md"), "utf8");
+  const bolum = readme.split("## Borç özeti")[1]?.split("### B blok")[0] ?? "";
+  const beklenen = [...bolum.matchAll(/^\| ([ABC]-\d+) \|/gm)].map((m) => m[1]!).sort();
+  const beklenenSayi = Number(/daire sayısı: \*\*(\d+)\*\*/.exec(bolum)?.[1] ?? NaN);
+  console.log(`Vadesi geçmiş anapara borcu olan daire sayısı: ${vadesiGecmisBorclu.length} (README: ${beklenenSayi}) -> ${vadesiGecmisBorclu.join(", ")}`);
+  if (beklenenSayi !== vadesiGecmisBorclu.length || beklenen.join() !== vadesiGecmisBorclu.join()) {
+    console.log(`HATA: README beklenen liste farklı: ${beklenen.join(", ")}`);
+    hata = true;
+  }
   borclular.sort((x, y) => x.no - y.no);
   const satirlar = borclular.map((b) => `| B-${b.no} | ${b.ay} | ${tl(b.anapara)} | ${tl(b.tazminat)} | ${tl(b.toplam)} |`);
   const md = [

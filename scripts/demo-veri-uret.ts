@@ -1,14 +1,15 @@
-#!/usr/bin/env node
 // Kalevar Demo Sitesi — TAMAMEN SAHTE demo veri üretici.
 // Sabit tohum (SEED) ile her çalıştırmada aynı çıktı üretilir.
-// Çalıştırma: node demo-dosyalar/demo-veri/demo-veri-uret.mjs
+// Çalıştırma: pnpm exec tsx scripts/demo-veri-uret.ts
+// Ödeme tutarları (gecikme tazminatı dahil) packages/hesap motoruyla hesaplanır.
 // Gerçek kişi, TCKN, IBAN, adres ve telefon KULLANILMAZ.
 
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bakiyeHesapla } from '../packages/hesap/src/index';
 
-const OUT = dirname(fileURLToPath(import.meta.url));
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '../demo-dosyalar/demo-veri');
 const SEED = 20261128;
 const TODAY = '2026-11-28';
 const WIN_START = '2026-09-01';
@@ -161,25 +162,45 @@ const thOf = (did) => tahakkuklar.filter((t) => t.daireId === did);
 
 // ---------- 5) Ödemeler ----------
 const odemeler = [];
-function addOdeme(daireId, tarih, parts) {
-  const tutar = parts.reduce((s, [, a]) => s + a, 0);
+// Motor: site ayarı varsayılanları (SiteAyar: GUN_BAZLI, 0.05, 30, ESKI_BORC_ONCE, TAZMINAT_ONCE)
+const AYAR = { gecikmeYontemi: 'GUN_BAZLI', gecikmeOraniAylik: '0.05', gecikmeBolen: 30, mahsupSirasi: 'ESKI_BORC_ONCE', tazminatSirasi: 'TAZMINAT_ONCE', kalemSirasi: 'AIDAT,YAKIT,DEMIRBAS,ELEKTRIK,SU,DOGALGAZ,DIGER' } as any;
+const borcOf = (ths) => ths.map((t) => ({ id: t.id, kalem: t.kalemKod, anaparaKurus: t.tutar, vade: t.vade }));
+const motor = (ths, od, tarih) => bakiyeHesapla(borcOf(ths), od.map((o) => ({ tarih: o.tarih, tutarKurus: o.tutar })), tarih, AYAR);
+function addOdeme(daireId, tarih, tutar) {
   const yontem = rnd() < 0.08 ? 'nakit' : rnd() < 0.5 ? 'havale' : 'eft';
-  odemeler.push({ daireId, tarih, tutar, yontem, mahsup: parts.map(([t, a]) => ({ tahakkukId: t.id, tutar: a })) });
+  odemeler.push({ daireId, tarih, tutar, yontem, mahsup: [] });
+}
+// Daire içinde kronolojik: mahsup dağılımını motorun ürettiği sıradan al
+function mahsupDoldur(ths, did) {
+  const od = odemeler.filter((o) => o.daireId === did);
+  // motor ödemeleri (tarih, giriş sırası) ile işler; od zaten bu sırada eklendi
+  const sirali = od.map((o, k) => ({ o, k })).sort((x, y) => (x.o.tarih < y.o.tarih ? -1 : x.o.tarih > y.o.tarih ? 1 : x.k - y.k)).map((x) => x.o);
+  let onceki = 0;
+  for (let k = 1; k <= sirali.length; k++) {
+    const rk = motor(ths, sirali.slice(0, k), TODAY);
+    sirali[k - 1].mahsup = rk.mahsuplar.slice(onceki).map((m) => ({ tahakkukId: m.borcId, tur: m.tur, tutar: m.tutarKurus }));
+    onceki = rk.mahsuplar.length;
+  }
 }
 for (const d of daireler) {
   const ths = thOf(d.id);
   if (GEC.includes(d.id)) {
-    // Geç ödeyen: her tahakkuk 20-85 gün sonra; bugünden sonrası açık kalır
-    for (const t of ths) {
-      const tarih = addDays(t.vade, ri(20, 85));
-      if (tarih <= TODAY) addOdeme(d.id, tarih, [[t, t.tutar]]);
+    // Geç ödeyen: tahakkuk vadesinden 20-85 gün sonra, o güne kadar en az 20 gün gecikmiş TÜM borcu
+    // gecikme tazminatı dahil kapatır (daha yeni borçlar açık kalır) (tutar motorla hesaplanır); bugünden sonrası açık kalır.
+    const gunler = [...new Set(ths.map((t) => addDays(t.vade, ri(20, 85))))].filter((g) => g <= TODAY).sort();
+    for (const tarih of gunler) {
+      const onceki = odemeler.filter((o) => o.daireId === d.id);
+      const r = motor(ths, onceki, tarih);
+      const tutar = r.borclar.filter((b) => b.vade <= addDays(tarih, -20)).reduce((s, b) => s + b.toplamKurus, 0);
+      if (tutar > 0) addOdeme(d.id, tarih, tutar);
     }
+    mahsupDoldur(ths, d.id);
     continue;
   }
   const explicit = BORCLU.has(d.id);
   for (const dn of DONEMLER) {
     const grp = ths.filter((t) => t.donem === dn);
-    const parts = [];
+    let tutar = 0;
     for (const t of grp) {
       let a = t.tutar;
       if (explicit) {
@@ -189,14 +210,19 @@ for (const d of daireler) {
       } else if (KISMI.includes(d.id) && dn === '2026-10' && t.kalemKod === 'AIDAT') {
         a = Math.floor((t.tutar * 0.6) / 100) * 100; // %60 kısmi; kalan açık
       }
-      parts.push([t, a]);
+      tutar += a;
     }
-    if (!parts.length) continue;
+    if (!tutar) continue;
     const aidat = grp.find((t) => t.kalemKod === 'AIDAT');
-    const tarih = addDays(aidat.vade, explicit ? ri(0, 6) : ri(0, 4));
+    // Düzenli ödeyen: vade günü veya öncesi (0-4 gün önce; borçlular 0-6 gün önce) => tazminat 0
+    const tarih = addDays(aidat.vade, -(explicit ? ri(0, 6) : ri(0, 4)));
     if (tarih > TODAY) continue;
-    addOdeme(d.id, tarih, parts); // tek transfer, aynı dönemin kalemleri birlikte
+    // Eski açık borcun o güne kadar işlemiş tazminatı (motor tazminatı önce mahsup eder): tutara eklenir,
+    // böylece amaçlanan anapara ödenmiş sayılır; borçlu dairelerin açık anaparası kasıtlı senaryodan sapmaz.
+    const tazOnce = motor(ths, odemeler.filter((o) => o.daireId === d.id), tarih).tazminatKalanToplamKurus;
+    addOdeme(d.id, tarih, tutar + tazOnce); // tek transfer, aynı dönemin kalemleri birlikte
   }
+  mahsupDoldur(ths, d.id);
 }
 odemeler.sort((a, b) => a.tarih.localeCompare(b.tarih) || a.daireId.localeCompare(b.daireId));
 odemeler.forEach((o, i) => { o.id = `OD-${pad(i + 1, 4)}`; });
@@ -322,7 +348,7 @@ esit(tahakkuklar.filter((t) => t.kalemKod === 'AIDAT').reduce((s, t) => s + t.tu
 esit(rows.length, 200, 'ekstre satır');
 for (const o of odemeler) esit(o.mahsup.reduce((s, m) => s + m.tutar, 0), o.tutar, `mahsup ${o.id}`);
 const odenenMap = {};
-for (const o of odemeler) for (const m of o.mahsup) odenenMap[m.tahakkukId] = (odenenMap[m.tahakkukId] || 0) + m.tutar;
+for (const o of odemeler) for (const m of o.mahsup.filter((x) => x.tur === 'ANAPARA')) odenenMap[m.tahakkukId] = (odenenMap[m.tahakkukId] || 0) + m.tutar;
 for (const t of tahakkuklar) if ((odenenMap[t.id] || 0) > t.tutar) hatalar.push(`fazla ödeme ${t.id}`);
 const kisiMalik = kisiler.filter((k) => k.rol === 'malik').length;
 const kisiKiracı = kisiler.filter((k) => k.rol === 'kiracı').length;
@@ -330,17 +356,26 @@ esit(new Set(kisiler.filter((k) => k.rol === 'malik').map((k) => k.daireId)).siz
 if (hatalar.length) throw new Error('Doğrulama hatası:\n' + hatalar.join('\n'));
 
 // ---------- 9) Borç özeti ----------
-const acik = {}; // daireId -> { toplam, donemler:Set, kalemler:Set, enEskiVade }
-for (const t of tahakkuklar) {
-  const kalan = t.tutar - (odenenMap[t.id] || 0);
-  if (kalan <= 0) continue;
-  if (t.vade > TODAY) continue;
-  const a = (acik[t.daireId] ||= { toplam: 0, donemler: new Set(), kalemler: new Set(), enEskiVade: t.vade });
-  a.toplam += kalan;
-  a.donemler.add(t.donem);
-  a.kalemler.add(t.kalemKod);
-  if (t.vade < a.enEskiVade) a.enEskiVade = t.vade;
+const acik = {}; // daireId -> { toplam (anapara), donemler:Set, kalemler:Set, enEskiVade }
+const thById = Object.fromEntries(tahakkuklar.map((t) => [t.id, t]));
+for (const d of daireler) {
+  const r = motor(thOf(d.id), odemeler.filter((o) => o.daireId === d.id), TODAY);
+  for (const b of r.borclar) {
+    if (b.anaparaKurus <= 0 || b.vade > TODAY) continue;
+    const a = (acik[d.id] ||= { toplam: 0, donemler: new Set(), kalemler: new Set(), enEskiVade: b.vade });
+    a.toplam += b.anaparaKurus;
+    a.donemler.add(thById[b.id].donem);
+    a.kalemler.add(b.kalem);
+    if (b.vade < a.enEskiVade) a.enEskiVade = b.vade;
+  }
 }
+const bSatirlar = [];
+for (const d of daireler.filter((x) => x.blok === 'B')) {
+  const r = motor(thOf(d.id), odemeler.filter((o) => o.daireId === d.id), TODAY);
+  const ay = new Set(r.borclar.filter((b) => b.kalem === 'AIDAT' && b.anaparaKurus > 0 && b.vade <= TODAY).map((b) => thById[b.id].donem)).size;
+  if (ay >= 3) bSatirlar.push(`| ${d.id} | ${ay} | ${fmtTL(r.anaparaToplamKurus)} | ${fmtTL(r.tazminatKalanToplamKurus)} | ${fmtTL(r.borcBakiyesiKurus)} |`);
+}
+const bTablo = () => ['| Daire | Borçlu ay (aidat) | Anapara (TL) | Gecikme tazminatı (TL) | Toplam (TL) |', '|---|---|---|---|---|', ...bSatirlar].join('\n');
 const borclular = Object.keys(acik).sort();
 const borcluListe = borclular.map((did) => ({
   daireId: did,
@@ -426,7 +461,7 @@ function borcTablo() {
   const satirlar = borcluListe.map((b) =>
     `| ${b.daireId} | ${b.malik} | ${fmtTL(b.acikTutarKurus)} TL | ${b.acikDonemSayisi} | ${b.kalemler.join(', ')} | ${ddmmyyyy(b.enEskiVade)} |`
   );
-  return ['| Daire | Malik (sahte) | Açık borç | Açık dönem | Kalemler | En eski vade |', '|---|---|---|---|---|---|', ...satirlar].join('\n');
+  return ['| Daire | Malik (sahte) | Açık anapara | Açık dönem | Kalemler | En eski vade |', '|---|---|---|---|---|---|', ...satirlar].join('\n');
 }
 
 const readme = `# Kalevar Demo Sitesi — Demo Veri Seti
@@ -435,8 +470,8 @@ const readme = `# Kalevar Demo Sitesi — Demo Veri Seti
 > Gerçek kişi, TCKN, IBAN ve gerçek adres YOKTUR. Telefonlar 0555 000 00 xx biçimindedir.
 > E-posta alan adı: ornek.test. Tedarikçi adları "DEMO" ile başlar.
 
-Referans tarih: **${ddmmyyyy(TODAY)}**. Üretici: \`demo-veri-uret.mjs\` (sabit tohum ${SEED}).
-Yeniden üretmek için: \`node demo-dosyalar/demo-veri/demo-veri-uret.mjs\`
+Referans tarih: **${ddmmyyyy(TODAY)}**. Üretici: \`scripts/demo-veri-uret.ts\` (sabit tohum ${SEED}; ödeme tutarları \`packages/hesap\` motoruyla, gecikme tazminatı dahil hesaplanır).
+Yeniden üretmek için: \`pnpm exec tsx scripts/demo-veri-uret.ts\` sonra \`pnpm db:seed\`
 
 ## Dosyalar
 
@@ -464,13 +499,13 @@ Yeniden üretmek için: \`node demo-dosyalar/demo-veri/demo-veri-uret.mjs\`
 - B-14: Eylül–Kasım aidat açık (3 ay).
 - A-12: Ekim ve Kasım aidat, Kasım yakıt ve Eylül demirbaş açık (aidat + yakıt + demirbaş borçlu).
 
-**Geç ödeyenler:** ${GEC.length} daire her tahakkuku 20–85 gün sonra öder; bugünden sonrası açıktır.
+**Geç ödeyenler:** ${GEC.length} daire (${GEC.join(', ')}) tahakkukları vadeden 20–85 gün sonra, ödeme gününe kadarki gecikme tazminatı dahil öder; ödeme günü bugünden sonraya düşen tahakkuklar açıktır.
 **Kısmi ödeme:** ${KISMI.length} daire (${KISMI.join(', ')}) Ekim aidatının %60'ını öder, kalanı açıktır.
-**Zamanında ödeyenler:** kalan daireler, tahakkuk vadesinden 0–4 gün içinde öder.
+**Zamanında ödeyenler:** kalan daireler vade günü veya 0–4 gün öncesinde öder (tazminat 0, anapara kalıntısı yok).
 
 **Belirsiz banka satırı:** C-6 malikinin adı Ahmet Yalkın'dır; ekstrede "AHMET Y. ODEME" olarak geçer (düşük güven).
 
-**Eksik yükümlülükler (Kasım 2026, bugün itibarıyla yapılmadı):** asansör bakımı (YK-01), jeneratör bakımı (YK-02), hidrofor bakımı, 6 aylık (YK-03), su faturası (YK-07).
+**Eksik yükümlülükler (Kasım 2026, bugün itibarıyla yapılmadı, toplam ${EKSIK.size}):** asansör bakımı (YK-01), jeneratör bakımı (YK-02), hidrofor bakımı (6 aylık, YK-03), su faturası (YK-07).
 
 **Kapsam dışı (bilinçli):** kiracı değişimi tarihçesi ve pasif malikler yok. Yakıt yalnızca Kasım 2026'da tahakkuk etti (pencere içindeki tek kış ayı). Demirbaş tek tahakkuk.
 
@@ -481,8 +516,13 @@ Ekstredeki ${giris.length} gelir satırının kalitesi karışıktır (cevap ana
 - Düşük: baş harf + soyad ("AHMET Y. ODEME"), referans no ("EFT 412345 GONDEREN"), yanlış daire kodu
 - Gider satırları (elektrik, doğalgaz, maaş, bakım), işlem masrafları ("EFT MASRAFI"), faiz, tanımlanamayan gelenler
 
-## Borç özeti (${ddmmyyyy(TODAY)} itibarıyla, vadesi geçmiş açık tutarlar)
+## Borç özeti (${ddmmyyyy(TODAY)} itibarıyla, vadesi geçmiş açık anapara)
+Vadesi geçmiş anapara borcu olan daire sayısı: **${borcluListe.length}** (prisma/kontrol.ts bu sayıyı ve listeyi veritabanıyla karşılaştırır).
+
 ${borcTablo()}
+
+### B blok, 3+ ay aidat borçlu daireler (hesap motoru)
+${bTablo()}
 
 **Kontroller:**
 - B blokta 3+ ay borçlu daire: ${uc.filter((x) => x.startsWith('B-')).join(', ')} (${bBlok3} adet)
