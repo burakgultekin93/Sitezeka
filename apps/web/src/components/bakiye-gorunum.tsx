@@ -69,7 +69,7 @@ export function BakiyeGorunum({
           <p className="mt-2">
             <Tutar kurus={toplamKurus} tur="borc" className="text-4xl font-semibold" />
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">Aidat, yakıt ve demirbaş tek tutarda toplandı.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Tüm kalemler (aidat, yakıt, demirbaş, fatura payları) tek tutarda toplandı.</p>
           <dl className="mt-4 grid max-w-md gap-1 text-sm text-muted-foreground">
             <div className="flex justify-between"><dt>Ana borç</dt><dd><Tutar kurus={kartlar.reduce((t, k) => t + k.anaparaKurus, 0)} tur="notr" className="font-normal" /></dd></div>
             <div className="flex justify-between"><dt>Gecikme bedeli</dt><dd><Tutar kurus={kartlar.reduce((t, k) => t + k.gecikmeKurus, 0)} tur="notr" className="font-normal" /></dd></div>

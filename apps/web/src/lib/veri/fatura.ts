@@ -1,0 +1,82 @@
+import { Decimal } from "@sitezeka/hesap";
+import { dagitimOnizle, type MevcutFatura } from "@sitezeka/fatura";
+import { db } from "@/lib/db";
+import { BUGUN, siteGetir } from "./daireler";
+import { demoModuAcik } from "./banka";
+import type { Anahtar, FaturaSayfaVeri, GiderOzet, OnizlemeSeti, OnizlemeSonuc } from "./fatura-tipler";
+
+export const ORNEKLER = [
+  { ad: "elektrik-ortak-alan.svg", baslik: "Elektrik (ortak alan)" },
+  { ad: "su.svg", baslik: "Su" },
+  { ad: "asansor-bakim.svg", baslik: "Asansör bakım" },
+];
+
+const BEKLENEN_TURLER = ["ELEKTRIK", "SU", "DOGALGAZ"] as const;
+
+/** Daireler arsa payı sırasıyla; blok + numara sırası. */
+export async function dagitimDaireleri() {
+  const site = await siteGetir();
+  const daireler = await db.daire.findMany({ where: { siteId: site.id }, include: { blok: true } });
+  return daireler
+    .map((d) => ({ id: d.id, kod: `${d.blok.ad.replace(" Blok", "")}-${d.no}`, blok: d.blok.ad, no: d.no, arsaPayi: d.arsaPayi }))
+    .sort((a, b) => a.blok.localeCompare(b.blok) || Number(a.no) - Number(b.no));
+}
+
+export async function onizlemeSeti(tutarKurus: number | null): Promise<OnizlemeSeti> {
+  if (tutarKurus === null || !Number.isSafeInteger(tutarKurus) || tutarKurus <= 0) return null;
+  const daireler = await dagitimDaireleri();
+  const hesapla = (anahtar: Anahtar): OnizlemeSonuc => {
+    const o = dagitimOnizle({ tutarKurus }, daireler.map((d) => ({ id: d.id, kod: d.kod, arsaPayi: d.arsaPayi })), anahtar);
+    return {
+      anahtar, toplamKurus: o.toplamKurus,
+      satirlar: o.satirlar.map((s) => ({ id: s.id, kod: s.kod ?? s.id, payKurus: s.payKurus, yuzde: new Decimal(s.payKurus).div(tutarKurus).times(100).toFixed(2).replace(".", ",") })),
+      ozet: { minKurus: o.ozet.minKurus, maxKurus: o.ozet.maxKurus, ortalamaKurus: o.ozet.ortalamaKurus, dahilSayisi: o.ozet.dahilSayisi },
+    };
+  };
+  return { ESIT: hesapla("ESIT"), ARSA_PAYI: hesapla("ARSA_PAYI") };
+}
+
+/** Mükerrer denetimi için daha önce girilmiş (iptal edilmemiş) faturalar; ayrıntı denetim izinden gelir. */
+export async function mevcutFaturalar(): Promise<MevcutFatura[]> {
+  const site = await siteGetir();
+  const giderler = await db.gider.findMany({ where: { siteId: site.id, durum: { not: "IPTAL" } }, select: { id: true } });
+  if (giderler.length === 0) return [];
+  const izler = await db.denetimIzi.findMany({ where: { siteId: site.id, tablo: "Gider", islem: "OLUSTUR", kayitId: { in: giderler.map((g) => g.id) } } });
+  const liste: MevcutFatura[] = [];
+  for (const iz of izler) {
+    try {
+      const j = JSON.parse(iz.sonraki ?? "{}") as Partial<MevcutFatura>;
+      if (j.donemBaslangic && j.donemBitis) liste.push({ aboneNo: j.aboneNo ?? null, tedarikci: j.tedarikci ?? null, donemBaslangic: j.donemBaslangic, donemBitis: j.donemBitis });
+    } catch { /* bozuk iz yok sayılır */ }
+  }
+  return liste;
+}
+
+function oncekiAy(): string {
+  const [y, m] = BUGUN.split("-").map(Number) as [number, number];
+  const t = y * 12 + (m - 1) - 1;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`;
+}
+
+/** Bu ay ya da geçen ay için beklenen fatura türlerinden (elektrik, su, doğalgaz) kaydı olmayanların sayısı. */
+export async function eksikFaturaSayisi(): Promise<number> {
+  const site = await siteGetir();
+  const giderler = await db.gider.findMany({
+    where: { siteId: site.id, durum: { not: "IPTAL" }, donem: { gte: oncekiAy() } },
+    include: { kalem: true },
+  });
+  const var_ = new Set(giderler.map((g) => g.kalem.kod));
+  return BEKLENEN_TURLER.filter((k) => !var_.has(k)).length;
+}
+
+export async function faturaSayfaVeri(): Promise<FaturaSayfaVeri> {
+  const site = await siteGetir();
+  const giderler = await db.gider.findMany({
+    where: { siteId: site.id, durum: { not: "IPTAL" } }, include: { kalem: true }, orderBy: { olusturma: "desc" },
+  });
+  const liste: GiderOzet[] = giderler.map((g) => ({
+    id: g.id, tarih: g.olusturma.toISOString().slice(0, 10), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,
+    tutarKurus: g.tutarKurus, anahtar: g.dagitimAnahtari,
+  }));
+  return { giderler: liste, demoMode: demoModuAcik(), ornekler: ORNEKLER, eksikSayisi: await eksikFaturaSayisi() };
+}

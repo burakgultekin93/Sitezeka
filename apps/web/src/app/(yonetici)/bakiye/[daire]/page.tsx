@@ -19,7 +19,8 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
   if (!d) notFound();
 
   const s = d.bakiye;
-  const kartlar = ["AIDAT", "YAKIT", "DEMIRBAS"].map((kalem) => {
+  const ekKalemler = Object.keys(s.kalemBakiyeleri).filter((k) => !["AIDAT", "YAKIT", "DEMIRBAS"].includes(k));
+  const kartlar = ["AIDAT", "YAKIT", "DEMIRBAS", ...ekKalemler].map((kalem) => {
     const k = s.kalemBakiyeleri[kalem] ?? { anaparaKurus: 0, tazminatKurus: 0, toplamKurus: 0 };
     const acik = s.borclar.filter((b) => b.kalem === kalem && b.toplamKurus > 0).map((b) => b.vade).sort()[0];
     return { kalem, ad: KALEM_ADI[kalem] ?? kalem, anaparaKurus: k.anaparaKurus, gecikmeKurus: k.tazminatKurus, toplamKurus: k.toplamKurus, enEskiVade: acik ? tarihBicim(acik) : undefined };

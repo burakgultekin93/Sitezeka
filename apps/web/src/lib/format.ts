@@ -31,4 +31,25 @@ export const KALEM_ADI: Record<string, string> = {
   AIDAT: "Aidat",
   YAKIT: "Yakıt",
   DEMIRBAS: "Demirbaş",
+  ELEKTRIK: "Elektrik",
+  SU: "Su",
+  DOGALGAZ: "Doğalgaz",
+  DIGER: "Diğer gider",
 };
+
+/** Kuruş -> giriş kutusu metni "4.872,35" (₺ işareti yok). */
+export function tutarMetni(kurus: number): string {
+  return paraBicim(kurus).replace(" ₺", "");
+}
+
+/** "4.872,35" / "4872,35" / "4872.35" -> kuruş (tamsayı) ya da geçersizse null. Float kullanmaz. */
+export function tutarMetniniCevir(metin: string): number | null {
+  let m = metin.replace(/[₺\s]/g, "");
+  if (m === "") return null;
+  if (/,\d{1,2}$/.test(m)) m = m.replace(/\./g, "");
+  else if (/\.\d{1,2}$/.test(m) && !/,/.test(m)) m = m.replace(/\.(\d{1,2})$/, ",$1");
+  else m = m.replace(/\./g, "");
+  const e = /^(\d{1,9})(?:,(\d{1,2}))?$/.exec(m);
+  if (!e) return null;
+  return Number(e[1]) * 100 + Number((e[2] ?? "").padEnd(2, "0") || "0");
+}

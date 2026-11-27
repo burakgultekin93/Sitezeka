@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
+import { eksikFaturaSayisi } from "./fatura";
 
 export interface PanelVeri {
   gecikenDaire: number;
@@ -9,6 +10,7 @@ export interface PanelVeri {
   grafik: { ay: string; tahakkukKurus: number; tahsilKurus: number }[];
   bankaBekleyen: number;
   eksikYukumluluk: number;
+  eksikFatura: number;
 }
 
 function sonAltiAy(): string[] {
@@ -25,11 +27,12 @@ export async function panelVeri(): Promise<PanelVeri> {
   const daireler = await daireleriGetir();
   const aylar = sonAltiAy();
 
-  const [tahakkuklar, odemeler, bankaBekleyen, eksikYukumluluk] = await Promise.all([
+  const [tahakkuklar, odemeler, bankaBekleyen, eksikYukumluluk, eksikFatura] = await Promise.all([
     db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF", donem: { in: aylar } }, select: { donem: true, tutarKurus: true } }),
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, select: { tarih: true, tutarKurus: true } }),
     db.bankaHareket.count({ where: { siteId, durum: "YENI" } }),
     db.yukumlulukKaydi.count({ where: { siteId, donem: BUGUN.slice(0, 7), durum: { not: "YAPILDI" } } }),
+    eksikFaturaSayisi(),
   ]);
 
   const grafik = aylar.map((ay) => ({
@@ -48,5 +51,6 @@ export async function panelVeri(): Promise<PanelVeri> {
     grafik,
     bankaBekleyen,
     eksikYukumluluk,
+    eksikFatura,
   };
 }

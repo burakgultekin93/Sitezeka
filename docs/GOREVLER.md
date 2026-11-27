@@ -38,8 +38,8 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-23 | Banka eşleştirme motoru (kural + DEMO_MODE AI önerisi), packages/eslestirme | backend | ✅ | cevap anahtarına karşı doğruluk ölçülür, testler geçiyor | kural %89,6, kural+demoAI %95,7; yüksek güven 131, yanlış 0; test: pnpm --filter @sitezeka/eslestirme test |
 | G-24 | Banka eşleştirme ekranı (yükle → öneriler → toplu onay) | frontend | ✅ | e2e + ekran görüntüsü | G-23 sonrası |
 | G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend | ✅ | spec kabul kriterleri | |
-| G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend ⏳ | 🔄 | spec kabul kriterleri | |
-| G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend 🔄 | 🔄 | spec kabul kriterleri | |
+| G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend 🔄 | 🔄 | spec kabul kriterleri | |
+| G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend ✅ | ✅ | spec kabul kriterleri | |
 | G-28 | Genel kurul şablonları (TASLAK) | hukuk | ✅ | çağrı, hazirun, tutanak, karar defteri | |
 | G-29 | Genel kurul sihirbazı + .docx | backend ✅ + frontend ⏳ | 🔄 | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
 | G-30 | QA turu 2 | qa | ⏳ | rapor | |
@@ -63,3 +63,5 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ⏳ | | |
 | G-37 | Hatırlatma taslak dili hukuk incelemesi (packages/asistan şablonları) | hukuk | 🔄 | öneri metinleri + risk notu | |
 | G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") | backend | ⏳ | migrate+seed | |
+- Tarih girişleri ekran görüntüsünde ABD biçimi (11/01/2026): Playwright locale tr-TR + html lang="tr"; mümkünse tarih alanları gg.aa.yyyy
+- asansor-bakim.svg'de "Aylık periyodik bakım (2 asansör)" metni taşıyor (packages/fatura/scripts/svg-uret.ts) — hash güncellemesiyle

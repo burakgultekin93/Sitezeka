@@ -1,6 +1,15 @@
-import { FileText } from "lucide-react";
-import { Yakinda } from "@/components/yakinda";
+import { SayfaBasligi } from "@/components/sayfa-basligi";
+import { FaturaEkrani } from "@/components/fatura/fatura-ekrani";
+import { faturaSayfaVeri } from "@/lib/veri/fatura";
 
-export default function Sayfa() {
-  return <Yakinda baslik="Faturalar" ikon={FileText} aciklama="Faturaları fotoğraftan okuyup dairelere dağıtma ekranı hazırlanıyor." />;
+export const dynamic = "force-dynamic";
+
+export default async function Sayfa() {
+  const veri = await faturaSayfaVeri();
+  return (
+    <>
+      <SayfaBasligi baslik="Faturalar" aciklama="Fatura fotoğrafını yükleyin, okunan alanları kontrol edin, dairelere dağıtın." />
+      <FaturaEkrani veri={veri} />
+    </>
+  );
 }

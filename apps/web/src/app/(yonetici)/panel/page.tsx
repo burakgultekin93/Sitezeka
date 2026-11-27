@@ -9,7 +9,7 @@ import { BUGUN } from "@/lib/veri/daireler";
 import { panelVeri } from "@/lib/veri/panel";
 import { ayBicim, kisaAy, paraBicim } from "@/lib/format";
 
-function Gorev({ ikon: Ikon, sayi, baslik, href }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string }) {
+function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle" }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string }) {
   return (
     <Card className="flex items-center gap-4 p-4">
       <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
@@ -23,8 +23,8 @@ function Gorev({ ikon: Ikon, sayi, baslik, href }: { ikon: typeof Landmark; sayi
         )}
         <p className="mt-1 text-sm text-muted-foreground">{baslik}</p>
       </div>
-      <LinkButton href={href} variant="outline" size="sm" aria-label={`İşle: ${baslik}`}>
-        İşle <ArrowRight />
+      <LinkButton href={href} variant="outline" size="sm" aria-label={`${eylem}: ${baslik}`}>
+        {eylem} <ArrowRight />
       </LinkButton>
     </Card>
   );
@@ -45,7 +45,7 @@ export default async function PanelSayfasi() {
       <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">
         <Gorev ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />
         <Gorev ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
-        <Gorev ikon={FileWarning} sayi={null} baslik="eksik fatura" href="/faturalar" />
+        <Gorev ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
         <Gorev ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yasal yükümlülük bu ay eksik" href="/takvim" />
       </section>
 
