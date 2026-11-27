@@ -75,8 +75,9 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   const buAyTahakkuklari = d.borclar.filter((b) => b.donem === buDonem)
     .map((b) => ({ kalem: b.kalem, ad: kalemAdi(b.kalem), donem: b.donem, tutarKurus: b.tutarKurus, vade: b.vade }));
 
+  const daireSatiri = await db.daire.findFirstOrThrow({ where: { siteId: site.id, no: d.no, blok: { ad: `${d.blok} Blok` } } });
   const dagitimlar = await db.giderDagitim.findMany({
-    where: { siteId: site.id, daire: { id: (await db.daire.findFirst({ where: { siteId: site.id, no: d.no, blok: { ad: `${d.blok} Blok` } } }))!.id }, gider: { durum: "ONAYLI" } },
+    where: { siteId: site.id, daireId: daireSatiri.id, gider: { durum: "ONAYLI" } },
     include: { gider: { include: { kalem: true } }, daire: true },
     orderBy: { gider: { donem: "desc" } },
     take: 6,
@@ -88,7 +89,7 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
     return { gider: ad, donem: g.gider.donem, tutarKurus: g.tutarKurus, anahtar, metin: `${ad}: ${tl(g.tutarKurus)}, ${anahtar}` };
   });
 
-  const bildirimler = await db.denetimIzi.findMany({ where: { siteId: site.id, tablo: "OdemeBildirimi", kayitId: dairedenId(d.id, site.id) ? undefined : undefined }, orderBy: { zaman: "desc" } });
+  const bildirimler = await db.denetimIzi.findMany({ where: { siteId: site.id, tablo: "OdemeBildirimi", kayitId: daireSatiri.id }, orderBy: { zaman: "desc" } });
   const bekleyenBildirimler = bildirimler
     .map((b) => JSON.parse(b.sonraki ?? "{}") as { tur?: string; durum?: string; daire?: string; tarih?: string; tutarKurus?: number; not?: string | null })
     .filter((b) => b.tur === "ODEME_BILDIRIMI" && b.durum === "BEKLIYOR" && b.daire === kod)
@@ -101,8 +102,6 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
     buAyTahakkuklari, giderPaylari, odemeYolu: ODEME_YOLU_METNI, bekleyenBildirimler,
   };
 }
-
-function dairedenId(_a: string, _b: string): boolean { return false; }
 
 function tl(kurus: number): string {
   const s = Math.abs(kurus);

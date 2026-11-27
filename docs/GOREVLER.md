@@ -57,7 +57,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
 | G-31 | AI asistan motoru (araç çağrılı, DEMO_MODE senaryolu), packages/asistan | backend | ✅ | 5 demo sorusu deterministik doğru cevap | spec: ai-asistan.md. Backend bitti: packages/asistan (7 araç, kural tabanlı niyet, Claude tool-use gövdesi + maskeleme, fetch istemcisi). Test: `pnpm --filter @sitezeka/asistan test`. Web bağlaması (DB -> AsistanVeri, ekran) bekliyor. |
 | G-32 | AI asistan ekranı | frontend | ⏳ | e2e + ekran | |
-| G-33 | Sakin portalı (mobil) | backend 🔄 (veri) + frontend ⏳ | 🔄 | | VIZYON "Ek" |
+| G-33 | Sakin portalı (mobil) | backend ✅ (veri) + frontend ⏳ | 🔄 | | VIZYON "Ek" |
 | G-34 | Cila listesi | frontend | ⏳ | liste boş | |
 | G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ⏳ | rapor, kritik hata 0 | |
 | G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ✅ | | |
@@ -65,6 +65,6 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") + G-37 9 maddelik hatırlatma değişikliği | backend | ✅ | migrate+seed | |
 | G-39 | Tek komutla demo: pnpm demo (install+migrate+seed+build+start), pnpm demo:sifirla; sabit demo tarihi tek yerde | backend | 🧪 | temiz klonda tek komut çalışır | pnpm demo build doğrulaması dev kapalıyken QA turunda; apps/web BUGUN → DEMO_BUGUN frontend |
 | G-40 | Sunucu veri katmanı: asistan (AsistanVeri + action) ve genel kurul (nisap, oy, belge indirme route) — yalnız yeni dosyalar | backend | ✅ | tsc temiz, birim/duman testi | G-29/G-32 frontend hızlansın |
-| G-41 | Seed hidrofor (YK-03) başlangıcı → Kasım 2026 4 eksik; packages/takvim ile DB birebir; g26 e2e test.fixme kaldır | backend | ⏳ | e2e 4 eksik geçer | |
+| G-41 | Seed hidrofor (YK-03) başlangıcı → Kasım 2026 4 eksik; packages/takvim ile DB birebir; g26 e2e test.fixme kaldır | backend | 🔄 | e2e 4 eksik geçer | |
 - Tarih girişleri ekran görüntüsünde ABD biçimi (11/01/2026): Playwright locale tr-TR + html lang="tr"; mümkünse tarih alanları gg.aa.yyyy
 - asansor-bakim.svg'de "Aylık periyodik bakım (2 asansör)" metni taşıyor (packages/fatura/scripts/svg-uret.ts) — hash güncellemesiyle

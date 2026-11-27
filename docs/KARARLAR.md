@@ -24,3 +24,4 @@
 | 2026-11-28 | Asistan: "3 aydan fazla" = en az 3 aylık vadesi geçmiş açık aidat (>=3); hatırlatmada anapara + motor tazminatı yazılır (toplu onay) | Demo verisiyle uyum, rakam uydurmama | Müdür |
 | 2026-11-28 | Faturadan oluşan tahakkukun vadesi = faturanın son ödeme tarihi; geçmişteyse bugün+15 gün (toplu onay) | Yeni borç anında gecikmiş görünmesin | Müdür |
 | 2026-11-28 | Hatırlatma dili (G-37, toplu onay): gecikme yöntemi ONAY-04 gibi; atıf "KMK m.20 uyarınca"; ürün başlığı "TASLAK — YÖNETİCİ ONAYI BEKLİYOR (gönderilmedi)" kalır; malik adı yoksa "Sayın {daire} sakini"; pilot SMS'te tutar dökümü yok, yalnızca portal bağlantısı | Hukuk incelemesi; KVKK/İYS riski düşük tutma | Müdür |
+| 2026-11-28 | Sakin portalı demo girişi daire koduyla (kimlik doğrulama yok; pilotta OTP zorunlu); ödeme bildirimi DenetimIzi'nde bekler, bakiye değişmez; pilotta ayrı OdemeBildirimi tablosu (toplu onay) | Demo kapsamı küçük; AI/sistem sessiz para işlemi yapmaz | Müdür |
