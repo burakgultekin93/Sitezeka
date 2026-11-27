@@ -2,6 +2,7 @@ import { PrismaClient, type KalemKodu, type Periyot } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
+import { bakiyeHesapla, type Borc } from "../packages/hesap/src/index";
 
 const prisma = new PrismaClient();
 const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
@@ -102,7 +103,16 @@ async function main() {
     })).id;
   }
 
+  // Mahsup: tek doğruluk kaynağı hesap motoru (JSON'daki eşleme kullanılmaz).
+  const ayarDb = await prisma.siteAyar.findUniqueOrThrow({ where: { siteId } });
+  const ayar = {
+    gecikmeYontemi: ayarDb.gecikmeYontemi, gecikmeOraniAylik: ayarDb.gecikmeOraniAylik, gecikmeBolen: ayarDb.gecikmeBolen,
+    mahsupSirasi: ayarDb.mahsupSirasi, tazminatSirasi: ayarDb.tazminatSirasi, kalemSirasi: ayarDb.kalemSirasi,
+  } as any;
+  const HESAP_TARIHI = siteJ.referansTarih as string;
+  const tahakkukKayitlari = await prisma.tahakkuk.findMany({ where: { siteId }, include: { kalem: true } });
   let mahsupSayisi = 0;
+  const odemeKayitlari: { id: string; daireId: string; tarih: string; tutarKurus: number }[] = [];
   for (const o of odJ.odemeler) {
     const odeme = await prisma.odeme.create({
       data: {
@@ -110,12 +120,25 @@ async function main() {
         kaynak: o.yontem === "nakit" ? "MANUEL" : "BANKA",
       },
     });
-    let sira = 1;
-    for (const m of o.mahsup) {
-      await prisma.mahsup.create({
-        data: { siteId, odemeId: odeme.id, tahakkukId: thId[m.tahakkukId]!, tur: "ANAPARA", tutarKurus: m.tutar, sira: sira++ },
-      });
-      mahsupSayisi++;
+    odemeKayitlari.push({ id: odeme.id, daireId: odeme.daireId, tarih: o.tarih, tutarKurus: o.tutar });
+  }
+  for (const dId of Object.values(daireId)) {
+    const borclar: Borc[] = tahakkukKayitlari.filter((t) => t.daireId === dId)
+      .map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: t.vade.toISOString().slice(0, 10) }));
+    // Kronolojik sıra (motorla aynı: tarih, sonra giriş sırası)
+    const od = odemeKayitlari.filter((o) => o.daireId === dId)
+      .map((o, i) => ({ o, i })).sort((x, y) => (x.o.tarih < y.o.tarih ? -1 : x.o.tarih > y.o.tarih ? 1 : x.i - y.i)).map((x) => x.o);
+    let onceki = 0;
+    for (let k = 1; k <= od.length; k++) {
+      const r = bakiyeHesapla(borclar, od.slice(0, k).map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus })), HESAP_TARIHI, ayar);
+      let sira = 1;
+      for (const m of r.mahsuplar.slice(onceki)) {
+        await prisma.mahsup.create({
+          data: { siteId, odemeId: od[k - 1]!.id, tahakkukId: m.borcId, tur: m.tur, tutarKurus: m.tutarKurus, sira: sira++ },
+        });
+        mahsupSayisi++;
+      }
+      onceki = r.mahsuplar.length;
     }
   }
 
