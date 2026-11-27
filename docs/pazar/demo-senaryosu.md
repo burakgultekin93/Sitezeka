@@ -67,5 +67,5 @@ Sıra gerekçesi: 1 en etkileyici (açılış), 6 en somut çıktı (bitiş, .do
 
 ## Demo öncesi kontrol (frontend/backend isteği)
 - Demo hazır cevap modu (DEMO_MODE) açık; internet kesilse bile akış bozulmamalı.
-- Sahte veri: B blokta en az 4 daire 3 aydan fazla borçlu; örnek fatura görseli; 200 satırlık ekstre (karışık güven skoru); bir dairede aidat+yakıt+demirbaş borcu; takvimde 3 eksik madde; 48 maliki arsa payıyla.
+- Sahte veri: B blokta en az 4 daire 3 aydan fazla borçlu; örnek fatura görseli; 200 satırlık ekstre (karışık güven skoru); bir dairede aidat+yakıt+demirbaş borcu; takvimde 4 eksik madde; 48 maliki arsa payıyla.
 - Her ekranda "Demo / sahte veri" etiketi.

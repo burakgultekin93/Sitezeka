@@ -60,7 +60,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-33 | Sakin portalı (mobil) | frontend | ⏳ | | VIZYON "Ek" |
 | G-34 | Cila listesi | frontend | ⏳ | liste boş | |
 | G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ⏳ | rapor, kritik hata 0 | |
-| G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ⏳ | | |
+| G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ✅ | | |
 | G-37 | Hatırlatma taslak dili hukuk incelemesi (packages/asistan şablonları) | hukuk | ✅ | öneri metinleri + risk notu | |
 | G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") + G-37 9 maddelik hatırlatma değişikliği | backend | ✅ | migrate+seed | |
 | G-39 | Tek komutla demo: pnpm demo (install+migrate+seed+build+start), pnpm demo:sifirla; sabit demo tarihi tek yerde | backend | 🧪 | temiz klonda tek komut çalışır | pnpm demo build doğrulaması dev kapalıyken QA turunda; apps/web BUGUN → DEMO_BUGUN frontend |
