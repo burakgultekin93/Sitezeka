@@ -93,7 +93,8 @@ Durum sütunu değerleri: `taslak` (öneri, onay bekler), `DOĞRULANMADI` (mevzu
 |---|---|
 | Kaynak | TBK m.100 (kısmi ifa/ mahsup sırası: önce masraf, sonra faiz, sonra anapara; madde ve sıra DOĞRULANMADI), TBK m.101 (borçlunun belirleme hakkı; madde no DOĞRULANMADI). Yargıtay: numaralı karar bulunamadı. |
 | Kural | Borçlu ödeme sırasında hangi borca ödediğini belirtmemişse, kanuni sıra: masraf, faiz (burada gecikme tazminatı), anapara. Birden çok borç varsa belirleme yoksa en eski/ en ağır borç gibi ölçüler TBK m.101'de düzenlenir (içeriği DOĞRULANMADI). Gecikme tazminatının "faiz" sayılıp sayılmayacağı tartışmalıdır: DOĞRULANMADI. |
-| Ürüne çevirisi | Site ayarı `mahsupSirasi`: `TAZMINAT_ONCE` (varsayılan öneri, TBK m.100 yorumu) \| `ANAPARA_ONCE` \| `ESKI_BORC_ONCE` \| `KALEM_SIRASI`. Çıktı: satır satır hangi ödeme hangi kalemin tazminat/anaparasını kapattı. Ödemede belirleme (borçlu beyanı) alanı opsiyonel; doluysa ayardan önce uygulanır. |
+| Ürüne çevirisi | Site ayarı `tazminatSirasi`: `TAZMINAT_ONCE` (varsayılan öneri, TBK m.100 yorumu) \| `ANAPARA_ONCE`. Çıktı: satır satır hangi ödeme hangi kalemin tazminat/anaparasını kapattı. Ödemede belirleme (borçlu beyanı) alanı opsiyonel; doluysa ayardan önce uygulanır. |
+| Mahsup sırası | Site ayarı `mahsupSirasi`: `ESKI_BORC_ONCE` \| `KALEM_SIRASI`. |
 | Çoklu kalem sırası | Önce kalem seçimi (`ESKI_BORC_ONCE`: vade sırası; `KALEM_SIRASI`: Aidat > Yakıt > Demirbaş...), kalem içinde tazminat → anapara. |
 | Belirsizlik | Yönetim planında mahsup hükmü varsa onun önceliği; yok ise hangi varsayılan? Ürün önerisi `ESKI_BORC_ONCE` + kalem içinde `TAZMINAT_ONCE`. ONAY gerekir. |
 | Durum | taslak + DOĞRULANMADI |

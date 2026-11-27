@@ -14,7 +14,8 @@ description: Para hesabı kodlama standardı (decimal.js, kuruş, yuvarlama, mah
 - Fonksiyonlar saf: girdi nesnesi → çıktı nesnesi + `aciklama[]` (hangi kural uygulandı, insan okunur).
 
 ## Mahsup
-Site ayarı: `ESKI_BORC_ONCE | KALEM_SIRASI(Aidat>Yakıt>Demirbaş...) | TAZMINAT_ONCE | ANAPARA_ONCE`.
+Site ayarı `mahsupSirasi`: `ESKI_BORC_ONCE | KALEM_SIRASI(Aidat>Yakıt>Demirbaş...)`.
+Site ayarı `tazminatSirasi`: `TAZMINAT_ONCE | ANAPARA_ONCE`.
 Çıktı: hangi ödeme hangi borcu ne kadar kapattı (satır satır).
 
 ## Test şablonu (Vitest)

@@ -51,6 +51,18 @@ Ekstredeki 126 gelir satırının kalitesi karışıktır (cevap anahtarında `k
 - Gider satırları (elektrik, doğalgaz, maaş, bakım), işlem masrafları ("EFT MASRAFI"), faiz, tanımlanamayan gelenler
 
 ## Borç özeti (28.11.2026 itibarıyla, vadesi geçmiş açık tutarlar)
+
+Borç tutarlarının kaynağı: borc-ozeti.md (prisma/kontrol.ts üretir)
+
+### B blok, 3+ ay borçlu daireler (hesap motoru kaynaklı)
+| Daire | Borçlu ay (aidat) | Anapara (TL) | Gecikme tazminatı (TL) | Toplam (TL) |
+|---|---|---|---|---|
+| B-3 | 6 | 15850,73 | 2390,60 | 18241,33 |
+| B-7 | 4 | 4833,95 | 338,84 | 5172,79 |
+| B-11 | 3 | 3499,84 | 191,44 | 3691,28 |
+| B-14 | 3 | 6064,32 | 324,51 | 6388,83 |
+
+### Diğer borçlu daireler (motor doğrulaması yapılmadı, yalnızca bilgi amaçlı)
 | Daire | Malik (sahte) | Açık borç | Açık dönem | Kalemler | En eski vade |
 |---|---|---|---|---|---|
 | A-10 | Serkan Karaca | 5929,76 TL | 3 | AIDAT, DEMIRBAS, YAKIT | 30.09.2026 |
@@ -58,20 +70,16 @@ Ekstredeki 126 gelir satırının kalitesi karışıktır (cevap anahtarında `k
 | A-2 | Tuğba Eroğlu | 3471,55 TL | 1 | AIDAT, YAKIT | 05.11.2026 |
 | A-7 | Kadir Taşkent | 948,00 TL | 1 | AIDAT | 05.10.2026 |
 | A-8 | Özlem Kaleli | 1810,98 TL | 1 | AIDAT, YAKIT | 05.11.2026 |
-| B-11 | Ebru Erdoğmuş | 3222,00 TL | 3 | AIDAT | 05.08.2026 |
 | B-13 | Tuğba Arslanbek | 2819,06 TL | 2 | AIDAT, DEMIRBAS, YAKIT | 30.09.2026 |
-| B-14 | Gül Demirkan | 5850,00 TL | 3 | AIDAT | 05.09.2026 |
 | B-15 | Özlem Akgül | 2038,91 TL | 2 | AIDAT, DEMIRBAS, YAKIT | 30.09.2026 |
 | B-16 | Oğuz Mutlu | 533,00 TL | 1 | AIDAT | 05.10.2026 |
-| B-3 | Mustafa Özgüven | 15850,73 TL | 6 | AIDAT, DEMIRBAS, YAKIT | 05.06.2026 |
-| B-7 | Mehmet Karaca | 4480,00 TL | 5 | AIDAT | 05.07.2026 |
 | B-9 | Kemal Tarhanlı | 418,00 TL | 1 | AIDAT | 05.10.2026 |
 | C-13 | Ayşe Durgun | 3321,14 TL | 1 | AIDAT, YAKIT | 05.11.2026 |
 | C-15 | Selin Pamukçu | 2736,71 TL | 2 | AIDAT, YAKIT | 05.10.2026 |
 | C-4 | Selçuk Demirkan | 382,00 TL | 1 | AIDAT | 05.10.2026 |
 
 **Kontroller:**
-- B blokta 3+ ay borçlu daire: B-11, B-14, B-3, B-7 (4 adet)
+- B blokta 3+ ay borçlu daire: B-11, B-14, B-3, B-7 (4 adet; tutarlar yukarıdaki tablodan)
 - Aidat + yakıt + demirbaş borçlu daire: A-10, A-12, B-13, B-15, B-3
 
 ## Doğrulama (üretici script çalışırken otomatik kontrol eder)

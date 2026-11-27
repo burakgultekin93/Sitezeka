@@ -24,6 +24,6 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-15 | QA turu 1 | qa | ⏳ | rapor | |
 | G-16 | Şema sadeleştirme: mahsupSirasi enumundan ANAPARA_ONCE çıkar (tazminatSirasi ile örtüşüyor) + arsiv JSON verisini seed.ts e bağla | backend | ✅ | migrate+seed hatasız, 48 daire | G-14 sonrası |
 | G-17 | Seed mahsup kayıtlarını hesap motoru (bakiyeHesapla) üretsin; DB bakiyesi = motor bakiyesi | backend | ✅ | 48 dairede DB ile motor farkı 0 kuruş | B-7, B-11 README ile farklı çıktı |
-| G-18 | ANAPARA_ONCE belge düzeltmesi (kurallar.md s.96, hesap-motoru SKILL s.17) + demo-veri README borç özetini motor çıktısıyla güncelle | arsiv | 🔄 | belgeler şemayla uyumlu | G-17 sonrası |
+| G-18 | ANAPARA_ONCE belge düzeltmesi (kurallar.md s.96, hesap-motoru SKILL s.17) + demo-veri README borç özetini motor çıktısıyla güncelle | arsiv | ✅ | belgeler şemayla uyumlu | G-17 sonrası |
 
 (Aşama 2-3 görevlerini Müdür PLAN-DEMO.md'den açar.)
