@@ -1,6 +1,15 @@
-import { Landmark } from "lucide-react";
-import { Yakinda } from "@/components/yakinda";
+import { SayfaBasligi } from "@/components/sayfa-basligi";
+import { BankaEkrani } from "@/components/banka/banka-ekrani";
+import { bankaVeriGetir } from "@/lib/veri/banka";
 
-export default function Sayfa() {
-  return <Yakinda baslik="Banka" ikon={Landmark} aciklama="Banka ekstresini dairelerle eşleştirme ekranı hazırlanıyor." />;
+export const dynamic = "force-dynamic";
+
+export default async function Sayfa() {
+  const veri = await bankaVeriGetir();
+  return (
+    <>
+      <SayfaBasligi baslik="Banka ekstresi" aciklama="Ekstreyi yükleyin, önerileri gözden geçirin, tek seferde onaylayın." />
+      <BankaEkrani veri={veri} />
+    </>
+  );
 }

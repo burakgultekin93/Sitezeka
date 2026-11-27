@@ -206,6 +206,9 @@ importers:
       '@prisma/client':
         specifier: ^6.0.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      '@sitezeka/eslestirme':
+        specifier: workspace:*
+        version: link:../../packages/eslestirme
       '@sitezeka/hesap':
         specifier: workspace:*
         version: link:../../packages/hesap
@@ -257,6 +260,25 @@ importers:
         version: 5.9.3
 
   packages/eslestirme:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.20.7)(lightningcss@1.33.0)
+
+  packages/fatura:
+    dependencies:
+      '@sitezeka/hesap':
+        specifier: workspace:*
+        version: link:../hesap
+      decimal.js:
+        specifier: ^10.4.3
+        version: 10.6.0
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
