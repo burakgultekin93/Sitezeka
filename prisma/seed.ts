@@ -46,6 +46,7 @@ async function temizle() {
     await prisma.daire.deleteMany({ where: w });
     await prisma.blok.deleteMany({ where: w });
     await prisma.kalem.deleteMany({ where: w });
+    await prisma.taslakMesaj.deleteMany({ where: w });
     await prisma.denetimIzi.deleteMany({ where: w });
     await prisma.siteAyar.deleteMany({ where: w });
     await prisma.site.delete({ where: { id: siteId } });

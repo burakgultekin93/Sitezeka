@@ -7,11 +7,11 @@
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bakiyeHesapla } from '../packages/hesap/src/index';
+import { bakiyeHesapla, DEMO_BUGUN } from '../packages/hesap/src/index';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../demo-dosyalar/demo-veri');
 const SEED = 20261128;
-const TODAY = '2026-11-28';
+const TODAY = DEMO_BUGUN;
 const WIN_START = '2026-09-01';
 const DONEMLER = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
 const SITE_ID = 'kalevar-demo';
@@ -322,7 +322,7 @@ for (let i = 0; i < BILINMEYEN_SAYI; i++) {
   const text = rnd() < 0.5 ? `EFT GELEN ${ri(100000, 999999)}` : `HAVALE ${ri(10000, 99999)} GELEN`;
   addRow(iso, text, ri(500, 2500) * 100, { kind: 'bilinmeyen', odemeId: null, beklenenDaireId: null, guven: 0.1, kategori: 'bilinmeyen', neden: 'Gönderen tanımlanamadı; daire eşleşmesi yok' });
 }
-for (const iso of ['2026-09-30', '2026-10-31', '2026-11-28']) {
+for (const iso of ['2026-09-30', '2026-10-31', TODAY]) {
   addRow(iso, 'HESAP FAIZ GELIRI', ri(15000, 35000), { kind: 'faiz', odemeId: null, beklenenDaireId: null, guven: 1, kategori: 'faiz', neden: 'Hesap faiz geliri' });
 }
 const P = giris.length;

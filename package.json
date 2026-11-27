@@ -9,7 +9,10 @@
     "test:e2e": "pnpm --filter @sitezeka/web test:e2e",
     "lint": "pnpm -r --if-present lint",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "demo:hazirla": "tsx scripts/demo-hazirla.ts",
+    "demo": "tsx scripts/demo.ts",
+    "demo:sifirla": "tsx scripts/demo-sifirla.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

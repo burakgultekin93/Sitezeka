@@ -2,10 +2,10 @@
 import { PrismaClient } from "@prisma/client";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { bakiyeHesapla, type Borc } from "../packages/hesap/src/index";
+import { bakiyeHesapla, DEMO_BUGUN, type Borc } from "../packages/hesap/src/index";
 
 const prisma = new PrismaClient();
-const HESAP_TARIHI = "2026-11-28";
+const HESAP_TARIHI = DEMO_BUGUN;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const tl = (k: number) => `${Math.trunc(k / 100)},${String(Math.abs(k % 100)).padStart(2, "0")}`;
 
