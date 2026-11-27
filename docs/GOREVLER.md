@@ -28,7 +28,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-19 | Panel gerçek veriye: Prisma (48 daire) + grafik boş görünme hatası | frontend | ✅ | panel 48 daire, grafik dolu, e2e geçiyor, yeni ekran görüntüsü | G-13 denetimi |
 | G-20 | QA-01/02/06: demo ödemelerini motorla üret (zamanında ödeyen vade öncesi; kapatmış geç ödeyen tazminat dahil öder) → borçlu ~16 daire | backend | ✅ | kontrol.ts fark 0; gecikmiş daire 12-18; README sayıları veriyle aynı | docs/qa/qa-turu-1.md |
 | G-21 | QA-04/05: Next dev göstergesi kapalı, mobil daire listesinde durum rozeti görünür | frontend | ✅ | e2e geçiyor, yeni mobil ekran görüntüsü | Not: mobilde "C-10" iki satıra bölünüyor (nowrap) — sonraki frontend görevine |
-| G-22 | e2e beklenen tutarları yeni veriye göre (B-7 4.589,78 ₺), "C-10" nowrap, tüm ekran görüntülerini yenile | frontend | 🔄 | e2e geçiyor, panel 16 gecikmiş | G-20 sonrası |
+| G-22 | e2e beklenen tutarları yeni veriye göre (B-7 4.589,78 ₺), "C-10" nowrap, tüm ekran görüntülerini yenile | frontend | ✅ | e2e geçiyor, panel 16 gecikmiş | G-20 sonrası |
 
 (Aşama 2-3 görevlerini Müdür PLAN-DEMO.md'den açar.)
 
@@ -37,7 +37,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
 | G-23 | Banka eşleştirme motoru (kural + DEMO_MODE AI önerisi), packages/eslestirme | backend | 🔄 | cevap anahtarına karşı doğruluk ölçülür, testler geçiyor | spec: banka-eslestirme.md |
 | G-24 | Banka eşleştirme ekranı (yükle → öneriler → toplu onay) | frontend | ⏳ | e2e + ekran görüntüsü | G-23 sonrası |
-| G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend + backend | ⏳ | spec kabul kriterleri | |
+| G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend | 🔄 | spec kabul kriterleri | |
 | G-26 | Yükümlülük takvimi + aylık eksik listesi | backend + frontend | ⏳ | spec kabul kriterleri | |
 | G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend + frontend | ⏳ | spec kabul kriterleri | |
 | G-28 | Genel kurul şablonları (TASLAK) | hukuk | ⏳ | çağrı, hazirun, tutanak, karar defteri | |
