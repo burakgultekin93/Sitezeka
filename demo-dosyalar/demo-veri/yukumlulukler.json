@@ -1,0 +1,518 @@
+{
+  "siteId": "kalevar-demo",
+  "referansTarih": "2026-11-28",
+  "yukumlulukler": [
+    {
+      "id": "YK-01",
+      "ad": "Asansör bakımı",
+      "tur": "bakim",
+      "periyot": "aylik",
+      "vadeGun": 15,
+      "tutarSabit": 480000,
+      "tedarikci": "DEMO ASANSOR BAKIM LTD."
+    },
+    {
+      "id": "YK-02",
+      "ad": "Jeneratör bakımı",
+      "tur": "bakim",
+      "periyot": "aylik",
+      "vadeGun": 15,
+      "tutarSabit": 320000,
+      "tedarikci": "DEMO JENERATOR SERVIS"
+    },
+    {
+      "id": "YK-03",
+      "ad": "Hidrofor bakımı",
+      "tur": "bakim",
+      "periyot": "6ay",
+      "vadeGun": 15,
+      "tutarSabit": 245000,
+      "tedarikci": "DEMO HIDROFOR SERVIS"
+    },
+    {
+      "id": "YK-04",
+      "ad": "Kazan bakımı (yaz ve kış)",
+      "tur": "bakim",
+      "periyot": "yaz-kis",
+      "vadeGun": 15,
+      "tutarSabit": 600000,
+      "tedarikci": "DEMO KAZAN SERVIS"
+    },
+    {
+      "id": "YK-05",
+      "ad": "Personel maaşı (2 görevli)",
+      "tur": "maas",
+      "periyot": "aylik",
+      "vadeGun": 25,
+      "tutarSabit": 5600000,
+      "tedarikci": "Görevliler (sahte)"
+    },
+    {
+      "id": "YK-06",
+      "ad": "Elektrik faturası (ortak alan)",
+      "tur": "fatura",
+      "periyot": "aylik",
+      "vadeGun": 20,
+      "tutarAralik": [
+        900000,
+        1300000
+      ],
+      "tedarikci": "DEMO ELEKTRIK A.S."
+    },
+    {
+      "id": "YK-07",
+      "ad": "Su faturası",
+      "tur": "fatura",
+      "periyot": "aylik",
+      "vadeGun": 20,
+      "tutarAralik": [
+        380000,
+        450000
+      ],
+      "tedarikci": "DEMO SU IDARESI"
+    },
+    {
+      "id": "YK-08",
+      "ad": "Doğalgaz faturası",
+      "tur": "fatura",
+      "periyot": "aylik",
+      "vadeGun": 20,
+      "tutarAralik": [
+        750000,
+        1200000
+      ],
+      "tedarikci": "DEMO DOGALGAZ A.S."
+    },
+    {
+      "id": "YK-09",
+      "ad": "Temizlik hizmeti (sözleşme)",
+      "tur": "hizmet",
+      "periyot": "aylik",
+      "vadeGun": 5,
+      "tutarSabit": 1800000,
+      "tedarikci": "DEMO TEMIZLIK LTD."
+    }
+  ],
+  "olaylar": [
+    {
+      "id": "YO-001",
+      "yukumlulukId": "YK-01",
+      "donem": "2026-06",
+      "vade": "2026-06-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-13",
+      "tutar": 480000
+    },
+    {
+      "id": "YO-002",
+      "yukumlulukId": "YK-01",
+      "donem": "2026-07",
+      "vade": "2026-07-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-07-09",
+      "tutar": 480000
+    },
+    {
+      "id": "YO-003",
+      "yukumlulukId": "YK-01",
+      "donem": "2026-08",
+      "vade": "2026-08-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-08-09",
+      "tutar": 480000
+    },
+    {
+      "id": "YO-004",
+      "yukumlulukId": "YK-01",
+      "donem": "2026-09",
+      "vade": "2026-09-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-09-09",
+      "tutar": 480000
+    },
+    {
+      "id": "YO-005",
+      "yukumlulukId": "YK-01",
+      "donem": "2026-10",
+      "vade": "2026-10-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-09",
+      "tutar": 480000
+    },
+    {
+      "id": "YO-006",
+      "yukumlulukId": "YK-01",
+      "donem": "2026-11",
+      "vade": "2026-11-15",
+      "durum": "yapilmadi",
+      "tamamlanmaTarihi": null,
+      "tutar": 480000
+    },
+    {
+      "id": "YO-007",
+      "yukumlulukId": "YK-02",
+      "donem": "2026-06",
+      "vade": "2026-06-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-12",
+      "tutar": 320000
+    },
+    {
+      "id": "YO-008",
+      "yukumlulukId": "YK-02",
+      "donem": "2026-07",
+      "vade": "2026-07-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-07-15",
+      "tutar": 320000
+    },
+    {
+      "id": "YO-009",
+      "yukumlulukId": "YK-02",
+      "donem": "2026-08",
+      "vade": "2026-08-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-08-17",
+      "tutar": 320000
+    },
+    {
+      "id": "YO-010",
+      "yukumlulukId": "YK-02",
+      "donem": "2026-09",
+      "vade": "2026-09-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-09-09",
+      "tutar": 320000
+    },
+    {
+      "id": "YO-011",
+      "yukumlulukId": "YK-02",
+      "donem": "2026-10",
+      "vade": "2026-10-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-09",
+      "tutar": 320000
+    },
+    {
+      "id": "YO-012",
+      "yukumlulukId": "YK-02",
+      "donem": "2026-11",
+      "vade": "2026-11-15",
+      "durum": "yapilmadi",
+      "tamamlanmaTarihi": null,
+      "tutar": 320000
+    },
+    {
+      "id": "YO-013",
+      "yukumlulukId": "YK-03",
+      "donem": "2026-05",
+      "vade": "2026-05-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-05-14",
+      "tutar": 245000
+    },
+    {
+      "id": "YO-014",
+      "yukumlulukId": "YK-03",
+      "donem": "2026-11",
+      "vade": "2026-11-15",
+      "durum": "yapilmadi",
+      "tamamlanmaTarihi": null,
+      "tutar": 245000
+    },
+    {
+      "id": "YO-015",
+      "yukumlulukId": "YK-04",
+      "donem": "2026-06",
+      "vade": "2026-06-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-16",
+      "tutar": 600000
+    },
+    {
+      "id": "YO-016",
+      "yukumlulukId": "YK-04",
+      "donem": "2026-11",
+      "vade": "2026-11-15",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-11-15",
+      "tutar": 600000
+    },
+    {
+      "id": "YO-017",
+      "yukumlulukId": "YK-05",
+      "donem": "2026-06",
+      "vade": "2026-06-25",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-27",
+      "tutar": 5600000
+    },
+    {
+      "id": "YO-018",
+      "yukumlulukId": "YK-05",
+      "donem": "2026-07",
+      "vade": "2026-07-25",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-07-27",
+      "tutar": 5600000
+    },
+    {
+      "id": "YO-019",
+      "yukumlulukId": "YK-05",
+      "donem": "2026-08",
+      "vade": "2026-08-25",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-08-23",
+      "tutar": 5600000
+    },
+    {
+      "id": "YO-020",
+      "yukumlulukId": "YK-05",
+      "donem": "2026-09",
+      "vade": "2026-09-25",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-09-27",
+      "tutar": 5600000
+    },
+    {
+      "id": "YO-021",
+      "yukumlulukId": "YK-05",
+      "donem": "2026-10",
+      "vade": "2026-10-25",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-19",
+      "tutar": 5600000
+    },
+    {
+      "id": "YO-022",
+      "yukumlulukId": "YK-05",
+      "donem": "2026-11",
+      "vade": "2026-11-25",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-11-20",
+      "tutar": 5600000
+    },
+    {
+      "id": "YO-023",
+      "yukumlulukId": "YK-06",
+      "donem": "2026-06",
+      "vade": "2026-06-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-22",
+      "tutar": 1121200
+    },
+    {
+      "id": "YO-024",
+      "yukumlulukId": "YK-06",
+      "donem": "2026-07",
+      "vade": "2026-07-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-07-17",
+      "tutar": 1101500
+    },
+    {
+      "id": "YO-025",
+      "yukumlulukId": "YK-06",
+      "donem": "2026-08",
+      "vade": "2026-08-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-08-18",
+      "tutar": 1027800
+    },
+    {
+      "id": "YO-026",
+      "yukumlulukId": "YK-06",
+      "donem": "2026-09",
+      "vade": "2026-09-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-09-20",
+      "tutar": 1134300
+    },
+    {
+      "id": "YO-027",
+      "yukumlulukId": "YK-06",
+      "donem": "2026-10",
+      "vade": "2026-10-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-22",
+      "tutar": 1224800
+    },
+    {
+      "id": "YO-028",
+      "yukumlulukId": "YK-06",
+      "donem": "2026-11",
+      "vade": "2026-11-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-11-18",
+      "tutar": 1115100
+    },
+    {
+      "id": "YO-029",
+      "yukumlulukId": "YK-07",
+      "donem": "2026-06",
+      "vade": "2026-06-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-20",
+      "tutar": 432200
+    },
+    {
+      "id": "YO-030",
+      "yukumlulukId": "YK-07",
+      "donem": "2026-07",
+      "vade": "2026-07-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-07-19",
+      "tutar": 381300
+    },
+    {
+      "id": "YO-031",
+      "yukumlulukId": "YK-07",
+      "donem": "2026-08",
+      "vade": "2026-08-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-08-22",
+      "tutar": 418100
+    },
+    {
+      "id": "YO-032",
+      "yukumlulukId": "YK-07",
+      "donem": "2026-09",
+      "vade": "2026-09-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-09-14",
+      "tutar": 414200
+    },
+    {
+      "id": "YO-033",
+      "yukumlulukId": "YK-07",
+      "donem": "2026-10",
+      "vade": "2026-10-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-16",
+      "tutar": 407500
+    },
+    {
+      "id": "YO-034",
+      "yukumlulukId": "YK-07",
+      "donem": "2026-11",
+      "vade": "2026-11-20",
+      "durum": "yapilmadi",
+      "tamamlanmaTarihi": null,
+      "tutar": 413600
+    },
+    {
+      "id": "YO-035",
+      "yukumlulukId": "YK-08",
+      "donem": "2026-06",
+      "vade": "2026-06-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-21",
+      "tutar": 765100
+    },
+    {
+      "id": "YO-036",
+      "yukumlulukId": "YK-08",
+      "donem": "2026-07",
+      "vade": "2026-07-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-07-19",
+      "tutar": 844100
+    },
+    {
+      "id": "YO-037",
+      "yukumlulukId": "YK-08",
+      "donem": "2026-08",
+      "vade": "2026-08-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-08-21",
+      "tutar": 937200
+    },
+    {
+      "id": "YO-038",
+      "yukumlulukId": "YK-08",
+      "donem": "2026-09",
+      "vade": "2026-09-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-09-21",
+      "tutar": 764500
+    },
+    {
+      "id": "YO-039",
+      "yukumlulukId": "YK-08",
+      "donem": "2026-10",
+      "vade": "2026-10-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-21",
+      "tutar": 793200
+    },
+    {
+      "id": "YO-040",
+      "yukumlulukId": "YK-08",
+      "donem": "2026-11",
+      "vade": "2026-11-20",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-11-20",
+      "tutar": 1148500
+    },
+    {
+      "id": "YO-041",
+      "yukumlulukId": "YK-09",
+      "donem": "2026-06",
+      "vade": "2026-06-05",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-06-05",
+      "tutar": 1800000
+    },
+    {
+      "id": "YO-042",
+      "yukumlulukId": "YK-09",
+      "donem": "2026-07",
+      "vade": "2026-07-05",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-07-06",
+      "tutar": 1800000
+    },
+    {
+      "id": "YO-043",
+      "yukumlulukId": "YK-09",
+      "donem": "2026-08",
+      "vade": "2026-08-05",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-08-07",
+      "tutar": 1800000
+    },
+    {
+      "id": "YO-044",
+      "yukumlulukId": "YK-09",
+      "donem": "2026-09",
+      "vade": "2026-09-05",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-09-06",
+      "tutar": 1800000
+    },
+    {
+      "id": "YO-045",
+      "yukumlulukId": "YK-09",
+      "donem": "2026-10",
+      "vade": "2026-10-05",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-02",
+      "tutar": 1800000
+    },
+    {
+      "id": "YO-046",
+      "yukumlulukId": "YK-09",
+      "donem": "2026-11",
+      "vade": "2026-11-05",
+      "durum": "yapildi",
+      "tamamlanmaTarihi": "2026-10-31",
+      "tutar": 1800000
+    }
+  ],
+  "bugunYapilmayanlar": [
+    "YK-01",
+    "YK-02",
+    "YK-03",
+    "YK-07"
+  ]
+}

@@ -1,0 +1,615 @@
+{
+  "siteId": "kalevar-demo",
+  "ad": "Kalevar Demo Sitesi",
+  "sahte": true,
+  "uyari": "TÜM VERİ SAHTEDİR",
+  "adres": "Demo Mahallesi, Örnek Sokak No: 1 (sahte adres)",
+  "referansTarih": "2026-11-28",
+  "bloklar": [
+    {
+      "kod": "A",
+      "ad": "A Blok",
+      "bagimsizBolumSayisi": 16
+    },
+    {
+      "kod": "B",
+      "ad": "B Blok",
+      "bagimsizBolumSayisi": 16
+    },
+    {
+      "kod": "C",
+      "ad": "C Blok",
+      "bagimsizBolumSayisi": 16
+    }
+  ],
+  "arsaPayi": {
+    "payda": 12000,
+    "toplamPay": 12000,
+    "aciklama": "Her dairenin payı m² ile orantılı; pay toplamı payda ile eşittir."
+  },
+  "aidat": {
+    "aylikToplamKurus": 7200000,
+    "payBirimKurus": 600,
+    "aciklama": "aidat tutarı = pay x payBirimKurus (kuruş, tam sayı)"
+  },
+  "yakitKisHavuzKurus": 4800000,
+  "demirbasDaireBasiKurus": 25000,
+  "daireler": [
+    {
+      "id": "A-1",
+      "blok": "A",
+      "no": 1,
+      "kat": 1,
+      "tip": "2+1",
+      "m2": 102,
+      "arsaPayi": {
+        "pay": 257,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-2",
+      "blok": "A",
+      "no": 2,
+      "kat": 1,
+      "tip": "3+1",
+      "m2": 138,
+      "arsaPayi": {
+        "pay": 347,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-3",
+      "blok": "A",
+      "no": 3,
+      "kat": 1,
+      "tip": "2+1",
+      "m2": 94,
+      "arsaPayi": {
+        "pay": 237,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-4",
+      "blok": "A",
+      "no": 4,
+      "kat": 1,
+      "tip": "1+1",
+      "m2": 68,
+      "arsaPayi": {
+        "pay": 171,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-5",
+      "blok": "A",
+      "no": 5,
+      "kat": 2,
+      "tip": "2+1",
+      "m2": 99,
+      "arsaPayi": {
+        "pay": 249,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-6",
+      "blok": "A",
+      "no": 6,
+      "kat": 2,
+      "tip": "2+1",
+      "m2": 100,
+      "arsaPayi": {
+        "pay": 252,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-7",
+      "blok": "A",
+      "no": 7,
+      "kat": 2,
+      "tip": "3+1",
+      "m2": 157,
+      "arsaPayi": {
+        "pay": 395,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-8",
+      "blok": "A",
+      "no": 8,
+      "kat": 2,
+      "tip": "1+1",
+      "m2": 72,
+      "arsaPayi": {
+        "pay": 181,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-9",
+      "blok": "A",
+      "no": 9,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 91,
+      "arsaPayi": {
+        "pay": 229,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-10",
+      "blok": "A",
+      "no": 10,
+      "kat": 3,
+      "tip": "3+1",
+      "m2": 141,
+      "arsaPayi": {
+        "pay": 355,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-11",
+      "blok": "A",
+      "no": 11,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 93,
+      "arsaPayi": {
+        "pay": 234,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-12",
+      "blok": "A",
+      "no": 12,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 88,
+      "arsaPayi": {
+        "pay": 222,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-13",
+      "blok": "A",
+      "no": 13,
+      "kat": 4,
+      "tip": "1+1",
+      "m2": 70,
+      "arsaPayi": {
+        "pay": 176,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-14",
+      "blok": "A",
+      "no": 14,
+      "kat": 4,
+      "tip": "1+1",
+      "m2": 63,
+      "arsaPayi": {
+        "pay": 159,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-15",
+      "blok": "A",
+      "no": 15,
+      "kat": 4,
+      "tip": "1+1",
+      "m2": 71,
+      "arsaPayi": {
+        "pay": 179,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "A-16",
+      "blok": "A",
+      "no": 16,
+      "kat": 4,
+      "tip": "3+1",
+      "m2": 147,
+      "arsaPayi": {
+        "pay": 370,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-1",
+      "blok": "B",
+      "no": 1,
+      "kat": 1,
+      "tip": "3+1",
+      "m2": 130,
+      "arsaPayi": {
+        "pay": 327,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-2",
+      "blok": "B",
+      "no": 2,
+      "kat": 1,
+      "tip": "2+1",
+      "m2": 100,
+      "arsaPayi": {
+        "pay": 252,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-3",
+      "blok": "B",
+      "no": 3,
+      "kat": 1,
+      "tip": "3+1",
+      "m2": 155,
+      "arsaPayi": {
+        "pay": 390,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-4",
+      "blok": "B",
+      "no": 4,
+      "kat": 1,
+      "tip": "1+1",
+      "m2": 72,
+      "arsaPayi": {
+        "pay": 181,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-5",
+      "blok": "B",
+      "no": 5,
+      "kat": 2,
+      "tip": "2+1",
+      "m2": 97,
+      "arsaPayi": {
+        "pay": 244,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-6",
+      "blok": "B",
+      "no": 6,
+      "kat": 2,
+      "tip": "2+1",
+      "m2": 104,
+      "arsaPayi": {
+        "pay": 262,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-7",
+      "blok": "B",
+      "no": 7,
+      "kat": 2,
+      "tip": "1+1",
+      "m2": 66,
+      "arsaPayi": {
+        "pay": 166,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-8",
+      "blok": "B",
+      "no": 8,
+      "kat": 2,
+      "tip": "3+1",
+      "m2": 158,
+      "arsaPayi": {
+        "pay": 398,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-9",
+      "blok": "B",
+      "no": 9,
+      "kat": 3,
+      "tip": "1+1",
+      "m2": 69,
+      "arsaPayi": {
+        "pay": 174,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-10",
+      "blok": "B",
+      "no": 10,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 103,
+      "arsaPayi": {
+        "pay": 259,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-11",
+      "blok": "B",
+      "no": 11,
+      "kat": 3,
+      "tip": "1+1",
+      "m2": 71,
+      "arsaPayi": {
+        "pay": 179,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-12",
+      "blok": "B",
+      "no": 12,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 95,
+      "arsaPayi": {
+        "pay": 239,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-13",
+      "blok": "B",
+      "no": 13,
+      "kat": 4,
+      "tip": "2+1",
+      "m2": 102,
+      "arsaPayi": {
+        "pay": 257,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-14",
+      "blok": "B",
+      "no": 14,
+      "kat": 4,
+      "tip": "3+1",
+      "m2": 129,
+      "arsaPayi": {
+        "pay": 325,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-15",
+      "blok": "B",
+      "no": 15,
+      "kat": 4,
+      "tip": "1+1",
+      "m2": 71,
+      "arsaPayi": {
+        "pay": 179,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "B-16",
+      "blok": "B",
+      "no": 16,
+      "kat": 4,
+      "tip": "2+1",
+      "m2": 88,
+      "arsaPayi": {
+        "pay": 222,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-1",
+      "blok": "C",
+      "no": 1,
+      "kat": 1,
+      "tip": "3+1",
+      "m2": 139,
+      "arsaPayi": {
+        "pay": 350,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-2",
+      "blok": "C",
+      "no": 2,
+      "kat": 1,
+      "tip": "3+1",
+      "m2": 155,
+      "arsaPayi": {
+        "pay": 390,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-3",
+      "blok": "C",
+      "no": 3,
+      "kat": 1,
+      "tip": "3+1",
+      "m2": 136,
+      "arsaPayi": {
+        "pay": 342,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-4",
+      "blok": "C",
+      "no": 4,
+      "kat": 1,
+      "tip": "1+1",
+      "m2": 63,
+      "arsaPayi": {
+        "pay": 159,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-5",
+      "blok": "C",
+      "no": 5,
+      "kat": 2,
+      "tip": "2+1",
+      "m2": 88,
+      "arsaPayi": {
+        "pay": 221,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-6",
+      "blok": "C",
+      "no": 6,
+      "kat": 2,
+      "tip": "1+1",
+      "m2": 62,
+      "arsaPayi": {
+        "pay": 156,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-7",
+      "blok": "C",
+      "no": 7,
+      "kat": 2,
+      "tip": "2+1",
+      "m2": 102,
+      "arsaPayi": {
+        "pay": 257,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-8",
+      "blok": "C",
+      "no": 8,
+      "kat": 2,
+      "tip": "2+1",
+      "m2": 88,
+      "arsaPayi": {
+        "pay": 221,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-9",
+      "blok": "C",
+      "no": 9,
+      "kat": 3,
+      "tip": "1+1",
+      "m2": 65,
+      "arsaPayi": {
+        "pay": 164,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-10",
+      "blok": "C",
+      "no": 10,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 101,
+      "arsaPayi": {
+        "pay": 254,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-11",
+      "blok": "C",
+      "no": 11,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 93,
+      "arsaPayi": {
+        "pay": 234,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-12",
+      "blok": "C",
+      "no": 12,
+      "kat": 3,
+      "tip": "2+1",
+      "m2": 96,
+      "arsaPayi": {
+        "pay": 242,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-13",
+      "blok": "C",
+      "no": 13,
+      "kat": 4,
+      "tip": "3+1",
+      "m2": 132,
+      "arsaPayi": {
+        "pay": 332,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-14",
+      "blok": "C",
+      "no": 14,
+      "kat": 4,
+      "tip": "2+1",
+      "m2": 105,
+      "arsaPayi": {
+        "pay": 264,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-15",
+      "blok": "C",
+      "no": 15,
+      "kat": 4,
+      "tip": "1+1",
+      "m2": 68,
+      "arsaPayi": {
+        "pay": 171,
+        "payda": 12000
+      }
+    },
+    {
+      "id": "C-16",
+      "blok": "C",
+      "no": 16,
+      "kat": 4,
+      "tip": "1+1",
+      "m2": 70,
+      "arsaPayi": {
+        "pay": 176,
+        "payda": 12000
+      }
+    }
+  ]
+}
