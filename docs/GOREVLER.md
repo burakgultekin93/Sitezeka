@@ -19,11 +19,12 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-10 | Monorepo kurulumu | backend | ✅ | pnpm dev çalışıyor | |
 | G-11 | Prisma şeması | backend | ✅ | migration + tip | |
 | G-12 | packages/hesap + testler | backend | ✅ | G-04 senaryoları geçiyor | |
-| G-13 | Tasarım sistemi + iskelet | frontend | 🔄 | 3 sayfa gezilebilir | |
+| G-13 | Tasarım sistemi + iskelet | frontend | ✅ | 3 sayfa gezilebilir | |
 | G-14 | Demo verisi | arsiv | ✅ | seed çalışıyor | sahte veri; içerik listesi: docs/pazar/demo-senaryosu.md (48 daire/3 blok, B blokta ≥4 daire 3+ ay borçlu, 200 satır ekstre, 3 eksik takvim maddesi, 48 malik+arsa payı) |
 | G-15 | QA turu 1 | qa | ⏳ | rapor | |
 | G-16 | Şema sadeleştirme: mahsupSirasi enumundan ANAPARA_ONCE çıkar (tazminatSirasi ile örtüşüyor) + arsiv JSON verisini seed.ts e bağla | backend | ✅ | migrate+seed hatasız, 48 daire | G-14 sonrası |
 | G-17 | Seed mahsup kayıtlarını hesap motoru (bakiyeHesapla) üretsin; DB bakiyesi = motor bakiyesi | backend | ✅ | 48 dairede DB ile motor farkı 0 kuruş | B-7, B-11 README ile farklı çıktı |
 | G-18 | ANAPARA_ONCE belge düzeltmesi (kurallar.md s.96, hesap-motoru SKILL s.17) + demo-veri README borç özetini motor çıktısıyla güncelle | arsiv | ✅ | belgeler şemayla uyumlu | G-17 sonrası |
+| G-19 | Panel gerçek veriye: Prisma (48 daire) + grafik boş görünme hatası | frontend | 🔄 | panel 48 daire, grafik dolu, e2e geçiyor, yeni ekran görüntüsü | G-13 denetimi |
 
 (Aşama 2-3 görevlerini Müdür PLAN-DEMO.md'den açar.)
