@@ -1,0 +1,65 @@
+import type { GecikmeYontemi } from "./gecikme";
+import type { Tarih } from "./tarih";
+
+export type MahsupSirasi = "ESKI_BORC_ONCE" | "KALEM_SIRASI" | "ANAPARA_ONCE";
+export type TazminatSirasi = "TAZMINAT_ONCE" | "ANAPARA_ONCE";
+
+/** SiteAyar ile uyumlu alanlar (prisma SiteAyar). */
+export interface HesapAyar {
+  gecikmeYontemi: GecikmeYontemi;
+  gecikmeOraniAylik: string;
+  gecikmeBolen: number;
+  mahsupSirasi: MahsupSirasi;
+  tazminatSirasi: TazminatSirasi;
+  kalemSirasi: string; // "AIDAT,YAKIT,..."
+}
+
+export const VARSAYILAN_AYAR: HesapAyar = {
+  gecikmeYontemi: "GUN_BAZLI",
+  gecikmeOraniAylik: "0.05",
+  gecikmeBolen: 30,
+  mahsupSirasi: "ESKI_BORC_ONCE",
+  tazminatSirasi: "TAZMINAT_ONCE",
+  kalemSirasi: "AIDAT,YAKIT,DEMIRBAS,ELEKTRIK,SU,DOGALGAZ,DIGER",
+};
+
+export interface Borc {
+  id: string;
+  kalem: string;
+  anaparaKurus: number;
+  vade: Tarih;
+}
+
+export interface Odeme {
+  tarih: Tarih;
+  tutarKurus: number;
+}
+
+export interface MahsupSatiri {
+  odemeTarihi: Tarih;
+  borcId: string;
+  tur: "TAZMINAT" | "ANAPARA";
+  tutarKurus: number;
+}
+
+export interface BorcDurumu {
+  id: string;
+  kalem: string;
+  vade: Tarih;
+  anaparaKurus: number; // kalan
+  tazminatKurus: number; // kalan (tahakkuk etmiş, ödenmemiş)
+  toplamKurus: number;
+  toplamTazminatTahakkuku: number; // bu borç için hesap tarihine dek tahakkuk eden toplam tazminat
+}
+
+export interface BakiyeSonuc {
+  borclar: BorcDurumu[];
+  kalemBakiyeleri: Record<string, { anaparaKurus: number; tazminatKurus: number; toplamKurus: number }>;
+  anaparaToplamKurus: number;
+  tazminatKalanToplamKurus: number;
+  toplamTazminatTahakkukKurus: number;
+  borcBakiyesiKurus: number; // birleşik borç
+  alacakBakiyesiKurus: number; // fazla ödeme
+  mahsuplar: MahsupSatiri[];
+  aciklama: string[];
+}

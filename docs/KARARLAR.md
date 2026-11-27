@@ -18,3 +18,4 @@
 | 2026-11-28 | Hesap ayrıntıları: bölen 30, dönem sonu yuvarlama, B'de tamamlanan ay, kuruş artığı A-1'den sırayla, tatil kaydırması yok (ONAY-07) | Demo için; avukata soru listesi | Burak |
 | 2026-11-28 | Müdür, denetimden geçen her işi Burak'a sormadan commit eder ve onaylı planı (PLAN-DEMO) kendisi yürütür; Burak'a yalnızca push/birleştirme, para harcama, dışarı giden iş, yeni teknoloji/paket ve yeni hukuki/hesap varsayımı sorulur | Hız; Burak'ın yükünü azaltmak | Burak |
 | 2026-11-28 | Para alanları kuruş Int (demo/SQLite); pilotta PostgreSQL'e geçişte BigInt/Decimal; toplamlar uygulamada decimal.js ile; siteId çapraz-tenant kontrolü servis katmanında | 32-bit sınır (~21,4 M ₺) tek tutar için yeterli; float yok | Müdür |
+| 2026-11-28 | Fazla ödeme demoda alacak bakiyesi olarak gösterilir, sonraki borca otomatik mahsup edilmez (HS-24; ileride site ayarı) | AI/sistem sessiz para işlemi yapmaz ilkesi; DOĞRULANMADI | Müdür |

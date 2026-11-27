@@ -1,0 +1,141 @@
+import { HesapHatasi, tamsayiKurus } from "./hata";
+import { donemTazminati } from "./gecikme";
+import { gunFarki, tamAySayisi, type Tarih } from "./tarih";
+import {
+  VARSAYILAN_AYAR,
+  type BakiyeSonuc,
+  type BorcDurumu,
+  type Borc,
+  type HesapAyar,
+  type MahsupSatiri,
+  type Odeme,
+} from "./mahsup";
+
+interface Durum {
+  borc: Borc;
+  anapara: number;
+  tazminat: number;
+  tahakkuk: number;
+  son: Tarih; // tazminatın hesaplandığı son tarih
+  sonTamAy: number;
+}
+
+function siraliBorclar(durumlar: Durum[], ayar: HesapAyar): Durum[] {
+  const kalemler = ayar.kalemSirasi.split(",").map((s) => s.trim());
+  const kalemNo = (k: string) => {
+    const i = kalemler.indexOf(k);
+    return i < 0 ? kalemler.length : i;
+  };
+  const d = [...durumlar];
+  const vadeKars = (a: Durum, b: Durum) => (a.borc.vade < b.borc.vade ? -1 : a.borc.vade > b.borc.vade ? 1 : 0);
+  if (ayar.mahsupSirasi === "KALEM_SIRASI") {
+    d.sort((a, b) => kalemNo(a.borc.kalem) - kalemNo(b.borc.kalem) || vadeKars(a, b));
+  } else {
+    d.sort((a, b) => vadeKars(a, b) || kalemNo(a.borc.kalem) - kalemNo(b.borc.kalem));
+  }
+  return d; // sort kararlı: eşitlikte giriş sırası
+}
+
+function tazminatIsle(d: Durum, tarih: Tarih, ayar: HesapAyar): void {
+  if (tarih <= d.son) return;
+  const gun = gunFarki(d.son, tarih);
+  const tamAy = tamAySayisi(d.borc.vade, tarih);
+  const t = donemTazminati(
+    d.anapara,
+    ayar.gecikmeYontemi,
+    gun,
+    tamAy - d.sonTamAy,
+    ayar.gecikmeOraniAylik,
+    ayar.gecikmeBolen,
+  );
+  d.tazminat += t;
+  d.tahakkuk += t;
+  d.son = tarih;
+  d.sonTamAy = tamAy;
+}
+
+/**
+ * Borçlar + ödemeler + hesap tarihi -> kalem bazlı ve birleşik bakiye.
+ * Her ödeme tarihinde önce tüm borçlara tazminat işlenir (dönem sonunda kuruşa yuvarlanır),
+ * sonra ödeme mahsup sırasına göre dağıtılır. Basit: tazminata tazminat işlemez.
+ */
+export function bakiyeHesapla(
+  borclar: Borc[],
+  odemeler: Odeme[],
+  hesapTarihi: Tarih,
+  ayarKismi: Partial<HesapAyar> = {},
+): BakiyeSonuc {
+  const ayar: HesapAyar = { ...VARSAYILAN_AYAR, ...ayarKismi };
+  for (const b of borclar) tamsayiKurus(b.anaparaKurus, `borc ${b.id}`);
+  for (const o of odemeler) tamsayiKurus(o.tutarKurus, "odeme");
+  const durumlar: Durum[] = borclar.map((b) => ({
+    borc: b,
+    anapara: b.anaparaKurus,
+    tazminat: 0,
+    tahakkuk: 0,
+    son: b.vade,
+    sonTamAy: 0,
+  }));
+  const aciklama: string[] = [];
+  const mahsuplar: MahsupSatiri[] = [];
+  let alacak = 0;
+  const kronolojik = odemeler
+    .map((o, i) => ({ o, i }))
+    .sort((a, b) => (a.o.tarih < b.o.tarih ? -1 : a.o.tarih > b.o.tarih ? 1 : a.i - b.i))
+    .map((x) => x.o);
+
+  for (const o of kronolojik) {
+    if (o.tarih > hesapTarihi) throw new HesapHatasi("Ödeme tarihi hesap tarihinden sonra");
+    for (const d of durumlar) tazminatIsle(d, o.tarih, ayar);
+    let kalan = o.tutarKurus;
+    const tazminatOnce = ayar.mahsupSirasi !== "ANAPARA_ONCE" && ayar.tazminatSirasi === "TAZMINAT_ONCE";
+    const turler: ("TAZMINAT" | "ANAPARA")[] = tazminatOnce ? ["TAZMINAT", "ANAPARA"] : ["ANAPARA", "TAZMINAT"];
+    for (const d of siraliBorclar(durumlar, ayar)) {
+      for (const tur of turler) {
+        if (kalan <= 0) break;
+        const mevcut = tur === "TAZMINAT" ? d.tazminat : d.anapara;
+        const dus = Math.min(kalan, mevcut);
+        if (dus <= 0) continue;
+        if (tur === "TAZMINAT") d.tazminat -= dus;
+        else d.anapara -= dus;
+        kalan -= dus;
+        mahsuplar.push({ odemeTarihi: o.tarih, borcId: d.borc.id, tur, tutarKurus: dus });
+      }
+    }
+    if (kalan > 0) {
+      alacak += kalan;
+      aciklama.push(`${o.tarih}: ${kalan} kuruş fazla ödeme alacak bakiyesi`);
+    }
+  }
+  for (const d of durumlar) tazminatIsle(d, hesapTarihi, ayar);
+
+  const sonuc: BorcDurumu[] = durumlar.map((d) => ({
+    id: d.borc.id,
+    kalem: d.borc.kalem,
+    vade: d.borc.vade,
+    anaparaKurus: d.anapara,
+    tazminatKurus: d.tazminat,
+    toplamKurus: d.anapara + d.tazminat,
+    toplamTazminatTahakkuku: d.tahakkuk,
+  }));
+  const kalemBakiyeleri: BakiyeSonuc["kalemBakiyeleri"] = {};
+  for (const s of sonuc) {
+    const k = (kalemBakiyeleri[s.kalem] ??= { anaparaKurus: 0, tazminatKurus: 0, toplamKurus: 0 });
+    k.anaparaKurus += s.anaparaKurus;
+    k.tazminatKurus += s.tazminatKurus;
+    k.toplamKurus += s.toplamKurus;
+  }
+  const anaparaToplam = sonuc.reduce((s, x) => s + x.anaparaKurus, 0);
+  const tazminatKalan = sonuc.reduce((s, x) => s + x.tazminatKurus, 0);
+  return {
+    borclar: sonuc,
+    kalemBakiyeleri,
+    anaparaToplamKurus: anaparaToplam,
+    tazminatKalanToplamKurus: tazminatKalan,
+    toplamTazminatTahakkukKurus: sonuc.reduce((s, x) => s + x.toplamTazminatTahakkuku, 0),
+    borcBakiyesiKurus: anaparaToplam + tazminatKalan,
+    alacakBakiyesiKurus: alacak,
+    mahsuplar,
+    aciklama,
+  };
+}
