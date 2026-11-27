@@ -21,3 +21,4 @@
 | 2026-11-28 | Fazla ödeme demoda alacak bakiyesi olarak gösterilir, sonraki borca otomatik mahsup edilmez (HS-24; ileride site ayarı) | AI/sistem sessiz para işlemi yapmaz ilkesi; DOĞRULANMADI | Müdür |
 | 2026-11-28 | Kuruş artığı (ONAY-07 açıklaması): kesri büyük olana; beraberlikte önce arsa payı büyük, sonra A-1 sırası (kurallar.md s.86). ESIT anahtarda da aynı kural | Motor ve kural kartı uyumlu; avukat listesine (İŞ-08) eklendi | Müdür |
 | 2026-11-28 | Demo bitene kadar Burak tüm Müdür önerilerini önceden onayladı; Müdür onay beklemeden önerdiği seçenekle ilerler, kararları ONAY.md'ye 'toplu onay' olarak işler. Demo sonunda Burak hepsini inceleyip rapor verecek. İstisna: para harcama, dışarı gönderim, push yapılmaz | Demo hızı | Burak |
+| 2026-11-28 | Asistan: "3 aydan fazla" = en az 3 aylık vadesi geçmiş açık aidat (>=3); hatırlatmada anapara + motor tazminatı yazılır (toplu onay) | Demo verisiyle uyum, rakam uydurmama | Müdür |

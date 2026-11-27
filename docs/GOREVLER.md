@@ -55,9 +55,11 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 ## Aşama 3
 | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
-| G-31 | AI asistan motoru (araç çağrılı, DEMO_MODE senaryolu), packages/asistan | backend | 🔄 | 5 demo sorusu deterministik doğru cevap | spec: ai-asistan.md |
+| G-31 | AI asistan motoru (araç çağrılı, DEMO_MODE senaryolu), packages/asistan | backend | ✅ | 5 demo sorusu deterministik doğru cevap | spec: ai-asistan.md. Backend bitti: packages/asistan (7 araç, kural tabanlı niyet, Claude tool-use gövdesi + maskeleme, fetch istemcisi). Test: `pnpm --filter @sitezeka/asistan test`. Web bağlaması (DB -> AsistanVeri, ekran) bekliyor. |
 | G-32 | AI asistan ekranı | frontend | ⏳ | e2e + ekran | |
 | G-33 | Sakin portalı (mobil) | frontend | ⏳ | | VIZYON "Ek" |
 | G-34 | Cila listesi | frontend | ⏳ | liste boş | |
 | G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ⏳ | rapor, kritik hata 0 | |
 | G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ⏳ | | |
+| G-37 | Hatırlatma taslak dili hukuk incelemesi (packages/asistan şablonları) | hukuk | 🔄 | öneri metinleri + risk notu | |
+| G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") | backend | ⏳ | migrate+seed | |
