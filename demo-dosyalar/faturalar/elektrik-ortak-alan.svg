@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="560" viewBox="0 0 600 560" font-family="Arial, Helvetica, sans-serif">
+  <rect width="600" height="560" fill="#fff" stroke="#999"/>
+  <rect width="600" height="80" fill="#c2410c"/>
+  <text x="50" y="38" font-size="26" font-weight="bold" fill="#fff">Örnek Enerji A.Ş.</text>
+  <text x="50" y="64" font-size="15" fill="#fff">ELEKTRİK FATURASI (ORTAK ALAN)</text>
+  <text x="50" y="125" font-size="14" fill="#666">Sayın Örnek Site Yönetimi - Sahte Adres Mah. Deneme Sok. No:1</text>
+  <line x1="50" y1="145" x2="550" y2="145" stroke="#ccc"/>
+  <text x="50" y="190" font-size="18" fill="#444">Abone No</text><text x="330" y="190" font-size="18" font-weight="bold" fill="#111">1000-2345-67</text>
+  <text x="50" y="228" font-size="18" fill="#444">Tesis</text><text x="330" y="228" font-size="18" font-weight="bold" fill="#111">Örnek Site Ortak Alan Sayacı</text>
+  <text x="50" y="266" font-size="18" fill="#444">Fatura Dönemi</text><text x="330" y="266" font-size="18" font-weight="bold" fill="#111">01.10.2026 - 31.10.2026</text>
+  <text x="50" y="304" font-size="18" fill="#444">Tüketim</text><text x="330" y="304" font-size="18" font-weight="bold" fill="#111">5.120 kWh</text>
+  <text x="50" y="342" font-size="18" fill="#444">Enerji Bedeli</text><text x="330" y="342" font-size="18" font-weight="bold" fill="#111">3.890,12 TL</text>
+  <text x="50" y="380" font-size="18" fill="#444">Dağıtım ve Vergiler</text><text x="330" y="380" font-size="18" font-weight="bold" fill="#111">982,23 TL</text>
+  <text x="50" y="418" font-size="18" fill="#444">Son Ödeme Tarihi</text><text x="330" y="418" font-size="18" font-weight="bold" fill="#111">15.11.2026</text>
+  <line x1="50" y1="456" x2="550" y2="456" stroke="#ccc"/>
+  <text x="50" y="496" font-size="22" font-weight="bold" fill="#111">ÖDENECEK TUTAR</text>
+  <text x="330" y="496" font-size="22" font-weight="bold" fill="#111">4.872,35 TL</text>
+  <g transform="rotate(-18 470 520)"><rect x="330" y="495" width="260" height="34" fill="none" stroke="#b91c1c" stroke-width="2"/>
+  <text x="340" y="518" font-size="16" font-weight="bold" fill="#b91c1c">ÖRNEK — SAHTE BELGE</text></g>
+</svg>

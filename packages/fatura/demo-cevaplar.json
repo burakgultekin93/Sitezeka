@@ -1,0 +1,27 @@
+{
+  "uyari": "TÜM VERİ SAHTEDİR. Demo amaçlı hazır fatura okuma cevapları (deterministik). Anahtar: dosya SHA-256 ya da dosya adı.",
+  "cevaplar": {
+    "d2b6a82a10c270b8fa3eb8b6fe867a703346f062657a527b37281d2a1f0e8892": {
+      "ad": "elektrik-ortak-alan.svg",
+      "tedarikci": "Örnek Enerji A.Ş.", "faturaTuru": "ELEKTRIK",
+      "donemBaslangic": "2026-10-01", "donemBitis": "2026-10-31", "sonOdemeTarihi": "2026-11-15",
+      "tutarKurus": 487235, "aboneNo": "1000-2345-67",
+      "alanGuven": { "tedarikci": 98, "faturaTuru": 97, "donem": 95, "sonOdemeTarihi": 94, "tutar": 99, "aboneNo": 92 }
+    },
+    "483eac335ecfdccc52ee16b35375fde090d6ae5bf53241a75c5aa8b087dfb2c4": {
+      "ad": "su.svg",
+      "tedarikci": "Örnek Su İdaresi", "faturaTuru": "SU",
+      "donemBaslangic": "2026-10-05", "donemBitis": "2026-11-04", "sonOdemeTarihi": "2026-11-20",
+      "tutarKurus": 1864090, "aboneNo": "7700123456",
+      "alanGuven": { "tedarikci": 96, "faturaTuru": 98, "donem": 90, "sonOdemeTarihi": 93, "tutar": 99, "aboneNo": 88 }
+    },
+    "b7711d82148df348cafa2f6895d20367c4dc50ca7f2146f4378ad06aff0aec8d": {
+      "ad": "asansor-bakim.svg",
+      "tedarikci": "Örnek Asansör Bakım Ltd. Şti.", "faturaTuru": "DIGER",
+      "donemBaslangic": "2026-11-01", "donemBitis": "2026-11-30", "sonOdemeTarihi": "2026-12-10",
+      "tutarKurus": 325000, "aboneNo": "AS-2026-0042",
+      "alanGuven": { "tedarikci": 95, "faturaTuru": 62, "donem": 91, "sonOdemeTarihi": 89, "tutar": 97, "aboneNo": 71 },
+      "notlar": ["Fatura türü listede yok (asansör bakım); DIĞER olarak önerildi, kontrol edin."]
+    }
+  }
+}
