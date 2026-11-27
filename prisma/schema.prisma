@@ -80,9 +80,48 @@ enum HareketDurumu {
 
 enum Periyot {
   AYLIK
+  IKI_AYLIK
+  UC_AYLIK
   ALTI_AYLIK
   YILLIK
-  YAZ_KIS
+  MEVSIMLIK // eski YAZ_KIS; aylar alanında vade ayları (ör. [6,11])
+}
+
+enum YukumlulukTuru {
+  BAKIM
+  FATURA
+  MAAS
+  YASAL
+  HIZMET
+}
+
+enum ToplantiTuru {
+  OLAGAN
+  OLAGANUSTU
+}
+
+enum ToplantiDurumu {
+  TASLAK
+  CAGRI_GONDERILDI
+  YAPILDI
+}
+
+enum NisapTuru {
+  BASIT
+  NITELIKLI // dörtte dört/beşte dört (K-17)
+  OYBIRLIGI
+}
+
+enum OyDegeri {
+  KABUL
+  RET
+  CEKIMSER
+}
+
+enum KararSonucu {
+  KABUL
+  RET
+  NISAP_YOK
 }
 
 enum YukumlulukDurumu {
@@ -110,6 +149,11 @@ model Site {
   bankaHareketleri BankaHareket[]
   yukumlulukler    Yukumluluk[]
   yukumlulukKayitlari YukumlulukKaydi[]
+  toplantilar      Toplanti[]
+  gundemMaddeleri  GundemMaddesi[]
+  katilimlar       Katilim[]
+  oylar            Oy[]
+  kararlar         Karar[]
   denetimIzleri    DenetimIzi[]
 }
 
@@ -156,6 +200,8 @@ model Daire {
   odemeler    Odeme[]
   giderDagitimlari GiderDagitim[]
   bankaHareketleri BankaHareket[] @relation("OneriDaire")
+  katilimlar Katilim[]
+  oylar      Oy[]
 
   @@unique([siteId, blokId, no])
   @@index([siteId])
@@ -344,9 +390,12 @@ model Yukumluluk {
   siteId   String
   site     Site    @relation(fields: [siteId], references: [id])
   ad       String
-  tur      String  // BAKIM | FATURA | MAAS
+  tur      YukumlulukTuru
   periyot  Periyot
   baslangic DateTime
+  bitis     DateTime?
+  vadeGunu  Int     @default(15) // 1-31; 0 = SON_GUN (ay sonu)
+  aylar     String? // JSON int dizisi, yalnız MEVSIMLIK: "[6,11]"
   sorumlu  String?
   aktif    Boolean @default(true)
 
@@ -388,4 +437,98 @@ model DenetimIzi {
 
   @@index([siteId])
   @@index([tablo, kayitId])
+}
+
+// ---- Genel kurul (G-29). Nisap sayıları tam sayı; arsa payı = pay (payda Daire.arsaPayiPayda).
+model Toplanti {
+  id           String         @id @default(cuid())
+  siteId       String
+  site         Site           @relation(fields: [siteId], references: [id])
+  tur          ToplantiTuru   @default(OLAGAN)
+  birinciTarih DateTime
+  ikinciTarih  DateTime?
+  saat         String         @default("19:00")
+  yer          String
+  durum        ToplantiDurumu @default(TASLAK)
+  gerekce      String? // olağanüstüde zorunlu
+  olusturma    DateTime       @default(now())
+
+  gundem     GundemMaddesi[]
+  katilimlar Katilim[]
+  oylar      Oy[]
+  kararlar   Karar[]
+
+  @@index([siteId])
+}
+
+model GundemMaddesi {
+  id         String    @id @default(cuid())
+  siteId     String
+  site       Site      @relation(fields: [siteId], references: [id])
+  toplantiId String
+  toplanti   Toplanti  @relation(fields: [toplantiId], references: [id])
+  sira       Int
+  baslik     String
+  nisapTuru  NisapTuru @default(BASIT)
+
+  oylar   Oy[]
+  karar   Karar?
+
+  @@unique([toplantiId, sira])
+  @@index([siteId])
+}
+
+// Bölüm (daire) başına tek kayıt: paylı mülkiyette tek oy (K-18).
+model Katilim {
+  id                String   @id @default(cuid())
+  siteId            String
+  site              Site     @relation(fields: [siteId], references: [id])
+  toplantiId        String
+  toplanti          Toplanti @relation(fields: [toplantiId], references: [id])
+  daireId           String
+  daire             Daire    @relation(fields: [daireId], references: [id])
+  katilanKisiId     String? // gelen kişi (malik ya da vekil kişi kaydı)
+  katilanAd         String? // sahte ad
+  vekilMi           Boolean  @default(false)
+  vekaletVerenKisiId String?
+  vekaletBelgeNo    String?
+
+  @@unique([toplantiId, daireId])
+  @@index([siteId])
+}
+
+model Oy {
+  id         String        @id @default(cuid())
+  siteId     String
+  site       Site          @relation(fields: [siteId], references: [id])
+  toplantiId String
+  toplanti   Toplanti      @relation(fields: [toplantiId], references: [id])
+  gundemId   String
+  gundem     GundemMaddesi @relation(fields: [gundemId], references: [id])
+  daireId    String
+  daire      Daire         @relation(fields: [daireId], references: [id])
+  deger      OyDegeri
+
+  @@unique([gundemId, daireId])
+  @@index([siteId])
+}
+
+model Karar {
+  id         String        @id @default(cuid())
+  siteId     String
+  site       Site          @relation(fields: [siteId], references: [id])
+  toplantiId String
+  toplanti   Toplanti      @relation(fields: [toplantiId], references: [id])
+  gundemId   String        @unique
+  gundem     GundemMaddesi @relation(fields: [gundemId], references: [id])
+  metin      String
+  sonuc      KararSonucu
+  kabulOy    Int
+  retOy      Int
+  cekimserOy Int
+  kabulPay   Int
+  retPay     Int
+  cekimserPay Int
+
+  @@index([siteId])
 }

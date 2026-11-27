@@ -1,4 +1,4 @@
-import { PrismaClient, type KalemKodu, type Periyot } from "@prisma/client";
+import { PrismaClient, type KalemKodu, type Periyot, type YukumlulukTuru } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
@@ -13,7 +13,7 @@ const DEMO_AD = "Kalevar Demo Sitesi";
 const KALEM_AD: Record<string, string> = {
   AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer",
 };
-const PERIYOT: Record<string, Periyot> = { aylik: "AYLIK", "6ay": "ALTI_AYLIK", yillik: "YILLIK", "yaz-kis": "YAZ_KIS" };
+const PERIYOT: Record<string, Periyot> = { aylik: "AYLIK", "6ay": "ALTI_AYLIK", yillik: "YILLIK", "yaz-kis": "MEVSIMLIK" };
 
 /** "1500,00" -> 150000 (kuruş, Float yok). Negatif desteklenir. */
 function kurus(s: string): number {
@@ -34,6 +34,11 @@ async function temizle() {
     await prisma.giderDagitim.deleteMany({ where: w });
     await prisma.tahakkuk.deleteMany({ where: w });
     await prisma.gider.deleteMany({ where: w });
+    await prisma.karar.deleteMany({ where: w });
+    await prisma.oy.deleteMany({ where: w });
+    await prisma.katilim.deleteMany({ where: w });
+    await prisma.gundemMaddesi.deleteMany({ where: w });
+    await prisma.toplanti.deleteMany({ where: w });
     await prisma.yukumlulukKaydi.deleteMany({ where: w });
     await prisma.yukumluluk.deleteMany({ where: w });
     await prisma.daireKisi.deleteMany({ where: w });
@@ -154,7 +159,10 @@ async function main() {
   const ykId: Record<string, string> = {};
   for (const y of ykJ.yukumlulukler) {
     ykId[y.id] = (await prisma.yukumluluk.create({
-      data: { siteId, ad: y.ad, tur: String(y.tur).toUpperCase(), periyot: PERIYOT[y.periyot] ?? "AYLIK", baslangic: gun("2026-06-01"), sorumlu: y.tedarikci ?? null },
+      data: { siteId, ad: y.ad, tur: String(y.tur).toUpperCase() as YukumlulukTuru, periyot: PERIYOT[y.periyot] ?? "AYLIK", baslangic: gun("2026-06-01"),
+        vadeGunu: y.vadeGun === "SON_GUN" ? 0 : Number(y.vadeGun ?? 15),
+        aylar: y.periyot === "yaz-kis" ? JSON.stringify(y.aylar ?? [6, 11]) : (y.aylar ? JSON.stringify(y.aylar) : null),
+        bitis: y.bitis ? gun(y.bitis) : null, sorumlu: y.tedarikci ?? null },
     })).id;
   }
   for (const e of ykJ.olaylar) {
@@ -166,6 +174,24 @@ async function main() {
         tamamlanma: yapildi && e.tamamlanmaTarihi ? gun(e.tamamlanmaTarihi) : null,
       },
     });
+  }
+  // Genel kurul demo: 1 TASLAK olağan toplantı + hukukun önerdiği standart gündem (sablonlar/README).
+  const toplanti = await prisma.toplanti.create({
+    data: {
+      siteId, tur: "OLAGAN", birinciTarih: gun("2027-01-15"), ikinciTarih: gun("2027-01-22"), saat: "19:00",
+      yer: "Site toplantı salonu (demo)", durum: "TASLAK",
+    },
+  });
+  const GUNDEM = [
+    "Divan oluşturulması (başkan, yazman, oy toplayıcı seçimi)",
+    "Yönetim kurulu/yöneticinin faaliyet ve hesap raporunun görüşülmesi, ibrası",
+    "Denetçi raporunun okunması",
+    "Bir sonraki dönem işletme projesi ve aidat/avans miktarının belirlenmesi",
+    "Yöneticinin seçilmesi / görev süresi",
+    "Dilek ve temenniler",
+  ];
+  for (let i = 0; i < GUNDEM.length; i++) {
+    await prisma.gundemMaddesi.create({ data: { siteId, toplantiId: toplanti.id, sira: i + 1, baslik: GUNDEM[i]!, nisapTuru: "BASIT" } });
   }
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }

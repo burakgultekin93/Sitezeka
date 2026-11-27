@@ -39,9 +39,9 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-24 | Banka eşleştirme ekranı (yükle → öneriler → toplu onay) | frontend | ✅ | e2e + ekran görüntüsü | G-23 sonrası |
 | G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend | ✅ | spec kabul kriterleri | |
 | G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend ⏳ | 🔄 | spec kabul kriterleri | |
-| G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend ⏳ | 🔄 | spec kabul kriterleri | |
+| G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend 🔄 | 🔄 | spec kabul kriterleri | |
 | G-28 | Genel kurul şablonları (TASLAK) | hukuk | ✅ | çağrı, hazirun, tutanak, karar defteri | |
-| G-29 | Genel kurul sihirbazı + .docx | backend 🔄 + frontend ⏳ | 🔄 | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
+| G-29 | Genel kurul sihirbazı + .docx | backend ✅ + frontend ⏳ | 🔄 | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
 | G-30 | QA turu 2 | qa | ⏳ | rapor | |
 
 ## Cila listesi (Aşama 3'te tek frontend görevi)
@@ -51,3 +51,13 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 - /banka özet şeridi: "200 · 131 · 63 · 6 · 76 gider" toplamı aşıyor (giderler kategorilerin içinde) → "124 tahsilat + 76 gider" ayrımı netleşsin
 - /banka AI "neden" metinleri isimle eşleşmeden söz ediyor ("Gönderen adı ... örtüşüyor"); ONAY-05 gereği AI'ya isim gitmiyor → isim eşleşmesi kural kaynaklı gösterilmeli ya da metin değişmeli (demo-cevaplar.json)
 - next build ile next dev aynı .next'i paylaşıyor; e2e öncesi dev kapatılmalı (README/çalıştırma notu)
+
+## Aşama 3
+| ID | Görev | Ajan | Durum | Bitti kriteri | Not |
+|---|---|---|---|---|---|
+| G-31 | AI asistan motoru (araç çağrılı, DEMO_MODE senaryolu), packages/asistan | backend | 🔄 | 5 demo sorusu deterministik doğru cevap | spec: ai-asistan.md |
+| G-32 | AI asistan ekranı | frontend | ⏳ | e2e + ekran | |
+| G-33 | Sakin portalı (mobil) | frontend | ⏳ | | VIZYON "Ek" |
+| G-34 | Cila listesi | frontend | ⏳ | liste boş | |
+| G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ⏳ | rapor, kritik hata 0 | |
+| G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ⏳ | | |
