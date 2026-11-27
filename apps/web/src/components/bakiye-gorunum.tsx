@@ -98,8 +98,8 @@ export function BakiyeGorunum({
                 <TR className="hover:bg-transparent">
                   <TH>Kalem</TH>
                   <TH>Vade</TH>
-                  <TH align="right">Ana borç</TH>
-                  <TH align="right">Gecikme</TH>
+                  <TH align="right" className="hidden sm:table-cell">Ana borç</TH>
+                  <TH align="right" className="hidden sm:table-cell">Gecikme</TH>
                   <TH align="right">Toplam</TH>
                 </TR>
               </THead>
@@ -108,8 +108,8 @@ export function BakiyeGorunum({
                   <TR key={s.id}>
                     <TD>{s.ad}</TD>
                     <TD>{s.vade}</TD>
-                    <TD align="right"><Tutar kurus={s.anaparaKurus} tur="notr" className="font-normal" /></TD>
-                    <TD align="right"><Tutar kurus={s.gecikmeKurus} tur="notr" className="font-normal" /></TD>
+                    <TD align="right" className="hidden sm:table-cell"><Tutar kurus={s.anaparaKurus} tur="notr" className="font-normal" /></TD>
+                    <TD align="right" className="hidden sm:table-cell"><Tutar kurus={s.gecikmeKurus} tur="notr" className="font-normal" /></TD>
                     <TD align="right"><Tutar kurus={s.toplamKurus} tur="borc" /></TD>
                   </TR>
                 ))}

@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
-import { daireler } from "@/lib/demo-veri";
+import { daireleriGetir } from "@/lib/veri/daireler";
 
-export default function BakiyeGiris() {
-  redirect(`/bakiye/${daireler.find((d) => d.id === "B-12")?.id ?? daireler[0]!.id}`);
+export const dynamic = "force-dynamic";
+
+export default async function BakiyeGiris() {
+  const liste = await daireleriGetir();
+  redirect(`/bakiye/${(liste.find((d) => d.gecikmis) ?? liste[0]!).id}`);
 }

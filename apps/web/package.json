@@ -10,6 +10,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@prisma/client": "^6.0.0",
     "@sitezeka/hesap": "workspace:*",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",

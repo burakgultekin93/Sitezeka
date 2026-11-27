@@ -27,6 +27,28 @@ test("menüden gezinme", async ({ page }) => {
   await expect(page.getByText("Çok yakında")).toBeVisible();
 });
 
+test("bakiye: B-3 ve B-7 toplam borcu hesap motoruyla aynı", async ({ page }) => {
+  for (const [daire, tutar] of [["B-3", "18.241,33 ₺"], ["B-7", "5.172,79 ₺"]]) {
+    await page.goto(`/bakiye/${daire}`);
+    await page.getByRole("tab", { name: "Birleşik" }).click();
+    await expect(page.getByText(tutar, { exact: true })).toBeVisible();
+  }
+});
+
+test("daireler: 48 daire listelenir", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/daireler");
+  await expect(page.getByText("48 daire.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /bakiyesini aç/ })).toHaveCount(48);
+});
+
+test("panel: grafik çubukları çizilir", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/panel");
+  await expect(page.locator(".recharts-bar-rectangle").first()).toBeVisible();
+  expect(await page.locator(".recharts-bar-rectangle").count()).toBeGreaterThanOrEqual(6);
+});
+
 test("mobilde menü açılır", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/panel");
@@ -36,11 +58,11 @@ test("mobilde menü açılır", async ({ page }) => {
 });
 
 test("ekran görüntüleri", async ({ page }) => {
-  fs.mkdirSync("../../demo-ekran/g13", { recursive: true });
+  fs.mkdirSync("../../demo-ekran/g19", { recursive: true });
   const sayfalar = [
     ["panel", "/panel"],
     ["daireler", "/daireler"],
-    ["bakiye-b12", "/bakiye/B-12"],
+    ["bakiye-b3", "/bakiye/B-3"],
   ];
   for (const [boyut, w, h] of [["masaustu", 1440, 900], ["mobil", 390, 844]] as const) {
     await page.setViewportSize({ width: w, height: h });
@@ -48,7 +70,7 @@ test("ekran görüntüleri", async ({ page }) => {
       await page.goto(yol);
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(600);
-      await page.screenshot({ path: `../../demo-ekran/g13/${ad}-${boyut}.png`, fullPage: true });
+      await page.screenshot({ path: `../../demo-ekran/g19/${ad}-${boyut}.png`, fullPage: true });
     }
   }
 });
