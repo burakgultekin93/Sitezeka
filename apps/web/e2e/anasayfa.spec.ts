@@ -28,7 +28,7 @@ test("menüden gezinme", async ({ page }) => {
 });
 
 test("bakiye: B-3 ve B-7 toplam borcu hesap motoruyla aynı", async ({ page }) => {
-  for (const [daire, tutar] of [["B-3", "18.241,33 ₺"], ["B-7", "5.172,79 ₺"]]) {
+  for (const [daire, tutar] of [["B-3", "18.241,33 ₺"], ["B-7", "4.589,78 ₺"]]) {
     await page.goto(`/bakiye/${daire}`);
     await page.getByRole("tab", { name: "Birleşik" }).click();
     await expect(page.getByText(tutar, { exact: true })).toBeVisible();
@@ -40,6 +40,12 @@ test("daireler: 48 daire listelenir", async ({ page }) => {
   await page.goto("/daireler");
   await expect(page.getByText("48 daire.")).toBeVisible();
   await expect(page.getByRole("link", { name: /bakiyesini aç/ })).toHaveCount(48);
+});
+
+test("panel: 16 dairenin ödemesi gecikmiş görünür", async ({ page }) => {
+  await page.goto("/panel");
+  const kart = page.locator("div.min-w-0", { hasText: "dairenin ödemesi gecikmiş" });
+  await expect(kart.locator("p").first()).toHaveText("16");
 });
 
 test("panel: grafik çubukları çizilir", async ({ page }) => {

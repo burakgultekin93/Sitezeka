@@ -61,7 +61,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
             <TBody>
               {satirlar.map(({ d, borc, durum }) => (
                 <TR key={d.id}>
-                  <TD className="font-semibold">{d.id}</TD>
+                  <TD className="font-semibold whitespace-nowrap">{d.id}</TD>
                   <TD className="hidden sm:table-cell">{d.sakin}</TD>
                   <TD><DurumRozeti durum={durum} /></TD>
                   <TD align="right"><Tutar kurus={borc} tur="borc" /></TD>

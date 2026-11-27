@@ -31,3 +31,15 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-22 | e2e beklenen tutarları yeni veriye göre (B-7 4.589,78 ₺), "C-10" nowrap, tüm ekran görüntülerini yenile | frontend | 🔄 | e2e geçiyor, panel 16 gecikmiş | G-20 sonrası |
 
 (Aşama 2-3 görevlerini Müdür PLAN-DEMO.md'den açar.)
+
+## Aşama 2
+| ID | Görev | Ajan | Durum | Bitti kriteri | Not |
+|---|---|---|---|---|---|
+| G-23 | Banka eşleştirme motoru (kural + DEMO_MODE AI önerisi), packages/eslestirme | backend | 🔄 | cevap anahtarına karşı doğruluk ölçülür, testler geçiyor | spec: banka-eslestirme.md |
+| G-24 | Banka eşleştirme ekranı (yükle → öneriler → toplu onay) | frontend | ⏳ | e2e + ekran görüntüsü | G-23 sonrası |
+| G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend + backend | ⏳ | spec kabul kriterleri | |
+| G-26 | Yükümlülük takvimi + aylık eksik listesi | backend + frontend | ⏳ | spec kabul kriterleri | |
+| G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend + frontend | ⏳ | spec kabul kriterleri | |
+| G-28 | Genel kurul şablonları (TASLAK) | hukuk | ⏳ | çağrı, hazirun, tutanak, karar defteri | |
+| G-29 | Genel kurul sihirbazı + .docx | backend + frontend | ⏳ | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
+| G-30 | QA turu 2 | qa | ⏳ | rapor | |
