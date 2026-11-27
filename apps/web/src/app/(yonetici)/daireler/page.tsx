@@ -53,7 +53,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
               <TR className="hover:bg-transparent">
                 <TH>Daire</TH>
                 <TH className="hidden sm:table-cell">Sakin</TH>
-                <TH className="hidden md:table-cell">Durum</TH>
+                <TH>Durum</TH>
                 <TH align="right">Güncel borç</TH>
                 <TH className="w-28"><span className="sr-only">İşlem</span></TH>
               </TR>
@@ -63,7 +63,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
                 <TR key={d.id}>
                   <TD className="font-semibold">{d.id}</TD>
                   <TD className="hidden sm:table-cell">{d.sakin}</TD>
-                  <TD className="hidden md:table-cell"><DurumRozeti durum={durum} /></TD>
+                  <TD><DurumRozeti durum={durum} /></TD>
                   <TD align="right"><Tutar kurus={borc} tur="borc" /></TD>
                   <TD>
                     <LinkButton href={`/bakiye/${d.id}`} variant="ghost" size="sm" aria-label={`${d.id} bakiyesini aç`}>
