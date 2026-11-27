@@ -10,3 +10,11 @@
 | 2026-11-28 | SMS sağlayıcı pilotta İleti Merkezi ile test, sonra hacim teklifi (Netgsm/Turkcell) | Ücretsiz test kredisi, net API | Burak (öneri) |
 | 2026-11-28 | Demoda fatura dağıtım anahtarı 2 tane: eşit + arsa payı; varsayılan mahsup sırasını hukuk önerir, Burak onaylar | Kapsam küçük; hukuki konu | Müdür |
 | 2026-11-28 | Pilotta kişisel veri Claude API'ye yalnızca maskeli gider (isim yok, daire kodu); alan minimizasyonu (ONAY-05=A) | KVKK + AI özellikleri korunur | Burak |
+| 2026-11-28 | Ürün adı geçici olarak SiteZeka (ONAY-01) | Demo öncesi kesinleşir | Burak |
+| 2026-11-28 | Teknoloji yığını CLAUDE.md'deki gibi onaylandı (ONAY-02) | Aşama 1 başlayabilir | Burak |
+| 2026-11-28 | AI: DEMO_MODE hazır cevap, API anahtarı isteğe bağlı (ONAY-03) | Maliyet sıfır, demo bozulmaz | Burak |
+| 2026-11-28 | Gecikme tazminatı: iki yöntem site ayarı, varsayılan gün bazlı (aylık %5 ÷ 30 × gün); tam ay yalnız yönetim planı/kurul kararı dayanağıyla (ONAY-04) | KMK m.20 "geciktiği günler" ifadesi (DOĞRULANMADI, İŞ-07) | Burak |
+| 2026-11-28 | Mahsup: site ayarı, varsayılan ESKI_BORC_ONCE + TAZMINAT_ONCE (ONAY-06) | TBK m.100 okuması | Burak |
+| 2026-11-28 | Hesap ayrıntıları: bölen 30, dönem sonu yuvarlama, B'de tamamlanan ay, kuruş artığı A-1'den sırayla, tatil kaydırması yok (ONAY-07) | Demo için; avukata soru listesi | Burak |
+| 2026-11-28 | Müdür, denetimden geçen her işi Burak'a sormadan commit eder ve onaylı planı (PLAN-DEMO) kendisi yürütür; Burak'a yalnızca push/birleştirme, para harcama, dışarı giden iş, yeni teknoloji/paket ve yeni hukuki/hesap varsayımı sorulur | Hız; Burak'ın yükünü azaltmak | Burak |
+| 2026-11-28 | Para alanları kuruş Int (demo/SQLite); pilotta PostgreSQL'e geçişte BigInt/Decimal; toplamlar uygulamada decimal.js ile; siteId çapraz-tenant kontrolü servis katmanında | 32-bit sınır (~21,4 M ₺) tek tutar için yeterli; float yok | Müdür |

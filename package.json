@@ -1,0 +1,24 @@
+{
+  "name": "sitezeka",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "pnpm --filter @sitezeka/web dev",
+    "build": "pnpm --filter @sitezeka/web build",
+    "test": "pnpm --filter @sitezeka/hesap test",
+    "test:e2e": "pnpm --filter @sitezeka/web test:e2e",
+    "lint": "pnpm -r --if-present lint",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@prisma/client": "^6.0.0",
+    "prisma": "^6.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}

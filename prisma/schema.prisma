@@ -1,0 +1,392 @@
+// SiteZeka demo veri modeli (SQLite; PostgreSQL'e taşınabilir).
+//
+// PARA ALANI TERCİHİ: kuruş cinsinden tamsayı (Int), alan adı "...Kurus".
+// Gerekçe: SQLite'ta Decimal gerçekte REAL/float saklanır, bu yüzden kullanılmaz (Float yasak).
+// String ise toplama/sıralama/filtreleme için güvenilmez. Int kuruş: tam, hızlı, SUM() doğru;
+// PostgreSQL'e geçişte de aynen çalışır. Motorda decimal.js'e çevrilir. Oranlar (tazminat %5 gibi)
+// String ("0.05") saklanır. Arsa payı pay/payda iki Int'tir (float yok).
+// Not: Prisma Int 32-bit => tek tutar üst sınırı ~21,4 milyon TL (apartman/site için yeterli).
+//
+// MULTI-TENANT: Site hariç her tabloda siteId (indeksli). Her sorgu siteId ile filtrelenir.
+// DEĞİŞMEZ KAYIT: Tahakkuk/Odeme/Mahsup silinmez; durum=IPTAL + duzeltilenId ile düzeltme kaydı,
+// her değişiklik DenetimIzi'ne yazılır.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum GecikmeYontemi {
+  GUN_BAZLI
+  TAM_AY
+}
+
+enum MahsupSirasi {
+  ESKI_BORC_ONCE
+  KALEM_SIRASI
+  ANAPARA_ONCE
+}
+
+enum TazminatSirasi {
+  TAZMINAT_ONCE
+  ANAPARA_ONCE
+}
+
+enum KisiRol {
+  MALIK
+  KIRACI
+}
+
+enum KalemKodu {
+  AIDAT
+  YAKIT
+  DEMIRBAS
+  ELEKTRIK
+  SU
+  DOGALGAZ
+  DIGER
+}
+
+enum KayitDurumu {
+  AKTIF
+  IPTAL
+}
+
+enum MahsupTuru {
+  ANAPARA
+  TAZMINAT
+}
+
+enum DagitimAnahtari {
+  ESIT
+  ARSA_PAYI
+}
+
+enum GiderDurumu {
+  TASLAK
+  ONAYLI
+  IPTAL
+}
+
+enum HareketDurumu {
+  YENI
+  ONERI
+  ONAYLI
+  ASKIDA
+}
+
+enum Periyot {
+  AYLIK
+  ALTI_AYLIK
+  YILLIK
+  YAZ_KIS
+}
+
+enum YukumlulukDurumu {
+  BEKLIYOR
+  YAPILDI
+  GECIKTI
+}
+
+model Site {
+  id        String   @id @default(cuid())
+  ad        String
+  olusturma DateTime @default(now())
+
+  ayar          SiteAyar?
+  bloklar       Blok[]
+  daireler      Daire[]
+  kisiler       Kisi[]
+  daireKisileri DaireKisi[]
+  kalemler      Kalem[]
+  tahakkuklar   Tahakkuk[]
+  odemeler      Odeme[]
+  mahsuplar     Mahsup[]
+  giderler      Gider[]
+  giderDagitimlari GiderDagitim[]
+  bankaHareketleri BankaHareket[]
+  yukumlulukler    Yukumluluk[]
+  yukumlulukKayitlari YukumlulukKaydi[]
+  denetimIzleri    DenetimIzi[]
+}
+
+model SiteAyar {
+  id     String @id @default(cuid())
+  siteId String @unique
+  site   Site   @relation(fields: [siteId], references: [id])
+
+  gecikmeYontemi      GecikmeYontemi @default(GUN_BAZLI)
+  gecikmeOraniAylik   String         @default("0.05") // Decimal string; hukuk: KMK m.20 (DOĞRULANMADI)
+  gecikmeBolen        Int            @default(30)     // ONAY-07
+  mahsupSirasi        MahsupSirasi   @default(ESKI_BORC_ONCE)
+  tazminatSirasi      TazminatSirasi @default(TAZMINAT_ONCE)
+  kalemSirasi         String         @default("AIDAT,YAKIT,DEMIRBAS,ELEKTRIK,SU,DOGALGAZ,DIGER") // KALEM_SIRASI için
+  guncelleme          DateTime       @updatedAt
+}
+
+model Blok {
+  id     String @id @default(cuid())
+  siteId String
+  site   Site   @relation(fields: [siteId], references: [id])
+  ad     String
+
+  daireler Daire[]
+
+  @@unique([siteId, ad])
+  @@index([siteId])
+}
+
+model Daire {
+  id      String @id @default(cuid())
+  siteId  String
+  site    Site   @relation(fields: [siteId], references: [id])
+  blokId  String
+  blok    Blok   @relation(fields: [blokId], references: [id])
+  no      String
+  m2      Int // brüt m2 (tam sayı); küsurat gerekirse m2Yuzde alanı eklenir
+  kisiSayisi Int @default(1)
+  arsaPayi      Int // pay
+  arsaPayiPayda Int // payda (toplam siteyle uyumu kodla doğrulanır)
+
+  kisiler     DaireKisi[]
+  tahakkuklar Tahakkuk[]
+  odemeler    Odeme[]
+  giderDagitimlari GiderDagitim[]
+  bankaHareketleri BankaHareket[] @relation("OneriDaire")
+
+  @@unique([siteId, blokId, no])
+  @@index([siteId])
+  @@index([blokId])
+}
+
+model Kisi {
+  id     String @id @default(cuid())
+  siteId String
+  site   Site   @relation(fields: [siteId], references: [id])
+  ad     String // SAHTE veri
+  telefon String? // SAHTE
+  eposta  String? // SAHTE
+
+  daireler DaireKisi[]
+
+  @@index([siteId])
+}
+
+model DaireKisi {
+  id       String    @id @default(cuid())
+  siteId   String
+  site     Site      @relation(fields: [siteId], references: [id])
+  daireId  String
+  daire    Daire     @relation(fields: [daireId], references: [id])
+  kisiId   String
+  kisi     Kisi      @relation(fields: [kisiId], references: [id])
+  rol      KisiRol
+  baslangic DateTime
+  bitis     DateTime? // null = devam ediyor
+
+  @@index([siteId])
+  @@index([daireId])
+  @@index([kisiId])
+}
+
+model Kalem {
+  id     String    @id @default(cuid())
+  siteId String
+  site   Site      @relation(fields: [siteId], references: [id])
+  kod    KalemKodu
+  ad     String
+
+  tahakkuklar Tahakkuk[]
+  giderler    Gider[]
+
+  @@unique([siteId, kod])
+  @@index([siteId])
+}
+
+model Tahakkuk {
+  id       String   @id @default(cuid())
+  siteId   String
+  site     Site     @relation(fields: [siteId], references: [id])
+  daireId  String
+  daire    Daire    @relation(fields: [daireId], references: [id])
+  kalemId  String
+  kalem    Kalem    @relation(fields: [kalemId], references: [id])
+  donem    String   // "2026-03"
+  tutarKurus Int
+  vade     DateTime
+  durum    KayitDurumu @default(AKTIF)
+  duzeltilenId String? @unique // bu kayıt hangi kaydı düzeltiyor/iptal ediyor
+  duzeltilen   Tahakkuk? @relation("TahakkukDuzeltme", fields: [duzeltilenId], references: [id])
+  duzeltme     Tahakkuk? @relation("TahakkukDuzeltme")
+  giderId  String?  // gider dağıtımından doğduysa
+  aciklama String?
+  olusturma DateTime @default(now())
+
+  mahsuplar Mahsup[]
+
+  @@index([siteId])
+  @@index([siteId, daireId, donem])
+  @@index([kalemId])
+}
+
+model Odeme {
+  id       String   @id @default(cuid())
+  siteId   String
+  site     Site     @relation(fields: [siteId], references: [id])
+  daireId  String
+  daire    Daire    @relation(fields: [daireId], references: [id])
+  tutarKurus Int
+  tarih    DateTime
+  kaynak   String   @default("MANUEL") // MANUEL | BANKA
+  bankaHareketId String? @unique
+  bankaHareket   BankaHareket? @relation(fields: [bankaHareketId], references: [id])
+  durum    KayitDurumu @default(AKTIF)
+  duzeltilenId String? @unique
+  duzeltilen   Odeme?  @relation("OdemeDuzeltme", fields: [duzeltilenId], references: [id])
+  duzeltme     Odeme?  @relation("OdemeDuzeltme")
+  olusturma DateTime @default(now())
+
+  mahsuplar Mahsup[]
+
+  @@index([siteId])
+  @@index([siteId, daireId, tarih])
+}
+
+// Ödemenin bir tahakkuka (ANAPARA) ya da o tahakkukun gecikme tazminatına (TAZMINAT) uygulanan kısmı.
+// Mahsup toplamı ödeme tutarını aşamaz; arta kalan = avans (kodla hesaplanır).
+model Mahsup {
+  id        String     @id @default(cuid())
+  siteId    String
+  site      Site       @relation(fields: [siteId], references: [id])
+  odemeId   String
+  odeme     Odeme      @relation(fields: [odemeId], references: [id])
+  tahakkukId String
+  tahakkuk  Tahakkuk   @relation(fields: [tahakkukId], references: [id])
+  tur       MahsupTuru
+  tutarKurus Int
+  sira      Int        // mahsup adım sırası (denetlenebilirlik)
+  durum     KayitDurumu @default(AKTIF)
+  olusturma DateTime   @default(now())
+
+  @@index([siteId])
+  @@index([odemeId])
+  @@index([tahakkukId])
+}
+
+model Gider {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  kalemId    String
+  kalem      Kalem    @relation(fields: [kalemId], references: [id])
+  tedarikci  String
+  donem      String
+  tutarKurus Int
+  sonOdeme   DateTime?
+  dagitimAnahtari DagitimAnahtari @default(ESIT)
+  durum      GiderDurumu @default(TASLAK)
+  ocrGuven   String?  // Decimal string 0-1
+  belgeDosya String?
+  duzeltilenId String? @unique
+  duzeltilen   Gider?  @relation("GiderDuzeltme", fields: [duzeltilenId], references: [id])
+  duzeltme     Gider?  @relation("GiderDuzeltme")
+  olusturma  DateTime @default(now())
+
+  dagitimlar GiderDagitim[]
+
+  @@index([siteId])
+  @@index([kalemId])
+}
+
+model GiderDagitim {
+  id      String @id @default(cuid())
+  siteId  String
+  site    Site   @relation(fields: [siteId], references: [id])
+  giderId String
+  gider   Gider  @relation(fields: [giderId], references: [id])
+  daireId String
+  daire   Daire  @relation(fields: [daireId], references: [id])
+  tutarKurus Int
+
+  @@index([siteId])
+  @@index([giderId])
+  @@index([daireId])
+}
+
+model BankaHareket {
+  id       String   @id @default(cuid())
+  siteId   String
+  site     Site     @relation(fields: [siteId], references: [id])
+  tarih    DateTime
+  aciklama String
+  tutarKurus Int     // gelen (+) / giden (-)
+  hamSatir String
+  dosyaHash String   // tekrar yükleme kontrolü
+  durum    HareketDurumu @default(YENI)
+  oneriDaireId String?
+  oneriDaire   Daire?   @relation("OneriDaire", fields: [oneriDaireId], references: [id])
+  guven    String?  // Decimal string 0-1
+  neden    String?
+  olusturma DateTime @default(now())
+
+  odeme Odeme?
+
+  @@unique([siteId, dosyaHash, hamSatir])
+  @@index([siteId])
+  @@index([siteId, durum])
+}
+
+model Yukumluluk {
+  id       String  @id @default(cuid())
+  siteId   String
+  site     Site    @relation(fields: [siteId], references: [id])
+  ad       String
+  tur      String  // BAKIM | FATURA | MAAS
+  periyot  Periyot
+  baslangic DateTime
+  sorumlu  String?
+  aktif    Boolean @default(true)
+
+  kayitlar YukumlulukKaydi[]
+
+  @@index([siteId])
+}
+
+model YukumlulukKaydi {
+  id            String  @id @default(cuid())
+  siteId        String
+  site          Site    @relation(fields: [siteId], references: [id])
+  yukumlulukId  String
+  yukumluluk    Yukumluluk @relation(fields: [yukumlulukId], references: [id])
+  donem         String
+  sonTarih      DateTime
+  durum         YukumlulukDurumu @default(BEKLIYOR)
+  tamamlanma    DateTime?
+  giderId       String?
+  not           String?
+
+  @@unique([yukumlulukId, donem])
+  @@index([siteId])
+}
+
+// Her yazma/iptal/düzeltme burada izlenir; silme yok.
+model DenetimIzi {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  tablo     String
+  kayitId   String
+  islem     String   // OLUSTUR | IPTAL | DUZELT
+  kullanici String?
+  onceki    String?  // JSON
+  sonraki   String?  // JSON
+  neden     String?
+  zaman     DateTime @default(now())
+
+  @@index([siteId])
+  @@index([tablo, kayitId])
+}

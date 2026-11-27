@@ -26,3 +26,7 @@ prisma/*.db*
 # İşletim sistemi
 .DS_Store
 Thumbs.db
+
+# Next/TS
+*.tsbuildinfo
+next-env.d.ts
