@@ -40,7 +40,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-25 | Kalem bazlı bakiye: mahsup ayarı + canlı önizleme ekranı | frontend | ✅ | spec kabul kriterleri | |
 | G-26 | Yükümlülük takvimi + aylık eksik listesi | backend + frontend | ⏳ | spec kabul kriterleri | |
 | G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend + frontend | ⏳ | spec kabul kriterleri | |
-| G-28 | Genel kurul şablonları (TASLAK) | hukuk | 🔄 | çağrı, hazirun, tutanak, karar defteri | |
+| G-28 | Genel kurul şablonları (TASLAK) | hukuk | ✅ | çağrı, hazirun, tutanak, karar defteri | |
 | G-29 | Genel kurul sihirbazı + .docx | backend + frontend | ⏳ | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
 | G-30 | QA turu 2 | qa | ⏳ | rapor | |
 

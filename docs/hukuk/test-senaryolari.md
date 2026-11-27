@@ -181,6 +181,51 @@ Backend bu senaryoları birebir teste çevirir (test adı `HS-xx:` ile başlar).
 
 ---
 
+## G. Genel kurul nisap (G-28, K-15..K-19) — TASLAK, AVUKAT ONAYI BEKLİYOR
+
+Ortak: N = 48 oy (bölüm), T = 12000 pay (payda 12000). "Yarıdan fazla": `2*x > toplam`. Eşikler: oy ≥ 25, pay ≥ 6001. Karar modeli varsayılan `TOPLAM` (ONAY-GK-3). Tüm eşikler DOĞRULANMADI; fonksiyon bunları ayardan almalı. Girdiler tam sayı (pay birimi).
+
+### GK-01 — İlk toplantı, sayı ve pay çoğunluğu var, karar kabul
+- Kural kartı: K-15
+- Girdi: sıra=1; katılan 30 oy / pay 7800; madde: kabul 26 oy / pay 6600, ret 4 oy / pay 1200.
+- Beklenen: toplantı nisabı **sağlandı** (30 ≥ 25; 7800 ≥ 6001). Karar: **KABUL** (TOPLAM: 26 ≥ 25 ve 6600 ≥ 6001; KATILAN: 26 > 15 ve 6600 > 3900). İki model aynı.
+
+### GK-02 — Sayı çoğunluğu var, arsa payı çoğunluğu yok
+- Kural kartı: K-15
+- Girdi (a): sıra=1; katılan 26 oy / pay 5400.
+- Beklenen (a): oy 26 ≥ 25 sağlandı; pay 5400 < 6001 **sağlanmadı** → toplantı nisabı **YOK**, toplantı yapılamaz, ikinci toplantıya geçilir.
+- Girdi (b): sıra=1; katılan 30 oy / pay 7000; kabul 25 oy / pay 5800, ret 5 oy / pay 1200.
+- Beklenen (b): toplantı nisabı sağlandı (30; 7000). TOPLAM: oy 25 ≥ 25 sağlandı, pay 5800 < 6001 **sağlanmadı** → **KABUL EDİLMEDİ**. KATILAN: 25 > 15 ve 5800 > 3500 → kabul. Modeller **farklı**: sihirbaz uyarı göstermeli ("karar modeli avukat onayına tabi", ONAY-GK-3).
+
+### GK-03 — Paylı mülkiyet (bir bölüm, iki malik, tek oy)
+- Kural kartı: K-18
+- Girdi: sıra=1; 25 bölüm temsil edilir. Bunlardan biri B-5 (sahte), iki paydaş (pay 125 + 125 = 250), ikisi de katılır, temsilci seçilmiş. Diğer 24 bölümün pay toplamı 5800.
+- Beklenen (a): katılan **oy = 25** (26 malik kaydı, 25 oy); pay = 5800 + 250 = **6050**. Toplantı nisabı sağlandı (25 ≥ 25; 6050 ≥ 6001). Malik kaydı sayılırsa (26) hatalıdır: test oy sayısının bölüm bazlı olduğunu doğrular.
+- Beklenen (b): yalnız bir paydaş katılır, temsil yetkisi yok → o bölüm **oy sayılmaz + uyarı**; katılan oy = 24, pay = 5800 (veya paydaş payı 125 sayılırsa 5925; her iki durumda 24 < 25) → toplantı nisabı **YOK**. (Paydaşın payının hazır sayımına girip girmemesi ONAY-GK-5.)
+
+### GK-04 — Vekâlet sınırı aşımı
+- Kural kartı: K-19
+- Girdi (a): N = 48 (>40). Sınır = floor(48*5/100) = **2**. Vekil V1 (sahte) 3 malik adına vekil: B-1, B-2, B-3.
+- Beklenen (a): sayılan vekâlet **2**, aşan **1** (uyarı; hangi vekâletin düşeceği kullanıcıya sorulur; varsayılan: sıradaki son). Katılan oy toplamı bu 1 oy kadar azalır.
+- Girdi (b): N = 30 (≤ 40). Sınır = **2**. Vekil V2, 3 maliki temsil eder.
+- Beklenen (b): sayılan **2**, aşan **1**.
+- Girdi (c): N = 48, vekil V3 2 malik adına → aşım yok (2 ≤ 2), uyarı yok.
+- Not: yuvarlama (floor) ve vekilin kendi oyunun dahil olup olmadığı DOĞRULANMADI (ONAY-GK-6).
+
+### GK-05 — İkinci toplantı
+- Kural kartı: K-14, K-16
+- Girdi: ilk toplantı 2026-12-15 (çağrı yapıldı 2026-11-30), katılan 20 oy / pay 5000 → nisap sağlanamadı. İkinci toplantı 2026-12-22; katılan 15 oy / pay 3600; madde: kabul 9 oy / pay 2100, ret 6 oy / pay 1500.
+- Beklenen: çağrı süresi: 2026-12-15 − 2026-11-30 = **15 gün** (≥ 15 sağlandı; gün sayım yöntemi DOĞRULANMADI). İlk toplantı nisabı: 20 < 25 **sağlanmadı**. İkinci toplantı: aralık **7 gün** (≥ 7 sağlandı); toplantı nisabı **aranmaz**; karar (KATILAN): 9 > 7,5 (2*9 = 18 > 15) ve 2100 > 1800 (4200 > 3600) → **KABUL**. TOPLAM modeline göre aynı karar (9 < 25) KABUL EDİLMEZ; ikinci toplantıda KATILAN uygulanır. Madde nitelikli (4/5) ise ikinci toplantı kolaylığı yok → GK-06 mantığı.
+
+### GK-06 — Nitelikli çoğunluk (4/5) örneği
+- Kural kartı: K-17
+- Girdi: madde `DORTTE_BIR_BES` (örnek; hukuki dayanak DOĞRULANMADI). Eşikler: oy ≥ ceil(4*48/5) = **39**; pay ≥ 4*12000/5 = **9600**.
+- Girdi (a): kabul 40 oy / pay 9500. Beklenen (a): oy sağlandı, pay 9500 < 9600 → **KABUL EDİLMEDİ**.
+- Girdi (b): kabul 39 oy / pay 9600. Beklenen (b): **KABUL** (eşitlik sağlar: "beşte dördü" ≥ varsayımı, DOĞRULANMADI).
+- Girdi (c): sıra=2, kabul 20 oy / pay 5000, katılan 20 / 5000. Beklenen (c): nitelikli madde için ikinci toplantı kolaylığı yok → **KABUL EDİLMEDİ**.
+
+---
+
 ## Elle doğrulama için önerilen senaryolar (İŞ-03)
 
 **HS-02** (gün bazlı, bölen 30), **HS-13** (kısmi ödeme + mahsup, en çok adım), **HS-18** (kuruş artığı dağıtımı). Kapsam: yöntem farkı, mahsup, dağıtım.

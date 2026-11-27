@@ -148,6 +148,111 @@ Durum sütunu değerleri: `taslak` (öneri, onay bekler), `DOĞRULANMADI` (mevzu
 
 ---
 
+# Genel Kurul Kural Kartları (G-28) — K-13..K-22
+
+**Kaynak durumu (G-28):** mevzuat.gov.tr PDF'i bu oturumda yine okunamadı (sıkıştırılmış akış). Aşağıdaki madde içerikleri yalnızca ikincil kaynaklardan (lexpera.com.tr özeti, hukukihaber.net, arama özetleri; alomaliye .doc çıktısı bozuk) görüldü. Bu nedenle **tüm sayısal eşikler (15 gün, 7 gün, %5, 40 bölüm, 1 ay/6 ay, 4/5, 1/3) DOĞRULANMADI**; kod bu değerleri sabit değil **ayar (config)** olarak tutmalı. Doğrulama: mevzuat.gov.tr 634 sayılı Kanun m.28-34 + 5711 sayılı Kanun (14.11.2007) değişiklik hükümleri. "Kat malikleri kurulu" = ürün dilinde "genel kurul".
+
+**Nisap modeli (sihirbazın ortak varsayımı, ONAY-GK-1):** oy birimi = bağımsız bölüm (demo: 48 oy; "sayı"). Arsa payı = pay/payda (demo: payda 12000). Paylı mülkiyette bölüm başına tek oy (K-18). Hesap saf fonksiyon, tam sayı pay karşılaştırması (Decimal/float yok; kesir yok: "yarıdan fazla" = `2*x > toplam`).
+
+## K-13 — Olağan toplantı zamanı ve olağanüstü toplantı
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.29 (ikincil kaynak; fıkra no DOĞRULANMADI) |
+| Kural | Kurul, yönetim planında gösterilen zamanda, plan göstermemişse her takvim yılının ilk ayı içinde, yılda en az bir kez toplanır. Toplu yapılarda aralığın iki yıla kadar uzayabildiği ikincil kaynakta geçiyor (DOĞRULANMADI). Olağanüstü toplantı: önemli sebep halinde yönetici, denetçi veya kat maliklerinin üçte biri istemesiyle (DOĞRULANMADI). |
+| Ürüne çevirisi | `tur=olagan`: sihirbaz tarih seçilince "yönetim planındaki zaman / ocak ayı" uyarısı gösterir (site ayarı `olaganToplantiAyi`, varsayılan 1). Ocak dışı seçimde engel değil **uyarı**. `tur=olaganustu`: gerekçe alanı zorunlu + "talep eden" (yönetici/denetçi/malik sayısı ≥ N/3) alanı. |
+| İstisna | Yönetim planı farklı zaman koyabilir; toplu yapılarda farklı aralık. |
+| Durum | DOĞRULANMADI |
+
+## K-14 — Çağrı usulü ve süresi
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.29 (DOĞRULANMADI; 5711 sayılı Kanun m.14 değişiklik notu ikincil kaynakta görüldü) |
+| Kural | Çağrı, toplantıdan en az 15 gün önce, imza karşılığı çağrı belgesiyle veya taahhütlü mektupla yapılır; çağrıda gündem, yer, gün, saat bulunur; ilk toplantıda yeter sayı sağlanamazsa ikinci toplantının yeri ve tarihi de çağrıda belirtilir. İlk ve ikinci toplantı arasında en az 7 gün bulunması ikincil kaynakta geçiyor. Gündem dışı konu karara bağlanamaz görüşü (Yargıtay uygulaması; esas/karar no BULUNAMADI). |
+| Ürüne çevirisi | Çağrı tarihi ≤ toplantı tarihi − 15 gün kontrolü (`cagriMinGun=15`; gün sayım yöntemi: tam gün, çağrı ve toplantı günü dahil mi — ONAY-GK-2). İkinci toplantı tarihi ≥ ilk + 7 gün (`ikinciToplantiMinGun=7`) ve zorunlu alan. Şablon cagri.md ikinci toplantıyı içerir. Tebliğ yöntemi alanı: imza karşılığı / taahhütlü mektup (e-posta/SMS tek başına yeterli sayılmaz uyarısı; geçerliliği DOĞRULANMADI). Kararlar çağrıdaki gündem maddelerine bağlı; "gündem dışı" madde girişi engellenir/uyarılır. |
+| İstisna | Yönetim planı daha uzun/kısa süre veya usul koyabilir (DOĞRULANMADI). Kat maliklerinin tamamı toplantıda hazır ve gündemi kabul ederse çağrı eksikliği sorunu (görüş; DOĞRULANMADI). |
+| Durum | DOĞRULANMADI |
+
+## K-15 — Toplantı nisabı (ilk toplantı) ve karar nisabı
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.30, m.32 (DOĞRULANMADI) |
+| Kural | Kurul, kat maliklerinin sayı **ve** arsa payı bakımından yarıdan fazlasıyla toplanır. Karar nisabı: ikincil kaynaklarda "oy çokluğu" deniyor; kararın toplam üzerinden mi (sayı ve arsa payı çoğunluğu), yoksa katılanlar üzerinden mi hesaplanacağı net DOĞRULANMADI. |
+| Ürüne çevirisi | Fonksiyon `toplantiNisabi(katilanOy, katilanPay, N, T)`: `2*katilanOy > N` VE `2*katilanPay > T`. Karar: `kararModeli` ayarı: `TOPLAM` (kabul oy ve kabul payı, N ve T'nin yarısından fazla; **varsayılan, daha sıkı/güvenli**) veya `KATILAN` (kabul, katılanın yarısından fazla). Sihirbaz hem hazır sayı hem arsa payı toplamını canlı gösterir; iki ölçüt birlikte sağlanmazsa "toplantı yapılamaz/ikinci toplantı gerekir" ve "karar nisabı sağlanmadı" uyarısı. Her ikisi de hesaplanıp UI'de yan yana verilir; fark varsa uyarı. |
+| İstisna | Yönetim planı/kanun daha ağır nisap öngörebilir (K-16). |
+| Belirsizlik | ONAY-GK-3: karar modeli (TOPLAM mı KATILAN mı); "çoğunluk" eşitlikte (tam yarı) = sağlanmaz varsayımı. |
+| Durum | DOĞRULANMADI |
+
+## K-16 — İkinci toplantı nisabı
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.30 (DOĞRULANMADI) |
+| Kural | İlk toplantıda yeter sayı sağlanamazsa ikinci toplantıda toplantı nisabı aranmaz (hazır bulunanlarla yapılır); kararlar katılanların çoğunluğuyla verilir. İkinci toplantının ilk toplantıdan en az 7 gün sonra, (ikincil kaynakta) en geç 15 gün içinde yapılması: DOĞRULANMADI. Bazı konularda (ör. nitelikli çoğunluk gerektiren) ikinci toplantı kolaylığı geçerli değildir (K-17). |
+| Ürüne çevirisi | `toplanti.sira = 1|2`. sıra=2 ise toplantı nisabı kontrolü atlanır, karar `KATILAN` modeli: kabul oy > katılan oy/2 ve kabul pay > katılan pay/2 (sayı ve pay birlikte; birlikte aranması DOĞRULANMADI). Madde "nitelikli" işaretliyse ikinci toplantı kolaylığı uygulanmaz. Not: ikinci toplantı otomasyonu spec dışı; sihirbaz yalnızca ikinci tarihi çağrıya yazar ve "ikinci toplantı yap" modunda nisap hesaplar. |
+| Belirsizlik | ONAY-GK-4: ikinci toplantıda ölçüt sayı ve arsa payı birlikte mi, yalnızca oy sayısı mı. |
+| Durum | DOĞRULANMADI |
+
+## K-17 — Oybirliği / nitelikli çoğunluk gerektiren konu örnekleri
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.19 (ortak yerlerde değişiklik, 4/5 yazılı rıza), m.28 (yönetim planı değişikliği, 4/5), diğerleri; her biri DOĞRULANMADI. Oybirliği gerektiren işlemler (ör. ortak yerlerin amacı dışına çıkan değişiklik, kat mülkiyetinin devri/kaldırılması) için madde no BULUNAMADI. |
+| Kural (örnek liste, kesin değil) | Beşte dört (sayı ve arsa payı): yönetim planı değişikliği; ortak yerlerde yapı/tesis/dış boya değişikliği (ikincil kaynaklarda m.19; 4/5 "yazılı rıza"). Oybirliği: çok sınırlı; avukat listesi gerekir. Basit çoğunluk: yönetici seçimi, işletme projesi, denetçi, ortak giderle ilgili olağan kararlar. |
+| Ürüne çevirisi | Gündem maddesi şablonunda `nisapTuru`: `BASIT` / `DORTTE_BIR_BES` (`>= ceil(4N/5)` oy VE `>= 4T/5` pay) / `OYBIRLIGI` (tüm N ve T). Demo gündem listesi yalnızca BASIT madde sunar; nitelikli madde elle eklenirse sihirbaz "nisap türü avukat onayına tabi" uyarısı verir ve ikinci toplantı kolaylığını kapatır. 4/5 maddelerde yazılı rıza yöntemi (toplantı dışı) ürün dışı. |
+| Durum | DOĞRULANMADI |
+
+## K-18 — Oy hakkı ve paylı mülkiyet
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.31 (DOĞRULANMADI) |
+| Kural | Her kat maliki arsa payına bakılmaksızın bir oya sahiptir; birden çok bağımsız bölümü olan her bölüm için ayrı oy kullanır (toplam oy üzerinde bir sınır olabilir: ikincil kaynakta "üçte bir", DOĞRULANMADI). Bir bölümün birden çok maliki varsa içlerinden birini temsilci seçer; bölüm için tek oy. Karardan doğrudan ilgili malik görüşebilir ama oy kullanamaz (ikincil kaynak, DOĞRULANMADI). |
+| Ürüne çevirisi | Oy birimi = bağımsız bölüm (demo: 48). Paylı bölümde (demo: 2) iki malik kaydı, ama tek oy: katılımda `temsilciMalikId` zorunlu; yalnız bir paydaş gelir ve temsil yetkisi yoksa oy **sayılmaz + uyarı** (ONAY-GK-5). Bir malikin birden çok bölümü varsa her bölüm ayrı oy, sihirbaz "malik başına üst sınır" ayarı (`maxOyOrani`, boş=kapalı) ile uyarı verir. Hazirun cetvelinde paylı bölümler tek satır grubu: paydaşlar alt satır, oy ve pay bölüm düzeyinde. Karardan doğrudan ilgili malik (ör. kendi aleyhine husumet) için "oy dışı" işareti. |
+| Durum | DOĞRULANMADI |
+
+## K-19 — Vekâlet ve vekâlet sınırı
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.31 (DOĞRULANMADI) |
+| Kural | Kat malikleri kurula vekil aracılığıyla katılabilir; vekâlet yazılı olmalıdır. Sınır (ikincil kaynak, DOĞRULANMADI): bir kişi, toplam oy sayısının yüzde beşinden fazlasını vekil sıfatıyla kullanamaz; 40 ve daha az bağımsız bölümlü yapılarda bir kişi en fazla iki kat malikine vekâlet edebilir. Yüzde beş sınırının tam sayıya yuvarlanma yöntemi ve vekilin kendi oyunun dahil olup olmadığı DOĞRULANMADI. |
+| Ürüne çevirisi | `vekilSiniri(N)`: N ≤ 40 ise 2; aksi halde `floor(N*5/100)` (48 için 2; yuvarlama ONAY-GK-6; sıfır çıkarsa en az 1 varsayımı DOĞRULANMADI). Sihirbaz vekil adına göre sayar; sınır aşımında fazla vekâletler **toplam dışı bırakılır + uyarı** (hangisinin dışarıda kalacağı kullanıcıya seçtirilir). Vekâletname/yetki belgesi no alanı. Vekil de malik ise kendi oyu ayrı sayılır (varsayım). Vekil adı şablonlara {{vekil_ad}} olarak yazılır. |
+| Durum | DOĞRULANMADI |
+
+## K-20 — Kiracının ve diğer kişilerin katılımı
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.31 / m.29 çevresi (DOĞRULANMADI); kiracı oy hakkı konusunda madde no BULUNAMADI |
+| Kural | Kiracı kat maliki değildir; oy hakkı yoktur. Malikin yazılı vekâletiyle (kiracı vekil olarak) oy kullanabileceği görüşü: DOĞRULANMADI (K-19 sınırlarına tabi). Yönetim planı kiracıya danışma/dinleme hakkı verebilir. |
+| Ürüne çevirisi | Hazirunda "kiracı" kategorisi yok; kiracı yalnızca "vekil" olarak eklenebilir ve vekâlet kuralına girer. "Dinleyici" satırı (oy dışı) şablonda isteğe bağlı. Kiracı verisi (12 kayıt) hazirunda gösterilmez (KVKK, veri azaltımı). |
+| Durum | DOĞRULANMADI |
+
+## K-21 — Karar defteri, tasdik ve imza
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.32 (DOĞRULANMADI) |
+| Kural | Kararlar, noterce onaylı, sayfaları numaralı karar defterine yazılır; toplantıya katılan kat malikleri (karşı oy verenler gerekçesini yazarak) imzalar. Çağrı/tutanak/hazirun cetvelinin defterde saklanması uygulaması: DOĞRULANMADI. |
+| Ürüne çevirisi | Ürün karar defterini **üretmez, noterce onaylı deftere yazılacak metni üretir** ("karar-defteri.md"). Çıktı sonunda "noter onaylı deftere elle geçirilir" uyarısı; dijital defter/e-GKS ürün dışı. Karar metni sırası, madde no, sonuç (kabul/ret, sayı ve pay), muhalefet şerhi alanı (`muhalifAd[]`, `muhalefetGerekce`). İmza alanları katılan bölüm sayısı kadar. |
+| Durum | DOĞRULANMADI |
+
+## K-22 — Kararın bildirimi ve iptal davası süresi
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.33 (DOĞRULANMADI) |
+| Kural | Kurul kararına karşı kat maliki, yönetim planı veya kanuna aykırılık nedeniyle sulh hukuk mahkemesinde iptal davası açabilir. İkincil kaynak: aykırı oy veren için karar tarihinden itibaren bir ay, toplantıda bulunmayan için kararı öğrenme tarihinden itibaren bir ay, her halde karar tarihinden altı ay; yok/mutlak butlan hallerinde süre aranmaz: **DOĞRULANMADI**. Toplantıya katılmayanlara kararın bildirilmesi yükümü ve yöntemi (yönetici/tebliğ; ilan): DOĞRULANMADI. |
+| Ürüne çevirisi | Sihirbaz "kararın bildirim son tarihi" ve "iptal davası süre bitişi" hatırlatma tarihi üretir (karar tarihi + 1 ay; ayarlanabilir `iptalDavaSuresiAy=1`, `azamiSureAy=6`), yalnızca hatırlatma, hukuki hesap iddiası yok. Ayrıca katılmayan malik listesine "karar bildirimi" taslağı (borç hatırlatma gibi dışarı giden; ONAY gerekir). Süre ve başlangıç avukat onayına kadar "bilgi" etiketiyle gösterilir. |
+| Durum | DOĞRULANMADI |
+
+**Yargıtay:** Genel kurul konusunda esas/karar numarası verilebilen karar bu oturumda doğrulanamadı; uydurma yok. İkincil kaynakta anılan örnek (Yargıtay 18. HD, 2005/2688 E.) karar numarası/tarihi eksik olduğundan **kullanılmadı**. Avukat UYAP/Yargıtay karar aramasıyla "genel kurul, çağrı, gündem dışı karar, nisap" kararlarını eklemelidir.
+
+---
+
 ## Açık hukuki sorular (ONAY adayları)
 
 1. K-02: Bölen 30 mu ayın gün sayısı mı; B'de "tamamlanan ay" mı "başlanan ay" mı; yönetim planı ile yöntem seçimi.
@@ -156,4 +261,5 @@ Durum sütunu değerleri: `taslak` (öneri, onay bekler), `DOĞRULANMADI` (mevzu
 4. K-07: Gecikme tazminatı TBK m.100 anlamında "faiz" sayılır mı; varsayılan mahsup sırası.
 5. K-08: Muafiyet, kapıcı dairesi, sığınak, blok bazlı giderlerde pay.
 6. K-09/K-10: Madde numaralarının (m.22, m.37/m.38) birincil metinden teyidi; devirde sorumluluk.
+8. Genel kurul (G-28): ONAY-GK-1..6 — oy birimi (bölüm/malik), sayım yöntemi (15 gün), karar modeli (TOPLAM/KATILAN), ikinci toplantı ölçütü, paylı mülkiyette temsilci, vekâlet yüzde beş yuvarlaması. K-13..K-22 birincil metinden doğrulanmalı.
 7. Birincil metin (mevzuat.gov.tr) okunarak K-01, K-05, K-06 doğrulanmalı; 5711 sayılı Kanun değişikliği ve olası sonraki değişiklikler (ör. 7579) Resmî Gazete'den kontrol edilmeli.
