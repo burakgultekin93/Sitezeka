@@ -1,13 +1,15 @@
-import { AlertCircle, ArrowRight, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { TahsilatGrafik } from "@/components/tahsilat-grafik";
 import { Tutar } from "@/components/tutar";
+import { BosDurum } from "@/components/bos-durum";
 import { BUGUN } from "@/lib/veri/daireler";
 import { panelVeri } from "@/lib/veri/panel";
-import { ayBicim, kisaAy, paraBicim, yuzdeBicim } from "@/lib/format";
+import { ayBicim, kisaAy, paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
 function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle" }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string }) {
   return (
@@ -63,9 +65,13 @@ export default async function PanelSayfasi() {
         <Card className="p-5">
           <CardDescription>Son 6 ay tahsilat oranı</CardDescription>
           <p className="mt-2 text-3xl font-semibold tabular-nums">{yuzdeBicim(oran)}</p>
-          <Badge tone={oran >= 85 ? "success" : "warning"} className="mt-2">
-            {oran >= 85 ? "Hedefte" : "Hedefin altında"}
-          </Badge>
+          {p.toplamAnaparaKurus === 0 && p.grafik.every((g) => g.tahakkukKurus === 0) ? (
+            <p className="mt-2 text-sm text-muted-foreground">Henüz borçlandırma yok; oran ilk borçlandırmadan sonra görünür.</p>
+          ) : (
+            <Badge tone={oran >= 85 ? "success" : "warning"} className="mt-2">
+              {oran >= 85 ? "Hedefte (hedef %85)" : "Hedefin altında (hedef %85)"}
+            </Badge>
+          )}
         </Card>
         <Card className="p-5">
           <CardDescription>Toplam alacak (tüm borçlar)</CardDescription>
@@ -83,17 +89,104 @@ export default async function PanelSayfasi() {
         </Card>
       </section>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Son 6 ay tahsilat</CardTitle>
-          <CardDescription>
-            Gri: borçlandırılan, petrol mavisi: tahsil edilen. {ayBicim(son.ay)}: {paraBicim(son.tahsilKurus)} / {paraBicim(son.tahakkukKurus)}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TahsilatGrafik veri={veri} />
-        </CardContent>
-      </Card>
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <Card data-testid="yaslandirma-karti">
+          <CardHeader>
+            <CardTitle>Borç yaşlandırma</CardTitle>
+            <CardDescription>Açık borcun (gecikme tazminatı hariç) vadesine göre dağılımı. Bir dilime tıklayın, o dairelere gidin.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {p.toplamAnaparaKurus === 0 ? (
+              <BosDurum ikon={Receipt} baslik="Henüz açık borç yok" aciklama="Borçlandırma (aidat vb.) yapıldığında borçların vadeye göre dağılımı burada görünür." eylem={{ href: "/bakiye", etiket: "Bakiyelere git" }} />
+            ) : (
+              <>
+                <div className="flex h-9 w-full overflow-hidden rounded-lg bg-muted" role="img" aria-label="Açık borcun vadeye göre dağılımı">
+                  {p.yas.filter((d) => d.tutarKurus > 0).map((d) => (
+                    <Link key={d.kod} href={`/daireler?yas=${encodeURIComponent(d.kod)}`} title={`${d.ad}: ${paraBicim(d.tutarKurus)}`} aria-label={`${d.ad}: ${paraBicim(d.tutarKurus)}, ${d.daireSayisi} daire`}
+                      className="h-full min-w-1 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2" style={{ width: `${(d.tutarKurus / p.toplamAnaparaKurus) * 100}%`, backgroundColor: d.renk }} />
+                  ))}
+                </div>
+                <ul className="mt-4 divide-y divide-border">
+                  {p.yas.map((d) => (
+                    <li key={d.kod}>
+                      <Link href={`/daireler?yas=${encodeURIComponent(d.kod)}`} data-testid="yas-dilim" data-tutar={d.tutarKurus}
+                        className="flex min-h-11 items-center gap-3 py-2 text-sm hover:bg-muted/60">
+                        <span className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: d.renk }} aria-hidden />
+                        <span className="flex-1">{d.ad}</span>
+                        <span className="text-muted-foreground">{d.daireSayisi} daire</span>
+                        <Tutar kurus={d.tutarKurus} tur="borc" className="w-32 text-right" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 flex justify-between border-t border-border pt-3 text-sm font-medium" data-testid="yas-toplam" data-tutar={p.toplamAnaparaKurus}>
+                  <span>Toplam açık borç (anapara)</span>
+                  <Tutar kurus={p.yas.reduce((t, d) => t + d.tutarKurus, 0)} tur="borc" />
+                </p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Son 6 ay tahsilat</CardTitle>
+            <CardDescription>
+              Gri: borçlandırılan, petrol mavisi: tahsil edilen. {ayBicim(son.ay)}: {paraBicim(son.tahsilKurus)} / {paraBicim(son.tahakkukKurus)}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TahsilatGrafik veri={veri} />
+          </CardContent>
+        </Card>
+
+        <Card data-testid="en-borclu">
+          <CardHeader>
+            <CardTitle>En çok borcu olan 5 daire</CardTitle>
+            <CardDescription>Güncel toplam borç (gecikme tazminatı dahil).</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {p.borclular.length === 0 ? (
+              <BosDurum ikon={Receipt} baslik="Borcu olan daire yok" aciklama="Tüm daireler güncel. Yeni dönem için borçlandırma yapabilirsiniz." eylem={{ href: "/bakiye", etiket: "Bakiyelere git" }} />
+            ) : (
+              <ul className="divide-y divide-border">
+                {p.borclular.map((d) => (
+                  <li key={d.id}>
+                    <Link href={`/bakiye/${d.id}`} className="flex min-h-11 items-center gap-3 py-2 text-sm hover:bg-muted/60" aria-label={`${d.id} bakiyesini aç`}>
+                      <span className="w-12 font-semibold">{d.id}</span>
+                      <span className="min-w-0 flex-1 truncate text-muted-foreground">{d.sakin}</span>
+                      <Tutar kurus={d.borcKurus} tur="borc" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <LinkButton href="/bakiye" variant="ghost" size="sm" className="mt-2">Tüm bakiyeler <ArrowRight /></LinkButton>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="son-islemler">
+          <CardHeader>
+            <CardTitle>Son işlemler</CardTitle>
+            <CardDescription>En son kaydedilen 5 tahsilat.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {p.sonIslemler.length === 0 ? (
+              <BosDurum ikon={HandCoins} baslik="Henüz ödeme kaydı yok" aciklama="Banka ekstresini eşleştirdiğinizde ya da elle ödeme girdiğinizde burada görünür." eylem={{ href: "/banka", etiket: "Banka ekstresine git" }} />
+            ) : (
+              <ul className="divide-y divide-border">
+                {p.sonIslemler.map((i) => (
+                  <li key={i.id} className="flex min-h-11 items-center gap-3 py-2 text-sm">
+                    <span className="w-24 text-muted-foreground">{tarihBicim(i.tarih)}</span>
+                    <span className="flex-1">{i.tur} · <span className="font-semibold">{i.daire}</span></span>
+                    <Tutar kurus={i.tutarKurus} tur="alacak" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </>
   );
 }

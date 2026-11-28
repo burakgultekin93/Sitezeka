@@ -105,5 +105,5 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend → frontend | ⏳ | | |
 | V2-03 | Tahsilat ve kasa | backend → frontend | ⏳ | | |
 | V2-04 | Gider yönetimi | backend → frontend | ⏳ | | |
-| V2-12 | Panel: yaşlandırma kartı, kasa-banka özeti, grafik | frontend | 🔄 | e2e + ekran | Dalga 1 ile paralel |
+| V2-12 | Panel: yaşlandırma kartı, kasa-banka özeti, grafik | frontend | ✅ | e2e + ekran | Dalga 1 ile paralel |
 | V2-05..11 | Dalga 2-3 (PLAN-V2.md) | | ⏳ | | |

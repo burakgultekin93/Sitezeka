@@ -5,17 +5,20 @@ import { DurumRozeti, type OdemeDurumu } from "@/components/ui/badge";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
-import { daireleriGetir } from "@/lib/veri/daireler";
+import { BUGUN, daireleriGetir } from "@/lib/veri/daireler";
+import { YAS_DILIMLERI, yasKodMu, yasKodu } from "@/lib/veri/panel";
 import { Building2 } from "lucide-react";
 
 const BLOKLAR = ["A", "B", "C"] as const;
 
 export const dynamic = "force-dynamic";
 
-export default async function DairelerSayfasi({ searchParams }: { searchParams: Promise<{ blok?: string }> }) {
-  const { blok } = await searchParams;
+export default async function DairelerSayfasi({ searchParams }: { searchParams: Promise<{ blok?: string; yas?: string }> }) {
+  const { blok, yas } = await searchParams;
+  const yasSecili = yasKodMu(yas) ? YAS_DILIMLERI.find((d) => d.kod === yas)! : undefined;
   const secili = BLOKLAR.find((b) => b === blok);
-  const liste = (await daireleriGetir()).filter((d) => !secili || d.blok === secili);
+  const liste = (await daireleriGetir()).filter((d) => !secili || d.blok === secili)
+    .filter((d) => !yasSecili || d.bakiye.borclar.some((b) => b.anaparaKurus > 0 && yasKodu(b.vade, BUGUN) === yasSecili.kod));
 
   const satirlar = liste.map((d) => {
     const durum: OdemeDurumu = d.borcKurus === 0 ? "ODENDI" : d.gecikmis ? "GECIKMIS" : "BEKLIYOR";
@@ -25,13 +28,19 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
   return (
     <>
       <SayfaBasligi baslik="Daireler" aciklama={`${liste.length} daire. Bir daireye tıklayarak kalem kalem borç durumunu görün.`} />
+      {yasSecili && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-soft px-3 py-2 text-sm" data-testid="yas-filtre">
+          Filtre: <strong>{yasSecili.ad}</strong> vadeli açık borcu olan daireler.
+          <LinkButton href="/daireler" variant="ghost" size="sm">Filtreyi kaldır</LinkButton>
+        </p>
+      )}
       <nav aria-label="Blok filtresi" className="mb-4 flex flex-wrap gap-2">
         {[{ k: undefined, ad: "Tümü" }, ...BLOKLAR.map((b) => ({ k: b, ad: `${b} Blok` }))].map(({ k, ad }) => {
           const aktif = k === secili;
           return (
             <LinkButton
               key={ad}
-              href={k ? `/daireler?blok=${k}` : "/daireler"}
+              href={`/daireler${k || yasSecili ? "?" : ""}${[k ? `blok=${k}` : "", yasSecili ? `yas=${encodeURIComponent(yasSecili.kod)}` : ""].filter(Boolean).join("&")}`}
               variant={aktif ? "default" : "outline"}
               size="sm"
               aria-current={aktif ? "true" : undefined}
