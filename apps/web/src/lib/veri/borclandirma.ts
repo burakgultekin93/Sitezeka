@@ -9,6 +9,7 @@ import {
 import { db } from "@/lib/db";
 import { BUGUN, ayarDonustur, siteGetir } from "./daireler";
 import { fisDonustur } from "./cari";
+import { hazirTutarNormalle, hazirTutarPaylari, type HazirTutarSatiri } from "./borclandirma-hazir";
 
 type Istemci = Prisma.TransactionClient;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -22,11 +23,13 @@ export class BorclandirmaHatasi extends Error {}
 
 export type BorcTuru = "AIDAT" | "YAKIT" | "DEMIRBAS" | "EK_BUTCE" | "DIGER";
 export type BorcYontemi = "SABIT" | "M2" | "ARSA_PAYI" | "KISI_BASI" | "ESIT" | "AIDAT_GRUBU";
+/** Borçlandırma girdisinde geçerli yöntemler: BorcYontemi + HAZIR_TUTAR (ONAY-16; plan/otomatik aylıkta kullanılmaz). */
+export type GirdiYontemi = BorcYontemi | "HAZIR_TUTAR";
 export type BorcHedef = "TUMU" | "BLOK" | "DAIRELER";
 export type SorumluSecim = "MALIK" | "KIRACI" | "KIRACI_YOKSA_MALIK";
 
 export const BORC_TURLERI: BorcTuru[] = ["AIDAT", "YAKIT", "DEMIRBAS", "EK_BUTCE", "DIGER"];
-const YONTEMLER: BorcYontemi[] = ["SABIT", "M2", "ARSA_PAYI", "KISI_BASI", "ESIT", "AIDAT_GRUBU"];
+const YONTEMLER: GirdiYontemi[] = ["SABIT", "M2", "ARSA_PAYI", "KISI_BASI", "ESIT", "AIDAT_GRUBU", "HAZIR_TUTAR"];
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const TUR_ETIKET: Record<BorcTuru, string> = { AIDAT: "aidatı", YAKIT: "yakıt borçlandırması", DEMIRBAS: "demirbaş borçlandırması", EK_BUTCE: "ek bütçe borçlandırması", DIGER: "borçlandırması" };
 
@@ -36,9 +39,11 @@ export interface BorclandirmaGirdi {
   donem: string;
   /** "YYYY-AA-GG"; gelecekte olabilir (ileri vade). */
   vade: string;
-  yontem: BorcYontemi;
+  yontem: GirdiYontemi;
   /** SABIT: daire başına BİRİM tutar; M2/ARSA_PAYI/KISI_BASI/ESIT: TOPLAM tutar (kuruş artığı giderDagit kuralıyla); AIDAT_GRUBU: yok sayılır. */
   tutarKurus: number;
+  /** HAZIR_TUTAR (ONAY-16): daire başına hazır tutar listesi (sayaç/Excel); hedef otomatik DAIRELER olur. */
+  dairelerTutar?: HazirTutarSatiri[];
   hedef: BorcHedef;
   /** hedef=BLOK: blok id / "B" / "B Blok". */
   blokIds?: string[];
@@ -93,7 +98,8 @@ export function girdiNormalle(g: BorclandirmaGirdi): BorclandirmaGirdi {
   if (!gecerliDonem(g.donem)) throw new BorclandirmaHatasi("Dönem YYYY-AA biçiminde olmalı.");
   if (!gecerliTarih(g.vade)) throw new BorclandirmaHatasi("Vade tarihi geçerli bir tarih olmalı (YYYY-AA-GG).");
   if (!YONTEMLER.includes(g.yontem)) throw new BorclandirmaHatasi(`Geçersiz dağıtım yöntemi: ${String(g.yontem)}`);
-  if (g.yontem !== "AIDAT_GRUBU") {
+  if (g.yontem === "HAZIR_TUTAR") g = hazirTutarNormalle(g, BorclandirmaHatasi);
+  if (g.yontem !== "AIDAT_GRUBU" && g.yontem !== "HAZIR_TUTAR") {
     if (!Number.isInteger(g.tutarKurus) || g.tutarKurus <= 0) throw new BorclandirmaHatasi("Tutar kuruş cinsinden 0'dan büyük tam sayı olmalı.");
     if (g.tutarKurus > INT32_MAX) throw new BorclandirmaHatasi("Tutar üst sınırı aşıyor (en çok 21.474.836,47 TL).");
   }
@@ -104,7 +110,8 @@ export function girdiNormalle(g: BorclandirmaGirdi): BorclandirmaGirdi {
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200) || varsayilanAciklama(g.tur, g.donem);
   return {
     tur: g.tur, donem: g.donem, vade: g.vade, yontem: g.yontem,
-    tutarKurus: g.yontem === "AIDAT_GRUBU" ? 0 : g.tutarKurus, hedef: g.hedef,
+    tutarKurus: g.yontem === "AIDAT_GRUBU" || g.yontem === "HAZIR_TUTAR" ? 0 : g.tutarKurus, hedef: g.hedef,
+    ...(g.yontem === "HAZIR_TUTAR" ? { dairelerTutar: g.dairelerTutar } : {}),
     ...(g.hedef === "BLOK" ? { blokIds: [...new Set(g.blokIds ?? [])] } : {}),
     ...(g.hedef === "DAIRELER" ? { dairelerIds: [...new Set(g.dairelerIds ?? [])] } : {}),
     aciklama, sorumlu: g.sorumlu,
@@ -113,7 +120,7 @@ export function girdiNormalle(g: BorclandirmaGirdi): BorclandirmaGirdi {
   };
 }
 
-const DB_YONTEM = (y: BorcYontemi) => (y === "AIDAT_GRUBU" ? "GRUP" : y);
+const DB_YONTEM = (y: GirdiYontemi) => (y === "AIDAT_GRUBU" ? "GRUP" : y);
 const UI_YONTEM = (y: string): BorcYontemi => (y === "GRUP" ? "AIDAT_GRUBU" : (y as BorcYontemi));
 
 // ---------------------------------------------------------------- önizleme (saf hesap + okuma)
@@ -160,6 +167,8 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
       const grupsuz = hedefler.filter((d) => !d.aidatGrubu).map(kod);
       if (grupsuz.length) engeller.push(`Aidat grubu atanmamış daire: ${grupsuz.join(", ")}. Önce grup atayın.`);
       paylar = hedefler.map((d) => d.aidatGrubu?.tutarKurus ?? 0);
+    } else if (girdi.yontem === "HAZIR_TUTAR") {
+      paylar = hazirTutarPaylari(hedefler.map(kod), girdi.dairelerTutar ?? [], BorclandirmaHatasi);
     } else {
       paylar = agirlikliDagit(
         girdi.tutarKurus,
@@ -208,7 +217,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
   if (satirlar.length === 0 && engeller.length === 0) engeller.push("Borçlandırılacak tutar yok.");
 
   const toplam = satirlar.reduce((s, x) => s + x.tutarKurus, 0);
-  if (girdi.yontem !== "SABIT" && girdi.yontem !== "AIDAT_GRUBU" && sifir.length === 0 && cariYok.length === 0 && kiraciYok.length === 0 && toplam !== girdi.tutarKurus)
+  if (girdi.yontem !== "SABIT" && girdi.yontem !== "AIDAT_GRUBU" && girdi.yontem !== "HAZIR_TUTAR" && sifir.length === 0 && cariYok.length === 0 && kiraciYok.length === 0 && toplam !== girdi.tutarKurus)
     engeller.push(`Dağıtım toplamı (${toplam}) girilen tutarla (${girdi.tutarKurus}) uyuşmuyor.`);
 
   const mukerrerDaireler = satirlar.filter((x) => x.mukerrer).map((x) => x.daireKod);
@@ -266,7 +275,7 @@ async function fisYaz(tx: Istemci, siteId: string, f: Fis, kilit: string | null)
  * (2) 340 avans = motor alacak bakiyesi (AVANS_MAHSUP / AVANS_SINIFLAMA). Sonuçta 120 = motor borç kimliği korunur.
  * Not: motor daire düzeyindedir; kiracı carisi varsa avans düzeltmesi 340'ı tutan (ya da en borçlu) cariye yazılır.
  */
-async function defterEsitle(tx: Istemci, siteId: string, daireIds: string[], bugun: string, kaynakId: string, ayarSatiri: Parameters<typeof ayarDonustur>[0], kilit: string | null): Promise<number> {
+export async function defterEsitle(tx: Istemci, siteId: string, daireIds: string[], bugun: string, kaynakId: string, ayarSatiri: Parameters<typeof ayarDonustur>[0], kilit: string | null, kaynakTur: string = "BorclandirmaIslem"): Promise<number> {
   const ayar = ayarDonustur(ayarSatiri);
   let fisSayisi = 0;
   for (const daireId of [...new Set(daireIds)].sort()) {
@@ -287,7 +296,7 @@ async function defterEsitle(tx: Istemci, siteId: string, daireIds: string[], bug
     const yaz = await tx.yevmiyeSatir.findMany({ where: { siteId, cariId: { in: idler }, hesapKod: "120", fis: { tur: "TAZMINAT_TAHAKKUK", durum: "AKTIF" } } });
     for (const cid of idler) {
       const yazilmis = yaz.filter((s) => s.cariId === cid).reduce((s, x) => s + x.borcKurus - x.alacakKurus, 0);
-      const f = tazminatFarkFisi({ tarih: bugun, cariId: cid, motorToplamTazminatKurus: motorTaz.get(cid) ?? 0, yazilmisTazminatKurus: yazilmis, kaynakTur: "BorclandirmaIslem", kaynakId, siteId });
+      const f = tazminatFarkFisi({ tarih: bugun, cariId: cid, motorToplamTazminatKurus: motorTaz.get(cid) ?? 0, yazilmisTazminatKurus: yazilmis, kaynakTur, kaynakId, siteId });
       if (f.satirlar.length) { await fisYaz(tx, siteId, f, kilit); fisSayisi++; }
     }
 
@@ -298,12 +307,12 @@ async function defterEsitle(tx: Istemci, siteId: string, daireIds: string[], bug
     if (fark > 0) {
       // Defterde fazla avans: borca mahsup (340 B / 120 A) — avansı en çok tutan cari
       const cid = [...idler].sort((a, b) => bak(a, "340") - bak(b, "340"))[0]!;
-      await fisYaz(tx, siteId, mahsupFisi({ tarih: bugun, cariId: cid, tutarKurus: fark, kaynakTur: "BorclandirmaIslem", kaynakId, siteId }), kilit);
+      await fisYaz(tx, siteId, mahsupFisi({ tarih: bugun, cariId: cid, tutarKurus: fark, kaynakTur, kaynakId, siteId }), kilit);
       fisSayisi++;
     } else if (fark < 0) {
       // Motor daha fazla avans gösteriyor (ör. geri al): 120 B / 340 A — en borçlu cari
       const cid = [...idler].sort((a, b) => bak(b, "120") - bak(a, "120"))[0]!;
-      await fisYaz(tx, siteId, mahsupFisi({ tarih: bugun, cariId: cid, tutarKurus: -fark, yon: "AVANSA", kaynakTur: "BorclandirmaIslem", kaynakId, siteId }), kilit);
+      await fisYaz(tx, siteId, mahsupFisi({ tarih: bugun, cariId: cid, tutarKurus: -fark, yon: "AVANSA", kaynakTur, kaynakId, siteId }), kilit);
       fisSayisi++;
     }
   }
@@ -329,7 +338,7 @@ async function islemKaydiYaz(tx: Istemci, siteId: string, o: Onizleme, durum: "T
   const g = o.girdi;
   const veri = {
     ad: g.aciklama, kalem: g.tur, yontem: DB_YONTEM(g.yontem) as never, donem: g.donem,
-    toplamKurus: g.yontem === "SABIT" ? o.toplamKurus : g.yontem === "AIDAT_GRUBU" ? o.toplamKurus : g.tutarKurus,
+    toplamKurus: g.yontem === "SABIT" || g.yontem === "AIDAT_GRUBU" || g.yontem === "HAZIR_TUTAR" ? o.toplamKurus : g.tutarKurus,
     birimKurus: g.yontem === "SABIT" ? g.tutarKurus : null,
     vade: gun(g.vade), sorumluKural: g.sorumlu, kapsam: JSON.stringify({ surum: 1, girdi: g }), durum, uygulamaTarihi: gun(uygTarih), kararNo: g.kararNo ?? null,
   };

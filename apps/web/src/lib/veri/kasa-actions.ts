@@ -1,0 +1,32 @@
+"use server";
+
+// Kasa / virman / harici gelir server action'ları (V2-S2). { ok, ... } | { ok: false, hata }.
+import type { Donem, KasaDefteri } from "@sitezeka/muhasebe";
+import { sar, type Sonuc } from "./finans-ortak";
+import {
+  hariciGelir as hariciCekirdek, hariciGelirIptal as hariciIptalCekirdek, hariciGelirListesi as hariciListeCekirdek, kasaDefteri as defterCekirdek,
+  kasaHesabiEkle as ekleCekirdek, kasaHesaplari as listeCekirdek, virman as virmanCekirdek,
+  type HariciGelirGirdi, type HariciGelirKaydi, type HariciGelirSonuc, type KasaListesi, type KasaOzet, type VirmanGirdi, type VirmanSonuc,
+} from "./kasa";
+
+export async function kasaHesaplari(): Promise<Sonuc<{ kasalar: KasaListesi }>> {
+  return sar("kasaHesaplari", async () => ({ kasalar: await listeCekirdek() }));
+}
+export async function kasaHesabiEkle(g: { ad: string; tur: "KASA" | "BANKA" }): Promise<Sonuc<{ kasa: KasaOzet }>> {
+  return sar("kasaHesabiEkle", () => ekleCekirdek(g));
+}
+export async function virman(g: VirmanGirdi): Promise<Sonuc<{ sonuc: VirmanSonuc }>> {
+  return sar("virman", async () => ({ sonuc: await virmanCekirdek(g) }));
+}
+export async function hariciGelir(g: HariciGelirGirdi): Promise<Sonuc<{ sonuc: HariciGelirSonuc }>> {
+  return sar("hariciGelir", async () => ({ sonuc: await hariciCekirdek(g) }));
+}
+export async function hariciGelirIptal(id: string, gerekce: string): Promise<Sonuc<{ tersFisId: string; tersFisNo: number }>> {
+  return sar("hariciGelirIptal", () => hariciIptalCekirdek(id, gerekce));
+}
+export async function hariciGelirListesi(): Promise<Sonuc<{ gelirler: HariciGelirKaydi[] }>> {
+  return sar("hariciGelirListesi", async () => ({ gelirler: await hariciListeCekirdek() }));
+}
+export async function kasaDefteri(kasaId: string, donem?: Donem): Promise<Sonuc<{ defter: KasaDefteri & { kasaAd: string } }>> {
+  return sar("kasaDefteri", async () => ({ defter: await defterCekirdek(kasaId, donem) }));
+}

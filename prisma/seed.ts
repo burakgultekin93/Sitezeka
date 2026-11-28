@@ -10,6 +10,7 @@ const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
 const oku = <T>(f: string): T => JSON.parse(readFileSync(resolve(DIR, f), "utf8")) as T;
 const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const DEMO_AD = "Kalevar Demo Sitesi";
+const ESKI_DEMO_AD = "Demo Sitesi"; // legacy (V1) demo siteleri; demo:sifirla bunları da siler
 
 const KALEM_AD: Record<string, string> = {
   AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer",
@@ -26,7 +27,7 @@ function kurus(s: string): number {
 const trTarih = (s: string) => { const [g, a, y] = s.split("."); return gun(`${y}-${a!.padStart(2, "0")}-${g!.padStart(2, "0")}`); };
 
 async function temizle() {
-  const siteler = await prisma.site.findMany({ where: { ad: DEMO_AD }, select: { id: true } });
+  const siteler = await prisma.site.findMany({ where: { ad: { in: [DEMO_AD, ESKI_DEMO_AD] } }, select: { id: true } });
   for (const { id: siteId } of siteler) {
     const w = { siteId };
     await prisma.yevmiyeSatir.deleteMany({ where: w });

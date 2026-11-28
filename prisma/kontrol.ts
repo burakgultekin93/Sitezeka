@@ -110,7 +110,7 @@ async function main() {
   }
   // Ortak giderler: ONAYLI, dağıtım toplamı = gider tutarı, aidattan karşılandı işareti var, ek tahakkuk yok.
   {
-    const giderler = await prisma.gider.findMany({ where: { siteId, belgeDosya: "AIDATTAN_KARSILANDI" }, include: { dagitimlar: true } });
+    const giderler = await prisma.gider.findMany({ where: { siteId, belgeDosya: "AIDATTAN_KARSILANDI", dagitimlar: { some: {} } }, include: { dagitimlar: true } }); // V2-S2 giderKaydet (dağıtımsız, aidatla karşılanan) kayıtları hariç
     const bozuk = giderler.filter((g) => g.durum !== "ONAYLI" || g.dagitimlar.reduce((s, x) => s + x.tutarKurus, 0) !== g.tutarKurus || g.dagitimlar.length !== 48);
     const giderTahakkuk = await prisma.tahakkuk.count({ where: { siteId, giderId: { in: giderler.map((g) => g.id) } } });
     console.log(`Ortak gider: ${giderler.length} kayıt, bozuk ${bozuk.length}, bağlı tahakkuk ${giderTahakkuk}`);
@@ -149,12 +149,16 @@ async function main() {
     const kasalar = await prisma.kasaHesap.findMany({ where: { siteId }, orderBy: { sira: "asc" } });
     const od = await prisma.odeme.groupBy({ by: ["kasaHesapId"], where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } });
     const go = await prisma.giderOdeme.groupBy({ by: ["kasaHesapId"], where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } });
+    const hg = await prisma.hariciGelir.groupBy({ by: ["kasaHesapId"], where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } });
     const kasaOzet: string[] = [];
     for (const k of kasalar) {
       const defter = kasaDefteri(fisler, k.id).kapanisBakiyeKurus;
-      const bag = (od.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0) - (go.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0);
+      // + aktif harici gelir ± aktif virman (V2-S2); iptaller ters fişle zaten kasa defterinde net sıfırdır.
+      const virman = fisler.filter((f) => f.tur === "VIRMAN" && f.durum === "AKTIF").reduce((t, f) => t + f.satirlar.filter((x) => x.kasaHesapId === k.id).reduce((u, x) => u + x.borcKurus - x.alacakKurus, 0), 0);
+      const bag = (od.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0) - (go.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0)
+        + (hg.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0) + virman;
       kasaOzet.push(`${k.ad}=${tl(defter)}`);
-      kontrol(`K-D ${k.ad} defter = ödeme−gider ödemesi, ≥ 0`, defter === bag && defter >= 0, `${tl(defter)} TL`);
+      kontrol(`K-D ${k.ad} defter = ödeme+harici gelir±virman−gider ödemesi, ≥ 0`, defter === bag && defter >= 0, `${tl(defter)} TL`);
     }
     console.log("KASA/BANKA: " + kasaOzet.join(" | "));
     // K-E: gelir (600+601+602+603) = aktif tahakkuk toplamı + harici gelir

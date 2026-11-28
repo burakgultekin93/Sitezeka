@@ -1,0 +1,36 @@
+"use server";
+
+// Gider / tedarikçi / ödenecekler server action'ları (V2-S2). { ok, ... } | { ok: false, hata }.
+import { sar, type Sonuc } from "./finans-ortak";
+import {
+  faturaDagitimiFisle as faturaCekirdek, giderGruplari as gruplarCekirdek, giderKaydet as kaydetCekirdek, giderOde as odeCekirdek,
+  giderOdemeIptal as odemeIptalCekirdek, odenecekler as odenecekCekirdek, tedarikciEkle as ekleCekirdek, tedarikciler as tedarikcilerCekirdek,
+  type FaturaFisSonuc, type GiderGirdi, type GiderGrubuOzet, type GiderOdeGirdi, type GiderOdeSonuc, type GiderSonuc, type OdenecekFiltre,
+  type OdenecekListesi, type TedarikciOzet,
+} from "./gider-yonetim";
+
+export async function tedarikciler(): Promise<Sonuc<{ tedarikciler: TedarikciOzet[] }>> {
+  return sar("tedarikciler", async () => ({ tedarikciler: await tedarikcilerCekirdek() }));
+}
+export async function giderGruplari(): Promise<Sonuc<{ gruplar: GiderGrubuOzet[] }>> {
+  return sar("giderGruplari", async () => ({ gruplar: await gruplarCekirdek() }));
+}
+export async function tedarikciEkle(g: { ad: string; tur: "FIRMA" | "PERSONEL"; giderGrubuId?: string; vergiNoSahte?: string; ibanSahte?: string }): Promise<Sonuc<{ tedarikci: TedarikciOzet }>> {
+  return sar("tedarikciEkle", () => ekleCekirdek(g));
+}
+export async function giderKaydet(g: GiderGirdi): Promise<Sonuc<{ sonuc: GiderSonuc }>> {
+  return sar("giderKaydet", async () => ({ sonuc: await kaydetCekirdek(g) }));
+}
+export async function giderOde(g: GiderOdeGirdi): Promise<Sonuc<{ sonuc: GiderOdeSonuc }>> {
+  return sar("giderOde", async () => ({ sonuc: await odeCekirdek(g) }));
+}
+export async function giderOdemeIptal(giderOdemeId: string, gerekce: string): Promise<Sonuc<{ tersFisId: string; tersFisNo: number; kalanKurus: number }>> {
+  return sar("giderOdemeIptal", () => odemeIptalCekirdek(giderOdemeId, gerekce));
+}
+export async function odenecekler(f?: OdenecekFiltre): Promise<Sonuc<{ liste: OdenecekListesi }>> {
+  return sar("odenecekler", async () => ({ liste: await odenecekCekirdek(f) }));
+}
+/** ADAPTÖR: fatura onayı sonrası çağrılır (bkz. gider-yonetim.ts faturaDagitimiFisle). */
+export async function faturaDagitimiFisle(giderId: string): Promise<Sonuc<{ sonuc: FaturaFisSonuc }>> {
+  return sar("faturaDagitimiFisle", async () => ({ sonuc: await faturaCekirdek(giderId) }));
+}

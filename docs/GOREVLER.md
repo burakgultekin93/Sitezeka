@@ -102,7 +102,7 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | V2-M1 | packages/muhasebe: hesap planı, fiş doğrulama, ters fiş, fiş üreticileri, mizan, ekstre, kasa defteri + agirlikliDagit (spec iş sırası a-c) | backend | ✅ | testler | şemasız, saf |
 | V2-M2 | Şema + migration + seed backfill (yevmiye) + kontrol K-A..K-F + motorda DEVIR tazminat muafiyeti (spec d) | backend | ✅ | migrate/seed/kontrol temiz, kilit rakamlar aynı | |
 | V2-S1 | Servisler: borçlandırma (önizle/uygula/geri al/plan, taslak onayı) + cari (liste, ekstre) — apps/web/src/lib/veri yeni dosyalar | backend | ✅ | duman testi, kontrol temiz | |
-| V2-S2 | Servisler: tahsilat+makbuz, kasa/banka, virman, harici gelir, banka onayı ve fatura → fiş; gider/tedarikçi/ödeme | backend | 🔄 | | |
+| V2-S2 | Servisler: tahsilat+makbuz, kasa/banka, virman, harici gelir, banka onayı ve fatura → fiş; gider/tedarikçi/ödeme | backend | ✅ | | |
 | V2-01 | Borçlandırma | backend ✅ → frontend 🔄 | 🔄 | | |
 | V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend ✅ → frontend 🔄 | 🔄 | | |
 | V2-03 | Tahsilat ve kasa | backend → frontend | ⏳ | | |
@@ -111,3 +111,4 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | V2-11 | İlk deneyim: kurulum sihirbazı (blok+daire), Başlarken listesi, örnek veriyle dene | frontend | ✅ | e2e + ekran | |
 | V2-05..10 | Dalga 2-3 (PLAN-V2.md) | | ⏳ | | |
 - Seed: eski 'Demo Sitesi' adlı 2 site DB'de kalıyor (site seçicide görünür) — demo:sifirla bunları da temizlesin (backend, V2-S2 ile)
+- V2-S2 adaptörleri: banka/actions.ts odemeleriKaydet → bankaOnayiFisle; faturalar/actions.ts faturaOnayla → faturaDagitimiFisle; iki ekranın 'Demo verisini sıfırla'sı fişleri de temizlemeli (yetim fiş/FK) — frontend V2-03 görevi
