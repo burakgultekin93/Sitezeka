@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, Building2, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +43,10 @@ export default async function PanelSayfasi() {
   return (
     <>
       <SayfaBasligi baslik="Bugün yapılacaklar" aciklama={`${ayBicim(BUGUN)} · Önce size iş çıkaran şeyler, sonra rakamlar.`}>
-        <LinkButton href="/asistan" variant="accent"><Sparkles /> AI Asistana sor</LinkButton>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton href="/kurulum" variant="outline" data-testid="yeni-site-kur"><Building2 /> Yeni site kur</LinkButton>
+          <LinkButton href="/asistan" variant="accent"><Sparkles /> AI Asistana sor</LinkButton>
+        </div>
       </SayfaBasligi>
 
       <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">

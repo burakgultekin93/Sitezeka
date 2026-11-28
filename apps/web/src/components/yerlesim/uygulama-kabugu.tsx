@@ -1,10 +1,12 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X, Home } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, X, Home, ChevronDown, Check, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MENU } from "./menu";
+import { siteSec } from "@/lib/veri/kurulum-actions";
+import type { SiteKisa } from "@/lib/veri/site-secim";
 
 function Gezinti({ onGit }: { onGit?: () => void }) {
   const yol = usePathname();
@@ -44,7 +46,65 @@ function Logo() {
   );
 }
 
-export function UygulamaKabugu({ siteAdi, children }: { siteAdi: string; children: React.ReactNode }) {
+function SiteSecici({ siteler, aktif }: { siteler: SiteKisa[]; aktif: SiteKisa }) {
+  const router = useRouter();
+  const [acik, setAcik] = React.useState(false);
+  const [bekliyor, basla] = React.useTransition();
+  const kutu = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!acik) return;
+    const kapat = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !kutu.current?.contains(e.target as Node)) setAcik(false); };
+    document.addEventListener("mousedown", kapat);
+    document.addEventListener("keydown", kapat);
+    return () => { document.removeEventListener("mousedown", kapat); document.removeEventListener("keydown", kapat); };
+  }, [acik]);
+  const sec = (s: SiteKisa) => basla(async () => {
+    await siteSec(s.demo ? null : s.id);
+    setAcik(false);
+    router.push(s.demo ? "/panel" : "/baslarken");
+    router.refresh();
+  });
+  return (
+    <div ref={kutu} className="relative min-w-0">
+      <button type="button" aria-haspopup="listbox" aria-expanded={acik} onClick={() => setAcik((a) => !a)} data-testid="site-secici" className="flex h-11 max-w-full items-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-muted sm:text-base">
+        <span className="truncate">{aktif.ad}</span>
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+      {acik && (
+        <div className="absolute left-0 top-12 z-30 w-72 max-w-[85vw] rounded-[var(--radius-card)] border border-border bg-card p-1.5 shadow-xl">
+          <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground">Siteler</p>
+          <ul role="listbox" aria-label="Siteler">
+            {siteler.map((s) => (
+              <li key={s.id || "demo"} role="option" aria-selected={s.id === aktif.id}>
+                <button type="button" disabled={bekliyor} onClick={() => sec(s)} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-muted">
+                  <span className="min-w-0 flex-1 truncate">{s.ad}{s.demo && <span className="ml-1.5 text-xs text-muted-foreground">(demo)</span>}</span>
+                  {s.id === aktif.id && <Check className="size-4 text-primary" aria-label="Seçili" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Link href="/kurulum" onClick={() => setAcik(false)} className="mt-1 flex min-h-11 items-center gap-2 rounded-lg border-t border-border px-3 text-sm font-medium text-primary hover:bg-muted">
+            <PlusCircle className="size-4" aria-hidden /> Yeni site kur
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Demo notu: yeni site seçiliyken diğer ekranlar henüz demo siteyi gösterir (çoklu site: V2-09). */
+function SecimUyarisi({ aktif }: { aktif: SiteKisa }) {
+  const yol = usePathname();
+  if (aktif.demo || yol.startsWith("/baslarken") || yol.startsWith("/kurulum")) return null;
+  return (
+    <div role="status" data-testid="site-uyari" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
+      <span><strong>{aktif.ad}</strong> seçili, ama bu ekran şimdilik demo siteyi gösteriyor. Yeni sitenizin ekranları bir sonraki sürümde.</span>
+      <Link href="/baslarken" className="font-semibold underline">Başlarken sayfasına git</Link>
+    </div>
+  );
+}
+
+export function UygulamaKabugu({ siteler, aktif, children }: { siteler: SiteKisa[]; aktif: SiteKisa; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
   return (
     <div className="min-h-screen lg:flex">
@@ -81,7 +141,7 @@ export function UygulamaKabugu({ siteAdi, children }: { siteAdi: string; childre
           >
             <Menu className="size-5" />
           </button>
-          <div className="min-w-0 flex-1 truncate text-sm font-semibold sm:text-base">{siteAdi}</div>
+          <div className="min-w-0 flex-1"><SiteSecici siteler={siteler} aktif={aktif} /></div>
           <span
             className="inline-flex items-center rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning-text"
             title="Bu ekrandaki tüm veriler uydurmadır"
@@ -89,7 +149,10 @@ export function UygulamaKabugu({ siteAdi, children }: { siteAdi: string; childre
             DEMO · sahte veri
           </span>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+          <SecimUyarisi aktif={aktif} />
+          {children}
+        </main>
       </div>
     </div>
   );

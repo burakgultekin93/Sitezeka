@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { UygulamaKabugu } from "@/components/yerlesim/uygulama-kabugu";
-import { SITE_ADI } from "@/lib/veri/daireler";
+import { siteSecimiGetir } from "@/lib/veri/site-secim";
 
-export default function YoneticiLayout({ children }: { children: ReactNode }) {
-  return <UygulamaKabugu siteAdi={SITE_ADI}>{children}</UygulamaKabugu>;
+export const dynamic = "force-dynamic";
+
+export default async function YoneticiLayout({ children }: { children: ReactNode }) {
+  const { siteler, aktif } = await siteSecimiGetir();
+  return <UygulamaKabugu siteler={siteler} aktif={aktif}>{children}</UygulamaKabugu>;
 }
