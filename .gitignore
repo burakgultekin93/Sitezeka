@@ -30,3 +30,7 @@ Thumbs.db
 # Next/TS
 *.tsbuildinfo
 next-env.d.ts
+
+# Rakip ekran görüntüleri (büyük, üçüncü taraf) — repoya girmez, Drive yedeği
+docs/arastirma/**/*.png
+docs/arastirma/**/.DS_Store

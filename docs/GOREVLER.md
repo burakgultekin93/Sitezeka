@@ -84,3 +84,12 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 
 ## DURUM (2026-11-29): DEMO HAZIR — rapor: docs/gunluk/2026-11-29-demo-hazir.md
 Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi → pilot planı.
+
+## Aşama 4 — Rakip analizi → geliştirme (Burak'ın 114 ekran görüntüsü, docs/arastirma/)
+| ID | Görev | Ajan | Durum | Bitti kriteri | Not |
+|---|---|---|---|---|---|
+| G-50a | Yönetimcell ekran envanteri, 1. yarı (11.42–11.54.25) | pazarlama | 🔄 | docs/arastirma/rapor-yonetimcell-1.md | |
+| G-50b | Yönetimcell ekran envanteri, 2. yarı (11.54.52–12.01.36) | pazarlama | 🔄 | docs/arastirma/rapor-yonetimcell-2.md | |
+| G-51 | Apartmind + Apartsoft + Biyos envanteri | pazarlama | ⏳ | 3 rapor | |
+| G-52 | Birleşik rakip raporu + özellik matrisi + fiyat | pazarlama | ⏳ | docs/pazar/rakip-analizi-2.md | |
+| G-53 | Müdür: eksik listesi + geliştirme planı | mudur | ⏳ | docs/PLAN-V2.md | |
