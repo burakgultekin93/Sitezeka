@@ -5,3 +5,4 @@ export * from "./fis";
 export * from "./uretici/fisler";
 export * from "./defter";
 export * from "./uzlastirma";
+export * from "./rapor";

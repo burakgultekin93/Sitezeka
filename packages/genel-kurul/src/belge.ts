@@ -7,11 +7,12 @@ import { fileURLToPath } from "node:url";
 import { sablonDoldur, type BelgeVeri } from "./sablon.js";
 import type { NisapSonucu } from "./tipler.js";
 
-export type BelgeTuru = "CAGRI" | "HAZIRUN" | "TUTANAK" | "KARAR_DEFTERI";
+export type BelgeTuru = "CAGRI" | "HAZIRUN" | "TUTANAK" | "KARAR_DEFTERI" | "DENETIM_RAPORU" | "FAALIYET_RAPORU";
 export const TASLAK_BASLIK = "TASLAK — AVUKAT ONAYI BEKLİYOR";
 
 const DOSYA: Record<BelgeTuru, string> = {
   CAGRI: "cagri.md", HAZIRUN: "hazirun.md", TUTANAK: "tutanak.md", KARAR_DEFTERI: "karar-defteri.md",
+  DENETIM_RAPORU: "denetim-raporu.md", FAALIYET_RAPORU: "faaliyet-raporu.md", // V2-05 rapor seti
 };
 
 export interface BelgeSecenek {
