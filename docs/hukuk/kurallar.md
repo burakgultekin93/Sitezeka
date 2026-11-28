@@ -249,6 +249,80 @@ Durum sütunu değerleri: `taslak` (öneri, onay bekler), `DOĞRULANMADI` (mevzu
 | Ürüne çevirisi | Sihirbaz "kararın bildirim son tarihi" ve "iptal davası süre bitişi" hatırlatma tarihi üretir (karar tarihi + 1 ay; ayarlanabilir `iptalDavaSuresiAy=1`, `azamiSureAy=6`), yalnızca hatırlatma, hukuki hesap iddiası yok. Ayrıca katılmayan malik listesine "karar bildirimi" taslağı (borç hatırlatma gibi dışarı giden; ONAY gerekir). Süre ve başlangıç avukat onayına kadar "bilgi" etiketiyle gösterilir. |
 | Durum | DOĞRULANMADI |
 
+---
+
+# Defter, Rapor, Sorumluluk Kural Kartları (V2-00H) — K-23..K-29
+
+Ayrıntı ve kaynak notları: `docs/hukuk/defter-rapor.md`. **Birincil metin (mevzuat.gov.tr) bu görevde de okunamadı; tüm madde no ve süreler DOĞRULANMADI.** Madde numarası çelişkisi (karar defteri m.32 / m.36; işletme projesi m.37 / m.38-41) kodda sabitlenmez. 7579 sayılı Kanun (RG 22.05.2026) işletme projesi değişikliği tek ikincil kaynaktan: DOĞRULANMADI.
+
+## K-23 — Karar defteri ve yılsonu kapanış
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK karar defteri hükmü (m.32 veya m.36; DOĞRULANMADI) |
+| Kural | Noterce onaylı, sayfaları numaralı defter; ikincil kaynakta takvim yılı bitiminden itibaren 1 ay içinde noterde kapattırma (DOĞRULANMADI). |
+| Yazılım karşılığı | Resmî defter üretilmez; kayıt metni üretilir (K-21). `defterKapanisHatirlatma = yilSonu + 1 ay` (ayar). |
+| İstisna | Yönetim planı ek usul koyabilir. |
+| Durum | DOĞRULANMADI |
+
+## K-24 — İşletme/gelir-gider defteri ve saklama süresi
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | Yöneticinin hesap tutma ve hesap verme görevi (DOĞRULANMADI); kanunda "işletme defteri" tasdik zorunluluğu doğrulanamadı |
+| Kural | Gelir-gider kaydı belgeye dayalı tutulur; saklama süresi kanunda doğrulanamadı. |
+| Yazılım karşılığı | Rapor `isletme-defteri` (alanlar defter-rapor.md §5.2); `saklamaYil` ayar, varsayılan 10 (öneri, ONAY); tasdik alanları opsiyonel. |
+| İstisna | KVKK saklama-imha politikası (kişisel veri) ayrıca. |
+| Durum | taslak + DOĞRULANMADI |
+
+## K-25 — Hesap verme ve faaliyet raporu
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK hesap verme (m.39 civarı; DOĞRULANMADI) |
+| Kural | Hesap, plandaki zamanda, yoksa her takvim yılının ilk ayında verilir; kat maliklerinin yarısının isteğiyle zaman dışında da istenebilir (ikincil). |
+| Yazılım karşılığı | `hesapVermeAyi=1`; rapor dönemi parametreli; faaliyet raporu şablonu; "yarısı istemişse" için `olaganustuHesapIstegi` bayrağı. |
+| İstisna | Yönetim planı. |
+| Durum | DOĞRULANMADI |
+
+## K-26 — Denetçi ve denetim raporu
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK denetim hükmü (m.41 civarı; DOĞRULANMADI) |
+| Kural | Denetçi seçimi zorunlu değil; plan süre koymamışsa denetim 3 ayda bir; rapor taahhütlü mektupla gönderilir (ikincil). |
+| Yazılım karşılığı | `denetim.donemAy=3` (ayar), `denetciVarMi`; rapor şablonu; gönderim yöntemi ve tarihi alanı. |
+| Durum | DOĞRULANMADI |
+
+## K-27 — İşletme projesi: içerik, tebliğ, itiraz, kesinleşme
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK işletme projesi (m.37 veya m.38-41; DOĞRULANMADI); İİK m.68/1 (belge niteliği; DOĞRULANMADI); 7579 değişikliği DOĞRULANMADI |
+| Kural | Eski rejim (ikincil): bildirimden itibaren 7 gün itiraz; itirazlar birlikte değerlendirilir; kesinleşen proje icra takibinde belge sayılır. 7579 sonrası onay yetkisi kat malikleri kurulunda, geçici proje (tek kaynak). |
+| Yazılım karşılığı | `tebligTarihi`, `itirazGun=7` (ayar), `itirazSonTarihi = tebligTarihi + itirazGun`, `durum: TASLAK→TEBLIG_EDILDI→ITIRAZ_SURESI→KESINLESTI/ITIRAZLI`; kesinleşme tarihi manuel + hatırlatma. Bildirim yöntemi alanı. |
+| Durum | DOĞRULANMADI (ONAY-1) |
+
+## K-28 — Malik/kiracı borç sorumluluğu (gider türüne göre)
+
+K-10'u genişletir. Tablo: `defter-rapor.md` §4. Özet: aidat → malik birincil, kiracı müteselsil ve kira/oturma süresiyle sınırlı, kiracı ödemesi kira borcundan düşer (iç ilişki); demirbaş/yatırım → malik; yakıt → varsayılan malik, `KIRACI_BIRINCIL` yalnızca ayar+dayanakla; gecikme tazminatı → aidat borçlusu; devir → eski borç otomatik yeni malike yansıtılmaz.
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | KMK m.20, m.22 (DOĞRULANMADI; kiracı hükmünün numarası çelişkili) |
+| Yazılım karşılığı | `GiderTuru.sorumluTur` (MALIK varsayılan); makbuzda `odeyenSifat`, `adinaOdenen`; kiracı tahsilatı malik hesabına işlenir; mahsup hesaplanmaz. |
+| İstisna | Yönetim planı; kira sözleşmesi (yönetime karşı etkisiz, ikincil kaynak). |
+| Durum | DOĞRULANMADI (ONAY-3, ONAY-4, ONAY-5) |
+
+## K-29 — Tahsilat makbuzu, ihtar, icra ön bilgi
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | Tahsilat belgesi için ürün gereği; ihtarın noter yoluyla gönderimi (Noterlik Kanunu ilgili hükümleri; madde DOĞRULANMADI); ilamsız takip (İİK m.58 vd.; DOĞRULANMADI) |
+| Kural | Makbuz ödeme kanıtıdır; noter ihtarı delil değeri yüksek gönderim, ürün yalnızca metin üretir. İcra takibi avukat işlemidir. |
+| Yazılım karşılığı | Şablonlar `makbuz`, `ihtar-toplu`, `icra-takip-on-bilgi`; ihtar/ön bilgi dışarı giden belge: ONAY gerekir; ürün otomatik gönderim yapmaz (demo: yalnızca önizleme). |
+| Durum | taslak + DOĞRULANMADI |
+
 **Yargıtay:** Genel kurul konusunda esas/karar numarası verilebilen karar bu oturumda doğrulanamadı; uydurma yok. İkincil kaynakta anılan örnek (Yargıtay 18. HD, 2005/2688 E.) karar numarası/tarihi eksik olduğundan **kullanılmadı**. Avukat UYAP/Yargıtay karar aramasıyla "genel kurul, çağrı, gündem dışı karar, nisap" kararlarını eklemelidir.
 
 ---

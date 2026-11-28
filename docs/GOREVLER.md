@@ -98,7 +98,7 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
 | V2-00 | Spec: finans çekirdeği | arge | 🔄 | docs/spec/finans-cekirdegi.md | |
-| V2-00H | Hukuk: defter/rapor gereklilikleri + ihtar/vekaletname şablonları | hukuk | 🔄 | docs/hukuk/defter-rapor.md + şablonlar | |
+| V2-00H | Hukuk: defter/rapor gereklilikleri + ihtar/vekaletname şablonları | hukuk | ✅ | docs/hukuk/defter-rapor.md + şablonlar | |
 | V2-01 | Borçlandırma | backend → frontend | ⏳ | | |
 | V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend → frontend | ⏳ | | |
 | V2-03 | Tahsilat ve kasa | backend → frontend | ⏳ | | |

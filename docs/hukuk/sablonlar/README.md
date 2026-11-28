@@ -73,6 +73,20 @@ KVKK: çağrı eki ve hazirun yalnızca ad, daire, pay içerir; telefon, e-posta
 | muhalifler[].daire_kodu, .muhalif_ad, .muhalefet_gerekce | string | karşı oy girişi (ops.) |
 | imzalar[].daire_kodu, .ad | string | yalnızca `katildi=Evet` olanlar (vekil varsa vekil adı) |
 
+## V2-00H ek şablonlar
+Aynı sözdizimi kuralları geçerli (Mustache benzeri, string biçimli değerler, boş alan `—`, HTML yorumu basılmaz). Kurallar: `kurallar.md` K-23..K-29; ayrıntı: `../defter-rapor.md`.
+
+| Şablon | Ana yer tutucular (kök) | Listeler |
+|---|---|---|
+| `ihtar-toplu.md` | ihtar_tarihi, ihtar_no, gonderim_yontemi, muhatap_ad, muhatap_sifat, site_adi, site_adres, blok, daire_kodu, malik_hitap, borc_dayanagi, dayanak_tarih_sayi, hesap_tarihi, tazminat_yontemi_aciklama, kismi_odeme_var/kismi_odeme_toplam, odeme_suresi_gun, hesap_sahibi, iban, iletisim, toplam_anapara/tazminat, genel_toplam, kiraciya_kopya (blok), kiraci_ad, yonetici_ad/unvan, ekler | kalemler[] (donem, kalem_ad, vade, anapara, gecikme_gun, tazminat, satir_toplam) |
+| `vekaletname-genel-kurul.md` | site_adi, site_adres, toplanti_tarihi/saati/yeri/turu, toplanti_sirasi_2 (blok), cagri_karar_tarih_sayi, malik_ad/adres/iletisim, blok, daire_kodu, arsa_payi, vekil_ad/iletisim/sifat, yetki_kapsami, gundem_maddeleri, oy_talimati, gecerlilik, vekalet_tarihi | — |
+| `icra-takip-on-bilgi.md` | form_tarihi, yonetici_ad, alacakli_ad, on_kayit_no, borclu_*, tapu_bilgisi, diger_sorumlular, kiraci_var_mi, borc_dayanagi, proje_teblig_tarihi/itiraz_durumu/kesinlesme_tarihi, kurul_karar_tarih_sayi, ihtar_bilgisi, hesap_tarihi, tazminat_yontemi, bolen, tazminat_orani, mahsup_sirasi, tazminat_sirasi, toplam_*, talepler | kalemler[] (donem, kalem_ad, vade, anapara, odenen, kalan_anapara, gecikme_gun, tazminat, satir_toplam). Bölüm 5 avukat doldurur. |
+| `makbuz.md` | makbuz_no, tahsilat_tarihi, site_adi, site_adres, blok, daire_kodu, malik_ad, odeyen_ad, odeyen_sifat, odeme_sekli, kasa_hesap, banka_ref, tutar, tutar_yazi, kalan_borc, fazla_odeme (blok), fazla_odeme_tutar/isleme, kiraci_odemesi (blok), tahsil_eden | dagilim[] (donem, kalem_ad, kapatilan_tazminat, kapatilan_anapara) |
+| `denetim-raporu.md` | site_adi, donem_baslangic/bitis, rapor_tarihi, denetci_ad, yonetici_ad, *_durum, belge_sayisi, eksik_belge_sayisi, acilis_bakiye … kapanis_bakiye, tahsilat_orani, toplam_alacak, icra_*, defter_belge_uyumu, bulgular, oneriler, sonuc_cumlesi, gonderim_yontemi/tarihi | gider_kalemleri[] (kalem_ad, kalem_tutar, kalem_oran) |
+| `faaliyet-raporu.md` | site_adi, donem_*, rapor_tarihi, yonetici_ad/unvan, kurul_uyeleri, toplanti_turu/tarihi, toplam_oy, toplam_pay, personel_ozeti, isletme_projesi_ozet, proje_kesinlesme, mali toplamlar, gk_sayisi, karar_sayisi, acik_dava_icra, gelecek_donem, yonetici_notlari | gider_kalemleri[] (kalem_ad, kalem_tutar, kalem_oran, kalem_proje, kalem_sapma), isler[] (is_tarih, is_ozet, is_tutar) |
+
+Ek kurallar: ihtar, icra ön bilgi ve vekâletname **dışarı giden/avukata giden** belgedir; üretim onay kapısından geçer (CLAUDE.md ONAY kuralı). Ürün otomatik gönderim yapmaz. Ödeme IBAN'ı yalnızca site hesabıdır (kişisel IBAN yok). Kiracı verisi hazirunda yok (K-20); ihtarda yalnızca ONAY-4 ile kopya.
+
 ## Demo için önerilen standart gündem (DEMO_MODE hazır karar metniyle)
 1. Divan oluşturulması (başkan, yazman, oy toplayıcı seçimi)
 2. Yönetim kurulu/yöneticinin faaliyet ve hesap raporunun görüşülmesi, ibrası
