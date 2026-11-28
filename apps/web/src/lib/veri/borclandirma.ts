@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { agirlikliDagit, bakiyeHesapla, HesapHatasi, type Borc } from "@sitezeka/hesap";
 import {
   borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tersFis, type Fis,
-} from "../../../../../packages/muhasebe/src/index";
+} from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { BUGUN, ayarDonustur, siteGetir } from "./daireler";
 import { fisDonustur } from "./cari";

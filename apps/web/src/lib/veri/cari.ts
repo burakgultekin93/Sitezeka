@@ -1,6 +1,6 @@
 // Cari listesi + ekstre (V2-S1; spec §4). Para kuruş Int. Salt okunur.
 // Üye carisi: 120 (B-A) = cari borcu, 340 = avans. Tedarikçi/personel: 320/335 (A-B) = ödenecek.
-import { cariEkstre as cariEkstreMotoru, type Fis, type EkstreSatiri } from "../../../../../packages/muhasebe/src/index";
+import { cariEkstre as cariEkstreMotoru, type Fis, type EkstreSatiri } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 

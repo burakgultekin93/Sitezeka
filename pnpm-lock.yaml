@@ -221,6 +221,9 @@ importers:
       '@sitezeka/hesap':
         specifier: workspace:*
         version: link:../../packages/hesap
+      '@sitezeka/muhasebe':
+        specifier: workspace:*
+        version: link:../../packages/muhasebe
       '@sitezeka/takvim':
         specifier: workspace:*
         version: link:../../packages/takvim
