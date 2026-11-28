@@ -1,0 +1,56 @@
+"use server";
+
+// Borçlandırma server action'ları (V2-S1). Hepsi { ok, ... } döner; hata mesajı kullanıcıya gösterilebilir Türkçe metindir.
+// Not: sayfa yenilemesini (router.refresh / revalidatePath) çağıran ekran yapar.
+import {
+  borclandirmaGeriAl as geriAlCekirdek, borclandirmaOnizle as onizleCekirdek, borclandirmaUygula as uygulaCekirdek,
+  BorclandirmaHatasi, islemGecmisi as gecmisCekirdek, islemOnizle as islemOnizleCekirdek, planCalistir as planCalistirCekirdek,
+  planKaydet as planKaydetCekirdek, planlariListele as planlarCekirdek, taslakOnayla as taslakOnaylaCekirdek,
+  zamanlanmisCalistir as zamanlanmisCekirdek,
+  type BorclandirmaGirdi, type GeriAlSonuc, type IslemOzet, type Onizleme, type PlanCalistirSonuc, type PlanGirdi, type PlanKaydi, type UygulaSonuc,
+} from "./borclandirma";
+
+export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
+
+async function sar<T>(f: () => Promise<T>): Promise<{ ok: true } & T | { ok: false; hata: string }> {
+  try {
+    return { ok: true, ...(await f()) } as { ok: true } & T;
+  } catch (e) {
+    if (e instanceof BorclandirmaHatasi) return { ok: false, hata: e.message };
+    console.error("[borclandirma]", e);
+    return { ok: false, hata: "Beklenmeyen bir hata oluştu; işlem yapılmadı. " + (e instanceof Error ? e.message : "") };
+  }
+}
+
+export async function borclandirmaOnizle(girdi: BorclandirmaGirdi): Promise<Sonuc<{ onizleme: Onizleme }>> {
+  return sar(async () => ({ onizleme: await onizleCekirdek(girdi) }));
+}
+export async function borclandirmaUygula(onizleme: Onizleme): Promise<Sonuc<{ sonuc: UygulaSonuc }>> {
+  return sar(async () => ({ sonuc: await uygulaCekirdek(onizleme) }));
+}
+export async function borclandirmaGeriAl(islemId: string, gerekce: string): Promise<Sonuc<{ sonuc: GeriAlSonuc }>> {
+  return sar(async () => ({ sonuc: await geriAlCekirdek(islemId, gerekce) }));
+}
+export async function planKaydet(plan: PlanGirdi): Promise<Sonuc<{ plan: PlanKaydi }>> {
+  return sar(async () => ({ plan: await planKaydetCekirdek(plan) }));
+}
+export async function planlariListele(): Promise<Sonuc<{ planlar: PlanKaydi[] }>> {
+  return sar(async () => ({ planlar: await planlarCekirdek() }));
+}
+/** bugun: demo "tarihi simüle et" için; boşsa demo bugünü. */
+export async function planCalistir(bugun?: string): Promise<Sonuc<{ sonuclar: PlanCalistirSonuc[] }>> {
+  return sar(async () => ({ sonuclar: await planCalistirCekirdek(bugun) }));
+}
+export async function taslakOnayla(islemId: string): Promise<Sonuc<{ sonuc: UygulaSonuc }>> {
+  return sar(async () => ({ sonuc: await taslakOnaylaCekirdek(islemId) }));
+}
+/** Taslak/zamanlanmış işlemin güncel önizlemesi. */
+export async function islemOnizle(islemId: string): Promise<Sonuc<{ onizleme: Onizleme }>> {
+  return sar(async () => ({ onizleme: await islemOnizleCekirdek(islemId) }));
+}
+export async function zamanlanmisCalistir(bugun?: string): Promise<Sonuc<{ sonuclar: { islemId: string; sonuc?: UygulaSonuc; hata?: string }[] }>> {
+  return sar(async () => ({ sonuclar: await zamanlanmisCekirdek(bugun) }));
+}
+export async function islemGecmisi(): Promise<Sonuc<{ islemler: IslemOzet[] }>> {
+  return sar(async () => ({ islemler: await gecmisCekirdek() }));
+}

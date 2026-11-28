@@ -137,10 +137,13 @@ async function main() {
     const mz = mizan(fisler);
     kontrol("K-B mizan borç = alacak", mz.dengeli, `toplam ${tl(mz.toplamBorcKurus)} TL, ${mz.satirlar.length} hesap`);
     console.log("MİZAN: " + mz.satirlar.map((x) => `${x.hesapKod}:${tl(x.borcToplamKurus)}/${tl(x.alacakToplamKurus)}`).join(" "));
-    // K-C: cari kimliği (120 = motor borç, 340 = motor alacak)
-    const cariler = await prisma.cariHesap.findMany({ where: { siteId, tur: "UYE_MALIK" } });
-    const uz = uzlastirma(fisler, cariler.map((c) => ({ cariId: c.id, borcBakiyesiKurus: motorDaire.get(c.daireId!)?.borc ?? 0, alacakBakiyesiKurus: motorDaire.get(c.daireId!)?.alacak ?? 0 })));
-    kontrol("K-C cari uzlaşma (120/340 = motor)", uz.tamam, `${uz.kontrolEdilenCari} cari, fark ${uz.farklar.length}`);
+    // K-C: cari kimliği (120 = motor borç, 340 = motor alacak). Motor daire düzeyindedir: daire = malik carisi + kiracı carisi toplamı
+    // (fiş satırlarının cariId'si daireId'ye çevrilip toplanır; tedarikçi carileri değişmez).
+    const cariler = await prisma.cariHesap.findMany({ where: { siteId, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } } });
+    const cariDaire = new Map(cariler.map((c) => [c.id, c.daireId!]));
+    const fisDaire: Fis[] = fisler.map((f) => ({ ...f, satirlar: f.satirlar.map((x) => (x.cariId && cariDaire.has(x.cariId) ? { ...x, cariId: cariDaire.get(x.cariId)! } : x)) }));
+    const uz = uzlastirma(fisDaire, [...new Set(cariDaire.values())].map((daireId) => ({ cariId: daireId, borcBakiyesiKurus: motorDaire.get(daireId)?.borc ?? 0, alacakBakiyesiKurus: motorDaire.get(daireId)?.alacak ?? 0 })));
+    kontrol("K-C daire uzlaşma (malik+kiracı 120/340 = motor)", uz.tamam, `${uz.kontrolEdilenCari} daire, fark ${uz.farklar.length}`);
     for (const x of uz.farklar.slice(0, 10)) console.log("   ", JSON.stringify(x));
     // K-D: kasa/banka bakiyeleri = bağımsız hesap (ödemeler − gider ödemeleri), ≥ 0
     const kasalar = await prisma.kasaHesap.findMany({ where: { siteId }, orderBy: { sira: "asc" } });

@@ -101,10 +101,10 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | V2-00H | Hukuk: defter/rapor gereklilikleri + ihtar/vekaletname şablonları | hukuk | ✅ | docs/hukuk/defter-rapor.md + şablonlar | |
 | V2-M1 | packages/muhasebe: hesap planı, fiş doğrulama, ters fiş, fiş üreticileri, mizan, ekstre, kasa defteri + agirlikliDagit (spec iş sırası a-c) | backend | ✅ | testler | şemasız, saf |
 | V2-M2 | Şema + migration + seed backfill (yevmiye) + kontrol K-A..K-F + motorda DEVIR tazminat muafiyeti (spec d) | backend | ✅ | migrate/seed/kontrol temiz, kilit rakamlar aynı | |
-| V2-S1 | Servisler: borçlandırma (önizle/uygula/geri al/plan, taslak onayı) + cari (liste, ekstre) — apps/web/src/lib/veri yeni dosyalar | backend | 🔄 | duman testi, kontrol temiz | |
+| V2-S1 | Servisler: borçlandırma (önizle/uygula/geri al/plan, taslak onayı) + cari (liste, ekstre) — apps/web/src/lib/veri yeni dosyalar | backend | ✅ | duman testi, kontrol temiz | |
 | V2-S2 | Servisler: tahsilat+makbuz, kasa/banka, virman, harici gelir, banka onayı ve fatura → fiş; gider/tedarikçi/ödeme | backend | ⏳ | | |
-| V2-01 | Borçlandırma | backend → frontend | 🔄 | | |
-| V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend → frontend | ⏳ | | |
+| V2-01 | Borçlandırma | backend ✅ → frontend 🔄 | 🔄 | | |
+| V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend ✅ → frontend 🔄 | 🔄 | | |
 | V2-03 | Tahsilat ve kasa | backend → frontend | ⏳ | | |
 | V2-04 | Gider yönetimi | backend → frontend | ⏳ | | |
 | V2-12 | Panel: yaşlandırma kartı, kasa-banka özeti, grafik | frontend | ✅ | e2e + ekran | Dalga 1 ile paralel |
