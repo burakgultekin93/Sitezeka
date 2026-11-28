@@ -17,7 +17,7 @@ test("genel kurul: hızlı katılım -> nisap -> hızlı oylama -> 4 belge -> s�
   await expect(page.getByTestId("malik-ozet")).toContainText("48");
   await expect(page.getByTestId("cagri-kontrol")).toContainText("DOĞRULANMADI");
   await expect(page.getByTestId("cagri-kontrol")).toContainText("48");
-  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("malik-ozet")).toBeVisible();
   await page.screenshot({ path: `${EKRAN}/1-hazirlik-masaustu.png`, fullPage: true });
 
   // Adım 2: hazirun
@@ -87,7 +87,7 @@ test("genel kurul mobil ekran görüntüleri", async ({ page }) => {
   await page.getByTestId("adim-2").click();
   await page.getByTestId("hizli-katilim").click();
   await expect(page.getByTestId("nisap-hazir")).toContainText("Hazır: 32/48");
-  await page.waitForLoadState("networkidle");
+  await expect(page.getByTestId("nisap-hazir")).toBeVisible();
   await page.screenshot({ path: `${EKRAN}/2-hazirun-mobil.png` });
   await sifirla(page);
 });

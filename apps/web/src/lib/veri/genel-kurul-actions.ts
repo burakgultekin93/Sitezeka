@@ -101,7 +101,7 @@ export async function hizliDemoOylama(): Promise<IslemSonucu> {
   // sira -> [kabul oranı, kabul edenlerin seçimi]
   const SENARYO: Record<number, { oran: number; sira: string[] }> = {
     1: { oran: 0.97, sira: hazir },
-    2: { oran: 0.765, sira: buyukPayIlk },
+    2: { oran: 0.81, sira: buyukPayIlk },
     3: { oran: 0.91, sira: hazir },
     4: { oran: 0.765, sira: kucukPayIlk },
     5: { oran: 0.85, sira: hazir },
@@ -110,7 +110,8 @@ export async function hizliDemoOylama(): Promise<IslemSonucu> {
   for (const g of t.gundem) {
     if (kararAlinmazMi(g.baslik)) continue;
     const s = SENARYO[g.sira] ?? { oran: 0.85, sira: hazir };
-    const kabulSayi = Math.round(n * s.oran);
+    // Madde 4: kabul sayısı tam 25 (sayı çoğunluğu: 48 bölümün yarısından fazla), en küçük paylılar kabul => pay < 6001 (deterministik)
+    const kabulSayi = g.sira === 4 ? Math.min(n, 25) : Math.round(n * s.oran);
     const kabulSet = new Set(s.sira.slice(0, kabulSayi));
     const digerleri = hazir.filter((k) => !kabulSet.has(k));
     for (const kod of hazir) {

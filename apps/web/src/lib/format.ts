@@ -53,3 +53,8 @@ export function tutarMetniniCevir(metin: string): number | null {
   if (!e) return null;
   return Number(e[1]) * 100 + Number((e[2] ?? "").padEnd(2, "0") || "0");
 }
+
+/** 88.7 -> "%88,7" (tr-TR ondalık virgül). Yalnız biçim. */
+export function yuzdeBicim(oran: number): string {
+  return `%${String(oran).replace(".", ",")}`;
+}

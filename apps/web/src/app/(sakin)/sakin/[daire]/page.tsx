@@ -6,7 +6,7 @@ import { Tutar } from "@/components/tutar";
 import { OdemeBildirFormu } from "@/components/sakin/odeme-bildir-formu";
 import { BUGUN } from "@/lib/veri/daireler";
 import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
-import { paraBicim, tarihBicim } from "@/lib/format";
+import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sakin portalı · SiteZeka demo" };
@@ -142,7 +142,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           </div>
           <div className="border-t border-border pt-4">
             <p className="text-sm text-muted-foreground">Aidat toplama oranı (son 6 ay)</p>
-            <p className="text-2xl font-semibold tabular-nums">%{String(s.tahsilatOrani).replace(".", ",")}</p>
+            <p className="text-2xl font-semibold tabular-nums">{yuzdeBicim(s.tahsilatOrani)}</p>
           </div>
           <div className="border-t border-border pt-4">
             <p className="mb-2 text-sm text-muted-foreground">Bakım ve kontroller</p>

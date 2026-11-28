@@ -7,7 +7,7 @@ import { TahsilatGrafik } from "@/components/tahsilat-grafik";
 import { Tutar } from "@/components/tutar";
 import { BUGUN } from "@/lib/veri/daireler";
 import { panelVeri } from "@/lib/veri/panel";
-import { ayBicim, kisaAy, paraBicim } from "@/lib/format";
+import { ayBicim, kisaAy, paraBicim, yuzdeBicim } from "@/lib/format";
 
 function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle" }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string }) {
   return (
@@ -62,7 +62,7 @@ export default async function PanelSayfasi() {
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">
         <Card className="p-5">
           <CardDescription>Son 6 ay tahsilat oranı</CardDescription>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">%{oran}</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums">{yuzdeBicim(oran)}</p>
           <Badge tone={oran >= 85 ? "success" : "warning"} className="mt-2">
             {oran >= 85 ? "Hedefte" : "Hedefin altında"}
           </Badge>

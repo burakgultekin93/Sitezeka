@@ -250,6 +250,8 @@ test("G-35 demo provası", async ({ page }) => {
     await page.getByTestId("madde-4").locator("summary").click();
     const aciklama = (await page.getByTestId("madde-4").locator("details p").first().innerText()).replace(/\s+/g, " ");
     await gorselKontrol(page, "15");
+    const m4Metin = await page.getByTestId("madde-4").innerText();
+    if (!/sayı çoğunluğu var/i.test(m4Metin)) throw new Error(`madde 4 kartında "sayı çoğunluğu var" metni yok: ${m4Metin.slice(0, 200)}`);
     if (!uyariVar) throw new Error(`madde 4 rozet ${m4}; 'sayı var / pay yok' uyarısı YOK. Açıklama: ${aciklama.slice(0, 160)}`);
     return `madde 1 KABUL · madde 4 ${m4} · uyarı var`;
   }, { shot: "15-genel-kurul-oylama" });

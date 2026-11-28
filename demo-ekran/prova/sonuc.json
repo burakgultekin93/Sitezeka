@@ -4,10 +4,10 @@
       "no": "01",
       "adim": "Panel açılış: 16 gecikmiş",
       "beklenen": "16 gecikmiş · tahsilat %88,7",
-      "gercek": "HATA: tahsilat oranı beklenen \"%88,7\", gerçek \"%88.7\"",
-      "durum": "KALDI",
-      "sure_ms": 152,
-      "not": "tahsilat oranı beklenen \"%88,7\", gerçek \"%88.7\""
+      "gercek": "16 gecikmiş · tahsilat %88,7",
+      "durum": "GEÇTİ",
+      "sure_ms": 539,
+      "not": ""
     },
     {
       "no": "02",
@@ -15,7 +15,7 @@
       "beklenen": "4 daire · 32.227,79 ₺ · 4 taslak",
       "gercek": "4 satır · 32.227,79 ₺ · 4 taslak · cevap 1.4 sn",
       "durum": "GEÇTİ",
-      "sure_ms": 1434,
+      "sure_ms": 1828,
       "not": ""
     },
     {
@@ -24,7 +24,7 @@
       "beklenen": "B-7 4.589,78 ₺",
       "gercek": "Birleşik toplam 4.589,78 ₺ · kalem sekmesi var",
       "durum": "GEÇTİ",
-      "sure_ms": 110,
+      "sure_ms": 501,
       "not": ""
     },
     {
@@ -33,7 +33,7 @@
       "beklenen": "önizleme ve 1.000,00 ₺ dağılımı",
       "gercek": "önizleme alanı görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 58,
+      "sure_ms": 413,
       "not": ""
     },
     {
@@ -42,7 +42,7 @@
       "beklenen": "200 satır · 131 yüksek · 63 kontrol · 6 eşleşmedi",
       "gercek": "200 satır · 131/63/6 · neden açıldı · bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 1284,
+      "sure_ms": 2709,
       "not": ""
     },
     {
@@ -51,7 +51,7 @@
       "beklenen": "onay penceresi 131 · bekleyen 69",
       "gercek": "onay 131 · özet 69 satır",
       "durum": "GEÇTİ",
-      "sure_ms": 1058,
+      "sure_ms": 1359,
       "not": ""
     },
     {
@@ -60,7 +60,7 @@
       "beklenen": "banka bekleyen 69",
       "gercek": "bekleyen 69",
       "durum": "GEÇTİ",
-      "sure_ms": 59,
+      "sure_ms": 453,
       "not": ""
     },
     {
@@ -69,7 +69,7 @@
       "beklenen": "200 satır · bekleyen 200",
       "gercek": "bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 608,
+      "sure_ms": 1712,
       "not": ""
     },
     {
@@ -78,7 +78,7 @@
       "beklenen": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "gercek": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "durum": "GEÇTİ",
-      "sure_ms": 2432,
+      "sure_ms": 2700,
       "not": ""
     },
     {
@@ -87,7 +87,7 @@
       "beklenen": "faturaTuru ve aboneNo sarı (data-dusuk=evet)",
       "gercek": "sarı: fatura türü + abone no · AI notu görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 2232,
+      "sure_ms": 2285,
       "not": ""
     },
     {
@@ -96,7 +96,7 @@
       "beklenen": "Henüz fatura girilmedi",
       "gercek": "sıfırlandı",
       "durum": "GEÇTİ",
-      "sure_ms": 865,
+      "sure_ms": 526,
       "not": ""
     },
     {
@@ -105,7 +105,7 @@
       "beklenen": "Kasım 2026: 4 eksik (Bakım 3, Fatura 1)",
       "gercek": "Kasım 2026: 4 eksik",
       "durum": "GEÇTİ",
-      "sure_ms": 409,
+      "sure_ms": 618,
       "not": ""
     },
     {
@@ -114,7 +114,7 @@
       "beklenen": "DOĞRULANMADI rozeti · 48 malik",
       "gercek": "DOĞRULANMADI rozeti görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 440,
+      "sure_ms": 608,
       "not": ""
     },
     {
@@ -123,17 +123,17 @@
       "beklenen": "32/48 hazır · SAĞLANDI",
       "gercek": "Hazır: 32/48 bölüm · 8.067/12.000 arsa payı · '32/34' geçen yerler: 4 (ör: yaklaşık 5 dakikada. Hazırlık 2 Hazirun 3 Oylama 4 Belgeler 32 bölüm katıldı (demo) CANLI )",
       "durum": "GEÇTİ",
-      "sure_ms": 134,
+      "sure_ms": 282,
       "not": ""
     },
     {
       "no": "15",
       "adim": "Genel kurul: hızlı oylama, madde 4 RET",
       "beklenen": "madde 4 KABUL değil · sayı var/pay yok",
-      "gercek": "HATA: madde 4 rozet RET; 'sayı var / pay yok' uyarısı YOK. Açıklama: Toplam üzerinden sayı ve arsa payı çoğunluğu: sayı 24/48 (gereken ≥ 25) sağlanmadı; arsa payı 5160/12000 (gereken ≥ 6001) sağlanmadı. KAB",
-      "durum": "KALDI",
-      "sure_ms": 278,
-      "not": "madde 4 rozet RET; 'sayı var / pay yok' uyarısı YOK. Açıklama: Toplam üzerinden sayı ve arsa payı çoğunluğu: sayı 24/48 (gereken ≥ 25) sağlanmadı; arsa payı 5160/12000 (gereken ≥ 6001) sağlanmadı. KABUL EDİLMEDİ. Kurallar K"
+      "gercek": "madde 1 KABUL · madde 4 RET · uyarı var",
+      "durum": "GEÇTİ",
+      "sure_ms": 886,
+      "not": ""
     },
     {
       "no": "16",
@@ -141,7 +141,7 @@
       "beklenen": "4 link · 200 · wordprocessingml",
       "gercek": "cagri:200 hazirun:200 tutanak:200 karar-defteri:200",
       "durum": "GEÇTİ",
-      "sure_ms": 236,
+      "sure_ms": 429,
       "not": ""
     },
     {
@@ -150,7 +150,7 @@
       "beklenen": "Hazır: 0/48",
       "gercek": "Hazır: 0/48",
       "durum": "GEÇTİ",
-      "sure_ms": 455,
+      "sure_ms": 675,
       "not": ""
     },
     {
@@ -159,7 +159,7 @@
       "beklenen": "4.589,78 ₺ · 'Paranız nereye gitti?'",
       "gercek": "4.589,78 ₺ · site aidat oranı %88,7",
       "durum": "GEÇTİ",
-      "sure_ms": 942,
+      "sure_ms": 1330,
       "not": ""
     },
     {
@@ -168,7 +168,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 405,
+      "sure_ms": 758,
       "not": ""
     },
     {
@@ -177,7 +177,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 414,
+      "sure_ms": 872,
       "not": ""
     },
     {
@@ -186,7 +186,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 813,
+      "sure_ms": 1497,
       "not": ""
     }
   ],
@@ -194,102 +194,8 @@
     {
       "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
       "tip": "requestfailed",
-      "metin": "http://localhost:3000/faturalar?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/banka?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/takvim?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/genel-kurul?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/asistan?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "09 Fatura: elektrik 4.872,35 ₺ oku ve dağıt",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/faturalar?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "09 Fatura: elektrik 4.872,35 ₺ oku ve dağıt",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/banka?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "09 Fatura: elektrik 4.872,35 ₺ oku ve dağıt",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/takvim?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "09 Fatura: elektrik 4.872,35 ₺ oku ve dağıt",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/genel-kurul?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "09 Fatura: elektrik 4.872,35 ₺ oku ve dağıt",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/asistan?_rsc=v8XUnDlC7xqsk73H net::ERR_ABORTED"
-    },
-    {
-      "adim": "17 Genel kurul: sıfırla",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/cagri?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
-    },
-    {
-      "adim": "17 Genel kurul: sıfırla",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/cagri?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
-    },
-    {
-      "adim": "17 Genel kurul: sıfırla",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/hazirun?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
-    },
-    {
-      "adim": "17 Genel kurul: sıfırla",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/hazirun?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
-    },
-    {
-      "adim": "17 Genel kurul: sıfırla",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/cagri?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
-    },
-    {
-      "adim": "17 Genel kurul: sıfırla",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/hazirun?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
-    },
-    {
-      "adim": "18 Sakin: B-7 borç ve 'Paranız nereye gitti'",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/cagri?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
-    },
-    {
-      "adim": "18 Sakin: B-7 borç ve 'Paranız nereye gitti'",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3000/api/genel-kurul/belge/hazirun?_rsc=BdcwPTRC_k9Gts_l net::ERR_ABORTED"
+      "metin": "http://localhost:3000/banka net::ERR_ABORTED"
     }
   ],
-  "gorsel": [
-    {
-      "adim": "01",
-      "bulgu": "nokta ondalıklı para/yüzde (ABD biçimi): \"%88.7\""
-    },
-    {
-      "adim": "07",
-      "bulgu": "nokta ondalıklı para/yüzde (ABD biçimi): \"%89.9\""
-    }
-  ]
+  "gorsel": []
 }
