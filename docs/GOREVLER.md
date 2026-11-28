@@ -97,10 +97,12 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 ## V2 (plan: docs/PLAN-V2.md)
 | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
-| V2-00 | Spec: finans çekirdeği | arge | 🔄 | docs/spec/finans-cekirdegi.md | |
+| V2-00 | Spec: finans çekirdeği | arge | ✅ | docs/spec/finans-cekirdegi.md | |
 | V2-00H | Hukuk: defter/rapor gereklilikleri + ihtar/vekaletname şablonları | hukuk | ✅ | docs/hukuk/defter-rapor.md + şablonlar | |
-| V2-01 | Borçlandırma | backend → frontend | ⏳ | | |
+| V2-M1 | packages/muhasebe: hesap planı, fiş doğrulama, ters fiş, fiş üreticileri, mizan, ekstre, kasa defteri + agirlikliDagit (spec iş sırası a-c) | backend | 🔄 | testler | şemasız, saf |
+| V2-01 | Borçlandırma | backend → frontend | 🔄 | | |
 | V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend → frontend | ⏳ | | |
 | V2-03 | Tahsilat ve kasa | backend → frontend | ⏳ | | |
 | V2-04 | Gider yönetimi | backend → frontend | ⏳ | | |
-| V2-05..12 | Dalga 2-3 (PLAN-V2.md) | | ⏳ | | |
+| V2-12 | Panel: yaşlandırma kartı, kasa-banka özeti, grafik | frontend | 🔄 | e2e + ekran | Dalga 1 ile paralel |
+| V2-05..11 | Dalga 2-3 (PLAN-V2.md) | | ⏳ | | |
