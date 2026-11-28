@@ -71,28 +71,29 @@ Sıfırlamadan önce Ctrl + C ile sunucuyu durdurmanız daha güvenlidir; sonra 
 ## 3. Demo turu (sunum sırası)
 
 Sıra `docs/pazar/demo-senaryosu.md` ile aynıdır. Her adımda ekranda görmeniz gereken **kilit rakam** yazılıdır.
-Rakamlar Kalevar Demo Sitesi'nin sahte verisine göredir (kaynak: `demo-dosyalar/demo-veri/borc-ozeti.md`, `docs/qa/qa-turu-1.md`).
+Rakamlar Kalevar Demo Sitesi'nin sahte verisine göredir (kaynak: son demo provası `demo-ekran/prova/` ve `demo-ekran/prova/sonuc.json`; ayrıca `demo-dosyalar/demo-veri/borc-ozeti.md`).
 
 **Açılış — Panel**
 - Adres: `/panel` (tarayıcıda http://localhost:3000/panel)
 - Tıkla: Menüden "Panel". Borç özeti kartlarını göster.
-- Kilit rakam: **16 gecikmiş daire**.
+- Kilit rakam: **16 gecikmiş daire**, tahsilat oranı **%88,7** (son 6 ay).
 
 **Vay-be 1 — AI Asistan** (sağ alttaki Asistan düğmesi, ya da `/asistan`)
-- Durum: **Yapım aşamasında.** Asistan arayüzü henüz tamamlanmadı. Bu adımı şimdilik sunumda anlatarak geçin.
-- Hazır olduğunda: "B blokta 3 aydan fazla borcu olanları listele ve hatırlatma yazısı hazırla" yazın.
-- Kilit rakam: **B blok toplamı 32.227,79 ₺** (B-3 18.241,33 + B-7 4.589,78 + B-11 3.335,62 + B-14 6.061,06; kaynak: borc-ozeti.md, asistan testleri).
+- Yazın veya hazır çipi seçin: "B blokta 3 aydan fazla borcu olanları listele ve hatırlatma yazısı hazırla".
+- Kilit rakam: **B blok 4 daire, toplam 32.227,79 ₺** (B-3 18.241,33 + B-7 4.589,78 + B-11 3.335,62 + B-14 6.061,06). Hatırlatma: **4 ayrı taslak**, gönderim yok.
+- Kontrol sorusu: "Tahsilat nasıl gidiyor?" → **%88,7 (son 6 ay)**; ikinci satırda Kasım ayı **%87,6**.
 
 **Vay-be 2 — Fotoğraftan fatura** (`/faturalar`)
 - Tıkla: "Fatura ekle" → "örnek fatura" düğmesi. Örnek görsel: `demo-dosyalar/faturalar/` klasöründe.
 - Sol tarafta görsel, sağ tarafta okunan alanlar (tedarikçi, tür, dönem, tutar, son ödeme) görünür. Sarı alanlar sistemin emin olmadığı yerlerdir.
 - Sırayla: "Dağıtım önizlemesi" → "Onayla ve kaydet".
-- Kilit rakam: elektrik faturası **4.872,35 ₺**.
+- Kilit rakam: elektrik faturası **4.872,35 ₺**, arsa payına göre **48 daireye dağıtıldı**.
+- Asansör bakım faturası (3.250,00 ₺): sarı alanlar "Fatura türü %62 emin değiliz" ve "Abone/tesisat no %71 emin değiliz"; üstte "AI notu: fatura türü listede yok".
 
 **Vay-be 3 — Banka ekstresi eşleştirme** (`/banka`)
 - Tıkla: "Ekstre yükle" → örnek dosya: `demo-dosyalar/demo-veri/banka-ekstresi.csv` (CSV dosyası; Excel'de de açılabilir).
 - Yüksek güvenli satırlar önceden işaretlidir. "Seçilenleri onayla" ile toplu onay verin; her satırın "neden" açıklamasını gösterin.
-- Kilit rakam: **131 yüksek güvenli eşleşme**.
+- Kilit rakamlar: **200 satır · 131 yüksek güvenli · 63 kontrol gerekli · 6 eşleşmedi**. "Yüksek güvenlileri toplu onayla (131)" sonrası bekleyen **69**; "Demo verisini sıfırla" ile 200'e döner.
 
 **Vay-be 4 — Kalem bazlı bakiye** (`/bakiye/B-3`, `/bakiye/B-7`, `/ayarlar/tahsilat`)
 - Tıkla: Bakiye → B-3. "Birleşik / Kalem bazlı" anahtarını değiştirin.
@@ -103,15 +104,17 @@ Rakamlar Kalevar Demo Sitesi'nin sahte verisine göredir (kaynak: `demo-dosyalar
 
 **Vay-be 5 — Yükümlülük takvimi** (`/takvim`)
 - Ay görünümünü ve renkleri (yapıldı / bekliyor / gecikti) gösterin. "Eksik" listesini açın.
-- Kilit rakam: **4 eksik yükümlülük**.
-- Durum: Takvim ekranı hâlâ geliştiriliyor; bazı düğmeler tamamlanmamış olabilir.
+- Kilit rakam: **"Kasım 2026: 4 eksik"** (Bakım 3, Fatura 1: Asansör, Jeneratör, Hidrofor bakımı, Su faturası).
 
 **Vay-be 6 — Genel kurul** (`/genel-kurul`)
-- Durum: **Yapım aşamasında.** Genel kurul sihirbazı ve .docx indirme ekranı henüz bitmedi. Sunumda kapanışta sözlü anlatın: çağrı, hazirun, tutanak ve karar defteri taslakları "TASLAK — AVUKAT ONAYI BEKLİYOR" başlığıyla üretilecek.
+- Hazırlık: "Demo verisini sıfırla" → "DOĞRULANMADI (avukat onayı bekliyor)" rozeti, 48 malik.
+- Hazirun: "Demo: 32 katılımcı ekle" → **32/48 bölüm hazır, 8.067/12.000 arsa payı, nisap SAĞLANDI**.
+- Oylama: "Demo: hızlı oylama" → Madde 1, 2, 3, 5 **KABUL**. **Madde 4 RET**: KABUL 25/48 bölüm, 5.485/12.000 arsa payı; kartta "Sayı çoğunluğu var (25/48), arsa payı çoğunluğu yok" uyarısı. Madde 6 dilek-temenni, karar alınmaz.
+- Belgeler: karar defterinde 5 karar; çağrı, hazirun, tutanak, karar defteri 4 .docx olarak indirilir. Her belgenin başında "TASLAK — AVUKAT ONAYI BEKLİYOR" yazar.
 
 **Kapanış**
 - Özet: fatura, banka, bakiye, takvim, genel kurul — ay sonu bir saate iner; AI önerir, yönetici onaylar.
-- Sakin portalı (mobil) da **yapım aşamasında**; sunumda sadece sözlü anlatın.
+- Sakin portalı: `/sakin` → B Blok → **B-7**; **4.589,78 ₺** borç ve "Paranız nereye gitti?" bölümü. Mobil genişlikte (390px) de taşma yok.
 
 ---
 

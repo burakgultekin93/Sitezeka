@@ -1,6 +1,6 @@
 # Demo Senaryosu — 15 dakika (Kalevar Demo Sitesi)
 
-Güncelleme: G-42, gerçek ürünle hizalandı (kaynak: docs/DEMO-NASIL.md, demo-ekran/ g24-g29 görüntüleri). Okuyucu: Burak, Kalevar yöneticisine sunum.
+Güncelleme: G-45, son demo provasıyla birebir hizalandı (kaynak: demo-ekran/prova/ görüntüleri ve sonuc.json, apps/web/e2e/prova.spec.ts beklenen değerleri, docs/DEMO-NASIL.md). Okuyucu: Burak, Kalevar yöneticisine sunum.
 
 Sahte veri: "Kalevar Demo Sitesi", 3 blok (A, B, C), 48 daire. Tüm isimler uydurma. Ödeme ve SMS gerçek değil. Hukuki çıktılar "TASLAK — AVUKAT ONAYI BEKLİYOR". Ekranın sağ üstünde "DEMO · sahte veri" rozeti hep görünür; bu bilerek.
 
@@ -14,7 +14,7 @@ Açılış 1 dk · hikâye 1 dk · Asistan açılış 2 dk · bakiye 1,5 · bank
 2. Tarayıcı tam ekran (masaüstü genişlik); sekme yakınlaştırma %100; diğer sekmeler kapalı; bildirimler sessiz.
 3. Sağ üstte "DEMO · sahte veri" rozeti görünüyor mu; `/panel` açılışta "16 gecikmiş" gösteriyor mu.
 4. İnternet gerekmez (DEMO_MODE hazır cevaplar); yine de Wi-Fi'ye güvenme, hepsi yerelde çalışır.
-5. Yedek: `demo-ekran/` klasörü (g24 banka, g25 bakiye, g26 takvim, g27 fatura, g29-ekran genel kurul görüntüleri) ayrı pencerede açık; bir ekran bozulursa görüntüyle anlat. Genel kurul .docx dosyaları `demo-ekran/g29/` içinde.
+5. Yedek: `demo-ekran/prova/` klasörü (demonun her adımının güncel ekran görüntüsü, 01-…png sırasıyla) ayrı pencerede açık; bir ekran bozulursa görüntüyle anlat. Genel kurul .docx örnekleri `demo-ekran/g29/` içinde.
 
 ## 1. Açılış (1 dk)
 Ekran: `/panel` (Menü: Gösterge Paneli). Gerçek rakam: **16 gecikmiş daire**, tahsilat **%88,7**.
@@ -25,7 +25,7 @@ Ekran: aynı panel. "Bir yönetici düşünün (kurgusal), ayın sonu geldi. Fat
 
 ## Vay-be anları (sıra: Asistan, bakiye, banka, fatura, takvim, genel kurul, Asistan)
 
-### An 1 — AI Asistan, merak açılışı (2 dk) (ekran tamamlanınca kontrol et)
+### An 1 — AI Asistan, merak açılışı (2 dk)
 - Yol: sağ alttaki Asistan düğmesi veya menüden AI Asistan (`/asistan`). Tık: 1) Asistan'ı aç, 2) soruyu yaz/çip seç, 3) "Hatırlatma yazısı hazırla" çipi.
 - Yazılacak: "B blokta 3 aydan fazla borcu olanları listele ve hatırlatma yazısı hazırla."
 - Ekranda gerçek rakam: **B blok 4 daire, toplam 32.227,79 ₺** (B-3 18.241,33 + B-7 4.589,78 + B-11 3.335,62 + B-14 6.061,06). Hatırlatma: **4 ayrı taslak**, gönderim yok.
@@ -60,28 +60,29 @@ Ekran: aynı panel. "Bir yönetici düşünün (kurgusal), ayın sonu geldi. Fat
 - Sunucu: "Ay sonu 'neyi unuttum' kontrolü bir saat. Burada tek kart."
 - Vay be: "Unuttuğum şeyi sistem hatırlatıyor."
 - İtiraz: "Bizim bakımlar farklı periyotlarda." Cevap: "Periyot her madde için ayarlanır; kendi takviminizi kurarsınız."
-- Not: takvim ekranında bazı düğmeler (ör. rapor indirme) tamamlanmamış olabilir; çalışmayanı sunma.
+- Not: "Yapıldı olarak işaretle" ve "Demo verisini sıfırla" çalışır; rapor indirme yoktur, vaat etme.
 
 ### An 6 — Genel kurul (2 dk)
-- Yol: `/genel-kurul`. Tık: 1) Hazırlık > Hazirun, 2) "Demo: hızlı oylama", 3) Belgeler > indir.
-- Ekranda: 4 adım (Hazırlık, Hazirun, Oylama, Belgeler); "yöneticinin 2 günlük işi 4 adımda, yaklaşık 5 dakikada". **32 katılımcı > nisap sağlandı** (kontrol et: son ekran görüntüsünde hazirun "34 bölüm", sayı 29/48, arsa payı 7.341/12000; Burak ekranda ne yazıyorsa onu oku). Her kararın altında sayı + arsa payı gerekçesi. Belgeler: çağrı, hazirun, tutanak, karar defteri (.docx).
+- Yol: `/genel-kurul`. Tık: 1) Hazırlık > Hazirun, "Demo: 32 katılımcı ekle", 2) Oylama > "Demo: hızlı oylama", 3) Belgeler > indir.
+- Ekranda: 4 adım (Hazırlık, Hazirun, Oylama, Belgeler); "yöneticinin 2 günlük işi 4 adımda, yaklaşık 5 dakikada". Hazirun'da **32/48 bölüm hazır, 8.067/12.000 arsa payı, nisap SAĞLANDI.** Oylama: Madde 1, 2, 3, 5 KABUL; **Madde 4 RET** (KABUL 25/48 bölüm, 5.485/12.000 arsa payı); Madde 6 dilek-temenni, karar alınmaz. Karar defterinde 5 karar. Her kararın altında sayı + arsa payı gerekçesi. Belgeler: çağrı, hazirun, tutanak, karar defteri (.docx, 4 dosya indirilir).
 - Ekranda "DOĞRULANMADI (avukat onayı bekliyor)" rozeti ve "TASLAK — AVUKAT ONAYI BEKLİYOR" başlığı var; bunları saklama, göster: güveni burada kazanırsın.
+- Madde 4 anı (oylama ekranında durun): "Bakın: oyların çoğunluğu evet ama arsa payı yetmiyor — Excel'de bunu kimse fark etmezdi; karar geçmedi." Ekranda: "Sayı çoğunluğu var (25/48), arsa payı çoğunluğu yok."
 - Sunucu: "İki üç saat isim yazmak, birkaç dakikaya indi. Dosyayı açıyorum; isimler, arsa payları, karar defteri hazır. Nisap hesabı avukat onayına tabi, o yüzden taslak diyor."
 - Vay be: "Genel kurul evrakı elimde."
 - İtiraz: "Hukuka uygun mu?" Cevap: "Şablonlar avukat gözüyle hazırlanıyor ve onaya tabi; şu an taslak, bilerek."
 
-### An 7 — Asistanla kapanış: "Bunu sen de sor" (1,5 dk) (ekran tamamlanınca kontrol et)
+### An 7 — Asistanla kapanış: "Bunu sen de sor" (1,5 dk)
 Yol: Asistan penceresi. Salondan soru al; desteklenen sorular:
 - "En çok borcu olan 5 daire" (borç listesi)
 - "Bu ay ne eksik?" (takvimdeki 4 eksik)
-- "Tahsilat nasıl gidiyor?" (%88,7, 16 gecikmiş)
+- "Tahsilat nasıl gidiyor?" (%88,7 son 6 ay, 16 gecikmiş; ikinci satırda Kasım ayı %87,6)
 - "B-3 ne kadar borçlu?" (18.241,33 ₺)
 - "Genel kurul durumu ne?" (nisap/oylama özeti)
 Desteklenmeyen soru gelirse: "Bu hâlâ demo; hazır sorulardan gidiyorum, gerçek veride her soruyu birlikte deneriz." Uydurma cevap verme.
 Sunucu: "Az önce gördüğünüz her şey bu kutuya sorulabiliyor. Karar sizde."
 
 ### Zaman kalırsa 30 sn
-Sakin portalı (mobil) (ekran tamamlanınca kontrol et): sakin kendi borcunu ve duyuruları görür. Yapım aşamasındaysa yalnızca sözlü anlat. Taşıma: Excel/Yönetimcell içe aktarma, Kalevar'ın 5. acısı.
+Sakin portalı: `/sakin` → B Blok → B-7; ekranda **4.589,78 ₺** borç ve "Paranız nereye gitti?" bölümü. Sakin yalnızca kendi borcunu, ödemelerini ve ortak gider payını görür; "Ödedim, bildir" yöneticinin onayına düşer. Veri taşıma (Excel/Yönetimcell içe aktarma) demoda yok: "pilotta verinizi biz taşıyoruz" de.
 
 ## Kapanış ve sonraki adım (1,5 dk)
 - Özet: "Fatura, banka, bakiye, takvim, genel kurul: ay sonu bir saat. AI önerir, siz onaylarsınız. Verinizi taşımaya yardım ediyoruz."
@@ -99,4 +100,4 @@ Sakin portalı (mobil) (ekran tamamlanınca kontrol et): sakin kendi borcunu ve 
 2. **"Hukuken kesin / hukuka tam uygun"**: yok. Doğrusu: "avukat onayına tabi taslak". Nisap ekranında "DOĞRULANMADI" rozeti var.
 3. **Gerçek ödeme/SMS var demek**: yok; ödeme ve SMS gösterimdir, hatırlatmalar taslak olarak kalır.
 4. **"AI otomatik yapar"**: her zaman "önerir, siz onaylarsınız".
-5. Yapım aşamasındaki ekranları (sakin portalı, Asistan) çalışıyormuş gibi vaat etme; takvimdeki tamamlanmamış düğmelere basma. Rakip hakkında doğrulanamaz iddia kurma.
+5. Demoda olmayan özellikleri (veri taşıma ekranı, gerçek SMS/e-posta, online ödeme, duyuru) varmış gibi gösterme; "pilotta" de. Rakip hakkında doğrulanamaz iddia kurma.
