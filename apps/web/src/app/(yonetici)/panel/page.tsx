@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, FileWarning, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowRight, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -49,6 +49,14 @@ export default async function PanelSayfasi() {
         <Gorev ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
         <Gorev ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
         <Gorev ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />
+        <Card className="flex items-center gap-4 p-4 md:col-span-2" data-testid="odeme-bildirimleri">
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><HandCoins className="size-5" aria-hidden /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-2xl font-semibold leading-none tabular-nums">{p.bekleyenOdemeBildirimi}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Onay bekleyen ödeme bildirimi (sakinlerden gelen &quot;ödedim&quot; bildirimleri)</p>
+          </div>
+          <Badge tone="neutral">Onay ekranı yakında</Badge>
+        </Card>
       </section>
 
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">

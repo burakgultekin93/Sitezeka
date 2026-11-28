@@ -1,0 +1,48 @@
+import { KeyRound } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { LinkButton } from "@/components/ui/button";
+import { daireleriGetir } from "@/lib/veri/daireler";
+
+export const dynamic = "force-dynamic";
+
+export default async function SakinGiris({ searchParams }: { searchParams: Promise<{ blok?: string }> }) {
+  const { blok } = await searchParams;
+  const daireler = await daireleriGetir();
+  const bloklar = [...new Set(daireler.map((d) => d.blok))];
+  const secili = bloklar.find((b) => b === blok);
+  const liste = daireler.filter((d) => d.blok === secili);
+
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">Dairenizi seçin</h1>
+      <p className="mt-1 text-muted-foreground">Borcunuzu, ödemelerinizi ve paranızın nereye gittiğini görün.</p>
+
+      <h2 className="mt-6 text-sm font-semibold">1. Bloğunuz</h2>
+      <nav aria-label="Blok seçimi" className="mt-2 grid grid-cols-3 gap-2">
+        {bloklar.map((b) => (
+          <LinkButton key={b} href={`/sakin?blok=${b}`} variant={b === secili ? "default" : "outline"} className="h-14 text-base" aria-current={b === secili ? "true" : undefined}>
+            {b} Blok
+          </LinkButton>
+        ))}
+      </nav>
+
+      {secili && (
+        <>
+          <h2 className="mt-6 text-sm font-semibold">2. Daireniz</h2>
+          <nav aria-label="Daire seçimi" className="mt-2 grid grid-cols-4 gap-2">
+            {liste.map((d) => (
+              <LinkButton key={d.id} href={`/sakin/${d.id}`} variant="outline" className="h-14 text-base font-semibold">
+                {d.id}
+              </LinkButton>
+            ))}
+          </nav>
+        </>
+      )}
+
+      <Card className="mt-8 flex items-start gap-3 bg-muted p-4 shadow-none">
+        <KeyRound className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <p className="text-sm text-muted-foreground">Demo: gerçek girişte telefonunuza tek kullanımlık kod gelir.</p>
+      </Card>
+    </>
+  );
+}

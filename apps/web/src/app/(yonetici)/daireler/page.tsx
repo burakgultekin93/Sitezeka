@@ -55,7 +55,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
                 <TH className="hidden sm:table-cell">Sakin</TH>
                 <TH>Durum</TH>
                 <TH align="right">Güncel borç</TH>
-                <TH className="w-28"><span className="sr-only">İşlem</span></TH>
+                <TH className="w-32"><span className="sr-only">İşlem</span></TH>
               </TR>
             </THead>
             <TBody>
@@ -69,6 +69,9 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
                     <LinkButton href={`/bakiye/${d.id}`} variant="ghost" size="sm" aria-label={`${d.id} bakiyesini aç`}>
                       Bakiye
                     </LinkButton>
+                    <a href={`/sakin/${d.id}`} target="_blank" rel="noopener noreferrer" className="block px-3 py-1 text-xs font-medium text-primary underline-offset-2 hover:underline" aria-label={`${d.id} dairesini sakin gözüyle aç (yeni sekme)`}>
+                      Sakin gözüyle
+                    </a>
                   </TD>
                 </TR>
               ))}

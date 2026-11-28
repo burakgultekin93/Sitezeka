@@ -15,6 +15,7 @@ export interface PanelVeri {
   buAyToplananKurus: number;
   buAyOdemeSayisi: number;
   eksikFatura: number;
+  bekleyenOdemeBildirimi: number;
 }
 
 function sonAltiAy(): string[] {
@@ -31,13 +32,15 @@ export async function panelVeri(): Promise<PanelVeri> {
   const daireler = await daireleriGetir();
   const aylar = sonAltiAy();
 
-  const [tahakkuklar, odemeler, bankaBekleyen, eksikYukumluluk, eksikFatura] = await Promise.all([
+  const [tahakkuklar, odemeler, bankaBekleyen, eksikYukumluluk, eksikFatura, bildirimKayitlari] = await Promise.all([
     db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF", donem: { in: aylar } }, select: { donem: true, tutarKurus: true } }),
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, select: { tarih: true, tutarKurus: true } }),
     db.bankaHareket.count({ where: { siteId, durum: "YENI" } }),
     eksikSayisi(),
     eksikFaturaSayisi(),
+    db.denetimIzi.findMany({ where: { siteId, tablo: "OdemeBildirimi" }, select: { sonraki: true } }),
   ]);
+  const bekleyenOdemeBildirimi = bildirimKayitlari.filter((b) => { try { return JSON.parse(b.sonraki ?? "{}").durum === "BEKLIYOR"; } catch { return false; } }).length;
 
   const grafik = aylar.map((ay) => ({
     ay,
@@ -64,5 +67,6 @@ export async function panelVeri(): Promise<PanelVeri> {
     buAyToplananKurus: buAyOdemeleri.reduce((s, o) => s + o.tutarKurus, 0),
     buAyOdemeSayisi: buAyOdemeleri.length,
     eksikFatura,
+    bekleyenOdemeBildirimi,
   };
 }
