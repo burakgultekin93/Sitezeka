@@ -59,7 +59,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-32 | AI asistan ekranı | frontend | ✅ | e2e + ekran | |
 | G-33 | Sakin portalı (mobil) | backend ✅ (veri) + frontend ✅ | ✅ | | VIZYON "Ek" |
 | G-34 | Cila listesi | frontend | ⏳ | liste boş | |
-| G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | 🔄 | rapor, kritik hata 0 | |
+| G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ✅ (tur 1) | rapor, kritik hata 0 | |
 | G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ✅ | | |
 | G-37 | Hatırlatma taslak dili hukuk incelemesi (packages/asistan şablonları) | hukuk | ✅ | öneri metinleri + risk notu | |
 | G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") + G-37 9 maddelik hatırlatma değişikliği | backend | ✅ | migrate+seed | |
@@ -71,3 +71,10 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 - faturalar/actions.ts faturaDemoSifirla + /faturalar listesi: belgeDosya="AIDATTAN_KARSILANDI" giderleri hariç tut (OR null / not) — yoksa sıfırlama sakin gider paylarını siler
 - panel/page.tsx:38 tahsilat oranı 1 ondalık (%88,7) biçimi kontrol
 - (pilot) Gider "aidattan karşılandı" işareti belgeDosya alanında — pilotta ayrı alan/enum
+
+## Son düzeltmeler (QA turu 2)
+| ID | Görev | Ajan | Durum | Bitti kriteri | Not |
+|---|---|---|---|---|---|
+| G-43 | QA2-01 panel %88,7 biçimi; QA2-02 hızlı katılım (32) ile madde 4 "sayı var/pay yok"; g29 e2e networkidle aşımı | frontend | 🔄 | prova + e2e tam geçer | |
+| G-44 | QA2-04 asistan tahsilat = tahsilatOrani (son 6 ay, %88,7); QA2-05 genel kurul cevabına nisap/oylama özeti | backend | 🔄 | asistan testleri | |
+| G-45 | Senaryo/kılavuz rakamları son ekranla (QA2-06), "yapım aşamasında" notları kaldır | pazarlama/arsiv | ⏳ | prova görüntüleriyle aynı | G-43/44 sonrası |
