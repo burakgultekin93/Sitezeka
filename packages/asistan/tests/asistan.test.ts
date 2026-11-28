@@ -46,6 +46,29 @@ describe("ana soru (demo senaryosu An 1)", () => {
     expect(c.cevapMetni).toContain("hiçbir şey göndermiyorum");
   });
 
+  it("taslakta kalemler ANAPARA: toplamı anapara satırı; anapara + tazminat = toplam", () => {
+    const kodlar = ["B-3", "B-7", "B-11", "B-14"];
+    const borclar = daireBorclari(veri).filter((b) => kodlar.includes(b.daire));
+    const r = hatirlatmaTaslagi(veri, { daireler: kodlar, demoMode: true });
+    for (const b of borclar) {
+      expect(b.kalemler.reduce((s, k) => s + k.anaparaKurus, 0)).toBe(b.anaparaKurus);
+      expect(b.anaparaKurus + b.tazminatKurus).toBe(b.toplamKurus);
+      const m = r.taslaklar!.find((x) => x.daire === b.daire)!.metin;
+      expect(m).toContain(`Anapara: ${tl(b.anaparaKurus)}`);
+      expect(m).toContain(`Toplam: ${tl(b.toplamKurus)}`);
+      for (const k of b.kalemler) expect(m).toContain(tl(k.anaparaKurus));
+      expect(m.indexOf("Kalemler")).toBeLessThan(m.indexOf("Anapara:"));
+      expect(m.indexOf("Anapara:")).toBeLessThan(m.indexOf("Gecikme tazminatı:"));
+      expect(m.indexOf("Gecikme tazminatı:")).toBeLessThan(m.indexOf("Toplam:"));
+    }
+  });
+
+  it("site ayarı uyarısı yalnız gerçek modda", () => {
+    const v = { ...veri, siteAyar: undefined };
+    expect(hatirlatmaTaslagi(v, { daireler: ["B-3"], demoMode: true }).taslaklar![0]!.uyari?.join(" ") ?? "").not.toContain("demo varsayılanı");
+    expect(hatirlatmaTaslagi(v, { daireler: ["B-3"] }).taslaklar![0]!.uyari?.join(" ") ?? "").toContain("demo varsayılanı");
+  });
+
   it("tablo toplamı hesap motoru çıktısıyla kuruşu kuruşuna aynı", () => {
     const r = borcluDaireler(veri, { blok: "B", minAy: 3 });
     const motor = daireBorclari(veri).filter((b) => ["B-3", "B-7", "B-11", "B-14"].includes(b.daire)).reduce((s, b) => s + b.toplamKurus, 0);

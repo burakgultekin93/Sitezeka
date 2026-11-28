@@ -12,7 +12,7 @@ function temiz<T extends object>(o: T): T {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 }
 
-export function aracCalistir(veri: AsistanVeri, arac: string, girdi: Record<string, unknown>): AracSonucu {
+export function aracCalistir(veri: AsistanVeri, arac: string, girdi: Record<string, unknown>, demoMode = false): AracSonucu {
   switch (arac as AracAdi) {
     case "borclu_daireler": {
       const blok = metin(girdi.blok);
@@ -37,7 +37,7 @@ export function aracCalistir(veri: AsistanVeri, arac: string, girdi: Record<stri
     case "hatirlatma_taslagi": {
       const dl = Array.isArray(girdi.daireler) ? girdi.daireler.filter((x): x is string => typeof x === "string").slice(0, 100) : [];
       const ton: Ton = girdi.ton === "RESMI" ? "RESMI" : "NAZIK";
-      return hatirlatmaTaslagi(veri, { daireler: dl, ton });
+      return hatirlatmaTaslagi(veri, { daireler: dl, ton, demoMode });
     }
     default:
       throw new Error(`Bilinmeyen araç: ${arac}`);

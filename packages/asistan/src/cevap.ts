@@ -44,7 +44,7 @@ function desteklenmiyor(red?: string): Cevap {
   };
 }
 
-function demoCevap(soru: string, veri: AsistanVeri): Cevap {
+function demoCevap(soru: string, veri: AsistanVeri, demoMode = true): Cevap {
   const plan = niyetCoz(soru, veri.bugun);
   if (!plan.anlasildi || plan.adimlar.length === 0) return desteklenmiyor(plan.red);
   const bloklar = [...new Set(veri.daireler.map((d) => d.blok))].sort();
@@ -55,7 +55,7 @@ function demoCevap(soru: string, veri: AsistanVeri): Cevap {
       return { ...desteklenmiyor(), cevapMetni: `${blok} bloğu bu sitede yok (bloklar: ${bloklar.join(", ")}). Şunları deneyebilirsiniz:` };
     }
     const girdi = a.oncekidenDaireler ? { ...a.girdi, daireler: sonuclar[sonuclar.length - 1]?.daireKodlari ?? [] } : a.girdi;
-    const s = aracCalistir(veri, a.arac, girdi);
+    const s = aracCalistir(veri, a.arac, girdi, demoMode);
     if (a.arac === "hatirlatma_taslagi" && a.oncekidenDaireler && (girdi.daireler as string[]).length === 0) continue;
     sonuclar.push(s);
   }
@@ -80,7 +80,7 @@ async function gercekCevap(soru: string, veri: AsistanVeri, secenek: CevapSecene
     if (araclar.length === 0) break;
     govde.messages.push({ role: "assistant", content: r.content });
     const donusler = araclar.map((b) => {
-      const s = aracCalistir(veri, b.name ?? "", b.input ?? {});
+      const s = aracCalistir(veri, b.name ?? "", b.input ?? {}, false);
       sonuclar.push(s);
       // LLM'e yalnızca isimsiz veri gider
       return { type: "tool_result", tool_use_id: b.id, content: JSON.stringify({ ozet: s.ozet, veri: s.llmVeri }) };
@@ -103,6 +103,6 @@ export async function cevapUret(soru: string, veri: AsistanVeri, secenek: CevapS
   try {
     return await gercekCevap(soru, veri, secenek);
   } catch {
-    return { ...demoCevap(soru, veri), not: "AI şu an yanıt veremedi; kural tabanlı yanıt gösteriliyor." };
+    return { ...demoCevap(soru, veri, false), not: "AI şu an yanıt veremedi; kural tabanlı yanıt gösteriliyor." };
   }
 }

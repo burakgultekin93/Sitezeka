@@ -13,7 +13,7 @@ export interface DaireBorc {
   tazminatKurus: number;
   toplamKurus: number;
   enEskiVade: string | null;
-  kalemler: Array<{ kalem: string; toplamKurus: number }>;
+  kalemler: Array<{ kalem: string; toplamKurus: number; anaparaKurus: number; tazminatKurus: number }>;
 }
 
 /** Her daire için hesap motoru (bakiyeHesapla). Rakamların TEK kaynağı. */
@@ -35,7 +35,7 @@ export function daireBorclari(veri: AsistanVeri): DaireBorc[] {
       tazminatKurus: r.tazminatKalanToplamKurus,
       toplamKurus: r.borcBakiyesiKurus,
       enEskiVade: vadeler[0] ?? null,
-      kalemler: Object.entries(r.kalemBakiyeleri).filter(([, v]) => v.toplamKurus > 0).map(([kalem, v]) => ({ kalem, toplamKurus: v.toplamKurus })),
+      kalemler: Object.entries(r.kalemBakiyeleri).filter(([, v]) => v.toplamKurus > 0).map(([kalem, v]) => ({ kalem, toplamKurus: v.toplamKurus, anaparaKurus: v.anaparaKurus, tazminatKurus: v.tazminatKurus })),
     };
   });
 }
@@ -206,9 +206,9 @@ function taslakMetni(b: DaireBorc, d: DaireKaydi | undefined, ton: Ton, veri: As
   const iletisim = veri.siteAyar?.iletisim ?? DEMO_ILETISIM;
   const odemeYolu = veri.siteAyar?.odemeYolu ?? DEMO_ODEME_YOLU;
   const oneri = veri.siteAyar?.sonOdemeOnerisi;
-  const kalemler = b.kalemler.map((k) => `${kalemAd(k.kalem)}: ${tl(k.toplamKurus)}`).join("; ");
+  const kalemler = b.kalemler.map((k) => `${kalemAd(k.kalem)}: ${tl(k.anaparaKurus)}`).join("; ");
   const tutarlar = [
-    `Kalemler: ${kalemler}`,
+    `Kalemler (anapara): ${kalemler}`,
     `Anapara: ${tl(b.anaparaKurus)}`,
     `Gecikme tazminatı: ${tl(b.tazminatKurus)} (${KMK_ATIF} hesaplanmıştır)`,
     `Toplam: ${tl(b.toplamKurus)}`,
@@ -241,7 +241,7 @@ export function smsMetni(daire: string, veri: AsistanVeri): string {
   return `${veri.siteAd ?? "Site"} yönetimi: ${daire} için bilgilendirme mevcuttur. Ayrıntı için ${iletisim}.`;
 }
 
-export function hatirlatmaTaslagi(veri: AsistanVeri, girdi: { daireler: string[]; ton?: Ton }): AracSonucu {
+export function hatirlatmaTaslagi(veri: AsistanVeri, girdi: { daireler: string[]; ton?: Ton; demoMode?: boolean }): AracSonucu {
   const ton: Ton = girdi.ton ?? "NAZIK";
   const borclar = daireBorclari(veri);
   const taslaklar: Taslak[] = [];
@@ -252,7 +252,7 @@ export function hatirlatmaTaslagi(veri: AsistanVeri, girdi: { daireler: string[]
     const d = veri.daireler.find((x) => x.kod === kod);
     const uyari: string[] = [];
     if (!d?.malikAd) uyari.push(`${kod} için malik adı kayıtlı değil; hitap genel ("Sayın ${kod} sakini") kullanıldı. Göndermeden önce alıcıyı doğrulayın.`);
-    if (!veri.siteAyar?.iletisim || !veri.siteAyar?.odemeYolu) uyari.push("Site ayarlarında iletişim/ödeme yolu tanımlı değil; demo varsayılanı kullanıldı.");
+    if (!girdi.demoMode && (!veri.siteAyar?.iletisim || !veri.siteAyar?.odemeYolu)) uyari.push("Site ayarlarında iletişim/ödeme yolu tanımlı değil; demo varsayılanı kullanıldı.");
     taslaklar.push({ daire: kod, alici: b.malik, ton, metin: taslakMetni(b, d, ton, veri), durum: "taslak", uyari, kanal: "EPOSTA", ortakAlanUyarisi: PANO_UYARISI });
   }
   return {
