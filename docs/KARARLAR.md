@@ -26,3 +26,4 @@
 | 2026-11-28 | Hatırlatma dili (G-37, toplu onay): gecikme yöntemi ONAY-04 gibi; atıf "KMK m.20 uyarınca"; ürün başlığı "TASLAK — YÖNETİCİ ONAYI BEKLİYOR (gönderilmedi)" kalır; malik adı yoksa "Sayın {daire} sakini"; pilot SMS'te tutar dökümü yok, yalnızca portal bağlantısı | Hukuk incelemesi; KVKK/İYS riski düşük tutma | Müdür |
 | 2026-11-28 | Sakin portalı demo girişi daire koduyla (kimlik doğrulama yok; pilotta OTP zorunlu); ödeme bildirimi DenetimIzi'nde bekler, bakiye değişmez; pilotta ayrı OdemeBildirimi tablosu (toplu onay) | Demo kapsamı küçük; AI/sistem sessiz para işlemi yapmaz | Müdür |
 | 2026-11-28 | Demo kapanışında fiyat/ücretsiz deneme sözü verilmez ("konuşuruz"); fiyat Burak'ın demo sonrası kararı | Fiyat dışarı giden taahhüt | Müdür |
+| 2026-11-29 | Finans seed: Ekim ortak giderleri demo için ödenmemiş (Ödenecekler listesi dolu görünsün); aidattan karşılanan giderler yalnız 7xx/320 fişi | Demo gösterimi; 120 uzlaşması korunur | Müdür |

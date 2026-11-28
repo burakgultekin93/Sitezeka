@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/index";
+import { finansBackfill } from "./seed-finans";
 
 const prisma = new PrismaClient();
 const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
@@ -28,6 +29,13 @@ async function temizle() {
   const siteler = await prisma.site.findMany({ where: { ad: DEMO_AD }, select: { id: true } });
   for (const { id: siteId } of siteler) {
     const w = { siteId };
+    await prisma.yevmiyeSatir.deleteMany({ where: w });
+    await prisma.yevmiyeFis.deleteMany({ where: w });
+    await prisma.makbuz.deleteMany({ where: w });
+    await prisma.giderOdeme.deleteMany({ where: w });
+    await prisma.hariciGelir.deleteMany({ where: w });
+    await prisma.borclandirmaIslem.deleteMany({ where: w });
+    await prisma.borclandirmaPlan.deleteMany({ where: w });
     await prisma.mahsup.deleteMany({ where: w });
     await prisma.odeme.deleteMany({ where: w });
     await prisma.bankaHareket.deleteMany({ where: w });
@@ -44,6 +52,12 @@ async function temizle() {
     await prisma.daireKisi.deleteMany({ where: w });
     await prisma.kisi.deleteMany({ where: w });
     await prisma.daire.deleteMany({ where: w });
+    await prisma.aidatGrubu.deleteMany({ where: w });
+    await prisma.cariHesap.deleteMany({ where: w });
+    await prisma.kasaHesap.deleteMany({ where: w });
+    await prisma.tedarikci.deleteMany({ where: w });
+    await prisma.giderGrubu.deleteMany({ where: w });
+    await prisma.hesap.deleteMany({ where: w });
     await prisma.blok.deleteMany({ where: w });
     await prisma.kalem.deleteMany({ where: w });
     await prisma.taslakMesaj.deleteMany({ where: w });
@@ -222,6 +236,8 @@ async function main() {
   for (let i = 0; i < GUNDEM.length; i++) {
     await prisma.gundemMaddesi.create({ data: { siteId, toplantiId: toplanti.id, sira: i + 1, baslik: GUNDEM[i]!, nisapTuru: "BASIT" } });
   }
+  const fin = await finansBackfill(prisma, siteId, ayar);
+  console.log(`Finans: ${fin.fis} fiş, ${fin.cari} cari`);
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }
 

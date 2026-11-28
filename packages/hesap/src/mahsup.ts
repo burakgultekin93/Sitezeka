@@ -12,6 +12,8 @@ export interface HesapAyar {
   mahsupSirasi: MahsupSirasi;
   tazminatSirasi: TazminatSirasi;
   kalemSirasi: string; // "AIDAT,YAKIT,..."
+  /** Gecikme tazminatı işlemeyen kalemler (ONAY-15: devir bakiyesine tazminat işlemez). Varsayılan ["DEVIR"]. */
+  tazminatsizKalemler?: string[];
 }
 
 export const VARSAYILAN_AYAR: HesapAyar = {
@@ -21,6 +23,7 @@ export const VARSAYILAN_AYAR: HesapAyar = {
   mahsupSirasi: "ESKI_BORC_ONCE",
   tazminatSirasi: "TAZMINAT_ONCE",
   kalemSirasi: "AIDAT,YAKIT,DEMIRBAS,ELEKTRIK,SU,DOGALGAZ,DIGER",
+  tazminatsizKalemler: ["DEVIR"],
 };
 
 export interface Borc {

@@ -38,6 +38,10 @@ function siraliBorclar(durumlar: Durum[], ayar: HesapAyar): Durum[] {
 
 function tazminatIsle(d: Durum, tarih: Tarih, ayar: HesapAyar): void {
   if (tarih <= d.son) return;
+  if ((ayar.tazminatsizKalemler ?? ["DEVIR"]).includes(d.borc.kalem)) {
+    d.son = tarih; // tazminat işlemez; yalnız tarih ilerler
+    return;
+  }
   const gun = gunFarki(d.son, tarih);
   const tamAy = tamAySayisi(d.borc.vade, tarih);
   const t = donemTazminati(
