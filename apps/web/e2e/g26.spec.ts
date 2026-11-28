@@ -31,7 +31,7 @@ test("takvim: N eksik -> yapıldı -> N-1 (panel N-1) -> sıfırla -> N", async 
   expect(await panelSayi(page)).toBe(String(n));
   await page.goto("/takvim");
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/eksik-listesi-masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/eksik-listesi-masaustu.png`, fullPage: true });
 
   await page.getByRole("button", { name: /Yapıldı olarak işaretle: Asansör bakımı/ }).click();
   await page.getByLabel(/Belge adı/).fill("asansor-bakim-kasim.pdf");
@@ -77,5 +77,5 @@ test("takvim mobil ekran görüntüleri", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await sifirla(page);
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/takvim-mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/takvim-mobil.png`, fullPage: true });
 });

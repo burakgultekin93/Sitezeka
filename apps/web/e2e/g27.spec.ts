@@ -84,5 +84,5 @@ test("fatura mobil ekran görüntüleri", async ({ page }) => {
   await page.getByTestId("ornek-su").click();
   await expect(page.getByLabel("Tutar (₺)")).toHaveValue("18.640,90", { timeout: 15000 });
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/okuma-sonucu-mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/okuma-sonucu-mobil.png`, fullPage: true });
 });

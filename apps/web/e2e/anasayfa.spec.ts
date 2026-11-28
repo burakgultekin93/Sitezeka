@@ -76,7 +76,7 @@ test("ekran görüntüleri", async ({ page }) => {
       await page.goto(yol);
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(600);
-      await page.screenshot({ path: `../../demo-ekran/g19/${ad}-${boyut}.png`, fullPage: true });
+      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `../../demo-ekran/g19/${ad}-${boyut}.png`, fullPage: true });
     }
   }
 });

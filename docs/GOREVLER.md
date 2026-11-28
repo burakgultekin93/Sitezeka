@@ -58,12 +58,12 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-31 | AI asistan motoru (araç çağrılı, DEMO_MODE senaryolu), packages/asistan | backend | ✅ | 5 demo sorusu deterministik doğru cevap | spec: ai-asistan.md. Backend bitti: packages/asistan (7 araç, kural tabanlı niyet, Claude tool-use gövdesi + maskeleme, fetch istemcisi). Test: `pnpm --filter @sitezeka/asistan test`. Web bağlaması (DB -> AsistanVeri, ekran) bekliyor. |
 | G-32 | AI asistan ekranı | frontend | ✅ | e2e + ekran | |
 | G-33 | Sakin portalı (mobil) | backend ✅ (veri) + frontend ✅ | ✅ | | VIZYON "Ek" |
-| G-34 | Cila listesi | frontend | ⏳ | liste boş | |
-| G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ✅ (tur 1) | rapor, kritik hata 0 | |
+| G-34 | Cila listesi | frontend | ✅ | liste boş | |
+| G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ✅ | rapor, kritik hata 0 | |
 | G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ✅ | | |
 | G-37 | Hatırlatma taslak dili hukuk incelemesi (packages/asistan şablonları) | hukuk | ✅ | öneri metinleri + risk notu | |
 | G-38 | TaslakMesaj şeması (asistan "taslak olarak kaydet") + G-37 9 maddelik hatırlatma değişikliği | backend | ✅ | migrate+seed | |
-| G-39 | Tek komutla demo: pnpm demo (install+migrate+seed+build+start), pnpm demo:sifirla; sabit demo tarihi tek yerde | backend | 🧪 | temiz klonda tek komut çalışır | pnpm demo build doğrulaması dev kapalıyken QA turunda; apps/web BUGUN → DEMO_BUGUN frontend |
+| G-39 | Tek komutla demo: pnpm demo (install+migrate+seed+build+start), pnpm demo:sifirla; sabit demo tarihi tek yerde | backend | ✅ | temiz klonda tek komut çalışır | pnpm demo build doğrulaması dev kapalıyken QA turunda; apps/web BUGUN → DEMO_BUGUN frontend |
 | G-40 | Sunucu veri katmanı: asistan (AsistanVeri + action) ve genel kurul (nisap, oy, belge indirme route) — yalnız yeni dosyalar | backend | ✅ | tsc temiz, birim/duman testi | G-29/G-32 frontend hızlansın |
 | G-41 | Seed hidrofor (YK-03) başlangıcı → Kasım 2026 4 eksik; packages/takvim ile DB birebir; g26 e2e test.fixme kaldır | backend | ✅ | e2e 4 eksik geçer | |
 - Tarih girişleri ekran görüntüsünde ABD biçimi (11/01/2026): Playwright locale tr-TR + html lang="tr"; mümkünse tarih alanları gg.aa.yyyy
@@ -80,7 +80,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-45 | Senaryo/kılavuz rakamları son ekranla (QA2-06), "yapım aşamasında" notları kaldır | arsiv | ✅ | prova görüntüleriyle aynı | G-43/44 sonrası |
 - (pilot) Toplanti'ya gerçek çağrı gönderim tarihi alanı; çağrı süresi kontrolü bugünden değil o tarihten
 
-## KALDIĞIMIZ YER (2026-11-28, limit doldu)
-- Tüm ekranlar bitti; pnpm test + e2e 30/30 (prova dahil) geçiyor (G-43 raporu).
-- Kalan: G-45 senaryo/kılavuz rakamlarını son ekranla eşitle (madde 4: 25/48 · 5.485/12000 RET; DEMO-NASIL'daki "yapım aşamasında" notlarını kaldır) → son test koşusu → "demo hazır" raporu.
-- Küçük not: tam sayfa ekran görüntülerinde yapışkan üst çubuk sayfa ortasında görünüyor (yalnız görüntü hatası, ekranda yok) — kontrol edilecek.
+| G-46 | Tam sayfa ekran görüntülerinde üst çubuk | frontend | ✅ | prova görüntüleri temiz | |
+
+## DURUM (2026-11-29): DEMO HAZIR — rapor: docs/gunluk/2026-11-29-demo-hazir.md
+Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi → pilot planı.

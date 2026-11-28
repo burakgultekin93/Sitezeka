@@ -23,7 +23,7 @@ test("asistan: ana soru -> 4 satır tablo -> 4 taslak -> kaydet -> listede; dest
   await expect(page.getByRole("button", { name: /^Gönder/ })).toHaveCount(0);
   await expect(page.getByText("Gönderim pilot aşamasında").first()).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/sonuc-masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/sonuc-masaustu.png`, fullPage: true });
   await page.getByTestId("taslaklar").scrollIntoViewIfNeeded();
   await page.getByTestId("taslaklar").screenshot({ path: `${EKRAN}/taslaklar-masaustu.png` });
 
@@ -54,5 +54,5 @@ test("asistan mobil + panel kısayolu", async ({ page }) => {
   await page.getByRole("button", { name: /B blokta 3 aydan fazla borcu olanları/ }).first().click();
   await expect(page.getByTestId("taslak-karti")).toHaveCount(4, { timeout: 10000 });
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/mobil.png`, fullPage: true });
 });

@@ -36,7 +36,7 @@ test("sakin portalı: B-7 borcu, ödeme bildirimi bakiyeyi değiştirmez, başka
   await page.getByTestId("site-ozeti").screenshot({ path: `${EKRAN}/mobil-site-ozeti.png` });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.screenshot({ path: `${EKRAN}/masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/masaustu.png`, fullPage: true });
 });
 
 test("yönetici: daireler tablosunda 'Sakin gözüyle' ve panelde bildirim kartı", async ({ page }) => {
