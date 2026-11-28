@@ -4,7 +4,7 @@ import { nisapHesapla, vekaletKontrol } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { siteGetir } from "./daireler";
 import {
-  hazirunDurumu, kararMetni, kodSirala, malikListesi, motorDaireleri, motorKatilimlari, toplantiGetir, type KatilimSatiri,
+  hazirunDurumu, kararAlinmazMi, kararMetni, kodSirala, malikListesi, motorDaireleri, motorKatilimlari, toplantiGetir, type KatilimSatiri,
 } from "./genel-kurul";
 
 export interface IslemSonucu { ok: boolean; hata?: string; mesaj?: string }
@@ -82,28 +82,51 @@ export async function hizliDemoKatilim(adet = 32): Promise<IslemSonucu> {
 }
 
 /**
- * Hızlı demo oylaması (deterministik): her gündem maddesinde hazır bulunan bölümlerin %yuzde'si KABUL
- * (kod sırasına göre ilkler), kalanı sırayla RET / ÇEKİMSER. Katılım yoksa önce hizliDemoKatilim çalışır.
+ * Hızlı demo oylaması (deterministik, madde bazında farklı senaryo; hazır bölüm sayısı n'e göre oranlanır):
+ *  1 divan: oybirliğine yakın · 2 ibra: tartışmalı kabul · 3 denetçi raporu: kabul ·
+ *  4 işletme projesi/aidat: SAYI çoğunluğu var, ARSA PAYI çoğunluğu yok (en küçük paylı bölümler kabul, büyükler ret) ·
+ *  5 yönetici seçimi: kabul · dilek-temenni: oylama yok (karar alınmaz).
+ * Sonuçları hesaplayan nisap motorudur; burada yalnızca oy dağılımı kurulur. Katılım yoksa önce hizliDemoKatilim çalışır.
  */
-export async function hizliDemoOylama(yuzde = 85): Promise<IslemSonucu> {
+export async function hizliDemoOylama(): Promise<IslemSonucu> {
   const site = await siteGetir();
   let t = await toplantiGetir();
   if (t.katilimlar.length === 0) t = (await hizliDemoKatilim(), await toplantiGetir());
+  const malikler = await malikListesi();
+  const pay = new Map(malikler.map((m) => [m.kod, m.arsaPayi]));
   const hazir = t.katilimlar.map((k) => k.daireKod).sort(kodSirala);
-  const p = Math.min(100, Math.max(0, Math.round(yuzde)));
-  const kabul = Math.round((hazir.length * p) / 100);
+  const n = hazir.length;
+  const kucukPayIlk = [...hazir].sort((a, b) => (pay.get(a) ?? 0) - (pay.get(b) ?? 0) || kodSirala(a, b));
+  const buyukPayIlk = [...kucukPayIlk].reverse();
+  // sira -> [kabul oranı, kabul edenlerin seçimi]
+  const SENARYO: Record<number, { oran: number; sira: string[] }> = {
+    1: { oran: 0.97, sira: hazir },
+    2: { oran: 0.765, sira: buyukPayIlk },
+    3: { oran: 0.91, sira: hazir },
+    4: { oran: 0.765, sira: kucukPayIlk },
+    5: { oran: 0.85, sira: hazir },
+  };
+  let yazilan = 0;
   for (const g of t.gundem) {
-    for (let i = 0; i < hazir.length; i++) {
-      const deger = i < kabul ? "KABUL" : (i - kabul) % 2 === 0 ? "RET" : "CEKIMSER";
-      const d = await daireBul(site.id, hazir[i]!);
+    if (kararAlinmazMi(g.baslik)) continue;
+    const s = SENARYO[g.sira] ?? { oran: 0.85, sira: hazir };
+    const kabulSayi = Math.round(n * s.oran);
+    const kabulSet = new Set(s.sira.slice(0, kabulSayi));
+    const digerleri = hazir.filter((k) => !kabulSet.has(k));
+    for (const kod of hazir) {
+      const j = digerleri.indexOf(kod);
+      // diğerleri: 2 RET, 1 ÇEKİMSER döngüsü (madde 4'te hepsi RET)
+      const deger = kabulSet.has(kod) ? "KABUL" : g.sira === 4 || j % 3 !== 2 ? "RET" : "CEKIMSER";
+      const d = await daireBul(site.id, kod);
       if (!d) continue;
       await db.oy.upsert({
         where: { gundemId_daireId: { gundemId: g.id, daireId: d.id } },
         create: { siteId: site.id, toplantiId: t.id, gundemId: g.id, daireId: d.id, deger }, update: { deger },
       });
+      yazilan++;
     }
   }
-  return { ok: true, mesaj: `${hazir.length} hazır bölümün %${p}'i KABUL (demo oylaması)` };
+  return { ok: true, mesaj: `${n} hazır bölüm oy kullandı (demo oylaması, ${yazilan} oy)` };
 }
 
 /** Oylardan karar kayıtlarını (yeniden) üretir; sonuçlar nisap motorundan gelir. */
@@ -112,8 +135,11 @@ export async function kararlariOlustur(): Promise<IslemSonucu> {
   const t = await toplantiGetir();
   if (t.oylar.length === 0) return { ok: false, hata: "Oy kaydı yok" };
   const r = await hazirunDurumu(t.katilimlar, t.oylar);
+  let adet = 0;
   for (const g of r.gundem) {
     const gd = t.gundem.find((x) => x.id === g.gundemId)!;
+    if (kararAlinmazMi(gd.baslik)) continue; // dilek-temenni: karar defterine yazılmaz
+    adet++;
     const veri = {
       metin: kararMetni(gd.sira, g.sonuc), sonuc: g.sonuc, kabulOy: g.kabulOy, retOy: g.retOy, cekimserOy: g.cekimserOy,
       kabulPay: g.kabulPay, retPay: g.retPay, cekimserPay: g.cekimserPay,
@@ -123,7 +149,7 @@ export async function kararlariOlustur(): Promise<IslemSonucu> {
     });
     await db.denetimIzi.create({ data: { siteId: site.id, tablo: "Karar", kayitId: k.id, islem: "OLUSTUR", kullanici: "demo-yonetici", sonraki: JSON.stringify({ sira: gd.sira, sonuc: g.sonuc }) } });
   }
-  return { ok: true, mesaj: `${r.gundem.length} karar üretildi` };
+  return { ok: true, mesaj: `${adet} karar üretildi` };
 }
 
 /** Yalnızca DEMO: genel kurul katılım/oy/karar kayıtlarını siler (demo sıfırlama; denetim izine yazılır). */

@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowRight, FileWarning, Landmark, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowRight, FileWarning, Landmark, ShieldCheck, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
@@ -40,7 +40,9 @@ export default async function PanelSayfasi() {
 
   return (
     <>
-      <SayfaBasligi baslik="Bugün yapılacaklar" aciklama={`${ayBicim(BUGUN)} · Önce size iş çıkaran şeyler, sonra rakamlar.`} />
+      <SayfaBasligi baslik="Bugün yapılacaklar" aciklama={`${ayBicim(BUGUN)} · Önce size iş çıkaran şeyler, sonra rakamlar.`}>
+        <LinkButton href="/asistan" variant="accent"><Sparkles /> AI Asistana sor</LinkButton>
+      </SayfaBasligi>
 
       <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">
         <Gorev ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />

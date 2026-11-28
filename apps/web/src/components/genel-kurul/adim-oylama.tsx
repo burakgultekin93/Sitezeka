@@ -16,7 +16,7 @@ function Sayac({ etiket, oy, pay, ton }: { etiket: string; oy: number; pay: numb
   return (
     <div className="rounded-lg bg-muted p-3">
       <p className={`text-xs font-semibold uppercase tracking-wide ${ton}`}>{etiket}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl">{sayi(oy)} <span className="text-sm font-normal text-muted-foreground">bölüm</span></p>
+      <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{sayi(oy)} <span className="text-sm font-normal text-muted-foreground">bölüm</span></p>
       <p className="text-sm tabular-nums text-muted-foreground">{sayi(pay)} arsa payı</p>
     </div>
   );
@@ -34,7 +34,7 @@ export function AdimOylama({ veri, bekliyor, calistir }: AdimProps) {
           <p className="flex flex-wrap items-center gap-2 font-medium">Karar nisabı tabanı: {tabanAdi} <DogrulanmadiRozeti /></p>
           <p className="mt-1 text-muted-foreground">Sonuçlar nisap motorundan gelir; arayüz hesap yapmaz. Hazirunda {sayi(nisap.hazirOy)} bölüm var.</p>
         </div>
-        <Button disabled={bekliyor} onClick={() => calistir(() => hizliDemoOylama(85))} data-testid="hizli-oylama"><Zap /> Demo: hızlı oylama</Button>
+        <Button disabled={bekliyor} onClick={() => calistir(() => hizliDemoOylama())} data-testid="hizli-oylama"><Zap /> Demo: hızlı oylama</Button>
       </div>
 
       {!oyVar && (
@@ -46,27 +46,45 @@ export function AdimOylama({ veri, bekliyor, calistir }: AdimProps) {
       )}
 
       {oyVar && (
-        <div className="grid gap-4" data-testid="oylama-listesi">
+        <div className="grid gap-3 lg:grid-cols-2" data-testid="oylama-listesi">
           {nisap.gundem.map((g) => {
             const gd = t.gundem.find((x) => x.id === g.gundemId);
             const s = SONUC[g.sonuc];
+            if (gd && /dilek/i.test(gd.baslik)) {
+              return (
+                <Card key={g.gundemId} className="border-dashed p-4" data-testid={`madde-${gd.sira}`}>
+                  <p className="text-xs font-medium text-muted-foreground">Madde {gd.sira}</p>
+                  <h3 className="text-base font-semibold">{gd.baslik}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground" data-testid="karar-alinmaz">Bu maddede karar alınmaz; dilekler tutanağa geçirilir.</p>
+                </Card>
+              );
+            }
+            const sayiVarPayYok = !!g.sayi?.saglandi && !!g.pay && !g.pay.saglandi;
             return (
-              <Card key={g.gundemId} className="p-4 sm:p-5" data-testid={`madde-${gd?.sira}`}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <Card key={g.gundemId} className={`p-4 ${sayiVarPayYok ? "border-warning/50 ring-1 ring-warning/30" : ""}`} data-testid={`madde-${gd?.sira}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-muted-foreground">Madde {gd?.sira}</p>
-                    <h3 className="text-base font-semibold">{gd?.baslik}</h3>
+                    <h3 className="text-base font-semibold leading-snug">{gd?.baslik}</h3>
                     {gd && <Badge tone={NISAP_TON[gd.nisapTuru]} className="mt-1">{NISAP_ADI[gd.nisapTuru]}</Badge>}
                   </div>
                   <Badge tone={s.ton} className="px-3 py-1 text-sm font-semibold" data-testid="sonuc-rozeti">{s.ad}</Badge>
                 </div>
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="mt-3 grid grid-cols-3 gap-2">
                   <Sayac etiket="Kabul" oy={g.kabulOy} pay={g.kabulPay} ton="text-success-text" />
                   <Sayac etiket="Ret" oy={g.retOy} pay={g.retPay} ton="text-warning-text" />
                   <Sayac etiket="Çekimser" oy={g.cekimserOy} pay={g.cekimserPay} ton="text-muted-foreground" />
                 </div>
-                <p className="mt-3 text-sm">{g.aciklama}</p>
-                {g.uyarilar.length > 0 && <ul className="mt-2 list-disc pl-5 text-sm text-warning-text">{g.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>}
+                {sayiVarPayYok && (
+                  <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm font-semibold text-warning-text" data-testid="sayi-var-pay-yok">
+                    Sayı çoğunluğu var ({g.sayi!.deger}/{g.sayi!.taban}), arsa payı çoğunluğu yok ({g.pay!.deger}/{g.pay!.taban}): karar kabul edilmedi.
+                  </p>
+                )}
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer select-none py-1 font-medium text-primary">Hesap açıklaması</summary>
+                  <p className="mt-1 text-muted-foreground">{g.aciklama}</p>
+                  {g.uyarilar.length > 0 && <ul className="mt-2 list-disc pl-5 text-warning-text">{g.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>}
+                </details>
               </Card>
             );
           })}

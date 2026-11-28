@@ -41,7 +41,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend ✅ | ✅ | spec kabul kriterleri | seed hidrofor başlangıcı 2026-05-01 olmalı (Kasım 4 eksik) + g26 e2e fixme kaldır → G-41 |
 | G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend ✅ | ✅ | spec kabul kriterleri | |
 | G-28 | Genel kurul şablonları (TASLAK) | hukuk | ✅ | çağrı, hazirun, tutanak, karar defteri | |
-| G-29 | Genel kurul sihirbazı + .docx | backend ✅ + frontend ✅ | 🧪 | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
+| G-29 | Genel kurul sihirbazı + .docx | backend ✅ + frontend ✅ | ✅ | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
 | G-30 | QA turu 2 | qa | ⏳ | rapor | |
 
 ## Cila listesi (Aşama 3'te tek frontend görevi)
@@ -56,8 +56,8 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
 | G-31 | AI asistan motoru (araç çağrılı, DEMO_MODE senaryolu), packages/asistan | backend | ✅ | 5 demo sorusu deterministik doğru cevap | spec: ai-asistan.md. Backend bitti: packages/asistan (7 araç, kural tabanlı niyet, Claude tool-use gövdesi + maskeleme, fetch istemcisi). Test: `pnpm --filter @sitezeka/asistan test`. Web bağlaması (DB -> AsistanVeri, ekran) bekliyor. |
-| G-32 | AI asistan ekranı | frontend | ⏳ | e2e + ekran | |
-| G-33 | Sakin portalı (mobil) | backend ✅ (veri) + frontend ⏳ | 🔄 | | VIZYON "Ek" |
+| G-32 | AI asistan ekranı | frontend | ✅ | e2e + ekran | |
+| G-33 | Sakin portalı (mobil) | backend ✅ (veri) + frontend 🔄 | 🔄 | | VIZYON "Ek" |
 | G-34 | Cila listesi | frontend | ⏳ | liste boş | |
 | G-35 | Demo provası (demo-senaryosu.md adım adım) + QA son tur | qa | ⏳ | rapor, kritik hata 0 | |
 | G-36 | Çalıştırma kılavuzu (DEMO-NASIL.md) + günlük özet | arsiv | ✅ | | |

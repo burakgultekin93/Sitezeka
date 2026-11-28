@@ -51,6 +51,13 @@ test("genel kurul: hızlı katılım -> nisap -> hızlı oylama -> 4 belge -> s�
   await page.getByTestId("hizli-oylama").click();
   await expect(page.getByTestId("oylama-listesi")).toBeVisible();
   await expect(page.getByTestId("sonuc-rozeti").filter({ hasText: "KABUL" }).first()).toBeVisible();
+  // madde 4: sayı çoğunluğu var, arsa payı çoğunluğu yok -> KABUL değil
+  await expect(page.getByTestId("madde-4").getByTestId("sonuc-rozeti")).not.toHaveText("KABUL");
+  await expect(page.getByTestId("madde-4").getByTestId("sayi-var-pay-yok")).toContainText("arsa payı çoğunluğu yok");
+  await expect(page.getByTestId("madde-1").getByTestId("sonuc-rozeti")).toHaveText("KABUL");
+  // madde 6 dilek-temenni: oylama/karar yok
+  await expect(page.getByTestId("madde-6").getByTestId("karar-alinmaz")).toContainText("karar alınmaz");
+  await expect(page.getByTestId("madde-6").getByTestId("sonuc-rozeti")).toHaveCount(0);
   await page.screenshot({ path: `${EKRAN}/3-oylama-masaustu.png`, fullPage: true });
 
   // Adım 4: belgeler
@@ -58,6 +65,7 @@ test("genel kurul: hızlı katılım -> nisap -> hızlı oylama -> 4 belge -> s�
   await expect(page.getByTestId("taslak-uyari")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
   await page.getByTestId("kararlari-olustur").click();
   await expect(page.getByTestId("belge-kartlari")).toBeVisible();
+  await expect(page.getByText("5 karar oluşturuldu")).toBeVisible();
   await page.screenshot({ path: `${EKRAN}/4-belgeler-masaustu.png`, fullPage: true });
   for (const tur of ["cagri", "hazirun", "tutanak", "karar-defteri"]) {
     const href = await page.getByTestId(`indir-${tur}`).getAttribute("href");

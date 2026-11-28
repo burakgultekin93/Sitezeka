@@ -103,13 +103,14 @@ export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: Top
   const maddeler: BelgeVeri[] = r.gundem.map((g) => {
     const gd = t.gundem.find((x) => x.id === g.gundemId)!;
     const k = kararOf.get(g.gundemId);
-    const sonuc = g.sonuc === "KABUL" ? "KABUL" : g.sonuc === "RET" ? "RET" : "NİSAP SAĞLANMADI";
+    const alinmaz = kararAlinmazMi(gd.baslik);
+    const sonuc = alinmaz ? "KARAR ALINMAZ" : g.sonuc === "KABUL" ? "KABUL" : g.sonuc === "RET" ? "RET" : "NİSAP SAĞLANMADI";
     return {
       sira: String(gd.sira), metin: gd.baslik, gorusme_ozeti: "Madde görüşüldü (demo taslak özet).",
       kabul_oy: String(g.kabulOy), ret_oy: String(g.retOy), cekimser_oy: String(g.cekimserOy),
       kabul_pay: String(g.kabulPay), ret_pay: String(g.retPay), cekimser_pay: String(g.cekimserPay),
       nisap_turu_aciklama: "Toplam üzerinden sayı ve arsa payı çoğunluğu", sonuc,
-      karar_metni: k?.metin ?? kararMetni(gd.sira, g.sonuc), karar_no: `${yil}/${gd.sira}`, muhalifler: [],
+      karar_metni: alinmaz ? "Bu maddede karar alınmaz; dilek ve temenniler tutanağa geçirilmiştir (demo taslak)." : (k?.metin ?? kararMetni(gd.sira, g.sonuc)), karar_no: `${yil}/${gd.sira}`, muhalifler: [],
     };
   });
   const ikinci = t.ikinciTarih;
@@ -126,11 +127,14 @@ export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: Top
     divan_baskan: "Demo Malik 1", divan_yazman: "Demo Malik 2", divan_oy_toplayici: "Demo Malik 3", divan_oylama_sonucu: "Oybirliğiyle kabul edildi",
     sayfa_sayisi: "3", nusha_sayisi: "2", hazirun_sayfa: "2", iptal_sure_hatirlatma: "karar tarihinden itibaren 1 ay (bilgi)",
     ...nisapAlanlari(r),
-    malikler, maddeler, kararlar: maddeler,
+    malikler, maddeler, kararlar: maddeler.filter((m) => m.sonuc !== "KARAR ALINMAZ"),
     imzalar: malikler.filter((x) => x.katildi === "Evet").map((x) => ({ daire_kodu: x.daire_kodu, ad: x.vekil_ad !== "—" ? x.vekil_ad : x.malik_ad })),
   };
   return { veri, toplanti: t };
 }
+
+/** Dilek-temenni gibi maddelerde karar alınmaz (docs/hukuk/kurallar.md gündem önerisi). */
+export const kararAlinmazMi = (baslik: string) => /dilek/i.test(baslik);
 
 export function kararMetni(sira: number, sonuc: string): string {
   return `Gündemin ${sira}. maddesi (demo taslak): ${sonuc === "KABUL" ? "kabul edilmiştir" : sonuc === "RET" ? "kabul edilmemiştir" : "toplantı/karar nisabı sağlanamadığından karar alınamamıştır"}.`;

@@ -1,6 +1,16 @@
-import { Sparkles } from "lucide-react";
-import { Yakinda } from "@/components/yakinda";
+import { ONERI_SORULARI } from "@sitezeka/asistan";
+import { AsistanEkrani } from "@/components/asistan/asistan-ekrani";
+import { SayfaBasligi } from "@/components/sayfa-basligi";
+import { taslaklariListele } from "@/lib/veri/asistan-actions";
 
-export default function Sayfa() {
-  return <Yakinda baslik="AI Asistan" ikon={Sparkles} aciklama="Yapay zekâ asistanı hazırlanıyor. Önerir, siz onaylarsınız; sessizce işlem yapmaz." />;
+export const dynamic = "force-dynamic";
+
+export default async function Sayfa() {
+  const kayitlilar = await taslaklariListele();
+  return (
+    <>
+      <SayfaBasligi baslik="AI Asistan" aciklama="Sorunuzu yazın; asistan hesap motorundan bakar, taslak yazar. Siz onaylamadan hiçbir şey gönderilmez." />
+      <AsistanEkrani oneriler={ONERI_SORULARI} kayitlilar={kayitlilar} />
+    </>
+  );
 }
