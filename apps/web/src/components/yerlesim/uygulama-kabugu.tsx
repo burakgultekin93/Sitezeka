@@ -97,7 +97,7 @@ function SecimUyarisi({ aktif }: { aktif: SiteKisa }) {
   const yol = usePathname();
   if (aktif.demo || yol.startsWith("/baslarken") || yol.startsWith("/kurulum")) return null;
   return (
-    <div role="status" data-testid="site-uyari" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
+    <div role="status" data-testid="site-uyari" className="mb-5 print:hidden flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
       <span><strong>{aktif.ad}</strong> seçili, ama bu ekran şimdilik demo siteyi gösteriyor. Yeni sitenizin ekranları bir sonraki sürümde.</span>
       <Link href="/baslarken" className="font-semibold underline">Başlarken sayfasına git</Link>
     </div>
@@ -109,7 +109,7 @@ export function UygulamaKabugu({ siteler, aktif, children }: { siteler: SiteKisa
   return (
     <div className="min-h-screen lg:flex">
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
+      <aside className="hidden print:!hidden w-64 shrink-0 border-r border-border bg-card lg:block">
         <div className="sticky top-0 max-h-screen overflow-y-auto">
           <Logo />
           <Gezinti />
@@ -132,7 +132,7 @@ export function UygulamaKabugu({ siteler, aktif, children }: { siteler: SiteKisa
       )}
 
       <div className="lg:min-w-0 lg:flex-1">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex print:!hidden h-16 items-center gap-3 border-b border-border bg-card/90 px-4 backdrop-blur sm:px-6">
           <button
             aria-label="Menüyü aç"
             aria-expanded={acik}
@@ -149,7 +149,7 @@ export function UygulamaKabugu({ siteler, aktif, children }: { siteler: SiteKisa
             DEMO · sahte veri
           </span>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
           <SecimUyarisi aktif={aktif} />
           {children}
         </main>

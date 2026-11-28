@@ -6,7 +6,7 @@
       "beklenen": "16 gecikmiş · tahsilat %88,7",
       "gercek": "16 gecikmiş · tahsilat %88,7",
       "durum": "GEÇTİ",
-      "sure_ms": 569,
+      "sure_ms": 519,
       "not": ""
     },
     {
@@ -15,7 +15,7 @@
       "beklenen": "4 daire · 32.227,79 ₺ · 4 taslak",
       "gercek": "4 satır · 32.227,79 ₺ · 4 taslak · cevap 1.4 sn",
       "durum": "GEÇTİ",
-      "sure_ms": 1919,
+      "sure_ms": 1884,
       "not": ""
     },
     {
@@ -24,7 +24,7 @@
       "beklenen": "B-7 4.589,78 ₺",
       "gercek": "Birleşik toplam 4.589,78 ₺ · kalem sekmesi var",
       "durum": "GEÇTİ",
-      "sure_ms": 508,
+      "sure_ms": 794,
       "not": ""
     },
     {
@@ -33,7 +33,7 @@
       "beklenen": "önizleme ve 1.000,00 ₺ dağılımı",
       "gercek": "önizleme alanı görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 425,
+      "sure_ms": 588,
       "not": ""
     },
     {
@@ -42,8 +42,8 @@
       "beklenen": "200 satır · 131 yüksek · 63 kontrol · 6 eşleşmedi",
       "gercek": "200 satır · 131/63/6 · neden açıldı · bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 3093,
-      "not": "YAVAŞ (3.1 sn)"
+      "sure_ms": 4154,
+      "not": "YAVAŞ (4.2 sn)"
     },
     {
       "no": "06",
@@ -51,7 +51,7 @@
       "beklenen": "onay penceresi 131 · bekleyen 69",
       "gercek": "onay 131 · özet 69 satır",
       "durum": "GEÇTİ",
-      "sure_ms": 1457,
+      "sure_ms": 1538,
       "not": ""
     },
     {
@@ -60,7 +60,7 @@
       "beklenen": "banka bekleyen 69",
       "gercek": "bekleyen 69",
       "durum": "GEÇTİ",
-      "sure_ms": 482,
+      "sure_ms": 562,
       "not": ""
     },
     {
@@ -69,7 +69,7 @@
       "beklenen": "200 satır · bekleyen 200",
       "gercek": "bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 1227,
+      "sure_ms": 1868,
       "not": ""
     },
     {
@@ -78,8 +78,8 @@
       "beklenen": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "gercek": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "durum": "GEÇTİ",
-      "sure_ms": 2786,
-      "not": ""
+      "sure_ms": 3115,
+      "not": "YAVAŞ (3.1 sn)"
     },
     {
       "no": "10",
@@ -87,7 +87,7 @@
       "beklenen": "faturaTuru ve aboneNo sarı (data-dusuk=evet)",
       "gercek": "sarı: fatura türü + abone no · AI notu görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 2257,
+      "sure_ms": 2325,
       "not": ""
     },
     {
@@ -96,7 +96,7 @@
       "beklenen": "Henüz fatura girilmedi",
       "gercek": "sıfırlandı",
       "durum": "GEÇTİ",
-      "sure_ms": 522,
+      "sure_ms": 660,
       "not": ""
     },
     {
@@ -105,7 +105,7 @@
       "beklenen": "Kasım 2026: 4 eksik (Bakım 3, Fatura 1)",
       "gercek": "Kasım 2026: 4 eksik",
       "durum": "GEÇTİ",
-      "sure_ms": 586,
+      "sure_ms": 834,
       "not": ""
     },
     {
@@ -114,7 +114,7 @@
       "beklenen": "DOĞRULANMADI rozeti · 48 malik",
       "gercek": "DOĞRULANMADI rozeti görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 604,
+      "sure_ms": 836,
       "not": ""
     },
     {
@@ -123,7 +123,7 @@
       "beklenen": "32/48 hazır · SAĞLANDI",
       "gercek": "Hazır: 32/48 bölüm · 8.067/12.000 arsa payı · '32/34' geçen yerler: 4 (ör: yaklaşık 5 dakikada. Hazırlık 2 Hazirun 3 Oylama 4 Belgeler 32 bölüm katıldı (demo) CANLI )",
       "durum": "GEÇTİ",
-      "sure_ms": 281,
+      "sure_ms": 398,
       "not": ""
     },
     {
@@ -132,7 +132,7 @@
       "beklenen": "madde 4 KABUL değil · sayı var/pay yok",
       "gercek": "madde 1 KABUL · madde 4 RET · uyarı var",
       "durum": "GEÇTİ",
-      "sure_ms": 891,
+      "sure_ms": 409,
       "not": ""
     },
     {
@@ -141,7 +141,7 @@
       "beklenen": "4 link · 200 · wordprocessingml",
       "gercek": "cagri:200 hazirun:200 tutanak:200 karar-defteri:200",
       "durum": "GEÇTİ",
-      "sure_ms": 725,
+      "sure_ms": 935,
       "not": ""
     },
     {
@@ -150,7 +150,7 @@
       "beklenen": "Hazır: 0/48",
       "gercek": "Hazır: 0/48",
       "durum": "GEÇTİ",
-      "sure_ms": 697,
+      "sure_ms": 668,
       "not": ""
     },
     {
@@ -159,7 +159,7 @@
       "beklenen": "4.589,78 ₺ · 'Paranız nereye gitti?'",
       "gercek": "4.589,78 ₺ · site aidat oranı %88,7",
       "durum": "GEÇTİ",
-      "sure_ms": 1343,
+      "sure_ms": 1375,
       "not": ""
     },
     {
@@ -168,7 +168,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 867,
+      "sure_ms": 884,
       "not": ""
     },
     {
@@ -177,7 +177,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 804,
+      "sure_ms": 1048,
       "not": ""
     },
     {
@@ -186,7 +186,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 1518,
+      "sure_ms": 1544,
       "not": ""
     }
   ],
@@ -194,12 +194,12 @@
     {
       "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
       "tip": "requestfailed",
-      "metin": "http://localhost:3111/ayarlar/tahsilat net::ERR_ABORTED"
+      "metin": "http://localhost:3101/ayarlar/tahsilat net::ERR_ABORTED"
     },
     {
       "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
       "tip": "requestfailed",
-      "metin": "http://localhost:3111/banka net::ERR_ABORTED"
+      "metin": "http://localhost:3101/banka net::ERR_ABORTED"
     }
   ],
   "gorsel": []

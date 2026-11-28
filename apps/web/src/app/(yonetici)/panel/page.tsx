@@ -100,7 +100,7 @@ export default async function PanelSayfasi() {
           </CardHeader>
           <CardContent>
             {p.toplamAnaparaKurus === 0 ? (
-              <BosDurum ikon={Receipt} baslik="Henüz açık borç yok" aciklama="Borçlandırma (aidat vb.) yapıldığında borçların vadeye göre dağılımı burada görünür." eylem={{ href: "/bakiye", etiket: "Bakiyelere git" }} />
+              <BosDurum ikon={Receipt} baslik="Henüz açık borç yok" aciklama="Borçlandırma (aidat vb.) yapıldığında borçların vadeye göre dağılımı burada görünür." eylem={{ href: "/borclandir", etiket: "Borçlandır" }} />
             ) : (
               <>
                 <div className="flex h-9 w-full overflow-hidden rounded-lg bg-muted" role="img" aria-label="Açık borcun vadeye göre dağılımı">
@@ -150,7 +150,7 @@ export default async function PanelSayfasi() {
           </CardHeader>
           <CardContent>
             {p.borclular.length === 0 ? (
-              <BosDurum ikon={Receipt} baslik="Borcu olan daire yok" aciklama="Tüm daireler güncel. Yeni dönem için borçlandırma yapabilirsiniz." eylem={{ href: "/bakiye", etiket: "Bakiyelere git" }} />
+              <BosDurum ikon={Receipt} baslik="Borcu olan daire yok" aciklama="Tüm daireler güncel. Yeni dönem için borçlandırma yapabilirsiniz." eylem={{ href: "/borclandir", etiket: "Borçlandır" }} />
             ) : (
               <ul className="divide-y divide-border">
                 {p.borclular.map((d) => (

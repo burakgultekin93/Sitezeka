@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Badge } from "@/components/ui/badge";
+import { LinkButton } from "@/components/ui/button";
+import { cariListesi } from "@/lib/veri/cari";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
   const d = await daireBul(decodeURIComponent(id));
   if (!d) notFound();
 
+  const cariler = (await cariListesi()).filter((c) => c.daireKod === d.id && (c.tur === "MALIK" || c.tur === "KIRACI"));
   const s = d.bakiye;
   const ekKalemler = Object.keys(s.kalemBakiyeleri).filter((k) => !["AIDAT", "YAKIT", "DEMIRBAS"].includes(k));
   const kartlar = ["AIDAT", "YAKIT", "DEMIRBAS", ...ekKalemler].map((kalem) => {
@@ -84,7 +87,13 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
       <Link href="/daireler" className="mb-3 inline-flex h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ChevronLeft className="size-4" aria-hidden /> Daireler
       </Link>
-      <SayfaBasligi baslik={`${d.id} · ${d.sakin}`} aciklama={`Bakiye durumu, ${tarihBicim(BUGUN)} itibarıyla`} />
+      <SayfaBasligi baslik={`${d.id} · ${d.sakin}`} aciklama={`Bakiye durumu, ${tarihBicim(BUGUN)} itibarıyla`}>
+        <div className="flex flex-wrap gap-2">
+          {cariler.map((c) => (
+            <LinkButton key={c.cariId} href={`/cari/${c.cariId}`} variant="outline" data-testid="cari-ekstre-link">Cari ekstre{cariler.length > 1 ? ` · ${c.tur === "MALIK" ? "Malik" : "Kiracı"}` : ""}</LinkButton>
+          ))}
+        </div>
+      </SayfaBasligi>
       <BakiyeGorunum kartlar={kartlar} satirlar={satirlar} toplamKurus={s.borcBakiyesiKurus} alacakKurus={s.alacakBakiyesiKurus} />
 
       <Card className="mt-6 overflow-hidden">
