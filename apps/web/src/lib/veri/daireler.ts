@@ -1,9 +1,9 @@
 import { cache } from "react";
-import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
+import { bakiyeHesapla, DEMO_BUGUN, type Borc } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
 
 /** Demo hesap tarihi (sabit). */
-export const BUGUN = "2026-11-28";
+export const BUGUN: string = DEMO_BUGUN;
 export const SITE_ADI = "Kalevar Demo Sitesi";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);

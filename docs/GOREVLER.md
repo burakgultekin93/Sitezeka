@@ -41,7 +41,7 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | G-26 | Yükümlülük takvimi + aylık eksik listesi | backend ✅ + frontend ✅ | ✅ | spec kabul kriterleri | seed hidrofor başlangıcı 2026-05-01 olmalı (Kasım 4 eksik) + g26 e2e fixme kaldır → G-41 |
 | G-27 | Fatura OCR (DEMO_MODE hazır sonuç) + dağıtım önizlemesi | backend ✅ + frontend ✅ | ✅ | spec kabul kriterleri | |
 | G-28 | Genel kurul şablonları (TASLAK) | hukuk | ✅ | çağrı, hazirun, tutanak, karar defteri | |
-| G-29 | Genel kurul sihirbazı + .docx | backend ✅ + frontend 🔄 | 🔄 | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
+| G-29 | Genel kurul sihirbazı + .docx | backend ✅ + frontend ✅ | 🧪 | .docx iner, TASLAK başlıklı | yeni paket (docx) → Burak onayı |
 | G-30 | QA turu 2 | qa | ⏳ | rapor | |
 
 ## Cila listesi (Aşama 3'te tek frontend görevi)
