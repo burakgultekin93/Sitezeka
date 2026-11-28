@@ -91,5 +91,16 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | G-50a | Yönetimcell ekran envanteri, 1. yarı (11.42–11.54.25) | pazarlama | ✅ | docs/arastirma/rapor-yonetimcell-1.md | |
 | G-50b | Yönetimcell ekran envanteri, 2. yarı (11.54.52–12.01.36) | pazarlama | ✅ | docs/arastirma/rapor-yonetimcell-2.md | |
 | G-51 | Apartmind + Apartsoft + Biyos envanteri | pazarlama | ✅ | 3 rapor | |
-| G-52 | Birleşik rakip raporu + özellik matrisi + fiyat | pazarlama | 🔄 | docs/pazar/rakip-analizi-2.md | |
-| G-53 | Müdür: eksik listesi + geliştirme planı | mudur | ⏳ | docs/PLAN-V2.md | |
+| G-52 | Birleşik rakip raporu + özellik matrisi + fiyat | pazarlama | ✅ | docs/pazar/rakip-analizi-2.md | |
+| G-53 | Müdür: eksik listesi + geliştirme planı | mudur | ✅ | docs/PLAN-V2.md | |
+
+## V2 (plan: docs/PLAN-V2.md)
+| ID | Görev | Ajan | Durum | Bitti kriteri | Not |
+|---|---|---|---|---|---|
+| V2-00 | Spec: finans çekirdeği | arge | 🔄 | docs/spec/finans-cekirdegi.md | |
+| V2-00H | Hukuk: defter/rapor gereklilikleri + ihtar/vekaletname şablonları | hukuk | 🔄 | docs/hukuk/defter-rapor.md + şablonlar | |
+| V2-01 | Borçlandırma | backend → frontend | ⏳ | | |
+| V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend → frontend | ⏳ | | |
+| V2-03 | Tahsilat ve kasa | backend → frontend | ⏳ | | |
+| V2-04 | Gider yönetimi | backend → frontend | ⏳ | | |
+| V2-05..12 | Dalga 2-3 (PLAN-V2.md) | | ⏳ | | |
