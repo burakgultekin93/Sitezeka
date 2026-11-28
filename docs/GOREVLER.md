@@ -99,7 +99,8 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 |---|---|---|---|---|---|
 | V2-00 | Spec: finans çekirdeği | arge | ✅ | docs/spec/finans-cekirdegi.md | |
 | V2-00H | Hukuk: defter/rapor gereklilikleri + ihtar/vekaletname şablonları | hukuk | ✅ | docs/hukuk/defter-rapor.md + şablonlar | |
-| V2-M1 | packages/muhasebe: hesap planı, fiş doğrulama, ters fiş, fiş üreticileri, mizan, ekstre, kasa defteri + agirlikliDagit (spec iş sırası a-c) | backend | 🔄 | testler | şemasız, saf |
+| V2-M1 | packages/muhasebe: hesap planı, fiş doğrulama, ters fiş, fiş üreticileri, mizan, ekstre, kasa defteri + agirlikliDagit (spec iş sırası a-c) | backend | ✅ | testler | şemasız, saf |
+| V2-M2 | Şema + migration + seed backfill (yevmiye) + kontrol K-A..K-F + motorda DEVIR tazminat muafiyeti (spec d) | backend | 🔄 | migrate/seed/kontrol temiz, kilit rakamlar aynı | |
 | V2-01 | Borçlandırma | backend → frontend | 🔄 | | |
 | V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend → frontend | ⏳ | | |
 | V2-03 | Tahsilat ve kasa | backend → frontend | ⏳ | | |

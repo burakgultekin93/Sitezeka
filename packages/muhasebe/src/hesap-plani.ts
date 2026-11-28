@@ -1,0 +1,93 @@
+import { MuhasebeHatasi } from "./hata";
+import type { Hesap } from "./tipler";
+
+export const VARSAYILAN_HESAP_PLANI: readonly Hesap[] = [
+  { kod: "100", ad: "Kasa (nakit)", tur: "AKTIF" },
+  { kod: "102", ad: "Bankalar", tur: "AKTIF" },
+  { kod: "120", ad: "Üye (Malik/Kiracı) cari hesapları", tur: "AKTIF" },
+  { kod: "159", ad: "Verilen avanslar (tedarikçiye)", tur: "AKTIF" },
+  { kod: "255", ad: "Demirbaşlar", tur: "AKTIF" },
+  { kod: "320", ad: "Satıcılar (firma/tedarikçi cari)", tur: "PASIF" },
+  { kod: "335", ad: "Personele borçlar", tur: "PASIF" },
+  { kod: "340", ad: "Alınan avanslar (üye fazla ödeme/avans)", tur: "PASIF" },
+  { kod: "360", ad: "Ödenecek vergi ve SGK", tur: "PASIF" },
+  { kod: "500", ad: "Devir fonu (açılış karşılığı)", tur: "FON" },
+  { kod: "590", ad: "Dönem gelir fazlası/açığı", tur: "FON" },
+  { kod: "600", ad: "Aidat gelirleri", tur: "GELIR" },
+  { kod: "601", ad: "Gider katılım payları", tur: "GELIR" },
+  { kod: "602", ad: "Diğer gelirler (harici gelir)", tur: "GELIR" },
+  { kod: "603", ad: "Demirbaş ve ek bütçe katılım payları", tur: "GELIR" },
+  { kod: "642", ad: "Gecikme tazminatı gelirleri", tur: "GELIR" },
+  { kod: "710", ad: "Personel giderleri", tur: "GIDER" },
+  { kod: "720", ad: "Enerji ve su giderleri", tur: "GIDER" },
+  { kod: "721", ad: "Yakıt (ısınma) giderleri", tur: "GIDER" },
+  { kod: "730", ad: "Bakım-onarım giderleri", tur: "GIDER" },
+  { kod: "731", ad: "Temizlik, bahçe, güvenlik hizmetleri", tur: "GIDER" },
+  { kod: "740", ad: "Sigorta giderleri", tur: "GIDER" },
+  { kod: "750", ad: "Yönetim giderleri", tur: "GIDER" },
+  { kod: "760", ad: "Vergi, harç ve aidatlar", tur: "GIDER" },
+  { kod: "770", ad: "Diğer giderler", tur: "GIDER" },
+  { kod: "780", ad: "Finansman giderleri", tur: "GIDER" },
+  { kod: "799", ad: "Düzeltme/yuvarlama farkı", tur: "GIDER" },
+];
+
+const HARITA = new Map(VARSAYILAN_HESAP_PLANI.map((h) => [h.kod, h]));
+
+export function hesapVarMi(kod: string, plan: readonly Hesap[] = VARSAYILAN_HESAP_PLANI): boolean {
+  return plan === VARSAYILAN_HESAP_PLANI ? HARITA.has(kod) : plan.some((h) => h.kod === kod);
+}
+
+export function hesapAdi(kod: string): string {
+  return HARITA.get(kod)?.ad ?? kod;
+}
+
+export function hesapTuru(kod: string): Hesap["tur"] | undefined {
+  return HARITA.get(kod)?.tur;
+}
+
+/** Kalem -> gelir hesabı (spec §2). DEVIR gelir değildir. */
+export function kalemHesabi(kalem: string): string {
+  switch (kalem) {
+    case "AIDAT":
+      return "600";
+    case "YAKIT":
+    case "ELEKTRIK":
+    case "SU":
+    case "DOGALGAZ":
+      return "601";
+    case "DEMIRBAS":
+    case "EK_BUTCE":
+      return "603";
+    case "DIGER":
+      return "602";
+    default:
+      throw new MuhasebeHatasi(`Kalem için gelir hesabı yok: ${kalem}`);
+  }
+}
+
+/** Gider grubu -> gider hesabı (spec §2; kullanıcı düzenleyebilir, bu varsayılandır). */
+export const GIDER_GRUBU_HESABI: Readonly<Record<string, string>> = {
+  Personel: "710",
+  Elektrik: "720",
+  Su: "720",
+  Doğalgaz: "720",
+  Yakıt: "721",
+  Asansör: "730",
+  Bakım: "730",
+  Temizlik: "731",
+  Güvenlik: "731",
+  Sigorta: "740",
+  Yönetim: "750",
+  Hukuk: "750",
+  Vergi: "760",
+  Diğer: "770",
+  "Banka masrafı": "780",
+};
+
+export function giderGrubuHesabi(grup: string): string {
+  return GIDER_GRUBU_HESABI[grup] ?? "770";
+}
+
+/** K4: etiket zorunlulukları. */
+export const KASA_HESAPLARI = ["100", "102"] as const;
+export const CARI_ZORUNLU_HESAPLAR = ["120", "320", "335", "340", "159"] as const;
