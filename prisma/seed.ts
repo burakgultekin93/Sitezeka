@@ -183,7 +183,7 @@ async function main() {
     });
   }
   // Ortak giderler (Eylül/Ekim 2026): ONAYLI, aidattan karşılanmış kabul edilir -> Tahakkuk OLUŞTURULMAZ (borçlar değişmez).
-  // İşaret: Gider.belgeDosya = AIDATTAN_KARSILANDI (fatura kaynaklı giderlerde belgeDosya bu değerde değildir).
+  // İşaret: Gider.belgeDosya = AIDATTAN_KARSILANDI (apps/web/src/lib/veri/fatura.ts → AIDATTAN_KARSILANDI ile aynı tutulmalı) (fatura kaynaklı giderlerde belgeDosya bu değerde değildir).
   const daireSatirlari = await prisma.daire.findMany({ where: { siteId }, include: { blok: true }, orderBy: [{ blok: { ad: "asc" } }, { no: "asc" }] });
   daireSatirlari.sort((x, y) => (x.blok.ad === y.blok.ad ? Number(x.no) - Number(y.no) : x.blok.ad < y.blok.ad ? -1 : 1));
   const bolumler = daireSatirlari.map((d) => ({ id: d.id, arsaPayi: d.arsaPayi })); // payda tüm dairelerde aynı (12000)

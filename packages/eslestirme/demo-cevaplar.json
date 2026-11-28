@@ -17,7 +17,7 @@
    "daire": "A-9",
    "kalem": "AIDAT",
    "guven": 78,
-   "neden": "Gönderen adı A-9 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi A-9 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-09-01|221200|AIDAT B-1 EYLUL": {
    "daire": "B-1",
@@ -29,13 +29,13 @@
    "daire": "B-16",
    "kalem": "AIDAT",
    "guven": 48,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; B-16 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar B-16 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-01|182200|NURCAN KARACA AIDAT": {
    "daire": "B-6",
    "kalem": "AIDAT",
    "guven": 76,
-   "neden": "Ad-soyad B-6 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar B-6 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-09-01|129400|EFT 817143 GONDEREN": {
    "daire": "B-9",
@@ -53,7 +53,7 @@
    "daire": "C-11",
    "kalem": "AIDAT",
    "guven": 75,
-   "neden": "Gönderen adı C-11 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi C-11 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-09-01|179200|EFT 871577 GONDEREN": {
    "daire": "C-7",
@@ -77,7 +77,7 @@
    "daire": "B-10",
    "kalem": "AIDAT",
    "guven": 76,
-   "neden": "Ad-soyad B-10 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar B-10 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-09-02|176200|B2 EYLUL AIDAT": {
    "daire": "B-2",
@@ -89,13 +89,13 @@
    "daire": "B-4",
    "kalem": "AIDAT",
    "guven": 79,
-   "neden": "Ad-soyad B-4 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar B-4 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-09-02|183400|DERYA G ODEME": {
    "daire": "C-14",
    "kalem": "AIDAT",
    "guven": 46,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; C-14 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar C-14 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-02|120400|C-4 AIDAT ODEME": {
    "daire": "C-4",
@@ -107,7 +107,7 @@
    "daire": "A-2",
    "kalem": "AIDAT",
    "guven": 78,
-   "neden": "Gönderen adı A-2 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi A-2 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-09-03|167200|AIDAT A-3 EYLUL": {
    "daire": "A-3",
@@ -131,7 +131,7 @@
    "daire": "B-14",
    "kalem": "AIDAT",
    "guven": 39,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; B-14 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar B-14 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-03|157600|C-5 AIDAT ODEME": {
    "daire": "C-5",
@@ -143,7 +143,7 @@
    "daire": "C-6",
    "kalem": "AIDAT",
    "guven": 39,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; C-6 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar C-6 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-04|179200|A-1 AIDAT ODEME": {
    "daire": "A-1",
@@ -161,37 +161,37 @@
    "daire": "B-5",
    "kalem": "AIDAT",
    "guven": 43,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; B-5 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar B-5 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-04|263800|OGUZ U ODEME": {
    "daire": "B-8",
    "kalem": "AIDAT",
    "guven": 49,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; B-8 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar B-8 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-04|230200|CEM DEMIRKAN AIDAT": {
    "daire": "C-3",
    "kalem": "AIDAT",
    "guven": 61,
-   "neden": "Gönderen adı C-3 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi C-3 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-09-05|165400|RABIA K ODEME": {
    "daire": "A-11",
    "kalem": "AIDAT",
    "guven": 37,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; A-11 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar A-11 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-05|40438|MEHMET K ODEME": {
    "daire": "B-7",
    "kalem": "AIDAT",
    "guven": 46,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; B-7 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar B-7 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-09-05|170200|SELIN KOCABAS AIDAT": {
    "daire": "C-12",
    "kalem": "AIDAT",
    "guven": 73,
-   "neden": "Ad-soyad C-12 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar C-12 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-09-05|130600|C-16 AIDAT ODEME": {
    "daire": "C-16",
@@ -233,7 +233,7 @@
    "daire": "A-1",
    "kalem": "AIDAT",
    "guven": 31,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; A-1 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar A-1 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-10-01|105600|EKIM AIDTA A13": {
    "daire": "A-13",
@@ -275,7 +275,7 @@
    "daire": "C-2",
    "kalem": "AIDAT",
    "guven": 78,
-   "neden": "Ad-soyad C-2 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar C-2 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-10-01|57200|C4 EKIM AIDAT": {
    "daire": "C-4",
@@ -293,7 +293,7 @@
    "daire": "A-6",
    "kalem": "AIDAT",
    "guven": 77,
-   "neden": "Ad-soyad A-6 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar A-6 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-10-02|108600|B-4 AIDAT ODEME": {
    "daire": "B-4",
@@ -323,7 +323,7 @@
    "daire": "A-9",
    "kalem": "AIDAT",
    "guven": 62,
-   "neden": "Ad-soyad A-9 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar A-9 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-10-03|93600|EKIM AIDTA C6": {
    "daire": "C-6",
@@ -359,7 +359,7 @@
    "daire": "C-16",
    "kalem": "AIDAT",
    "guven": 74,
-   "neden": "Gönderen adı C-16 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi C-16 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-10-04|132600|AIDAT C-8 EKIM": {
    "daire": "C-8",
@@ -383,7 +383,7 @@
    "daire": "B-1",
    "kalem": "AIDAT",
    "guven": 78,
-   "neden": "Gönderen adı B-1 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi B-1 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-10-05|155400|EKIM AIDTA B10": {
    "daire": "B-10",
@@ -401,7 +401,7 @@
    "daire": "B-2",
    "kalem": "AIDAT",
    "guven": 76,
-   "neden": "Ad-soyad B-2 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar B-2 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-10-05|146400|B5 EKIM AIDAT": {
    "daire": "B-5",
@@ -425,7 +425,7 @@
    "daire": "B-15",
    "kalem": "AIDAT",
    "guven": 67,
-   "neden": "Gönderen adı B-15 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi B-15 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-10-23|143246|A-8 AIDAT ODEME": {
    "daire": "A-8",
@@ -443,7 +443,7 @@
    "daire": "A-10",
    "kalem": "AIDAT",
    "guven": 75,
-   "neden": "Gönderen adı A-10 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi A-10 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-10-27|137463|AIDAT B-15 EYLUL": {
    "daire": "B-15",
@@ -467,13 +467,13 @@
    "daire": "B-10",
    "kalem": "AIDAT",
    "guven": 74,
-   "neden": "Gönderen adı B-10 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi B-10 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-11-01|244071|HUSEYIN OZGUVEN AIDAT": {
    "daire": "B-5",
    "kalem": "AIDAT",
    "guven": 67,
-   "neden": "Ad-soyad B-5 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar B-5 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-11-01|397894|EFT 777408 GONDEREN": {
    "daire": "B-8",
@@ -503,13 +503,13 @@
    "daire": "C-9",
    "kalem": "AIDAT",
    "guven": 71,
-   "neden": "Gönderen adı C-9 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi C-9 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-11-02|234044|RABIA K ODEME": {
    "daire": "A-11",
    "kalem": "AIDAT",
    "guven": 30,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; A-11 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar A-11 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-11-02|370018|C-5 ODEME": {
    "daire": "A-16",
@@ -527,7 +527,7 @@
    "daire": "A-6",
    "kalem": "AIDAT",
    "guven": 34,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; A-6 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar A-6 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-11-02|156801|B-2 ODEME": {
    "daire": "B-14",
@@ -581,25 +581,25 @@
    "daire": "B-11",
    "kalem": "AIDAT",
    "guven": 50,
-   "neden": "Gönderen 'ad + soyad baş harfi' biçiminde; B-11 en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın."
+   "neden": "Açıklamada daire kodu yok; tutar B-11 dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın."
   },
   "2026-11-03|154252|MEHMET KARACA AIDAT": {
    "daire": "B-7",
    "kalem": "AIDAT",
    "guven": 62,
-   "neden": "Gönderen adı B-7 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi B-7 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-11-03|175898|KEMAL TARHANLI AIDAT": {
    "daire": "B-9",
    "kalem": "AIDAT",
    "guven": 72,
-   "neden": "Ad-soyad B-9 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar B-9 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   },
   "2026-11-03|176085|ELIF DEMIRKAN AIDAT": {
    "daire": "C-16",
    "kalem": "AIDAT",
    "guven": 71,
-   "neden": "Gönderen adı C-16 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi C-16 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-11-03|342141|AIDAT C-3 KASIM": {
    "daire": "C-3",
@@ -611,7 +611,7 @@
    "daire": "C-8",
    "kalem": "AIDAT",
    "guven": 73,
-   "neden": "Gönderen adı C-8 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi C-8 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-11-04|176085|AIDAT A-13 KASIM": {
    "daire": "A-13",
@@ -683,13 +683,13 @@
    "daire": "B-13",
    "kalem": "AIDAT",
    "guven": 69,
-   "neden": "Gönderen adı B-13 dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın."
+   "neden": "Açıklamada daire kodu yok; tutar ve ödeme tarihi B-13 dairesinin açık aidat borcuyla uyumlu."
   },
   "2026-11-26|111159|OZLEM AKGUL AIDAT": {
    "daire": "B-15",
    "kalem": "AIDAT",
    "guven": 77,
-   "neden": "Ad-soyad B-15 dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor."
+   "neden": "Açıklamadaki \"aidat\" ifadesi ve tutar B-15 dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş."
   }
  }
 }

@@ -5,6 +5,11 @@ import { BUGUN, siteGetir } from "./daireler";
 import { demoModuAcik } from "./banka";
 import type { Anahtar, FaturaSayfaVeri, GiderOzet, OnizlemeSeti, OnizlemeSonuc } from "./fatura-tipler";
 
+/** Seed'in aidattan karşılanan ortak giderlerine koyduğu işaret (prisma/seed.ts ile AYNI değer). */
+export const AIDATTAN_KARSILANDI = "AIDATTAN_KARSILANDI";
+/** Fatura kaynaklı giderler: seed'in aidattan karşılanan giderleri hariç. */
+export const FATURA_KAYNAKLI = { OR: [{ belgeDosya: null }, { belgeDosya: { not: AIDATTAN_KARSILANDI } }] };
+
 export const ORNEKLER = [
   { ad: "elektrik-ortak-alan.svg", baslik: "Elektrik (ortak alan)" },
   { ad: "su.svg", baslik: "Su" },
@@ -72,7 +77,7 @@ export async function eksikFaturaSayisi(): Promise<number> {
 export async function faturaSayfaVeri(): Promise<FaturaSayfaVeri> {
   const site = await siteGetir();
   const giderler = await db.gider.findMany({
-    where: { siteId: site.id, durum: { not: "IPTAL" } }, include: { kalem: true }, orderBy: { olusturma: "desc" },
+    where: { siteId: site.id, durum: { not: "IPTAL" }, ...FATURA_KAYNAKLI }, include: { kalem: true }, orderBy: { olusturma: "desc" },
   });
   const liste: GiderOzet[] = giderler.map((g) => ({
     id: g.id, tarih: g.olusturma.toISOString().slice(0, 10), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,

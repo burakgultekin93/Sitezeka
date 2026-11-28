@@ -230,3 +230,21 @@ describe("eslestir (kural + AI)", () => {
     expect(durumBelirle(null)).toBe("ESLESMEDI");
   });
 });
+
+describe("AI nedenlerinde kişi adı geçmez (ONAY-05)", () => {
+  it("demo-cevaplar.json nedenleri kisiler.json adlarını içermez", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const kok = join(process.cwd(), "../..");
+    const kisiler = JSON.parse(readFileSync(join(kok, "demo-dosyalar/demo-veri/kisiler.json"), "utf8")).kisiler as Array<{ ad: string; soyad: string }>;
+    const cevaplar = JSON.parse(readFileSync(join(kok, "packages/eslestirme/demo-cevaplar.json"), "utf8")).cevaplar as Record<string, { neden: string } | null>;
+    const adlar = new Set<string>();
+    for (const k of kisiler) for (const t of [k.ad, k.soyad]) if (t.length >= 3) adlar.add(normalize(t));
+    for (const c of Object.values(cevaplar)) {
+      if (!c) continue;
+      const n = ` ${normalize(c.neden)} `;
+      for (const ad of adlar) expect(n.includes(` ${ad} `), `${ad}: ${c.neden}`).toBe(false);
+      expect(c.neden).not.toMatch(/kayıtlı kişi|ad-soyad|ad \+ soyad|Gönderen adı/i);
+    }
+  });
+});

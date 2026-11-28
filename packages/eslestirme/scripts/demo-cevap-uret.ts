@@ -20,12 +20,13 @@ const cevap = JSON.parse(readFileSync(join(veri, "banka-ekstresi-cevap.json"), "
 function metin(neden: string, d: string, i: number): string {
   const v = (a: string[]) => a[i % a.length]!;
   if (neden.startsWith("Açıklamada daire kodu ve ay")) return `Açıklamadaki daire kodu ${d} dairesini gösteriyor; ay ve tutar açık aidatla uyumlu.`;
+  // AI'ya isim gitmez (ONAY-05): AI nedenleri yalnızca maskeli açıklama, tutar, tarih ve açık borçtan çıkarılabilen şeyleri söyler.
   if (neden.startsWith("Açıklamada ad-soyad")) return v([
-    `Gönderen adı ${d} dairesinin kayıtlı kişisiyle örtüşüyor; açıklamada daire kodu yok ama tutar aidata yakın.`,
-    `Ad-soyad ${d} dairesindeki kişiyle uyuşuyor; tutar bu dairenin açık borcunu destekliyor.`,
+    `Açıklamada daire kodu yok; tutar ve ödeme tarihi ${d} dairesinin açık aidat borcuyla uyumlu.`,
+    `Açıklamadaki "aidat" ifadesi ve tutar ${d} dairesinin açık borcunu destekliyor; daire kodu belirtilmemiş.`,
   ]);
   if (neden.startsWith("Daire kodu var ama yazım hatalı")) return `Açıklamada yazım hatalı ama ${d} koduna benzeyen bir ifade var; tutar bu dairenin aidatıyla uyumlu.`;
-  if (neden.startsWith("Yalnızca ad ve soyad baş harfi") || neden.startsWith("Ad ve soyad baş harfi")) return `Gönderen 'ad + soyad baş harfi' biçiminde; ${d} en olası daire ama aynı baş harfli başka daire de olabilir. Elle doğrulayın.`;
+  if (neden.startsWith("Yalnızca ad ve soyad baş harfi") || neden.startsWith("Ad ve soyad baş harfi")) return `Açıklamada daire kodu yok; tutar ${d} dairesinin açık aidatına yakın ama başka dairelerle de örtüşebilir. Elle doğrulayın.`;
   if (neden.startsWith("Açıklamadaki daire kodu ile tutar")) return `Açıklamadaki daire kodu ile tutar çelişiyor; tutar ${d} dairesinin açık borcuna daha çok uyuyor. Elle doğrulayın.`;
   if (neden.startsWith("Referans numarası")) return `Açıklamada kimlik bilgisi yok; yalnızca tutar ${d} dairesinin aidatına benziyor. Düşük güven.`;
   return `${d} dairesi için zayıf bir eşleşme bulundu; elle doğrulayın.`;

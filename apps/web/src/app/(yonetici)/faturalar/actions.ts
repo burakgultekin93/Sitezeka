@@ -6,7 +6,7 @@ import { faturaDogrula, faturaOku, okunamadiSonucu, type FaturaTaslagi, type Fat
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import { demoModuAcik } from "@/lib/veri/banka";
-import { dagitimDaireleri, mevcutFaturalar, onizlemeSeti, ORNEKLER } from "@/lib/veri/fatura";
+import { FATURA_KAYNAKLI, dagitimDaireleri, mevcutFaturalar, onizlemeSeti, ORNEKLER } from "@/lib/veri/fatura";
 import { TURLER, type Anahtar, type FaturaForm, type IslemSonucu, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
 import { tutarMetniniCevir } from "@/lib/format";
 
@@ -150,7 +150,7 @@ export async function faturaDemoSifirla(): Promise<IslemSonucu> {
   if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
   const site = await siteGetir();
   const sayi = await db.$transaction(async (tx) => {
-    const giderler = await tx.gider.findMany({ where: { siteId: site.id }, select: { id: true } });
+    const giderler = await tx.gider.findMany({ where: { siteId: site.id, ...FATURA_KAYNAKLI }, select: { id: true } });
     const gIds = giderler.map((g) => g.id);
     const tah = await tx.tahakkuk.findMany({ where: { siteId: site.id, giderId: { in: gIds } }, select: { id: true } });
     const tIds = tah.map((t) => t.id);
