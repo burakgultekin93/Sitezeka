@@ -76,5 +76,6 @@ Format: | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 | ID | Görev | Ajan | Durum | Bitti kriteri | Not |
 |---|---|---|---|---|---|
 | G-43 | QA2-01 panel %88,7 biçimi; QA2-02 hızlı katılım (32) ile madde 4 "sayı var/pay yok"; g29 e2e networkidle aşımı | frontend | 🔄 | prova + e2e tam geçer | |
-| G-44 | QA2-04 asistan tahsilat = tahsilatOrani (son 6 ay, %88,7); QA2-05 genel kurul cevabına nisap/oylama özeti | backend | 🔄 | asistan testleri | |
+| G-44 | QA2-04 asistan tahsilat = tahsilatOrani (son 6 ay, %88,7); QA2-05 genel kurul cevabına nisap/oylama özeti | backend | ✅ | asistan testleri | |
 | G-45 | Senaryo/kılavuz rakamları son ekranla (QA2-06), "yapım aşamasında" notları kaldır | pazarlama/arsiv | ⏳ | prova görüntüleriyle aynı | G-43/44 sonrası |
+- (pilot) Toplanti'ya gerçek çağrı gönderim tarihi alanı; çağrı süresi kontrolü bugünden değil o tarihten

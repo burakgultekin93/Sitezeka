@@ -1,4 +1,4 @@
-import { bakiyeHesapla, type BakiyeSonuc } from "@sitezeka/hesap";
+import { bakiyeHesapla, tahsilatOrani, type BakiyeSonuc } from "@sitezeka/hesap";
 import { eksikListesi } from "@sitezeka/takvim";
 import { dogalSira, donemAdi, daireKoduNormalize, oncekiDonem, tarihTR, tl } from "./bicim.js";
 import type { AracSonucu, AsistanVeri, DaireKaydi, Taslak, Ton } from "./tipler.js";
@@ -123,6 +123,16 @@ export function eksikYukumlulukler(veri: AsistanVeri, girdi: { ay?: string } = {
   };
 }
 
+/** Panel ve sakin portalıyla aynı tanım: son 6 ay, vadesi gelmiş, anapara (tazminat hariç). */
+export function genelTahsilatOrani(veri: AsistanVeri) {
+  const mahsuplar = veri.daireler.flatMap((d) => {
+    const borclar = veri.tahakkuklar.filter((t) => t.daire === d.kod).map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade }));
+    const odemeler = veri.odemeler.filter((o) => o.daire === d.kod).map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus }));
+    return bakiyeHesapla(borclar, odemeler, veri.bugun, veri.ayar ?? {}).mahsuplar;
+  });
+  return tahsilatOrani(veri.tahakkuklar.map((t) => ({ id: t.id, anaparaKurus: t.tutarKurus, vade: t.vade })), mahsuplar, veri.bugun);
+}
+
 export function tahsilatOzeti(veri: AsistanVeri, girdi: { donem?: string } = {}): AracSonucu {
   const donem = girdi.donem ?? veri.bugun.slice(0, 7);
   const tahakkuk = veri.tahakkuklar.filter((t) => t.donem === donem).reduce((s, t) => s + t.tutarKurus, 0);
@@ -130,16 +140,19 @@ export function tahsilatOzeti(veri: AsistanVeri, girdi: { donem?: string } = {})
   const borclar = daireBorclari(veri).filter((b) => b.toplamKurus > 0);
   const acik = borclar.reduce((s, b) => s + b.toplamKurus, 0);
   const oran = tahakkuk > 0 ? `%${(Math.round((tahsilat * 1000) / tahakkuk) / 10).toFixed(1).replace(".", ",")}` : "-";
+  // Ana rakam: panel/sakin portalı ile aynı tek tanım (packages/hesap tahsilatOrani).
+  const genel = genelTahsilatOrani(veri);
+  const genelStr = `%${genel.oran.toFixed(1).replace(".", ",")}`;
   return {
     arac: "tahsilat_ozeti",
     girdi: { donem },
-    ozet: `${donemAdi(donem)}: tahakkuk ${tl(tahakkuk)}, tahsilat ${tl(tahsilat)} (${oran}); site genelinde açık borç ${tl(acik)}, ${borclar.length} daire.`,
-    filtre: `Dönem: ${donemAdi(donem)}. Tahsilat = o ay alınan ödemeler (önceki dönem borçları dahil olabilir). Hesap motoru (${tarihTR(veri.bugun)}).`,
-    veri: { donem, tahakkukKurus: tahakkuk, tahsilatKurus: tahsilat, acikBorcKurus: acik, borcluDaireSayisi: borclar.length },
-    llmVeri: { donem, tahakkukKurus: tahakkuk, tahsilatKurus: tahsilat, acikBorcKurus: acik, borcluDaireSayisi: borclar.length },
+    ozet: `Tahsilat oranı ${genelStr} (son 6 ay, vadesi gelmiş anapara, gecikme tazminatı hariç). ${donemAdi(donem)} ayı: tahakkuk ${tl(tahakkuk)}, tahsilat ${tl(tahsilat)} (${oran}); site genelinde açık borç ${tl(acik)}, ${borclar.length} daire.`,
+    filtre: `Ana oran: son 6 ay, vadesi gelmiş anapara, tazminat hariç (panel ile aynı tanım). Dönem: ${donemAdi(donem)}. Tahsilat = o ay alınan ödemeler (önceki dönem borçları dahil olabilir). Hesap motoru (${tarihTR(veri.bugun)}).`,
+    veri: { tahsilatOrani6Ay: genel.oran, donem, tahakkukKurus: tahakkuk, tahsilatKurus: tahsilat, acikBorcKurus: acik, borcluDaireSayisi: borclar.length },
+    llmVeri: { tahsilatOrani6Ay: genel.oran, donem, tahakkukKurus: tahakkuk, tahsilatKurus: tahsilat, acikBorcKurus: acik, borcluDaireSayisi: borclar.length },
     tablo: {
       basliklar: ["Kalem", "Tutar"],
-      satirlar: [["Dönem tahakkuku", tl(tahakkuk)], ["Dönem tahsilatı", tl(tahsilat)], ["Tahsilat / tahakkuk", oran], ["Site genelinde açık borç", tl(acik)], ["Borçlu daire sayısı", String(borclar.length)]],
+      satirlar: [["Tahsilat oranı (son 6 ay)", genelStr], [`${donemAdi(donem)} tahakkuku`, tl(tahakkuk)], [`${donemAdi(donem)} tahsilatı`, tl(tahsilat)], [`${donemAdi(donem)} tahsilat / tahakkuk`, oran], ["Site genelinde açık borç", tl(acik)], ["Borçlu daire sayısı", String(borclar.length)]],
     },
     kaynak: "hesap",
   };
@@ -173,13 +186,37 @@ export function genelKurulDurumu(veri: AsistanVeri): AracSonucu {
   if (g?.planliToplantiTarihi) satirlar.push(["Planlı toplantı", `${tarihTR(g.planliToplantiTarihi)} (${gun(veri.bugun, g.planliToplantiTarihi)} gün sonra)`]);
   else satirlar.push(["Planlı toplantı", "yok"]);
   satirlar.push(["Çağrı", g?.planliToplantiTarihi ? (g.cagriGonderildi ? "hazırlandı" : "henüz hazırlanmadı") : "-"]);
+  const ekler: string[] = [];
+  if (g?.planliToplantiTarihi && g.cagri) {
+    const c = g.cagri;
+    satirlar.push(["Çağrı süresi", `${c.gun} gün kaldı; ${c.saglandi ? "yasal süre yeterli" : "yasal süre için çok geç, tarih ertelenmeli"}`]);
+    ekler.push(`Toplantıya ${c.gun} gün var; çağrı süresi ${c.saglandi ? "yeterli" : "yetersiz"}.`);
+  }
+  if (g?.planliToplantiTarihi && g.hazirun) {
+    const h = g.hazirun;
+    if (!h.alindi) {
+      satirlar.push(["Hazirun", "Hazirun henüz alınmadı; Genel Kurul sayfasından başlatabilirsiniz."]);
+      ekler.push("Hazirun henüz alınmadı; Genel Kurul sayfasından başlatabilirsiniz.");
+    } else {
+      const nisap = h.nisapAranir ? (h.nisapSaglandi ? "toplantı nisabı sağlandı" : "toplantı nisabı sağlanamadı") : "toplantı nisabı aranmaz";
+      satirlar.push(["Hazirun", `${h.hazirOy}/${h.toplamOy} bölüm, arsa payı ${h.hazirPay}/${h.toplamPay}; ${nisap}`]);
+      ekler.push(`Hazır ${h.hazirOy}/${h.toplamOy} bölüm (arsa payı ${h.hazirPay}/${h.toplamPay}); ${nisap}.`);
+    }
+  }
+  if (g?.maddeler?.length) {
+    const ad = { KABUL: "KABUL", RET: "RET", NISAP_YOK: "karar nisabı sağlanamadı", KARAR_ALINMAZ: "karar alınmaz" } as const;
+    for (const m of g.maddeler) satirlar.push([`Madde ${m.sira}`, `${m.baslik}: ${ad[m.sonuc]} (kabul ${m.kabulOy}, ret ${m.retOy}, çekimser ${m.cekimserOy})`]);
+    const say = (s: string) => g.maddeler!.filter((m) => m.sonuc === s).length;
+    ekler.push(`Oylama: ${say("KABUL")} madde kabul, ${say("RET")} ret, ${say("NISAP_YOK")} nisap sağlanamadı, ${say("KARAR_ALINMAZ")} maddede karar alınmaz.`);
+  }
+  const bas = g?.planliToplantiTarihi ? `Planlı genel kurul ${tarihTR(g.planliToplantiTarihi)}; çağrı ${g.cagriGonderildi ? "hazır" : "henüz hazırlanmadı"}.` : "Planlanmış genel kurul yok.";
   return {
     arac: "genel_kurul_durumu",
     girdi: {},
-    ozet: g?.planliToplantiTarihi ? `Planlı genel kurul ${tarihTR(g.planliToplantiTarihi)}; çağrı ${g.cagriGonderildi ? "hazır" : "henüz hazırlanmadı"}.` : "Planlanmış genel kurul yok.",
-    filtre: "Kaynak: Genel Kurul kayıtları. Yasal süre/nisap kontrolü için Genel Kurul ekranındaki motoru kullanın.",
+    ozet: [bas, ...ekler].join(" "),
+    filtre: "Kaynak: Genel Kurul kayıtları; nisap ve çağrı süresi genel kurul hesap motoru ile (eşikler DOĞRULANMADI, avukat onayı bekliyor).",
     veri: g ?? null,
-    llmVeri: g ? { sonToplantiTarihi: g.sonToplantiTarihi ?? null, planliToplantiTarihi: g.planliToplantiTarihi ?? null, cagriGonderildi: !!g.cagriGonderildi } : null,
+    llmVeri: g ? { sonToplantiTarihi: g.sonToplantiTarihi ?? null, planliToplantiTarihi: g.planliToplantiTarihi ?? null, cagriGonderildi: !!g.cagriGonderildi, cagri: g.cagri ?? null, hazirun: g.hazirun ?? null, maddeler: g.maddeler ?? null } : null,
     tablo: { basliklar: ["Konu", "Durum"], satirlar },
     kaynak: "veri",
   };

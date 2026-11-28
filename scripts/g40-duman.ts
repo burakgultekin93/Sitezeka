@@ -38,7 +38,8 @@ async function main() {
   assert.ok(k.ok);
   const r = await hazirunDurumu();
   console.log("gündem sonuçları:", r.gundem.map((g) => `${g.kabulOy}/${g.retOy}/${g.cekimserOy}=${g.sonuc}`).join(" "));
-  assert.equal((await toplantiGetir()).kararlar.length, t.gundem.length);
+  // dilek-temenni maddesinde karar alınmaz (kararAlinmazMi)
+  assert.equal((await toplantiGetir()).kararlar.length, t.gundem.filter((g) => !/dilek/i.test(g.baslik)).length);
 
   for (const tur of ["cagri", "hazirun", "tutanak", "karar-defteri"]) {
     const res = await GET(new Request("http://x"), { params: Promise.resolve({ tur }) });

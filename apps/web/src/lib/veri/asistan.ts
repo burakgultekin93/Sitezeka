@@ -1,6 +1,8 @@
 import type { Kayit, Yukumluluk } from "@sitezeka/takvim";
 import type { AsistanVeri } from "@sitezeka/asistan";
 import { db } from "@/lib/db";
+import { cagriKontrol } from "@sitezeka/genel-kurul";
+import { hazirunDurumu, kararAlinmazMi, toplantiGetir } from "./genel-kurul";
 import { ayarDonustur, BUGUN, daireleriGetir, siteGetir } from "./daireler";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -39,6 +41,7 @@ export async function asistanVerisiKur(siteId?: string): Promise<AsistanVeri> {
     yukumlulukId: k.yukumlulukId, donem: k.donem, durum: k.durum, tamamlanma: k.tamamlanma ? iso(k.tamamlanma) : null,
   }));
 
+  const genelKurul = await genelKurulBilgisi(toplanti ? { birinciTarih: iso(toplanti.birinciTarih), ikinciTarih: toplanti.ikinciTarih ? iso(toplanti.ikinciTarih) : null, durum: toplanti.durum } : null);
   return {
     siteAd: site.ad,
     bugun: BUGUN,
@@ -52,10 +55,35 @@ export async function asistanVerisiKur(siteId?: string): Promise<AsistanVeri> {
       oneriDaire: h.oneriDaire ? kod(h.oneriDaire) : null,
       guven: h.guven != null ? Math.round(Number(h.guven) * 100) : null,
     })),
-    genelKurul: {
-      sonToplantiTarihi: null,
-      planliToplantiTarihi: toplanti ? iso(toplanti.birinciTarih) : null,
-      cagriGonderildi: toplanti ? toplanti.durum !== "TASLAK" : false,
+    genelKurul,
+  };
+}
+
+async function genelKurulBilgisi(t: { birinciTarih: string; ikinciTarih: string | null; durum: string } | null): Promise<AsistanVeri["genelKurul"]> {
+  if (!t) return { sonToplantiTarihi: null, planliToplantiTarihi: null, cagriGonderildi: false };
+  const c = cagriKontrol(BUGUN, t.birinciTarih, t.ikinciTarih);
+  const [tv, r] = await Promise.all([toplantiGetir(), hazirunDurumu()]);
+  const alindi = tv.katilimlar.length > 0;
+  const kararOf = new Map(r.gundem.map((g) => [g.gundemId, g]));
+  const oyVar = tv.oylar.length > 0;
+  return {
+    sonToplantiTarihi: null,
+    planliToplantiTarihi: t.birinciTarih,
+    cagriGonderildi: t.durum !== "TASLAK",
+    cagri: { gun: c.cagriGun, saglandi: c.cagriSaglandi, uyarilar: c.uyarilar },
+    hazirun: {
+      alindi, hazirOy: r.hazirOy, toplamOy: r.toplamOy, hazirPay: r.hazirPay, toplamPay: r.toplamPay,
+      nisapAranir: r.toplanti.aranir, nisapSaglandi: r.toplanti.saglandi, aciklama: r.toplanti.aciklama,
     },
+    ...(alindi && oyVar ? {
+      maddeler: tv.gundem.map((g) => {
+        const s = kararOf.get(g.id);
+        return {
+          sira: g.sira, baslik: g.baslik,
+          sonuc: kararAlinmazMi(g.baslik) ? ("KARAR_ALINMAZ" as const) : (s?.sonuc ?? ("NISAP_YOK" as const)),
+          kabulOy: s?.kabulOy ?? 0, retOy: s?.retOy ?? 0, cekimserOy: s?.cekimserOy ?? 0,
+        };
+      }),
+    } : {}),
   };
 }

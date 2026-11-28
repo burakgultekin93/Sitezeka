@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ARAC_SEMALARI, bankaBekleyen, borcluDaireler, cevapUret, claudeFetchIstemcisi, daireBorclari, daireOzeti, eksikYukumlulukler,
-  genelKurulDurumu, hatirlatmaTaslagi, smsMetni, istekGovdesiOlustur, niyetCoz, ONERI_SORULARI, soruMaskele, tahsilatOzeti, tl, type ClaudeIstemci,
+  genelKurulDurumu, genelTahsilatOrani, hatirlatmaTaslagi, smsMetni, istekGovdesiOlustur, niyetCoz, ONERI_SORULARI, soruMaskele, tahsilatOzeti, tl, type ClaudeIstemci,
 } from "../src/index.js";
 import { demoVeri } from "./veri.js";
 
@@ -213,6 +213,33 @@ describe("soru kalıpları", () => {
     const g = await cevapUret("Genel kurul durumu ne?", veri, { demoMode: true });
     expect(g.adimlar[0]!.arac).toBe("genel_kurul_durumu");
     expect(g.cevapMetni).toContain("20.12.2026");
+  });
+
+  it("tahsilat ana rakamı panel ile aynı tanım (son 6 ay) ve Kasım ikinci satırda", async () => {
+    const c = await cevapUret("Tahsilat nasıl gidiyor?", veri, { demoMode: true });
+    const o = genelTahsilatOrani(veri).oran;
+    const str = `%${o.toFixed(1).replace(".", ",")}`;
+    expect(c.cevapMetni).toContain(`Tahsilat oranı ${str} (son 6 ay`);
+    expect(c.cevapMetni.indexOf("son 6 ay")).toBeLessThan(c.cevapMetni.indexOf("Kasım 2026"));
+    expect(c.tablo!.satirlar[0]).toEqual(["Tahsilat oranı (son 6 ay)", str]);
+  });
+
+  it("genel kurul: hazirun alınmadı / nisap + madde sonuçları", () => {
+    const g0 = { planliToplantiTarihi: "2026-12-20", cagriGonderildi: true, cagri: { gun: 22, saglandi: true, uyarilar: [] },
+      hazirun: { alindi: false, hazirOy: 0, toplamOy: 48, hazirPay: 0, toplamPay: 1000, nisapAranir: true, nisapSaglandi: false, aciklama: "" } };
+    expect(genelKurulDurumu({ ...veri, genelKurul: g0 }).ozet).toContain("Hazirun henüz alınmadı; Genel Kurul sayfasından başlatabilirsiniz.");
+    expect(genelKurulDurumu({ ...veri, genelKurul: g0 }).ozet).toContain("22 gün");
+    const g1 = { ...g0, hazirun: { ...g0.hazirun, alindi: true, hazirOy: 32, hazirPay: 700, nisapSaglandi: true },
+      maddeler: [
+        { sira: 1, baslik: "Bütçe", sonuc: "KABUL" as const, kabulOy: 30, retOy: 2, cekimserOy: 0 },
+        { sira: 2, baslik: "Yakıt", sonuc: "RET" as const, kabulOy: 10, retOy: 22, cekimserOy: 0 },
+        { sira: 3, baslik: "Dilek ve temenniler", sonuc: "KARAR_ALINMAZ" as const, kabulOy: 0, retOy: 0, cekimserOy: 0 },
+      ] };
+    const r = genelKurulDurumu({ ...veri, genelKurul: g1 });
+    expect(r.ozet).toContain("32/48");
+    expect(r.ozet).toContain("toplantı nisabı sağlandı");
+    expect(r.ozet).toContain("1 madde kabul, 1 ret, 0 nisap sağlanamadı, 1 maddede karar alınmaz");
+    expect(r.tablo!.satirlar.some((x) => x[0] === "Madde 3" && x[1]!.includes("karar alınmaz"))).toBe(true);
   });
 
   it("öneri çiplerinin hepsi desteklenir", async () => {

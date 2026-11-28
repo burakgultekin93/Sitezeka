@@ -16,6 +16,15 @@ export interface GenelKurulBilgi {
   planliToplantiTarihi?: string | null;
   cagriGonderildi?: boolean;
   notlar?: string;
+  /** Çağrı bugün yapılırsa birinci toplantıya kalan gün ve yasal süre (packages/genel-kurul cagriKontrol). */
+  cagri?: { gun: number; saglandi: boolean; uyarilar: string[] };
+  /** Hazirun/nisap (packages/genel-kurul nisapHesapla). Katılım yoksa alindi=false. */
+  hazirun?: {
+    alindi: boolean; hazirOy: number; toplamOy: number; hazirPay: number; toplamPay: number;
+    nisapAranir: boolean; nisapSaglandi: boolean; aciklama: string;
+  };
+  /** Oylama yapıldıysa madde bazında sonuç. */
+  maddeler?: Array<{ sira: number; baslik: string; sonuc: "KABUL" | "RET" | "NISAP_YOK" | "KARAR_ALINMAZ"; kabulOy: number; retOy: number; cekimserOy: number }>;
 }
 
 export interface AsistanVeri {
