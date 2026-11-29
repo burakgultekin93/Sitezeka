@@ -13,6 +13,7 @@ Bu repo, kodu yazan 8 ajanlı Claude Code ekibinin ("ajans") kurulumunu içerir.
 | `.claude/agents/` | Müdür (ana oturum, Opus, tek yetkili) + 7 alt ajan (arge, pazarlama, backend, frontend, hukuk: Sonnet · qa, arsiv: Haiku) |
 | `.claude/skills/` | Ortak kurallar: tasarım sistemi, hesap motoru, KMK kuralları, demo verisi |
 | `.claude/settings.json` | Ajanların onaysız çalıştırabileceği komutlar |
+| `docs/DEVIR.md` | **Projeyi devralan için tam özet: ne nerede, nasıl çalışır, son durum** |
 | `docs/` | Vizyon, demo planı, görevler, kararlar, onaylar, Burak'ın işleri |
 | `scripts/drive-sync.sh` | Belgeleri Google Drive "Site Zeka" klasörüne senkronlar |
 
