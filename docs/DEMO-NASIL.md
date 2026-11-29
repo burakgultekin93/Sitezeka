@@ -118,6 +118,26 @@ Rakamlar Kalevar Demo Sitesi'nin sahte verisine göredir (kaynak: son demo prova
 
 ---
 
+## 3b. V2 ekranları (menüde; isteğe bağlı, süre varsa)
+
+Her gösterimden önce sunucu kapalıyken `pnpm demo:sifirla`. Rakamlar sahte veriye göredir.
+
+- **Panel** (`/panel`): yaşlandırma kartını açın (borcun gecikme yaşına göre dağılımı). Kilit rakam tanımlı değil; kartı gösterin, rakamı sayın.
+- **Borçlandır** (`/borclandir`): Aralık aidatı için "Önizle" → arsa payıyla **48.123,45 ₺**; B-7 **4.589,78 → 5.255,49 ₺**. Sonra "Geri al" ile **4.589,78 ₺**'ye dönün.
+- **Tahsilat** (`/tahsilat`, makbuz `/makbuz/[no]`): B-7'ye **1.000 ₺** tahsilat girin; makbuzda tutar "Bin Türk Lirası", B-7 **3.589,78 ₺**. Tahsilatı "İptal" edin; bakiye **4.589,78 ₺**'ye döner.
+- **Cari** (`/cari`, `/cari/[id]`): bir dairenin cari hesabını açın, tahsilat hareketini gösterin. Kilit rakam tanımlı değil.
+- **Kasa** (`/kasa`): tahsilat ve ödeme hareketlerini gösterin. Kilit rakam tanımlı değil.
+- **Giderler** (`/giderler`): Kasım gider toplamı **52.471,00 ₺**. Bir giderde "Geri al" ile düzeltme anlatın.
+- **Raporlar** (`/raporlar`, `/raporlar/[tur]`): "Bu dönem öne çıkanlar" kartında elektrik **11.260 → 15.201 ₺ (+%35)**. "Mizan dengeli" rozetini ve Excel indirmeyi gösterin.
+- **Aktarım** (`/aktarim`): Yönetimcell/Excel sihirbazı: tür seç, yükle, sütun eşleştir (TCKN alınmaz), doğrula, uygula, geri al. Kilit rakam tanımlı değil.
+- **İletişim** (`/iletisim`): borçlulara toplu SMS → **16 alıcı**, kredi **500 → 484**, durum "simüle edildi". Gerçek SMS gitmez.
+- **Sayaç** (`/sayac`): sayaç okumaları ve yakıt/su dağıtımı. Kilit rakam tanımlı değil.
+- **Hukuk** (`/hukuk`): ihtar adayları **B-3, B-7, B-11, B-14**. Her daire için ayrı .docx; başlıkta "TASLAK — AVUKAT ONAYI BEKLİYOR".
+- **Kurulum / Başlarken** (`/kurulum`, `/baslarken`): kurulum sihirbazı ve başlangıç listesi. Sunum süresini saatle ölçün (2 dakika hedefi).
+- **Giriş** (`/giris`): telefon + kod. Demo kullanıcılar: **0555 000 00 01** yönetici, **02** denetçi, **03** kurul üyesi, **07** sakin (B-7). Kod ekranda görünür; gerçek SMS gitmez.
+
+---
+
 ## 4. Sorun giderme
 
 | Belirti | Çözüm |

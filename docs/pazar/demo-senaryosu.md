@@ -9,6 +9,8 @@ Sol menü adları: Gösterge Paneli · Daireler · Tahsilat / Bakiye · Faturala
 ## Süre planı
 Açılış 1 dk · hikâye 1 dk · Asistan açılış 2 dk · bakiye 1,5 · banka 2 · fatura 2 · takvim 1,5 · genel kurul 2 · Asistan kapanış 1,5 · kapanış/pilot 1,5 = 16 dk üst sınır; sıkışırsan takvimi 1 dk'ya çek.
 
+Not: An 4b (muhasebe, 2 dk) ve An 6b (Yönetimcell geçişi, 1,5 dk) süreyi ~3,5 dk uzatır. Sıkışırsa önce "Zaman kalırsa" ve takvim 1 dk'ya çekilir; An 4b/6b tamamen atlanabilir.
+
 ## Demo öncesi kontrol listesi (5 madde)
 1. Sunucu kapalıyken `pnpm demo:sifirla`, sonra `pnpm demo`; adres http://localhost:3000. `pnpm dev` açık olmasın.
 2. Tarayıcı tam ekran (masaüstü genişlik); sekme yakınlaştırma %100; diğer sekmeler kapalı; bildirimler sessiz.
@@ -54,6 +56,14 @@ Ekran: aynı panel. "Bir yönetici düşünün (kurgusal), ayın sonu geldi. Fat
 - Vay be: "Faturayı yazmadım, baktım ve onayladım."
 - İtiraz: "Başkalarının da fatura okuması var." Cevap: "Okumak yetmez; dağıtımı, hangi daire, hangi anahtarla, onaydan önce görüyorsunuz." Rakip hakkında iddiaya girme.
 
+### An 4b — Muhasebe tamam: Borçlandır → Tahsilat/makbuz → Raporlar (2 dk)
+- Yol: `/borclandir` (Aralık aidatı "Önizle", sonra "Geri al") → `/tahsilat` (B-7, 1.000 ₺) → `/makbuz/[no]` → `/raporlar`.
+- Ekranda: Aralık aidatı önizlemesi arsa payıyla **48.123,45 ₺**; B-7 **4.589,78 → 5.255,49 ₺**, sonra geri alınır. 1.000 ₺ tahsilatın makbuzu "Bin Türk Lirası" yazar; B-7 **3.589,78 ₺**; tahsilat iptal edilip **4.589,78 ₺**'ye dönülür. Raporlarda "mizan dengeli" rozeti ve Excel indirme.
+- Sunucu: "Borç yazmak, tahsilat almak, makbuz kesmek, mizanı tutmak aynı yerde. Yanlışı geri alır ya da iptal edersiniz; izi kalır."
+- Vay be: "Borçtan makbuza, makbuzdan mizana tek akış."
+- Replik (sunucu): "Bu raporu muhasebeciniz de aynı rakamlarla kontrol edebilir."
+- İtiraz: "Mizan dengeli ise muhasebe tamam mı?" Cevap: "Denge bir kontrol; muhasebe onayının yerini tutmaz. Son sözü muhasebeci verir."
+
 ### An 5 — Yükümlülük takvimi (1,5 dk)
 - Yol: `/takvim`. Tık: 1) Takvim, 2) "Eksikler ve takvim" sekmesi (açılışta), 3) bir maddede "Yapıldı olarak işaretle" (isteğe bağlı).
 - Ekranda: **"Kasım 2026: 4 eksik"** (Bakım 3, Fatura 1): Asansör, Jeneratör, Hidrofor bakımı (13 gün gecikti) ve Su faturası (8 gün gecikti). Altta ay görünümü, renkler yapıldı / gecikti / yaklaşıyor / bekliyor.
@@ -71,6 +81,14 @@ Ekran: aynı panel. "Bir yönetici düşünün (kurgusal), ayın sonu geldi. Fat
 - Vay be: "Genel kurul evrakı elimde."
 - İtiraz: "Hukuka uygun mu?" Cevap: "Şablonlar avukat gözüyle hazırlanıyor ve onaya tabi; şu an taslak, bilerek."
 
+### An 6b — Yönetimcell'den geçiş: Excel aktarım sihirbazı + kurulum 2 dakika (1,5 dk)
+- Yol: `/aktarim` (tür seç, örnek Excel yükle, sütun eşleştir, doğrula, uygula, gerekirse geri al) → `/kurulum` ("Başlarken" listesi).
+- Ekranda: sihirbazın adımları (tür, yükleme, sütun eşleştirme, doğrulama, uygulama); TCKN sütunu alınmaz. "Uygula" sonrası "Geri al" düğmesi görünür. Kurulum listesi kısa ve adım adım.
+- Sunucu: "Yönetimcell'deki verinizi Excel'e alın; bu sihirbaz sütunları eşleştirir, doğrular, uygular. Kurulum da iki dakika hedefi; saatle ölçün."
+- Vay be: "Kimlik numarası istenmiyor; aktarılan veri önce doğrulanıyor."
+- Replik (itiraz): "Yanlış aktarırsak ne olur?" Cevap: "Uygulamadan önce doğrulama adımı var; uygulanan aktarım geri alınabiliyor. Pilotta verinizi biz taşıyoruz."
+- Not: Aktarım demoda örnek dosyayla çalışır; gerçek veri taşıma pilot işidir, sahneden söz verme.
+
 ### An 7 — Asistanla kapanış: "Bunu sen de sor" (1,5 dk)
 Yol: Asistan penceresi. Salondan soru al; desteklenen sorular:
 - "En çok borcu olan 5 daire" (borç listesi)
@@ -82,7 +100,7 @@ Desteklenmeyen soru gelirse: "Bu hâlâ demo; hazır sorulardan gidiyorum, gerç
 Sunucu: "Az önce gördüğünüz her şey bu kutuya sorulabiliyor. Karar sizde."
 
 ### Zaman kalırsa 30 sn
-Sakin portalı: `/sakin` → B Blok → B-7; ekranda **4.589,78 ₺** borç ve "Paranız nereye gitti?" bölümü. Sakin yalnızca kendi borcunu, ödemelerini ve ortak gider payını görür; "Ödedim, bildir" yöneticinin onayına düşer. Veri taşıma (Excel/Yönetimcell içe aktarma) demoda yok: "pilotta verinizi biz taşıyoruz" de.
+Sakin portalı: `/sakin` → B Blok → B-7; ekranda **4.589,78 ₺** borç ve "Paranız nereye gitti?" bölümü. Sakin yalnızca kendi borcunu, ödemelerini ve ortak gider payını görür; "Ödedim, bildir" yöneticinin onayına düşer. Excel aktarım sihirbazı artık An 6b'de gösterilir; gerçek veri taşıma demoda yok: "pilotta verinizi biz taşıyoruz" de.
 
 ## Kapanış ve sonraki adım (1,5 dk)
 - Özet: "Fatura, banka, bakiye, takvim, genel kurul: ay sonu bir saat. AI önerir, siz onaylarsınız. Verinizi taşımaya yardım ediyoruz."
@@ -100,4 +118,6 @@ Sakin portalı: `/sakin` → B Blok → B-7; ekranda **4.589,78 ₺** borç ve "
 2. **"Hukuken kesin / hukuka tam uygun"**: yok. Doğrusu: "avukat onayına tabi taslak". Nisap ekranında "DOĞRULANMADI" rozeti var.
 3. **Gerçek ödeme/SMS var demek**: yok; ödeme ve SMS gösterimdir, hatırlatmalar taslak olarak kalır.
 4. **"AI otomatik yapar"**: her zaman "önerir, siz onaylarsınız".
-5. Demoda olmayan özellikleri (veri taşıma ekranı, gerçek SMS/e-posta, online ödeme, duyuru) varmış gibi gösterme; "pilotta" de. Rakip hakkında doğrulanamaz iddia kurma.
+5. Demoda olmayan özellikleri (gerçek veri taşıma, gerçek SMS/e-posta, online ödeme, duyuru) varmış gibi gösterme; "pilotta" de. Rakip hakkında doğrulanamaz iddia kurma.
+6. **SMS gerçekten gönderilmez**: İletişim ekranındaki toplu SMS (16 alıcı, kredi 500 → 484) simülasyondur, durum "simüle edildi". "SMS gitti" deme.
+7. **Giriş kodu demoda ekranda**: `/giris` kodu ekranda görünür. "Telefonunuza kod geldi" diye anlatma; kodun demo olduğunu söyle.
