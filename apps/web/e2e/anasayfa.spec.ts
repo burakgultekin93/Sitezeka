@@ -23,7 +23,7 @@ test("menüden gezinme", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /B-12/ })).toBeVisible();
   await page.getByRole("tab", { name: "Birleşik" }).click();
   await expect(page.getByText("Toplam güncel borç")).toBeVisible();
-  await menu.getByRole("link", { name: "Banka" }).click();
+  await menu.getByRole("link", { name: "Banka", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Banka ekstresi" })).toBeVisible();
 });
 

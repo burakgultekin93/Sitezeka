@@ -1,0 +1,263 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Eye, Printer, Receipt, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button, LinkButton } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Pencere } from "@/components/ui/pencere";
+import { Select } from "@/components/ui/select";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Tutar } from "@/components/tutar";
+import { Alan } from "@/components/borclandir/ortak";
+import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
+import { tahsilatIptal, tahsilatKaydet, tahsilatOnizle } from "@/lib/veri/tahsilat-actions";
+import type { MakbuzOzet, OdemeYontemi, OdeyenSifat, TahsilatGirdi, TahsilatOnizleme, TahsilatSonuc } from "@/lib/veri/tahsilat";
+
+export interface DaireSecenek { kod: string; sakin: string; borcKurus: number }
+export interface KasaSecenek { id: string; ad: string; tur: "KASA" | "BANKA" }
+
+const SIFAT_ADI: Record<OdeyenSifat, string> = { MALIK: "Daire sahibi (malik)", KIRACI: "Kiracı", DIGER: "Başka biri" };
+const YONTEM_ADI: Record<OdemeYontemi, string> = { NAKIT: "Nakit", HAVALE_EFT: "Havale / EFT", KART: "Kart", CEK: "Çek" };
+
+export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }: { daireler: DaireSecenek[]; kasalar: KasaSecenek[]; makbuzlar: MakbuzOzet[]; bugun: string; ilkDaire?: string }) {
+  const router = useRouter();
+  const ilk = ilkDaire ? daireler.find((d) => d.kod === ilkDaire) : undefined;
+  const [arama, setArama] = React.useState(ilk ? ilk.kod : "");
+  const [acik, setAcik] = React.useState(false);
+  const [secili, setSecili] = React.useState<DaireSecenek | null>(ilk ?? null);
+  const [tutar, setTutar] = React.useState("");
+  const [tarih, setTarih] = React.useState(bugun);
+  const [kasaId, setKasaId] = React.useState(kasalar.find((k) => k.tur === "KASA")?.id ?? kasalar[0]?.id ?? "");
+  const [yontem, setYontem] = React.useState<OdemeYontemi>("NAKIT");
+  const [sifat, setSifat] = React.useState<OdeyenSifat>("MALIK");
+  const [adina, setAdina] = React.useState<"MALIK" | "KIRACI">("MALIK");
+  const [aciklama, setAciklama] = React.useState("");
+  const [on, setOn] = React.useState<TahsilatOnizleme | null>(null);
+  const [sonuc, setSonuc] = React.useState<TahsilatSonuc | null>(null);
+  const [hata, setHata] = React.useState<string | null>(null);
+  const [bekliyor, basla] = React.useTransition();
+  const [iptalHedef, setIptalHedef] = React.useState<MakbuzOzet | null>(null);
+  const [iptalMesaj, setIptalMesaj] = React.useState<string | null>(null);
+  const listeId = React.useId();
+
+  const oneriler = React.useMemo(() => {
+    const q = arama.trim().toLocaleLowerCase("tr");
+    if (!q) return daireler.slice().sort((a, b) => b.borcKurus - a.borcKurus).slice(0, 8);
+    return daireler.filter((d) => d.kod.toLocaleLowerCase("tr").includes(q) || d.sakin.toLocaleLowerCase("tr").includes(q)).slice(0, 8);
+  }, [arama, daireler]);
+
+  const degisti = () => { setOn(null); setHata(null); };
+  function kasaSec(id: string) {
+    setKasaId(id);
+    const k = kasalar.find((x) => x.id === id);
+    if (k) setYontem(k.tur === "BANKA" ? "HAVALE_EFT" : "NAKIT");
+    degisti();
+  }
+  function girdi(): TahsilatGirdi | null {
+    if (!secili) { setHata("Önce daireyi seçin. Daire kodunu (ör. B-7) ya da kişinin adını yazın."); return null; }
+    const t = tutarMetniniCevir(tutar);
+    if (t === null || t <= 0) { setHata("Tutarı 1.000,00 gibi yazın."); return null; }
+    if (!kasaId) { setHata("Paranın gireceği kasa ya da bankayı seçin."); return null; }
+    return { daireKod: secili.kod, tutarKurus: t, tarih, kasaId, odeyenSifat: sifat, adinaOdenen: adina, yontem, aciklama: aciklama.trim() || undefined };
+  }
+  function onizle() {
+    setSonuc(null);
+    const g = girdi();
+    if (!g) return;
+    basla(async () => {
+      const s = await tahsilatOnizle(g);
+      if (!s.ok) { setHata(s.hata); setOn(null); return; }
+      setHata(null); setOn(s.onizleme);
+    });
+  }
+  function kaydet() {
+    const g = girdi();
+    if (!g) return;
+    basla(async () => {
+      const s = await tahsilatKaydet(g);
+      if (!s.ok) { setHata(s.hata); return; }
+      setSonuc(s.sonuc); setOn(null); setHata(null); setTutar(""); setAciklama("");
+      router.refresh();
+    });
+  }
+  function yeni() { setSonuc(null); setSecili(null); setArama(""); setTutar(""); setOn(null); setHata(null); }
+
+  return (
+    <div className="grid gap-6">
+      {sonuc && (
+        <div role="status" data-testid="tahsilat-sonuc" data-makbuz={sonuc.makbuzNo} className="rounded-[var(--radius-card)] border border-success/40 bg-success-soft p-5">
+          <p className="flex items-center gap-2 font-semibold text-success-text"><CheckCircle2 className="size-5" aria-hidden /> Tahsilat kaydedildi · Makbuz no {sonuc.makbuzNo}</p>
+          <p className="mt-1 text-sm">{paraBicim(sonuc.mahsupToplamKurus)} borca düştü{sonuc.avansKurus > 0 ? `, ${paraBicim(sonuc.avansKurus)} avans olarak hesapta kaldı` : ""}. Kalan borç: {paraBicim(sonuc.kalanBorcKurus)}.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <LinkButton href={`/makbuz/${sonuc.makbuzNo}`} data-testid="makbuz-ac"><Receipt aria-hidden /> Makbuzu aç ve yazdır</LinkButton>
+            <Button variant="outline" onClick={yeni}>Yeni tahsilat</Button>
+          </div>
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Yeni tahsilat</CardTitle>
+          <CardDescription>Bilgileri doldurup “Önizle”ye basın. Önizlemede hiçbir şey kaydedilmez.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5">
+          <div className="grid gap-1.5">
+            <label htmlFor="t-daire" className="text-sm font-medium">Daire ya da kişi</label>
+            <div className="relative max-w-xl">
+              <Search className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground" aria-hidden />
+              <Input id="t-daire" role="combobox" aria-expanded={acik} aria-controls={listeId} aria-autocomplete="list" autoComplete="off" className="pl-9"
+                placeholder="Örn. B-7 ya da Karaca" value={arama}
+                onFocus={() => setAcik(true)} onBlur={() => setTimeout(() => setAcik(false), 150)}
+                onChange={(e) => { setArama(e.target.value); setSecili(null); setAcik(true); degisti(); }}
+                onKeyDown={(e) => { if (e.key === "Escape") setAcik(false); if (e.key === "Enter" && acik && oneriler[0] && !secili) { e.preventDefault(); setSecili(oneriler[0]); setArama(oneriler[0].kod); setAcik(false); degisti(); } }} />
+              {acik && !secili && (
+                <ul id={listeId} role="listbox" aria-label="Daire önerileri" className="absolute z-10 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-border bg-card p-1 shadow-xl">
+                  {oneriler.length === 0 && <li className="px-3 py-3 text-sm text-muted-foreground">Eşleşen daire yok.</li>}
+                  {oneriler.map((d) => (
+                    <li key={d.kod} role="option" aria-selected={false}>
+                      <button type="button" data-testid="daire-oneri" data-daire={d.kod} onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => { setSecili(d); setArama(d.kod); setAcik(false); degisti(); }}
+                        className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm hover:bg-muted">
+                        {d.kod} · {d.sakin} · {d.borcKurus > 0 ? `borç ${paraBicim(d.borcKurus)}` : "borcu yok"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {secili && (
+              <p className="text-sm" data-testid="secili-daire" data-borc={secili.borcKurus}>
+                <strong>{secili.kod}</strong> · {secili.sakin} · güncel borç <Tutar kurus={secili.borcKurus} tur="borc" />
+              </p>
+            )}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Alan etiket="Tutar (₺)" htmlFor="t-tutar"><Input id="t-tutar" inputMode="decimal" placeholder="Örn. 1.000,00" value={tutar} onChange={(e) => { setTutar(e.target.value); degisti(); }} /></Alan>
+            <Alan etiket="Tahsilat tarihi" htmlFor="t-tarih"><Input id="t-tarih" type="date" max={bugun} value={tarih} onChange={(e) => { setTarih(e.target.value); degisti(); }} /></Alan>
+            <Alan etiket="Para nereye girdi?" htmlFor="t-kasa">
+              <Select id="t-kasa" value={kasaId} onChange={(e) => kasaSec(e.target.value)}>{kasalar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select>
+            </Alan>
+            <Alan etiket="Ödeme şekli" htmlFor="t-yontem">
+              <Select id="t-yontem" value={yontem} onChange={(e) => { setYontem(e.target.value as OdemeYontemi); degisti(); }}>{(Object.keys(YONTEM_ADI) as OdemeYontemi[]).map((y) => <option key={y} value={y}>{YONTEM_ADI[y]}</option>)}</Select>
+            </Alan>
+            <Alan etiket="Parayı kim ödedi?" htmlFor="t-sifat">
+              <Select id="t-sifat" value={sifat} onChange={(e) => { setSifat(e.target.value as OdeyenSifat); degisti(); }}>{(Object.keys(SIFAT_ADI) as OdeyenSifat[]).map((s) => <option key={s} value={s}>{SIFAT_ADI[s]}</option>)}</Select>
+            </Alan>
+            <Alan etiket="Kimin borcuna sayılsın?" htmlFor="t-adina" ipucu="Kiracı hesabı yoksa seçim malik hesabına yazılır.">
+              <Select id="t-adina" value={adina} onChange={(e) => { setAdina(e.target.value as "MALIK" | "KIRACI"); degisti(); }}><option value="MALIK">Malik hesabı</option><option value="KIRACI">Kiracı hesabı</option></Select>
+            </Alan>
+          </div>
+          <Alan etiket="Açıklama (isteğe bağlı)" htmlFor="t-aciklama"><Input id="t-aciklama" maxLength={200} placeholder="Örn. Elden teslim alındı" value={aciklama} onChange={(e) => setAciklama(e.target.value)} className="max-w-xl" /></Alan>
+
+          {hata && <p role="alert" data-testid="tahsilat-hata" className="text-sm font-medium text-danger">{hata}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={onizle} disabled={bekliyor} data-testid="tahsilat-onizle"><Eye aria-hidden /> {bekliyor && !on ? "Hazırlanıyor…" : "Önizle"}</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {on && (
+        <Card data-testid="tahsilat-onizleme">
+          <CardHeader>
+            <CardTitle>Önizleme: {on.daireKod} · {on.cariAd}</CardTitle>
+            <CardDescription>{on.neden}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            {on.kirilim.length === 0 ? <p className="text-sm text-muted-foreground">Açık borç yok; tutarın tamamı avans olarak hesapta tutulur.</p> : (
+              <Table>
+                <THead><TR className="hover:bg-transparent"><TH>Dönem</TH><TH>Kalem</TH><TH>Ne için</TH><TH>Vade</TH><TH align="right">Düşen tutar</TH></TR></THead>
+                <TBody>
+                  {on.kirilim.map((k, i) => (
+                    <TR key={`${k.tahakkukId}-${k.tur}-${i}`} data-testid="onizleme-kirilim">
+                      <TD className="whitespace-nowrap">{k.donem}</TD><TD>{k.kalemAd}</TD>
+                      <TD>{k.tur === "TAZMINAT" ? <Badge tone="warning">Gecikme bedeli</Badge> : <Badge tone="neutral">Ana borç</Badge>}</TD>
+                      <TD className="whitespace-nowrap">{tarihBicim(k.vade)}</TD>
+                      <TD align="right"><Tutar kurus={k.tutarKurus} tur="alacak" /></TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            )}
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+              <div><dt className="text-muted-foreground">Ödenen</dt><dd className="font-semibold" data-testid="onizleme-tutar"><Tutar kurus={on.tutarKurus} tur="notr" /></dd></div>
+              <div><dt className="text-muted-foreground">Borca düşen</dt><dd className="font-semibold"><Tutar kurus={on.mahsupToplamKurus} tur="alacak" /></dd></div>
+              <div><dt className="text-muted-foreground">Avans (fazla ödeme)</dt><dd className="font-semibold"><Tutar kurus={on.avansKurus} tur="alacak" /></dd></div>
+              <div><dt className="text-muted-foreground">Kalan borç</dt><dd className="font-semibold" data-testid="onizleme-kalan" data-kurus={on.kalanBorcKurus}><Tutar kurus={on.kalanBorcKurus} tur="borc" /></dd></div>
+            </dl>
+            {on.uyarilar.length > 0 && <ul className="list-disc rounded-lg bg-warning-soft p-3 pl-7 text-sm text-warning-text">{on.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>}
+            <div><Button variant="accent" onClick={kaydet} disabled={bekliyor} data-testid="tahsilat-kaydet"><Receipt aria-hidden /> {bekliyor ? "Kaydediliyor…" : "Kaydet ve makbuz kes"}</Button></div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader><CardTitle>Son makbuzlar</CardTitle><CardDescription>Makbuz silinmez; iptal edilirse üzeri “İPTAL” damgalı kalır ve borç geri yazılır.</CardDescription></CardHeader>
+        <CardContent className="px-0 pb-2">
+          {iptalMesaj && <p role="status" data-testid="iptal-sonuc" className="mx-5 mb-3 rounded-lg border border-border bg-muted p-3 text-sm">{iptalMesaj}</p>}
+          {makbuzlar.length === 0 ? <p className="px-5 pb-4 text-sm text-muted-foreground">Henüz makbuz kesilmedi. İlk tahsilatı yukarıdan girebilirsiniz.</p> : (
+            <Table>
+              <THead><TR className="hover:bg-transparent"><TH>Makbuz no</TH><TH>Tarih</TH><TH>Daire</TH><TH align="right">Tutar</TH><TH>Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
+              <TBody>
+                {makbuzlar.map((m) => (
+                  <TR key={m.makbuzNo} data-testid="makbuz-satir" data-no={m.makbuzNo} data-durum={m.durum} data-daire={m.daireKod}>
+                    <TD><Link href={`/makbuz/${m.makbuzNo}`} className="flex min-h-11 items-center font-medium text-primary hover:underline">{m.makbuzNo}</Link></TD>
+                    <TD className="whitespace-nowrap">{tarihBicim(m.tarih)}</TD>
+                    <TD>{m.daireKod}</TD>
+                    <TD align="right"><Tutar kurus={m.tutarKurus} tur="notr" className={cn(m.durum === "IPTAL" && "line-through text-muted-foreground")} /></TD>
+                    <TD>{m.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : <Badge tone="success">Geçerli</Badge>}</TD>
+                    <TD align="right">
+                      <span className="inline-flex gap-1">
+                        <LinkButton href={`/makbuz/${m.makbuzNo}`} variant="ghost" size="sm" aria-label={`${m.makbuzNo} makbuzunu aç`}><Printer aria-hidden /></LinkButton>
+                        {m.durum === "AKTIF" && <Button variant="ghost" size="sm" data-testid="makbuz-iptal" onClick={() => { setIptalHedef(m); setIptalMesaj(null); }}>İptal</Button>}
+                      </span>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <IptalPenceresi hedef={iptalHedef} kapat={() => setIptalHedef(null)} bitti={(m) => { setIptalHedef(null); setIptalMesaj(m); router.refresh(); }} />
+    </div>
+  );
+}
+
+function IptalPenceresi({ hedef, kapat, bitti }: { hedef: MakbuzOzet | null; kapat: () => void; bitti: (m: string) => void }) {
+  const [gerekce, setGerekce] = React.useState("");
+  const [hata, setHata] = React.useState<string | null>(null);
+  const [bekliyor, basla] = React.useTransition();
+  React.useEffect(() => { setGerekce(""); setHata(null); }, [hedef?.makbuzNo]);
+  function gonder() {
+    if (!hedef) return;
+    if (gerekce.trim().length < 3) { setHata("İptal gerekçesini yazın (en az 3 harf)."); return; }
+    basla(async () => {
+      const s = await tahsilatIptal(hedef.odemeId, gerekce.trim());
+      if (!s.ok) { setHata(s.hata); return; }
+      bitti(`Makbuz ${hedef.makbuzNo} iptal edildi. ${hedef.daireKod} dairesinin kalan borcu ${paraBicim(s.sonuc.kalanBorcKurus)} oldu (ters fiş no ${s.sonuc.tersFisNo}).`);
+    });
+  }
+  return (
+    <Pencere acik={!!hedef} kapat={kapat} baslik="Makbuzu iptal et" testid="iptal-pencere">
+      {hedef && (
+        <>
+          <p className="mt-3 text-sm"><strong>{hedef.makbuzNo}</strong> · {hedef.daireKod} · {paraBicim(hedef.tutarKurus)}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Ödeme geri alınır ve borç yeniden yazılır. Makbuz silinmez, “İPTAL” damgasıyla kalır. Banka hareketinden gelen ödemeler buradan iptal edilemez.</p>
+          <label htmlFor="iptal-gerekce" className="mt-4 block text-sm font-medium">Gerekçe (zorunlu)</label>
+          <textarea id="iptal-gerekce" value={gerekce} onChange={(e) => { setGerekce(e.target.value); setHata(null); }} rows={3} placeholder="Örn. Yanlış daireye girildi" className="mt-1.5 w-full rounded-lg border border-border bg-card p-3 text-sm" />
+          {hata && <p role="alert" data-testid="iptal-hata" className="mt-2 text-sm font-medium text-danger">{hata}</p>}
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="outline" onClick={kapat} disabled={bekliyor}>Vazgeç</Button>
+            <Button variant="accent" onClick={gonder} disabled={bekliyor} data-testid="iptal-onayla">{bekliyor ? "İptal ediliyor…" : "Makbuzu iptal et"}</Button>
+          </div>
+        </>
+      )}
+    </Pencere>
+  );
+}

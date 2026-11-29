@@ -1,11 +1,14 @@
-import { BookUser, Building2, CalendarClock, FileText, Landmark, LayoutDashboard, PlusCircle, Receipt, Settings, Sparkles, Users, Wallet } from "lucide-react";
+import { BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet } from "lucide-react";
 
 export const MENU = [
   { href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard },
   { href: "/daireler", ad: "Daireler", ikon: Building2 },
   { href: "/borclandir", ad: "Borçlandır", ikon: Receipt },
   { href: "/cari", ad: "Cari hesaplar", ikon: BookUser },
-  { href: "/bakiye", ad: "Tahsilat / Bakiye", ikon: Wallet },
+  { href: "/tahsilat", ad: "Tahsilat", ikon: HandCoins },
+  { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet },
+  { href: "/kasa", ad: "Kasa ve banka", ikon: PiggyBank },
+  { href: "/giderler", ad: "Giderler", ikon: ReceiptText },
   { href: "/faturalar", ad: "Faturalar", ikon: FileText },
   { href: "/banka", ad: "Banka", ikon: Landmark },
   { href: "/takvim", ad: "Takvim", ikon: CalendarClock },

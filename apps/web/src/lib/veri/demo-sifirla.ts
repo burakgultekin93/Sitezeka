@@ -1,0 +1,22 @@
+// Demo verisini baştan kurar: `pnpm demo:sifirla` ile aynı temizle + yeniden yaz akışı (prisma/seed.ts, siteId bazlı).
+// Muhasebe fişleri, makbuzlar, banka onayları, faturalar dahil her şey seed'e döner. Yalnızca sunucuda ve DEMO_MODE açıkken çağırın.
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { promisify } from "node:util";
+
+const calistir = promisify(execFile);
+
+export async function demoVerisiniSifirla(): Promise<void> {
+  const kok = path.resolve(process.cwd(), "../..");
+  try {
+    await calistir("pnpm", ["exec", "tsx", "prisma/seed.ts"], {
+      cwd: kok,
+      timeout: 180_000,
+      maxBuffer: 4_000_000,
+      env: { ...process.env, DATABASE_URL: `file:${path.join(kok, "prisma", "dev.db")}` },
+    });
+  } catch (e) {
+    console.error("[demo-sifirla]", e);
+    throw new Error("Demo verisi yeniden kurulamadı.");
+  }
+}

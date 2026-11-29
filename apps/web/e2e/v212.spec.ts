@@ -20,10 +20,10 @@ test("V2-12 yaşlandırma kartı", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/panel");
 
-  const dilim = page.getByTestId("yaslandirma-karti").getByTestId("yas-dilim").filter({ hasText: "31-90" });
+  const dilim = page.getByTestId("yaslandirma-karti").getByTestId("yas-dilim").filter({ hasText: "31-60" });
   const sayi = Number((await dilim.innerText()).match(/(\d+) daire/)![1]);
   await dilim.click();
-  await expect(page).toHaveURL(/\/daireler\?yas=31-90/);
+  await expect(page).toHaveURL(/\/daireler\?yas=31-60/);
   await expect(page.getByTestId("yas-filtre")).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(sayi);
   await page.screenshot({ path: "../../demo-ekran/v212/daireler-filtreli.png" });

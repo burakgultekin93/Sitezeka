@@ -105,8 +105,8 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | V2-S2 | Servisler: tahsilat+makbuz, kasa/banka, virman, harici gelir, banka onayı ve fatura → fiş; gider/tedarikçi/ödeme | backend | ✅ | | |
 | V2-01 | Borçlandırma | backend ✅ → frontend ✅ | ✅ | | |
 | V2-02 | Cari (malik/kiracı, devir, avans, ekstre) | backend ✅ → frontend ✅ | ✅ | | |
-| V2-03 | Tahsilat ve kasa | backend ✅ → frontend 🔄 | 🔄 | | |
-| V2-04 | Gider yönetimi | backend ✅ → frontend 🔄 | 🔄 | | |
+| V2-03 | Tahsilat ve kasa | backend ✅ → frontend ✅ | ✅ | | |
+| V2-04 | Gider yönetimi | backend ✅ → frontend ✅ | ✅ | | |
 | V2-12 | Panel: yaşlandırma kartı, kasa-banka özeti, grafik | frontend | ✅ | e2e + ekran | Dalga 1 ile paralel |
 | V2-11 | İlk deneyim: kurulum sihirbazı (blok+daire), Başlarken listesi, örnek veriyle dene | frontend | ✅ | e2e + ekran | |
 | V2-05 | Rapor seti (backend: rapor fonksiyonları + exceljs) | backend ✅ → frontend ⏳ | 🔄 | | spec: rapor-seti.md · BACKEND TAMAM: packages/muhasebe/src/rapor (13 rapor, saf), apps/web/src/lib/veri/rapor*.ts, /api/rapor/[tur]?baslangic&bitis&bicim=xlsx\|docx. Test: `cd packages/muhasebe && npx vitest run` + `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/v205-duman.ts`. Şema değişikliği YOK (ButceKalemi/RaporKaydi yapılmadı; bütçe girdi parametresi, yoksa 12 ay tahmini; indirme DenetimIzi). Frontend bekliyor |

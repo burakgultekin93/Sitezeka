@@ -6,6 +6,8 @@ import { EkstreHatasi } from "@sitezeka/eslestirme";
 import { db } from "@/lib/db";
 import { siteGetir } from "@/lib/veri/daireler";
 import { bankaVeriGetir, demoModuAcik, ekstreIceAktar } from "@/lib/veri/banka";
+import { demoVerisiniSifirla } from "@/lib/veri/demo-sifirla";
+import { bankaOnayiFisle } from "@/lib/veri/tahsilat";
 import { daireOdemesiMi, durumOnayiMi, topluOnayaUygun, type BankaSatir } from "@/lib/veri/banka-tipler";
 
 const KULLANICI = "Demo yönetici";
@@ -52,6 +54,7 @@ async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number;
   const hareket = new Map(bekleyen.map((h) => [h.id, h]));
   const islemler: { g: OnayGirdisi; h: (typeof bekleyen)[number]; dId: string }[] = [];
   let toplamKurus = 0;
+  const odemeIds: string[] = [];
   for (const g of girdiler) {
     const h = hareket.get(g.satir.id);
     const dId = daireId.get(g.daireKod);
@@ -64,6 +67,7 @@ async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number;
       const odeme = await tx.odeme.create({
         data: { siteId: site.id, daireId: dId, tutarKurus: h.tutarKurus, tarih: h.tarih, kaynak: "BANKA", bankaHareketId: h.id },
       });
+      odemeIds.push(odeme.id);
       await tx.bankaHareket.update({
         where: { id: h.id },
         data: { durum: "ONAYLI", oneriDaireId: dId, guven: String(g.satir.guven / 100), neden: g.satir.nedenler.join(" ") || null },
@@ -77,6 +81,8 @@ async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number;
       });
     }
   }, { timeout: 60_000, maxWait: 20_000 });
+  // V2-03 adaptör: onaylanan banka ödemeleri için muhasebe fişi (TAHSILAT) yazılır.
+  if (odemeIds.length > 0) await bankaOnayiFisle(odemeIds);
   yenile();
   return { sayi: islemler.length, toplamKurus };
 }
@@ -144,16 +150,14 @@ export async function askiyaAl(hareketId: string): Promise<IslemSonucu> {
   return r.count === 1 ? { tamam: true, sayi: 1, mesaj: "Satır askıya alındı; kaybolmaz." } : { tamam: false, mesaj: "Satır zaten işlenmiş." };
 }
 
-/** Yalnız DEMO_MODE: banka kaynaklı onayları geri alır, hareketleri YENI yapar. */
+/** Yalnız DEMO_MODE: demo verisini baştan kurar (pnpm demo:sifirla ile aynı; muhasebe fişleri dahil). */
 export async function demoSifirla(): Promise<IslemSonucu> {
   if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
-  const site = await siteGetir();
-  const silinen = await db.$transaction(async (tx) => {
-    const o = await tx.odeme.deleteMany({ where: { siteId: site.id, kaynak: "BANKA", bankaHareketId: { not: null } } });
-    await tx.bankaHareket.updateMany({ where: { siteId: site.id }, data: { durum: "YENI", oneriDaireId: null, guven: null, neden: null } });
-    await tx.denetimIzi.create({ data: { siteId: site.id, tablo: "BankaHareket", kayitId: "demo", islem: "DUZELT", kullanici: KULLANICI, neden: `DEMO sıfırlama: ${o.count} banka ödemesi silindi, hareketler YENI yapıldı` } });
-    return o.count;
-  });
-  yenile();
-  return { tamam: true, sayi: silinen, mesaj: "Demo verisi sıfırlandı." };
+  try {
+    await demoVerisiniSifirla();
+  } catch {
+    return { tamam: false, mesaj: "Demo verisi sıfırlanamadı. Terminalde `pnpm demo:sifirla` çalıştırın." };
+  }
+  for (const p of ["/banka", "/panel", "/daireler", "/bakiye", "/faturalar", "/tahsilat", "/kasa", "/giderler", "/cari"]) revalidatePath(p);
+  return { tamam: true, mesaj: "Demo verisi sıfırlandı." };
 }

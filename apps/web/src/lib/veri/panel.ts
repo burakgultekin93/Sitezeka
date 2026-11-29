@@ -4,12 +4,13 @@ import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 import { eksikFaturaSayisi } from "./fatura";
 import { eksikSayisi } from "./takvim";
 
-export type YasKodu = "gelmemis" | "bugun" | "1-30" | "31-90" | "90+";
+// Dilimler rapor tanımıyla (packages/muhasebe yasDilimi) aynıdır: vadesi gelmemiş / 0-30 / 31-60 / 61-90 / 90+.
+export type YasKodu = "gelmemis" | "0-30" | "31-60" | "61-90" | "90+";
 export const YAS_DILIMLERI: { kod: YasKodu; ad: string; renk: string }[] = [
   { kod: "gelmemis", ad: "Vadesi gelmemiş", renk: "#94a3b8" },
-  { kod: "bugun", ad: "Bugün", renk: "#0f766e" },
-  { kod: "1-30", ad: "1-30 gün", renk: "#d4a017" },
-  { kod: "31-90", ad: "31-90 gün", renk: "#c2610c" },
+  { kod: "0-30", ad: "0-30 gün", renk: "#d4a017" },
+  { kod: "31-60", ad: "31-60 gün", renk: "#c2610c" },
+  { kod: "61-90", ad: "61-90 gün", renk: "#9a3412" },
   { kod: "90+", ad: "90+ gün", renk: "#7c2d12" },
 ];
 
@@ -21,9 +22,9 @@ const gunSayisi = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) -
 export function yasKodu(vade: string, bugun: string): YasKodu {
   const g = gunSayisi(bugun) - gunSayisi(vade);
   if (g < 0) return "gelmemis";
-  if (g === 0) return "bugun";
-  if (g <= 30) return "1-30";
-  if (g <= 90) return "31-90";
+  if (g <= 30) return "0-30";
+  if (g <= 60) return "31-60";
+  if (g <= 90) return "61-90";
   return "90+";
 }
 

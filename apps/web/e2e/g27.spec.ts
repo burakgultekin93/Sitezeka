@@ -6,6 +6,8 @@ test.describe.configure({ mode: "serial" });
 async function sifirla(page: Page) {
   await page.goto("/faturalar");
   await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+  // Sıfırlama seed'i yeniden kurar (birkaç sn): bitiş bildirimini bekle.
+  await expect(page.getByRole("status").filter({ hasText: "sıfırlandı" })).toBeVisible({ timeout: 60000 });
   await expect(page.getByText("Henüz fatura girilmedi")).toBeVisible();
 }
 

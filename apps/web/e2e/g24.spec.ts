@@ -12,6 +12,8 @@ async function bekleyenSayisi(page: Page): Promise<number> {
 async function sifirla(page: Page) {
   await page.goto("/banka");
   await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+  // Sıfırlama artık seed'i yeniden kurar (muhasebe fişleri dahil, birkaç sn): bitiş bildirimini bekle.
+  await expect(page.getByRole("status").filter({ hasText: "sıfırlandı" })).toBeVisible({ timeout: 60000 });
   await expect(page.getByTestId("ozet-serit")).toBeVisible();
 }
 

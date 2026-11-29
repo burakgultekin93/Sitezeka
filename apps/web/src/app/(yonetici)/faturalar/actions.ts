@@ -6,7 +6,9 @@ import { faturaDogrula, faturaOku, okunamadiSonucu, type FaturaTaslagi, type Fat
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import { demoModuAcik } from "@/lib/veri/banka";
-import { FATURA_KAYNAKLI, dagitimDaireleri, mevcutFaturalar, onizlemeSeti, ORNEKLER } from "@/lib/veri/fatura";
+import { demoVerisiniSifirla } from "@/lib/veri/demo-sifirla";
+import { faturaDagitimiFisle } from "@/lib/veri/gider-yonetim";
+import { dagitimDaireleri, mevcutFaturalar, onizlemeSeti, ORNEKLER } from "@/lib/veri/fatura";
 import { TURLER, type Anahtar, type FaturaForm, type IslemSonucu, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
 import { tutarMetniniCevir } from "@/lib/format";
 
@@ -137,7 +139,8 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
       }
       return g;
     }, { timeout: 60_000, maxWait: 20_000 });
-    void gider;
+    // V2-03 adaptör: gider tahakkuk fişi + dağıtım (BORCLANDIRMA) fişi yazılır.
+    await faturaDagitimiFisle(gider.id);
     yenile();
     return { tamam: true, sayi: dagitim.satirlar.length, toplamKurus: tutarKurus, mesaj: `Fatura kaydedildi ve ${dagitim.satirlar.length} daireye dağıtıldı.` };
   } catch {
@@ -145,23 +148,14 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
   }
 }
 
-/** Yalnız DEMO_MODE: fatura kaynaklı gider, dağıtım ve tahakkukları siler. */
+/** Yalnız DEMO_MODE: demo verisini baştan kurar (pnpm demo:sifirla ile aynı; muhasebe fişleri dahil). */
 export async function faturaDemoSifirla(): Promise<IslemSonucu> {
   if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
-  const site = await siteGetir();
-  const sayi = await db.$transaction(async (tx) => {
-    const giderler = await tx.gider.findMany({ where: { siteId: site.id, ...FATURA_KAYNAKLI }, select: { id: true } });
-    const gIds = giderler.map((g) => g.id);
-    const tah = await tx.tahakkuk.findMany({ where: { siteId: site.id, giderId: { in: gIds } }, select: { id: true } });
-    const tIds = tah.map((t) => t.id);
-    await tx.mahsup.deleteMany({ where: { tahakkukId: { in: tIds } } });
-    await tx.tahakkuk.deleteMany({ where: { id: { in: tIds } } });
-    await tx.giderDagitim.deleteMany({ where: { giderId: { in: gIds } } });
-    await tx.gider.deleteMany({ where: { id: { in: gIds } } });
-    await tx.denetimIzi.deleteMany({ where: { siteId: site.id, OR: [{ tablo: "Gider", kayitId: { in: gIds } }, { tablo: "Tahakkuk", kayitId: { in: tIds } }] } });
-    await tx.denetimIzi.create({ data: { siteId: site.id, tablo: "Gider", kayitId: "demo", islem: "DUZELT", kullanici: KULLANICI, neden: `DEMO sıfırlama: ${gIds.length} fatura ve ${tIds.length} borçlandırma silindi` } });
-    return gIds.length;
-  }, { timeout: 60_000, maxWait: 20_000 });
-  yenile();
-  return { tamam: true, sayi, mesaj: "Demo verisi sıfırlandı." };
+  try {
+    await demoVerisiniSifirla();
+  } catch {
+    return { tamam: false, mesaj: "Demo verisi sıfırlanamadı. Terminalde `pnpm demo:sifirla` çalıştırın." };
+  }
+  for (const p of ["/faturalar", "/panel", "/daireler", "/bakiye", "/banka", "/tahsilat", "/kasa", "/giderler", "/cari"]) revalidatePath(p);
+  return { tamam: true, mesaj: "Demo verisi sıfırlandı." };
 }
