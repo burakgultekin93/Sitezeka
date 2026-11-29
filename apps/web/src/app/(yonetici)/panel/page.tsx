@@ -1,4 +1,4 @@
-import { AlertCircle, Building2, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, BarChart3, Building2, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -78,7 +78,7 @@ export default async function PanelSayfasi() {
         </Card>
         <Card className="p-5">
           <CardDescription>Toplam alacak (tüm borçlar)</CardDescription>
-          <p className="mt-2 text-3xl">
+          <p className="mt-2 text-3xl" data-testid="panel-toplam-alacak" data-kurus={p.toplamAlacakKurus}>
             <Tutar kurus={p.toplamAlacakKurus} tur="borc" className="text-3xl font-semibold" />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">{p.daireSayisi} daire üzerinden</p>
@@ -190,6 +190,18 @@ export default async function PanelSayfasi() {
           </CardContent>
         </Card>
       </div>
+
+      <section aria-label="Raporlar" className="mt-6" data-testid="panel-raporlar">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Raporlar</h2>
+          <Link href="/raporlar" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline">Tüm raporlar <ArrowRight className="size-4" aria-hidden /></Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[{ tur: "mizan", ad: "Mizan" }, { tur: "gelir-gider", ad: "Gelir-gider" }, { tur: "borclu", ad: "Borçlu listesi" }].map((r) => (
+            <LinkButton key={r.tur} href={`/raporlar/${r.tur}`} variant="outline" className="justify-start" data-testid={`panel-rapor-${r.tur}`}><BarChart3 aria-hidden /> {r.ad}</LinkButton>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
