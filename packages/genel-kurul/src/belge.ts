@@ -7,12 +7,14 @@ import { fileURLToPath } from "node:url";
 import { sablonDoldur, type BelgeVeri } from "./sablon.js";
 import type { NisapSonucu } from "./tipler.js";
 
-export type BelgeTuru = "CAGRI" | "HAZIRUN" | "TUTANAK" | "KARAR_DEFTERI" | "DENETIM_RAPORU" | "FAALIYET_RAPORU";
+export type BelgeTuru = "CAGRI" | "HAZIRUN" | "TUTANAK" | "KARAR_DEFTERI" | "DENETIM_RAPORU" | "FAALIYET_RAPORU"
+  | "IHTAR" | "ICRA_ON_BILGI" | "VEKALETNAME"; // V2-10 hukuk işlemleri
 export const TASLAK_BASLIK = "TASLAK — AVUKAT ONAYI BEKLİYOR";
 
 const DOSYA: Record<BelgeTuru, string> = {
   CAGRI: "cagri.md", HAZIRUN: "hazirun.md", TUTANAK: "tutanak.md", KARAR_DEFTERI: "karar-defteri.md",
   DENETIM_RAPORU: "denetim-raporu.md", FAALIYET_RAPORU: "faaliyet-raporu.md", // V2-05 rapor seti
+  IHTAR: "ihtar-toplu.md", ICRA_ON_BILGI: "icra-takip-on-bilgi.md", VEKALETNAME: "vekaletname-genel-kurul.md", // V2-10
 };
 
 export interface BelgeSecenek {
@@ -114,6 +116,18 @@ export async function belgeUretDetay(tur: BelgeTuru, veri: BelgeVeri, secenek: B
   });
   const buffer = Buffer.from(await Packer.toBuffer(doc));
   return { buffer, metin, uyarilar };
+}
+
+/** Doldurulmuş metin(ler)den .docx. Birden çok metin verilirse her biri ayrı sayfadan başlar (toplu ihtar birleşik dosyası). */
+export async function metindenDocx(metinler: string[], baslik: string): Promise<Buffer> {
+  const children: (Paragraph | Table)[] = [];
+  metinler.forEach((m, i) => {
+    const p = paragraflar(m);
+    if (i > 0 && p[0] instanceof Paragraph) p[0] = new Paragraph({ pageBreakBefore: true, children: [new TextRun({ text: TASLAK_BASLIK, bold: true, color: "C00000" })], spacing: { after: 200 } });
+    children.push(...p);
+  });
+  const doc = new Document({ creator: "SiteZeka (demo)", title: `${baslik} — ${TASLAK_BASLIK}`, sections: [{ children }] });
+  return Buffer.from(await Packer.toBuffer(doc));
 }
 
 export async function belgeUret(tur: BelgeTuru, veri: BelgeVeri, secenek: BelgeSecenek = {}): Promise<Buffer> {

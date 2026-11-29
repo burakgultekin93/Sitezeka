@@ -121,3 +121,4 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 - Yaşlandırma dilimleri tek tanım: rapor 0-30/31-60/61-90/90+ — panel kartı da bunu kullansın (frontend)
 - Test izolasyonu: e2e ve duman scriptleri ortak prisma/dev.db kullanıyor → paralel ajanlarda çakışma. e2e ayrı DB (DATABASE_URL=file:./e2e.db + kendi seed) kullanmalı (backend)
 - Gelir-gider 'Bu yıl' açıklaması ilk döneme göre %1000 artış diyor (açılış/ilk ay etkisi?) — V2 QA turunda kontrol
+- Hukuk belgelerinde sahte IBAN sabiti var → IBAN alanı '________' olsun (önceki karar: belgelerde IBAN yok); birleşik ihtar indirmesinde 'yalnız yönetici içindir' uyarısı (frontend V2-10)

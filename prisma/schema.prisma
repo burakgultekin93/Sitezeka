@@ -177,6 +177,8 @@ model Site {
   sayaclar         Sayac[]
   sayacOkumalari   SayacOkuma[]
   sayacDagitimlari SayacDagitim[]
+  hukukDosyalari   HukukDosyasi[]
+  hukukBelgeleri   HukukBelgesi[]
 }
 
 model SiteAyar {
@@ -234,6 +236,7 @@ model Daire {
   bankaHareketleri BankaHareket[] @relation("OneriDaire")
   katilimlar Katilim[]
   oylar      Oy[]
+  hukukDosyalari HukukDosyasi[]
 
   @@unique([siteId, blokId, no])
   @@index([siteId])
@@ -1041,4 +1044,56 @@ model SayacDagitim {
   olusturma   DateTime @default(now())
 
   @@index([siteId, donem])
+}
+
+// ---- Hukuk işlemleri (V2-10). Dosya silinmez; aşama değişimi + DenetimIzi. Tüm belgeler TASLAK — AVUKAT ONAYI BEKLİYOR.
+enum HukukAsama {
+  IHTAR
+  ICRA_HAZIRLIK
+  ICRADA
+  KAPANDI
+}
+
+enum HukukBelgeTuru {
+  IHTAR
+  ICRA_ON_BILGI
+  VEKALETNAME
+  ANTETLI
+}
+
+model HukukDosyasi {
+  id         String     @id @default(cuid())
+  siteId     String
+  site       Site       @relation(fields: [siteId], references: [id])
+  daireId    String
+  daire      Daire      @relation(fields: [daireId], references: [id])
+  cariId     String?    // üye (malik) carisi
+  tur        HukukAsama @default(IHTAR) // aşama: IHTAR | ICRA_HAZIRLIK | ICRADA | KAPANDI
+  acilis     DateTime
+  borcAnlik  String     // JSON: açılış anındaki kalem bazlı borç + tazminat (motor çıktısı); değişmez
+  avukatAd   String?    // serbest metin (sahte)
+  not        String?
+  durum      String     @default("AKTIF") // AKTIF | IPTAL (silme yok)
+  guncelleme DateTime   @updatedAt
+
+  belgeler HukukBelgesi[]
+
+  @@index([siteId])
+  @@index([daireId])
+}
+
+model HukukBelgesi {
+  id         String         @id @default(cuid())
+  siteId     String
+  site       Site           @relation(fields: [siteId], references: [id])
+  dosyaId    String?
+  dosya      HukukDosyasi?  @relation(fields: [dosyaId], references: [id])
+  tur        HukukBelgeTuru
+  no         String?        // ihtar no
+  olusturma  DateTime       @default(now())
+  icerikHash String         // sha256(metin)
+  metin      String         // doldurulmuş düz metin (yeniden indirme; ayrıca denetim)
+
+  @@index([siteId])
+  @@index([dosyaId])
 }

@@ -31,6 +31,8 @@ async function temizle() {
   const siteler = await prisma.site.findMany({ where: { ad: { in: [DEMO_AD, ESKI_DEMO_AD] } }, select: { id: true } });
   for (const { id: siteId } of siteler) {
     const w = { siteId };
+    await prisma.hukukBelgesi.deleteMany({ where: w }); // V2-10 (daireden önce)
+    await prisma.hukukDosyasi.deleteMany({ where: w });
     await prisma.iletisimAlici.deleteMany({ where: w });
     await prisma.iletisimGonderim.deleteMany({ where: w });
     await prisma.iletisimSablon.deleteMany({ where: w });
