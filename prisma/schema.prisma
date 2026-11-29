@@ -171,6 +171,12 @@ model Site {
   tedarikciler     Tedarikci[]
   giderOdemeleri   GiderOdeme[]
   hariciGelirler   HariciGelir[]
+  iletisimSablonlari IletisimSablon[]
+  iletisimGonderimleri IletisimGonderim[]
+  iletisimAlicilari IletisimAlici[]
+  sayaclar         Sayac[]
+  sayacOkumalari   SayacOkuma[]
+  sayacDagitimlari SayacDagitim[]
 }
 
 model SiteAyar {
@@ -190,6 +196,8 @@ model SiteAyar {
   kilitTarihi         DateTime?      // dönem kilidi (K3): bu tarihten önceye fiş yazılamaz
   sorumluKurallari    String         @default("{\"AIDAT\":\"MALIK\",\"YAKIT\":\"MALIK\",\"DEMIRBAS\":\"MALIK\",\"EK_BUTCE\":\"MALIK\",\"ELEKTRIK\":\"MALIK\",\"SU\":\"MALIK\",\"DOGALGAZ\":\"MALIK\",\"DIGER\":\"MALIK\",\"DEVIR\":\"MALIK\"}") // ONAY-14 demo varsayılanı
   devirTazminat       Boolean        @default(false) // ONAY-15: devir bakiyesine tazminat işlemez
+  smsKredi            Int            @default(500)   // V2-07 / ONAY-16: demo SMS kredisi (simülasyon; gerçek gönderim yok)
+  sayacOrtakYuzde     String?        // V2-08 / ONAY-16: ısı sayacı ortak alan payı % — VARSAYILANSIZ (null = ayarlanmadı; DOĞRULANMADI, İŞ-07)
   guncelleme          DateTime       @updatedAt
 }
 
@@ -239,6 +247,7 @@ model Kisi {
   ad     String // SAHTE veri
   telefon String? // SAHTE
   eposta  String? // SAHTE
+  iletisimTercihi String @default("IKISI") // V2-07 K8: SMS | EPOSTA | IKISI | YOK
 
   daireler DaireKisi[]
 
@@ -895,4 +904,141 @@ model HariciGelir {
   durum       KayitDurumu @default(AKTIF)
 
   @@index([siteId])
+}
+
+// ======================================================================
+// ---- İletişim merkezi (V2-07; docs/spec/iletisim-merkezi.md). DEMO = SİMÜLASYON (ONAY-12): ağ çağrısı yok;
+// durumlar yalnız SIMULE_EDILDI / BASARISIZ_SIM / ZAMANLANDI / IPTAL ("gönderildi" yazılmaz). Her tabloda siteId.
+model IletisimSablon {
+  id      String  @id @default(cuid())
+  siteId  String
+  site    Site    @relation(fields: [siteId], references: [id])
+  kod     String
+  ad      String
+  ton     String? // NAZIK | RESMI
+  hukuki  Boolean @default(false) // ekranda "TASLAK — AVUKAT ONAYI BEKLİYOR"
+  sms     String
+  epostaKonu  String?
+  epostaGovde String?
+  kitleJson   String? // önerilen kitle filtresi (JSON)
+  sistem  Boolean @default(false)
+  aktif   Boolean @default(true)
+  olusturma DateTime @default(now())
+
+  @@unique([siteId, kod])
+  @@index([siteId])
+}
+
+model IletisimGonderim {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  ad        String
+  sablonKod String?
+  kanal     String   // SMS | EPOSTA
+  kitleJson String   // filtre + birleştir (JSON)
+  birlestir Boolean  @default(false)
+  aliciSayisi Int
+  atlananSayisi Int  @default(0)
+  smsAdedi  Int      @default(0) // kredi düşümü (e-posta 0)
+  durum     String   // SIMULE_EDILDI | ZAMANLANDI | IPTAL
+  zamanlama DateTime?
+  islemTarihi DateTime? // simülasyonun yapıldığı an
+  olusturan String?
+  olusturma DateTime @default(now())
+
+  alicilar IletisimAlici[]
+
+  @@index([siteId, durum])
+}
+
+model IletisimAlici {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  gonderimId String
+  gonderim   IletisimGonderim @relation(fields: [gonderimId], references: [id])
+  daireKod   String   // birleştirmede "A-1, A-2"
+  kisiAd     String
+  rol        String   // MALIK | KIRACI
+  kanal      String
+  hedef      String   // MASKELİ telefon/e-posta (ham numara saklanmaz)
+  konu       String?
+  metin      String
+  karakter   Int      @default(0)
+  parca      Int      @default(0)
+  kredi      Int      @default(0)
+  durum      String   // SIMULE_EDILDI | BASARISIZ_SIM | ZAMANLANDI | IPTAL
+  hata       String?
+  olusturma  DateTime @default(now())
+
+  @@index([siteId])
+  @@index([gonderimId])
+}
+
+// ======================================================================
+// ---- Sayaç / yakıt (V2-08; docs/spec/sayac-yakit.md). Okuma değerleri "x1000" tamsayı (3 ondalık); tutarlar kuruş Int.
+enum SayacTuru {
+  ISI
+  SU
+  DOGALGAZ
+}
+
+model Sayac {
+  id        String    @id @default(cuid())
+  siteId    String
+  site      Site      @relation(fields: [siteId], references: [id])
+  daireId   String?   // null = ortak alan/bina sayacı
+  tur       SayacTuru
+  birim     String    @default("birim")
+  seriNo    String?
+  basOkuma  Int       @default(0) // x1000
+  ortak     Boolean   @default(false)
+  aktif     Boolean   @default(true)
+
+  okumalar SayacOkuma[]
+
+  @@unique([siteId, tur, seriNo])
+  @@index([siteId])
+  @@index([daireId])
+}
+
+model SayacOkuma {
+  id       String   @id @default(cuid())
+  siteId   String
+  site     Site     @relation(fields: [siteId], references: [id])
+  sayacId  String
+  sayac    Sayac    @relation(fields: [sayacId], references: [id])
+  donem    String   // YYYY-AA
+  onceki   Int      // x1000
+  yeni     Int      // x1000
+  tuketim  Int      // x1000
+  tahmini  Boolean  @default(false)
+  kaynak   String   @default("ELLE")
+  notu     String?
+  okuyan   String?
+  tarih    DateTime @default(now())
+
+  @@unique([sayacId, donem])
+  @@index([siteId, donem])
+}
+
+// Dağıtım taslağı/kaydı. giderId boş olabilir (fatura henüz Gider olarak girilmedi; tutar + açıklama yeterli).
+model SayacDagitim {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id])
+  donem       String
+  tur         SayacTuru
+  ad          String   // "Kasım 2026 yakıt faturası"
+  toplamKurus Int
+  ortakYuzde  String   // "20" (Decimal string)
+  ortakAnahtar String  // ARSA_PAYI | M2 | ESIT
+  giderId     String?
+  durum       String   // TASLAK | UYGULANDI | GERI_ALINDI
+  satirlarJson String  // [{daireKod, tuketim, ortakKurus, tuketimKurus, toplamKurus}]
+  islemId     String?  // BorclandirmaIslem.id (uygulanınca)
+  olusturma   DateTime @default(now())
+
+  @@index([siteId, donem])
 }

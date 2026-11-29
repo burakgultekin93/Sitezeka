@@ -35,3 +35,5 @@ next-env.d.ts
 docs/arastirma/**/*.png
 docs/arastirma/**/.DS_Store
 .next-e2e/
+# İzole e2e veritabanı (pnpm test:e2e:izole)
+prisma/e2e.db*

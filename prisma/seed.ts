@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/index";
 import { finansBackfill } from "./seed-finans";
+import { iletisimSayacSeed } from "./seed-v2";
 
 const prisma = new PrismaClient();
 const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
@@ -30,6 +31,12 @@ async function temizle() {
   const siteler = await prisma.site.findMany({ where: { ad: { in: [DEMO_AD, ESKI_DEMO_AD] } }, select: { id: true } });
   for (const { id: siteId } of siteler) {
     const w = { siteId };
+    await prisma.iletisimAlici.deleteMany({ where: w });
+    await prisma.iletisimGonderim.deleteMany({ where: w });
+    await prisma.iletisimSablon.deleteMany({ where: w });
+    await prisma.sayacOkuma.deleteMany({ where: w });
+    await prisma.sayacDagitim.deleteMany({ where: w });
+    await prisma.sayac.deleteMany({ where: w });
     await prisma.yevmiyeSatir.deleteMany({ where: w });
     await prisma.yevmiyeFis.deleteMany({ where: w });
     await prisma.makbuz.deleteMany({ where: w });
@@ -239,6 +246,8 @@ async function main() {
   }
   const fin = await finansBackfill(prisma, siteId, ayar);
   console.log(`Finans: ${fin.fis} fiş, ${fin.cari} cari`);
+  const v2 = await iletisimSayacSeed(prisma, siteId);
+  console.log(`V2-07/08: ${v2.sablon} şablon, ${v2.sayac} sayaç, ${v2.okuma} okuma`);
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }
 

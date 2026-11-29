@@ -27,3 +27,4 @@
 | 2026-11-28 | Sakin portalı demo girişi daire koduyla (kimlik doğrulama yok; pilotta OTP zorunlu); ödeme bildirimi DenetimIzi'nde bekler, bakiye değişmez; pilotta ayrı OdemeBildirimi tablosu (toplu onay) | Demo kapsamı küçük; AI/sistem sessiz para işlemi yapmaz | Müdür |
 | 2026-11-28 | Demo kapanışında fiyat/ücretsiz deneme sözü verilmez ("konuşuruz"); fiyat Burak'ın demo sonrası kararı | Fiyat dışarı giden taahhüt | Müdür |
 | 2026-11-29 | Finans seed: Ekim ortak giderleri demo için ödenmemiş (Ödenecekler listesi dolu görünsün); aidattan karşılanan giderler yalnız 7xx/320 fişi | Demo gösterimi; 120 uzlaşması korunur | Müdür |
+| 2026-11-29 | Toplu SMS varsayılanı 'sadeleştir' (Türkçe karakter → GSM-7, tek parça); e-postada Türkçe karakter korunur; SMS'te tutar 'TL' | Kredi tasarrufu (borç SMS'i 3 parça yerine 1) | Müdür (toplu onay) |
