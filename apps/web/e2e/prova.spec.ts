@@ -57,6 +57,12 @@ async function adim(no: string, ad: string, beklenen: string, fn: () => Promise<
 
 const sayfaTeslim = (page: Page) => page.waitForLoadState("load");
 
+/** Sıfırlama seed'i yeniden kurar (birkaç sn, arka planda): bitiş bildirimi gelmeden sayfa gezilirse yarım veri görünür ve tıklamalar sonsuza dek bekler. */
+async function sifirlaTikla(page: Page) {
+  await page.getByRole("button", { name: "Demo verisini sıfırla" }).click({ timeout: 30000 });
+  await expect(page.getByRole("status").filter({ hasText: /sıfırlandı|yoktu/ })).toBeVisible({ timeout: 60000 });
+}
+
 async function bekleyenBanka(page: Page): Promise<string> {
   await page.goto("/panel");
   return (await page.getByText("banka hareketi eşleşmeyi bekliyor").locator("xpath=preceding-sibling::p").textContent())?.trim() ?? "";
@@ -123,7 +129,7 @@ test("G-35 demo provası", async ({ page }) => {
   // 4. Banka
   await adim("05", "Banka: sıfırla, 200 bekleyen, 131 yüksek", "200 satır · 131 yüksek · 63 kontrol · 6 eşleşmedi", async () => {
     await page.goto("/banka"); await sayfaTeslim(page);
-    await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+    await sifirlaTikla(page);
     await expect(page.getByTestId("ozet-serit")).toBeVisible();
     const serit = page.getByTestId("ozet-serit");
     await expect(serit).toContainText("200 satır");
@@ -162,7 +168,7 @@ test("G-35 demo provası", async ({ page }) => {
 
   await adim("08", "Banka: sıfırla geri getirir", "200 satır · bekleyen 200", async () => {
     await page.goto("/banka"); await sayfaTeslim(page);
-    await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+    await sifirlaTikla(page);
     await expect(page.getByTestId("ozet-serit")).toContainText("200 satır");
     const b = await bekleyenBanka(page);
     expect(b).toBe("200");
@@ -172,7 +178,7 @@ test("G-35 demo provası", async ({ page }) => {
   // 5. Fatura: elektrik dağıt
   await adim("09", "Fatura: elektrik 4.872,35 ₺ oku ve dağıt", "4.872,35 ₺ · 48 daireye dağıtıldı", async () => {
     await page.goto("/faturalar"); await sayfaTeslim(page);
-    await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+    await sifirlaTikla(page);
     await expect(page.getByText("Henüz fatura girilmedi")).toBeVisible();
     await page.getByTestId("ornek-elektrik-ortak-alan").click();
     await expect(page.getByLabel("Tutar (₺)")).toHaveValue("4.872,35", { timeout: 15000 });
@@ -201,7 +207,7 @@ test("G-35 demo provası", async ({ page }) => {
 
   await adim("11", "Fatura: sıfırla", "Henüz fatura girilmedi", async () => {
     await page.goto("/faturalar"); await sayfaTeslim(page);
-    await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+    await sifirlaTikla(page);
     await expect(page.getByText("Henüz fatura girilmedi")).toBeVisible();
     return "sıfırlandı";
   });
@@ -209,7 +215,7 @@ test("G-35 demo provası", async ({ page }) => {
   // 6. Takvim
   await adim("12", "Takvim: 4 eksik", "Kasım 2026: 4 eksik (Bakım 3, Fatura 1)", async () => {
     await page.goto("/takvim"); await sayfaTeslim(page);
-    await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+    await sifirlaTikla(page);
     await expect(page.getByRole("status").filter({ hasText: /sıfırlandı|yoktu/ })).toBeVisible();
     await expect(page.getByTestId("eksik-ozet")).toHaveText("Kasım 2026: 4 eksik");
     await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Bakım 3");
@@ -221,7 +227,7 @@ test("G-35 demo provası", async ({ page }) => {
   // 7. Genel kurul
   await adim("13", "Genel kurul: hazırlık ve çağrı kontrolü", "DOĞRULANMADI rozeti · 48 malik", async () => {
     await page.goto("/genel-kurul"); await sayfaTeslim(page);
-    await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+    await sifirlaTikla(page);
     await expect(page.getByRole("status").filter({ hasText: "sıfırlandı" })).toBeVisible();
     await expect(page.getByTestId("cagri-kontrol")).toContainText("DOĞRULANMADI");
     await gorselKontrol(page, "13");
@@ -275,7 +281,7 @@ test("G-35 demo provası", async ({ page }) => {
 
   await adim("17", "Genel kurul: sıfırla", "Hazır: 0/48", async () => {
     await page.goto("/genel-kurul"); await sayfaTeslim(page);
-    await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
+    await sifirlaTikla(page);
     await expect(page.getByRole("status").filter({ hasText: "sıfırlandı" })).toBeVisible();
     await page.getByTestId("adim-2").click();
     await expect(page.getByTestId("nisap-hazir")).toContainText("Hazır: 0/48");

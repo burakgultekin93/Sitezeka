@@ -1,3 +1,4 @@
+import { Home } from "lucide-react";
 import { demoModuAcik } from "@/lib/oturum-imza";
 import { GirisFormu } from "@/components/giris/giris-formu";
 
@@ -6,21 +7,26 @@ export const metadata = { title: "Giriş · SiteZeka demo" };
 
 // Demo kullanıcılar yalnız DEMO_MODE açıkken listelenir (sahte telefonlar).
 const DEMO = [
-  { ad: "Yönetici", telefon: "0555 000 00 01" },
-  { ad: "Denetçi", telefon: "0555 000 00 02" },
-  { ad: "Kurul üyesi", telefon: "0555 000 00 03" },
-  { ad: "Sakin (B-7)", telefon: "0555 000 00 07" },
+  { ad: "Yönetici", telefon: "0555 000 00 01", not: "Tüm ekranlar" },
+  { ad: "Denetçi", telefon: "0555 000 00 02", not: "Yalnız görüntüler" },
+  { ad: "Kurul üyesi", telefon: "0555 000 00 03", not: "Rapor ve genel kurul" },
+  { ad: "Sakin (B-7)", telefon: "0555 000 00 07", not: "Kendi dairesi" },
 ];
 
 export default async function GirisSayfasi({ searchParams }: { searchParams: Promise<{ git?: string }> }) {
   const { git } = await searchParams;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
+      <div className="flex items-center gap-2.5 text-base font-semibold tracking-tight">
+        <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground"><Home className="size-5" aria-hidden /></span>
+        SiteZeka
+      </div>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">SiteZeka’ya giriş</h1>
-        <p className="mt-1 text-muted-foreground">Telefonunuza gelen tek kullanımlık kodla giriş yapın.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Giriş yapın</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Telefonunuza gelen tek kullanımlık kodla giriş yapın. Şifre gerekmez.</p>
       </div>
       <GirisFormu git={git} demoKullanicilar={demoModuAcik() ? DEMO : []} />
+      <p className="text-center text-xs text-muted-foreground">DEMO · sahte veri. Gerçek SMS gönderilmez.</p>
     </main>
   );
 }

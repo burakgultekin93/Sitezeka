@@ -1,5 +1,18 @@
 import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet } from "lucide-react";
 
+export type MenuRol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
+
+/** Denetçi salt okunur: bu yazma/veri girişi menüleri ona gösterilmez (yetkiyi sunucu ayrıca denetler). */
+const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum"]);
+/** Kurul üyesi yalnız rapor ve genel kurul görür (middleware yolIzni ile aynı). */
+const KURUL_MENUSU = new Set(["/raporlar", "/genel-kurul"]);
+
+export function menuRoleGore(rol: MenuRol) {
+  if (rol === "KURUL_UYESI") return MENU.filter((m) => KURUL_MENUSU.has(m.href));
+  if (rol === "DENETCI") return MENU.filter((m) => !YAZMA_MENUSU.has(m.href));
+  return MENU;
+}
+
 export const MENU = [
   { href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard },
   { href: "/daireler", ad: "Daireler", ikon: Building2 },

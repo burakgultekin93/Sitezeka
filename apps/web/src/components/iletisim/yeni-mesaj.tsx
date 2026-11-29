@@ -59,7 +59,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
       default: return { tur: kitleTur } as KitleFiltre;
     }
   }, [kitleTur, bloklar, dilimler, minBorc]);
-  const sablonSecimi = React.useMemo<SablonSecimi>(() => (serbest ? { govde: metin, konu: kanal === "EPOSTA" ? konu : undefined, ad: secili?.ad ?? "Serbest metin" } : { kod: sablonKod }), [serbest, metin, konu, kanal, secili, sablonKod]);
+  const sablonSecimi = React.useMemo<SablonSecimi>(() => (serbest ? { govde: metin, konu: kanal === "EPOSTA" ? konu : undefined, ad: secili?.ad ?? "Serbest metin" } : { kod: sablonKod }), [serbest, metin, konu, kanal, secili?.ad, sablonKod]);
   const secenek = { sadelestir: kanal === "SMS" ? sadelestir : false, ...(gerekce.trim() ? { yasakliOverrideGerekce: gerekce.trim() } : {}) };
   const hazir = metin.trim().length > 0 && (kitleTur !== "BLOK" || bloklar.length > 0) && (kitleTur !== "YAS_DILIMI" || dilimler.length > 0);
 

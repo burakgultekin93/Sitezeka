@@ -114,7 +114,14 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
                       <span className="text-xs font-normal text-muted-foreground tabular-nums">arsa payı {sayi(m.arsaPayi)}/{sayi(m.payda)}</span>
                     </p>
                     <p className="text-sm text-muted-foreground">{m.malikler.join("; ") || "—"}</p>
-                    {k?.vekilMi && <p className="mt-1 flex items-center gap-1.5 text-sm"><UserRoundCheck className="size-4 text-primary" aria-hidden /> Vekil: <strong>{k.katilanAd}</strong> · belge {k.vekaletBelgeNo}{k.vekaletVerenAd ? ` · veren ${k.vekaletVerenAd}` : ""}</p>}
+                    {k?.vekilMi && (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <p className="flex items-center gap-1.5 text-sm"><UserRoundCheck className="size-4 text-primary" aria-hidden /> Vekil: <strong>{k.katilanAd}</strong> · belge {k.vekaletBelgeNo}{k.vekaletVerenAd ? ` · veren ${k.vekaletVerenAd}` : ""}</p>
+                        <a href={`/api/hukuk/belge/vekaletname?${new URLSearchParams({ daire: m.kod, toplanti: t.id, ...(k.katilanAd ? { vekil: k.katilanAd } : {}) })}`} download className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary underline-offset-2 hover:underline" data-testid={`vekaletname-${m.kod}`}>
+                          <Download className="size-4" aria-hidden /> Vekâletname indir
+                        </a>
+                      </div>
+                    )}
                   </div>
                   <div role="group" aria-label={`${m.kod} katılım durumu`} className="flex w-full divide-x divide-border overflow-hidden rounded-lg border border-border sm:w-72">
                     {dugme("YOK", "Gelmedi")}{dugme("KATILDI", "Katıldı")}{dugme("VEKIL", "Vekil")}

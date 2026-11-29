@@ -7,6 +7,8 @@ import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
 import { BUGUN, daireleriGetir } from "@/lib/veri/daireler";
 import { YAS_DILIMLERI, yasKodMu, yasKodu } from "@/lib/veri/panel";
+import { Badge } from "@/components/ui/badge";
+import { daireHukukDurumuGetir } from "@/lib/veri/hukuk-actions";
 import { Building2 } from "lucide-react";
 
 const BLOKLAR = ["A", "B", "C"] as const;
@@ -19,6 +21,9 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
   const secili = BLOKLAR.find((b) => b === blok);
   const liste = (await daireleriGetir()).filter((d) => !secili || d.blok === secili)
     .filter((d) => !yasSecili || d.bakiye.borclar.some((b) => b.anaparaKurus > 0 && yasKodu(b.vade, BUGUN) === yasSecili.kod));
+
+  const hukuk = await daireHukukDurumuGetir();
+  const icrada = new Set(hukuk.ok ? Object.entries(hukuk.durumlar).filter(([, v]) => v.asama === "ICRADA").map(([k]) => k) : []);
 
   const satirlar = liste.map((d) => {
     const durum: OdemeDurumu = d.borcKurus === 0 ? "ODENDI" : d.gecikmis ? "GECIKMIS" : "BEKLIYOR";
@@ -70,7 +75,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
             <TBody>
               {satirlar.map(({ d, borc, durum }) => (
                 <TR key={d.id}>
-                  <TD className="font-semibold whitespace-nowrap">{d.id}</TD>
+                  <TD className="font-semibold whitespace-nowrap">{d.id}{icrada.has(d.id) && <Badge tone="warning" className="ml-2" data-testid="icrada-rozet">İcrada</Badge>}</TD>
                   <TD className="hidden sm:table-cell">{d.sakin}</TD>
                   <TD><DurumRozeti durum={durum} /></TD>
                   <TD align="right"><Tutar kurus={borc} tur="borc" /></TD>

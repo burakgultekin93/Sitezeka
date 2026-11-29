@@ -122,3 +122,4 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 - Test izolasyonu: e2e ve duman scriptleri ortak prisma/dev.db kullanıyor → paralel ajanlarda çakışma. e2e ayrı DB (DATABASE_URL=file:./e2e.db + kendi seed) kullanmalı (backend)
 - Gelir-gider 'Bu yıl' açıklaması ilk döneme göre %1000 artış diyor (açılış/ilk ay etkisi?) — V2 QA turunda kontrol
 - Hukuk belgelerinde sahte IBAN sabiti var → IBAN alanı '________' olsun (önceki karar: belgelerde IBAN yok); birleşik ihtar indirmesinde 'yalnız yönetici içindir' uyarısı (frontend V2-10)
+| V2 | Dalga 1-3 tamam: e2e 62/62 (izole), birim testleri geçiyor | — | ✅ | | Not: denetçi gizli sayfaya adresle girebilir (yazma action'ları reddeder) — pilot |

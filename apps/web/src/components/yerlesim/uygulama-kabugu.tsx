@@ -2,14 +2,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Home, ChevronDown, Check, PlusCircle } from "lucide-react";
+import { Menu, X, Home, ChevronDown, Check, PlusCircle, LogOut, LogIn, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MENU } from "./menu";
+import { menuRoleGore, type MenuRol } from "./menu";
+import { cikisAction } from "@/lib/oturum-actions";
+import type { KullaniciGostergesi } from "@/lib/oturum";
 import { siteSec } from "@/lib/veri/kurulum-actions";
 import type { SiteKisa } from "@/lib/veri/site-secim";
 
-function Gezinti({ onGit }: { onGit?: () => void }) {
+function Gezinti({ rol, onGit }: { rol: MenuRol; onGit?: () => void }) {
   const yol = usePathname();
+  const MENU = menuRoleGore(rol);
   return (
     <nav aria-label="Ana menü" className="flex flex-col gap-1 p-3">
       {MENU.map(({ href, ad, ikon: Ikon }) => {
@@ -32,6 +35,32 @@ function Gezinti({ onGit }: { onGit?: () => void }) {
         );
       })}
     </nav>
+  );
+}
+
+function KullaniciMenusu({ k }: { k: KullaniciGostergesi }) {
+  const router = useRouter();
+  const [bekliyor, basla] = React.useTransition();
+  const cik = () => basla(async () => { await cikisAction(); router.push("/giris"); router.refresh(); });
+  return (
+    <div className="flex items-center gap-1" data-testid="kullanici-gostergesi">
+      <div className="hidden items-center gap-2 sm:flex">
+        <span className="grid size-9 place-items-center rounded-full bg-primary-soft text-primary" aria-hidden><UserRound className="size-4" /></span>
+        <div className="leading-tight">
+          <p className="text-sm font-medium" data-testid="kullanici-ad">{k.giris ? k.ad : "Demo yönetici"}</p>
+          <p className="text-xs text-muted-foreground" data-testid="kullanici-rol">{k.rolAdi}</p>
+        </div>
+      </div>
+      {k.giris ? (
+        <button type="button" onClick={cik} disabled={bekliyor} aria-label="Çıkış yap" data-testid="cikis" className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
+          <LogOut className="size-[18px]" aria-hidden />
+        </button>
+      ) : (
+        <Link href="/giris" aria-label="Giriş yap" title="Giriş yap" className="grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+          <LogIn className="size-[18px]" aria-hidden />
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -104,15 +133,16 @@ function SecimUyarisi({ aktif }: { aktif: SiteKisa }) {
   );
 }
 
-export function UygulamaKabugu({ siteler, aktif, children }: { siteler: SiteKisa[]; aktif: SiteKisa; children: React.ReactNode }) {
+export function UygulamaKabugu({ siteler, aktif, kullanici, children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
+  const rol: MenuRol = kullanici.rol;
   return (
     <div className="min-h-screen lg:flex">
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
       <aside className="hidden print:!hidden w-64 shrink-0 border-r border-border bg-card lg:block">
         <div className="sticky top-0 max-h-screen overflow-y-auto">
           <Logo />
-          <Gezinti />
+          <Gezinti rol={rol} />
         </div>
       </aside>
 
@@ -126,7 +156,7 @@ export function UygulamaKabugu({ siteler, aktif, children }: { siteler: SiteKisa
                 <X className="size-5" />
               </button>
             </div>
-            <Gezinti onGit={() => setAcik(false)} />
+            <Gezinti rol={rol} onGit={() => setAcik(false)} />
           </div>
         </div>
       )}
@@ -148,6 +178,7 @@ export function UygulamaKabugu({ siteler, aktif, children }: { siteler: SiteKisa
           >
             DEMO · sahte veri
           </span>
+          <KullaniciMenusu k={kullanici} />
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
           <SecimUyarisi aktif={aktif} />
