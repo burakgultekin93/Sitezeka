@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Circle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, FileSpreadsheet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -44,6 +44,11 @@ export function BaslarkenListesi({ yuzde, maddeler }: { yuzde: number; maddeler:
           );
         })}
       </ol>
+      <Link href="/aktarim" data-testid="baslarken-excel" className="flex min-h-16 items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-4 py-3 hover:bg-muted">
+        <FileSpreadsheet className="size-6 shrink-0 text-primary" aria-hidden />
+        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Excel&apos;den aktarın</span><span className="block text-sm text-muted-foreground">Daireler, malikler, devir bakiyeleri ve banka hareketlerini dosyadan tek seferde alın.</span></span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+      </Link>
       <p className="text-xs text-muted-foreground">Not: Demo sürümde bu adımların ekranları şimdilik demo siteyi gösterir; yeni sitenizle çalışması bir sonraki sürümde gelir.</p>
     </div>
   );

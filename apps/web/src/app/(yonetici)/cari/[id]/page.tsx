@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { KALEM_ADI, paraBicim, tarihBicim } from "@/lib/format";
-import { BUGUN, SITE_ADI } from "@/lib/veri/daireler";
+import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import { cariEkstre } from "@/lib/veri/cari";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +32,7 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
     if ((err as Error).message === "Cari bulunamadı.") notFound();
     return <BosDurum ikon={FileText} baslik="Ekstre hazırlanamadı" aciklama={(err as Error).message} eylem={{ href: `/cari/${id}`, etiket: "Tüm dönemi göster" }} />;
   }
+  const SITE_ADI = (await siteGetir()).ad;
   const tedarik = e.cari.tur === "TEDARIKCI" || e.cari.tur === "PERSONEL";
   const aralik = `${baslangic ? tarihBicim(baslangic) : "başlangıç"} – ${bitis ? tarihBicim(bitis) : tarihBicim(BUGUN)}`;
   const yilBasi = `${BUGUN.slice(0, 4)}-01-01`;

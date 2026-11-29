@@ -6,7 +6,7 @@ import { PrismaClient } from "@prisma/client";
  * Şemaya yeni siteId'li tablolar eklendikçe bozulmasın diye tablolar dinamik bulunur; yabancı anahtar sırası için çok turlu silinir.
  */
 export async function e2eSiteleriniSil(): Promise<number> {
-  const db = new PrismaClient({ datasourceUrl: `file:${path.resolve(process.cwd(), "../../prisma/dev.db")}` });
+  const db = new PrismaClient({ datasourceUrl: `file:${process.env.DATABASE_URL?.startsWith("file:") ? path.resolve(process.cwd(), "../../prisma", process.env.DATABASE_URL.slice(5)) : path.resolve(process.cwd(), "../../prisma/dev.db")}` });
   try {
     const siteler = await db.site.findMany({ where: { ad: { startsWith: "E2E-" } }, select: { id: true } });
     if (siteler.length === 0) return 0;

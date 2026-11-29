@@ -1,4 +1,5 @@
 "use server";
+import { yetkiMesaji } from "@/lib/oturum";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { siteGetir } from "@/lib/veri/daireler";
@@ -7,6 +8,7 @@ import type { IslemSonucu } from "@/lib/veri/genel-kurul-actions";
 
 /** Hazirundan bir bölümü çıkarır (yanlış işaretleme düzeltmesi); o bölümün oyları da silinir. Denetim izine yazılır. */
 export async function katilimiKaldir(daireKod: string): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { ok: false, hata: y }; }
   try {
     const site = await siteGetir();
     const [t, m] = await Promise.all([toplantiGetir(), malikListesi()]);

@@ -1,4 +1,5 @@
 "use server";
+import { okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
 
 import { cevapUret, claudeFetchIstemcisi, type Cevap, type Taslak } from "@sitezeka/asistan";
 import { db } from "@/lib/db";
@@ -11,6 +12,7 @@ export interface TaslakKayit {
 
 /** Soruyu yanıtlar. DEMO_MODE !== "false" ise hazır/deterministik; gerçek modda anahtar yoksa demo'ya düşer. */
 export async function soruSor(soru: string): Promise<Cevap> {
+  await okumaYetkisi();
   const metin = String(soru ?? "").trim().slice(0, 1000);
   if (!metin) throw new Error("Soru boş olamaz");
   const veri = await asistanVerisiKur();
@@ -24,6 +26,7 @@ export async function soruSor(soru: string): Promise<Cevap> {
 
 /** Taslağı kaydeder (GÖNDERİLMEZ). Denetim izi yazılır. */
 export async function taslakKaydet(taslak: Pick<Taslak, "daire" | "ton" | "metin">, kaynak: "ASISTAN" | "ELLE" = "ASISTAN"): Promise<TaslakKayit> {
+  await yazmaYetkisi();
   const site = await siteGetir();
   const metin = String(taslak.metin ?? "").trim();
   if (!metin) throw new Error("Taslak metni boş olamaz");
@@ -37,6 +40,7 @@ export async function taslakKaydet(taslak: Pick<Taslak, "daire" | "ton" | "metin
 }
 
 export async function taslaklariListele(): Promise<TaslakKayit[]> {
+  await okumaYetkisi();
   const site = await siteGetir();
   const l = await db.taslakMesaj.findMany({ where: { siteId: site.id, durum: "TASLAK" }, orderBy: { olusturmaTarihi: "desc" } });
   return l.map(donustur);

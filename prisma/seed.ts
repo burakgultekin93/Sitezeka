@@ -71,6 +71,7 @@ async function temizle() {
     await prisma.blok.deleteMany({ where: w });
     await prisma.kalem.deleteMany({ where: w });
     await prisma.taslakMesaj.deleteMany({ where: w });
+    await prisma.kullaniciRol.deleteMany({ where: w }); // V2-09 (Kullanici kayıtları kalır; roller yeniden yazılır)
     await prisma.denetimIzi.deleteMany({ where: w });
     await prisma.siteAyar.deleteMany({ where: w });
     await prisma.site.delete({ where: { id: siteId } });
@@ -250,6 +251,17 @@ async function main() {
   console.log(`Finans: ${fin.fis} fiş, ${fin.cari} cari`);
   const v2 = await iletisimSayacSeed(prisma, siteId);
   console.log(`V2-07/08: ${v2.sablon} şablon, ${v2.sayac} sayaç, ${v2.okuma} okuma`);
+  // V2-09: demo kullanıcılar (TAMAMEN SAHTE telefon; giriş kodu DEMO'da ekranda gösterilir)
+  const DEMO_KULLANICI = [
+    { telefon: "05550000001", ad: "Demo Yönetici", rol: "YONETICI" as const },
+    { telefon: "05550000002", ad: "Demo Denetçi", rol: "DENETCI" as const },
+    { telefon: "05550000003", ad: "Demo Kurul Üyesi", rol: "KURUL_UYESI" as const },
+    { telefon: "05550000007", ad: "Demo Sakin (B-7)", rol: "SAKIN" as const },
+  ];
+  for (const k of DEMO_KULLANICI) {
+    const u = await prisma.kullanici.upsert({ where: { telefon: k.telefon }, update: { ad: k.ad, aktif: true }, create: { telefon: k.telefon, ad: k.ad } });
+    await prisma.kullaniciRol.create({ data: { kullaniciId: u.id, siteId, rol: k.rol, daireId: k.rol === "SAKIN" ? daireId["B-7"]! : null } });
+  }
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }
 

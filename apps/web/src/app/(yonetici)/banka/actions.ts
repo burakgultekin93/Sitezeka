@@ -1,4 +1,5 @@
 "use server";
+import { yetkiMesaji } from "@/lib/oturum";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
@@ -21,6 +22,7 @@ function yenile() {
 }
 
 export async function ekstreYukle(csv: string): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
   try {
     if (csv.length > 2_000_000) return { tamam: false, mesaj: "Dosya çok büyük (en fazla 2 MB)." };
     const s = await ekstreIceAktar(csv);
@@ -36,6 +38,7 @@ export async function ekstreYukle(csv: string): Promise<IslemSonucu> {
 
 /** demo-dosyalar altındaki örnek ekstreyi yükler. */
 export async function ornekEkstreYukle(): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
   const csv = await readFile(path.resolve(process.cwd(), "../../demo-dosyalar/demo-veri/banka-ekstresi.csv"), "utf8");
   return ekstreYukle(csv);
 }
@@ -107,6 +110,7 @@ async function durumOnayla(satirlar: BankaSatir[], kaynakNot: string): Promise<n
 
 /** Yüksek güvenli KURAL eşleşmelerini onaylar. Liste sunucuda yeniden hesaplanır; AI satırları asla girmez. */
 export async function topluOnayla(): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
   const veri = await bankaVeriGetir();
   const uygun = veri.satirlar.filter(topluOnayaUygun);
   if (uygun.length === 0) return { tamam: false, mesaj: "Onaylanacak yüksek güvenli satır yok." };
@@ -118,6 +122,7 @@ export async function topluOnayla(): Promise<IslemSonucu> {
 
 /** Tek satır onayı (AI önerisi ya da elle düzeltilmiş daire). */
 export async function tekOnayla(hareketId: string, daireKod: string): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
   const veri = await bankaVeriGetir();
   const satir = veri.satirlar.find((s) => s.id === hareketId);
   if (!satir || satir.tutarKurus <= 0) return { tamam: false, mesaj: "Bu satır artık onaylanamaz." };
@@ -134,6 +139,7 @@ export async function tekOnayla(hareketId: string, daireKod: string): Promise<Is
 
 /** Gider/faiz satırı onayı: bu görevde yalnız durum güncellemesi. */
 export async function giderOnayla(hareketId: string): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
   const veri = await bankaVeriGetir();
   const satir = veri.satirlar.find((s) => s.id === hareketId);
   if (!satir || !durumOnayiMi(satir)) return { tamam: false, mesaj: "Bu satır artık onaylanamaz." };
@@ -144,6 +150,7 @@ export async function giderOnayla(hareketId: string): Promise<IslemSonucu> {
 
 /** Eşleşmeyen satırı kaybetmeden askıya alır. */
 export async function askiyaAl(hareketId: string): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
   const site = await siteGetir();
   const r = await db.bankaHareket.updateMany({ where: { id: hareketId, siteId: site.id, durum: "YENI" }, data: { durum: "ASKIDA" } });
   yenile();
@@ -152,6 +159,7 @@ export async function askiyaAl(hareketId: string): Promise<IslemSonucu> {
 
 /** Yalnız DEMO_MODE: demo verisini baştan kurar (pnpm demo:sifirla ile aynı; muhasebe fişleri dahil). */
 export async function demoSifirla(): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
   if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
   try {
     await demoVerisiniSifirla();

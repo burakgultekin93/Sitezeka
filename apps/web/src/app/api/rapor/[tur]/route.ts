@@ -1,6 +1,7 @@
 // GET /api/rapor/[tur]?baslangic=&bitis=&bicim=xlsx|docx  (V2-05). İndirme DenetimIzi'ne yazılır (spec §9.5, §10.10).
 import { MuhasebeHatasi } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
+import { YetkiHatasi, yetkiKontrol } from "@/lib/oturum";
 import { siteGetir } from "@/lib/veri/daireler";
 import { KULLANICI } from "@/lib/veri/finans-ortak";
 import { raporGetir, raporTuruMu } from "@/lib/veri/rapor";
@@ -22,6 +23,7 @@ export async function GET(istek: Request, { params }: { params: Promise<{ tur: s
   const baslangic = q.get("baslangic") ?? "";
   const bitis = q.get("bitis") ?? "";
   try {
+    await yetkiKontrol(["YONETICI", "DENETCI", "KURUL_UYESI"]);
     const rapor = await raporGetir(tur, { baslangic, bitis, kasaId: q.get("kasaId") ?? undefined, cariIdleri: q.get("cariIdleri")?.split(",").filter(Boolean) });
     const buffer = bicim === "xlsx" ? await raporuXlsx(rapor) : (await raporuDocx(tur as "denetim" | "faaliyet", rapor)).buffer;
     const siteId = (await siteGetir()).id;
@@ -33,6 +35,7 @@ export async function GET(istek: Request, { params }: { params: Promise<{ tur: s
       headers: { "Content-Type": bicim === "xlsx" ? XLSX_MIME : DOCX_MIME, "Content-Disposition": `attachment; filename="${ad}"`, "Cache-Control": "no-store" },
     });
   } catch (e) {
+    if (e instanceof YetkiHatasi) return hata(e.message, 403);
     if (e instanceof MuhasebeHatasi) return hata(e.message, 400);
     console.error("[api/rapor]", e);
     return hata("Rapor üretilemedi.", 500);

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { SITE_ADI } from "@/lib/veri/daireler";
+import { siteGetir } from "@/lib/veri/daireler";
 
-export default function SakinYerlesimi({ children }: { children: ReactNode }) {
+export default async function SakinYerlesimi({ children }: { children: ReactNode }) {
+  const SITE_ADI = (await siteGetir()).ad;
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-border bg-card">

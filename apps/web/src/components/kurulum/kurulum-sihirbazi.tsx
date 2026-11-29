@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -215,7 +216,10 @@ export function KurulumSihirbazi() {
                 <div className="grid gap-2">
                   <Secenek ad="arsa" deger="esit" secili={g.arsaPayi === "esit"} onSec={(arsaPayi) => guncelle({ arsaPayi })} baslik="Eşit dağıt" aciklama={`Her daireye eşit pay (${toplam || "…"} daire). Sonra tek tek değiştirebilirsiniz.`} />
                   <Secenek ad="arsa" deger="sonra" secili={g.arsaPayi === "sonra"} onSec={(arsaPayi) => guncelle({ arsaPayi })} baslik="Sonra gireceğim" aciklama="Tapudaki payları elinize alınca girersiniz." />
-                  <Secenek ad="arsa" deger="excel" secili={false} onSec={() => {}} devreDisi rozet="Yakında" baslik="Excel'den yükle" aciklama="Tablodaki payları tek seferde alın." />
+                  <Link href="/aktarim" className="flex min-h-14 flex-col justify-center rounded-lg border border-border bg-card px-4 py-3 text-sm hover:bg-muted" data-testid="arsa-excel">
+                    <span className="font-medium">Excel&apos;den yükle</span>
+                    <span className="text-muted-foreground">Site kurulduktan sonra Veri aktarımı ekranında tablonuzu yükleyin.</span>
+                  </Link>
                 </div>
               </fieldset>
               <fieldset className="space-y-2">

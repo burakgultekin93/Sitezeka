@@ -1,4 +1,4 @@
-import { AlertCircle, BarChart3, Building2, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import { MessageSquare, AlertCircle, BarChart3, Building2, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +51,7 @@ export default async function PanelSayfasi() {
 
       <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">
         <Gorev ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />
+        <Gorev ikon={MessageSquare} sayi={p.gecikenDaire} baslik="daireye hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)" href="/iletisim?kitle=borclular&sablon=BORC_NAZIK" eylem="Borçlulara bildirim" />
         <Gorev ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
         <Gorev ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
         <Gorev ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />

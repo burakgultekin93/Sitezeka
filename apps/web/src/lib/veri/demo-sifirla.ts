@@ -3,6 +3,7 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
+import { dbYolu } from "@/lib/db";
 
 const calistir = promisify(execFile);
 
@@ -13,7 +14,7 @@ export async function demoVerisiniSifirla(): Promise<void> {
       cwd: kok,
       timeout: 180_000,
       maxBuffer: 4_000_000,
-      env: { ...process.env, DATABASE_URL: `file:${path.join(kok, "prisma", "dev.db")}` },
+      env: { ...process.env, DATABASE_URL: `file:${dbYolu}` },
     });
   } catch (e) {
     console.error("[demo-sifirla]", e);

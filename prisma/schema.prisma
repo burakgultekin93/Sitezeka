@@ -137,6 +137,8 @@ model Site {
   ad        String
   olusturma DateTime @default(now())
 
+  kullaniciRolleri KullaniciRol[]
+
   ayar          SiteAyar?
   bloklar       Blok[]
   daireler      Daire[]
@@ -217,6 +219,7 @@ model Blok {
 
 model Daire {
   id      String @id @default(cuid())
+  sakinRolleri KullaniciRol[]
   siteId  String
   site    Site   @relation(fields: [siteId], references: [id])
   blokId  String
@@ -481,6 +484,7 @@ model DenetimIzi {
   kayitId   String
   islem     String   // OLUSTUR | IPTAL | DUZELT
   kullanici String?
+  kullaniciId String? // V2-09: oturumdaki Kullanici (oturum yoksa/demo null; kullanici metni yine yazılır)
   onceki    String?  // JSON
   sonraki   String?  // JSON
   neden     String?
@@ -488,6 +492,7 @@ model DenetimIzi {
 
   @@index([siteId])
   @@index([tablo, kayitId])
+  @@index([kullaniciId])
 }
 
 // ---- Genel kurul (G-29). Nisap sayıları tam sayı; arsa payı = pay (payda Daire.arsaPayiPayda).
@@ -1096,4 +1101,48 @@ model HukukBelgesi {
 
   @@index([siteId])
   @@index([dosyaId])
+}
+
+// ---- Giriş + roller + çoklu site (V2-09). Telefon SAHTE. SMS yok: DEMO'da kod ekranda gösterilir.
+enum Rol {
+  YONETICI
+  KURUL_UYESI
+  DENETCI
+  SAKIN
+}
+
+model Kullanici {
+  id        String   @id @default(cuid())
+  telefon   String   @unique // normalize: yalnız rakam (05550000001)
+  ad        String
+  aktif     Boolean  @default(true)
+  olusturma DateTime @default(now())
+
+  roller KullaniciRol[]
+}
+
+model KullaniciRol {
+  id          String    @id @default(cuid())
+  kullaniciId String
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id])
+  siteId      String
+  site        Site      @relation(fields: [siteId], references: [id])
+  rol         Rol
+  daireId     String? // yalnız SAKIN: erişebildiği tek daire
+  daire       Daire?    @relation(fields: [daireId], references: [id])
+
+  @@unique([kullaniciId, siteId, rol])
+  @@index([siteId])
+}
+
+model GirisKodu {
+  id            String   @id @default(cuid())
+  telefon       String
+  kodHash       String // HMAC; düz kod saklanmaz
+  sonGecerlilik DateTime
+  deneme        Int      @default(0)
+  kullanildi    Boolean  @default(false)
+  olusturma     DateTime @default(now())
+
+  @@index([telefon])
 }

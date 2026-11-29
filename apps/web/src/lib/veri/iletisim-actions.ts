@@ -1,4 +1,5 @@
 "use server";
+import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
 
 // İletişim merkezi server action'ları (V2-07). Hepsi { ok, ... } döner; hata mesajı kullanıcıya gösterilebilir Türkçe metindir.
 // SİMÜLASYON: gerçek SMS/e-posta yok (ONAY-12). Sayfa yenilemesini (router.refresh) çağıran ekran yapar.
@@ -13,31 +14,33 @@ import {
 
 export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
 
-async function sar<T extends object>(f: () => Promise<T>): Promise<Sonuc<T>> {
+async function sar<T extends object>(f: () => Promise<T>, yazma = false): Promise<Sonuc<T>> {
   try {
+    await (yazma ? yazmaYetkisi() : okumaYetkisi());
     return { ok: true, ...(await f()) };
   } catch (e) {
-    if (e instanceof IletisimHatasi || e instanceof BorclandirmaHatasi || e instanceof HesapHatasi) return { ok: false, hata: e.message };
+    if (e instanceof YetkiHatasi || e instanceof IletisimHatasi || e instanceof BorclandirmaHatasi || e instanceof HesapHatasi) return { ok: false, hata: e.message };
     console.error("[iletisim]", e);
     return { ok: false, hata: "Beklenmeyen bir hata oluştu; işlem yapılmadı. " + (e instanceof Error ? e.message : "") };
   }
 }
+const sarY = <T extends object>(f: () => Promise<T>) => sar(f, true) as unknown as ReturnType<typeof sar<T>>;
 
 export async function iletisimOnizle(kitle: KitleTanimi, sablon: SablonSecimi, kanal: Kanal, secenek?: IletisimSecenek): Promise<Sonuc<{ onizleme: Onizleme }>> {
   return sar(async () => ({ onizleme: await onizleCekirdek(kitle, sablon, kanal, secenek) }));
 }
 export async function iletisimGonderSimule(kitle: KitleTanimi, sablon: SablonSecimi, kanal: Kanal, secenek?: IletisimSecenek): Promise<Sonuc<{ sonuc: GonderimSonuc }>> {
-  return sar(async () => ({ sonuc: await gonderCekirdek(kitle, sablon, kanal, secenek) }));
+  return sarY(async () => ({ sonuc: await gonderCekirdek(kitle, sablon, kanal, secenek) }));
 }
 export async function iletisimZamanla(kitle: KitleTanimi, sablon: SablonSecimi, kanal: Kanal, zamanlama: string, secenek?: IletisimSecenek): Promise<Sonuc<{ sonuc: GonderimSonuc }>> {
-  return sar(async () => ({ sonuc: await zamanlaCekirdek(kitle, sablon, kanal, zamanlama, secenek) }));
+  return sarY(async () => ({ sonuc: await zamanlaCekirdek(kitle, sablon, kanal, zamanlama, secenek) }));
 }
 export async function iletisimIptal(gonderimId: string, gerekce?: string): Promise<Sonuc<{ gonderimId: string; iadeKredi: number; krediKalan: number }>> {
-  return sar(() => iptalCekirdek(gonderimId, gerekce));
+  return sarY(() => iptalCekirdek(gonderimId, gerekce));
 }
 /** Demo zamanlayıcı: zamanı gelmiş ZAMANLANDI kayıtları simüle eder ("demo zamanını ilerlet"). */
 export async function iletisimZamanlanmisCalistir(bugun?: string): Promise<Sonuc<{ sonuclar: { gonderimId: string; aliciSayisi: number }[] }>> {
-  return sar(async () => ({ sonuclar: await zamanlanmisCekirdek(bugun) }));
+  return sarY(async () => ({ sonuclar: await zamanlanmisCekirdek(bugun) }));
 }
 export async function iletisimGidenKutusu(): Promise<Sonuc<{ kutu: GidenKutusu }>> {
   return sar(async () => ({ kutu: await gidenCekirdek() }));
@@ -49,8 +52,8 @@ export async function iletisimSablonlar(): Promise<Sonuc<{ sablonlar: SablonKayd
   return sar(async () => ({ sablonlar: await sablonCekirdek() }));
 }
 export async function iletisimAsistanTaslaklariniKuyruga(taslakIds: string[], kanal?: Kanal): Promise<Sonuc<{ sonuc: KuyrukSonuc }>> {
-  return sar(async () => ({ sonuc: await kuyrugaCekirdek(taslakIds, kanal) }));
+  return sarY(async () => ({ sonuc: await kuyrugaCekirdek(taslakIds, kanal) }));
 }
 export async function iletisimKuyrukOnayla(gonderimId: string, yasakliOverrideGerekce?: string): Promise<Sonuc<{ sonuc: GonderimSonuc }>> {
-  return sar(async () => ({ sonuc: await onaylaCekirdek(gonderimId, { yasakliOverrideGerekce }) }));
+  return sarY(async () => ({ sonuc: await onaylaCekirdek(gonderimId, { yasakliOverrideGerekce }) }));
 }

@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { aktifBaglam } from "@/lib/oturum";
 import { KeyRound } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
@@ -7,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 export default async function SakinGiris({ searchParams }: { searchParams: Promise<{ blok?: string }> }) {
   const { blok } = await searchParams;
+  const b = await aktifBaglam();
+  if (b.roller.includes("SAKIN") && !b.roller.includes("YONETICI")) redirect(b.daireKod ? `/sakin/${encodeURIComponent(b.daireKod)}` : "/giris"); // sakin daire listesini göremez
   const daireler = await daireleriGetir();
   const bloklar = [...new Set(daireler.map((d) => d.blok))];
   const secili = bloklar.find((b) => b === blok);

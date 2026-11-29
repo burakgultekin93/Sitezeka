@@ -3,6 +3,7 @@
 import type { Prisma } from "@prisma/client";
 import { fisHatalari, MuhasebeHatasi, type Fis, type KasaRef } from "@sitezeka/muhasebe";
 import { BorclandirmaHatasi } from "./borclandirma";
+import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
 
 export type Istemci = Prisma.TransactionClient;
 export const KULLANICI = "yonetici";
@@ -15,16 +16,23 @@ export class FinansHatasi extends Error {}
 
 export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
 
-/** Server action sarmalayıcı: bilinen hatalar Türkçe mesajla, bilinmeyenler genel mesajla döner. */
-export async function sar<T extends object>(ad: string, f: () => Promise<T>): Promise<Sonuc<T>> {
+/**
+ * Server action sarmalayıcı: bilinen hatalar Türkçe mesajla, bilinmeyenler genel mesajla döner.
+ * V2-09: yetki ilk adımda kontrol edilir. sar = OKUMA (yönetici/denetçi; oturumsuz DEMO = yönetici),
+ * sarY = YAZMA (yalnız yönetici; denetçi "Denetçi rolü değişiklik yapamaz" ile reddedilir).
+ */
+async function sarCekirdek<T extends object>(ad: string, f: () => Promise<T>, yazma: boolean): Promise<Sonuc<T>> {
   try {
+    await (yazma ? yazmaYetkisi() : okumaYetkisi());
     return { ok: true, ...(await f()) };
   } catch (e) {
-    if (e instanceof FinansHatasi || e instanceof BorclandirmaHatasi || e instanceof MuhasebeHatasi) return { ok: false, hata: e.message };
+    if (e instanceof FinansHatasi || e instanceof BorclandirmaHatasi || e instanceof MuhasebeHatasi || e instanceof YetkiHatasi) return { ok: false, hata: e.message };
     console.error(`[${ad}]`, e);
     return { ok: false, hata: "Beklenmeyen bir hata oluştu; işlem yapılmadı. " + (e instanceof Error ? e.message : "") };
   }
 }
+export const sar = <T extends object>(ad: string, f: () => Promise<T>) => sarCekirdek(ad, f, false);
+export const sarY = <T extends object>(ad: string, f: () => Promise<T>) => sarCekirdek(ad, f, true);
 
 export function tutarDogrula(k: unknown, ad = "Tutar"): number {
   if (typeof k !== "number" || !Number.isInteger(k) || k <= 0) throw new FinansHatasi(`${ad} kuruş cinsinden 0'dan büyük tam sayı olmalı.`);

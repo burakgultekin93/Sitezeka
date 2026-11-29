@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { sakinErisimi } from "@/lib/oturum";
 import { CheckCircle2, ChevronDown, Clock, Hourglass, ArrowLeft } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
@@ -13,6 +14,7 @@ export const metadata = { title: "Sakin portalı · SiteZeka demo" };
 
 export default async function SakinSayfasi({ params }: { params: Promise<{ daire: string }> }) {
   const { daire } = await params;
+  await sakinErisimi(decodeURIComponent(daire)).catch(() => notFound()); // sakin yalnız kendi dairesi (middleware + sayfa)
   const o = await sakinOzeti(decodeURIComponent(daire));
   if (!o) notFound();
   const s = await siteSeffafligi();

@@ -1,9 +1,9 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, Undo2 } from "lucide-react";
+import { CheckCircle2, Eye, Megaphone, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -91,6 +91,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
           {bitti.uyarilar.length > 0 && <ul className="mt-2 list-disc pl-5 text-sm">{bitti.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="outline" data-testid="sonuc-geri-al" onClick={() => setGeriAl({ id: bitti.islemId, ad: sonuc.ad, toplamKurus: bitti.toplamKurus, daireSayisi: sonuc.daire })}><Undo2 className="size-4" aria-hidden /> Geri al</Button>
+            {bitti.durum !== "ZAMANLANDI" && <LinkButton href={`/iletisim?sablon=GENEL_DUYURU&metin=${encodeURIComponent(`Sn. {ad}, {daire} için ${sonuc.ad} borçlandırması yapılmıştır. Ayrıntı: {portal_linki} {site_ad}`)}`} variant="outline" data-testid="borclandirmayi-duyur"><Megaphone aria-hidden /> Bu borçlandırmayı duyur</LinkButton>}
             <Button variant="ghost" onClick={() => { setSonuc(null); setF(ILK); }}>Yeni borçlandırma</Button>
           </div>
         </div>

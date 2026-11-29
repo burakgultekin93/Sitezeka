@@ -1,4 +1,5 @@
 "use server";
+import { yazmaYetkisi } from "@/lib/oturum";
 import { revalidatePath } from "next/cache";
 import { bakiyeHesapla } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
@@ -66,6 +67,7 @@ export async function onizle(daireId: string, oneri: AyarDegerleri): Promise<Oni
 
 /** SiteAyar'ı günceller ve DenetimIzi yazar. Mahsup kayıtları yeniden üretilmez: sayfalar her istekte bakiyeHesapla çalıştırır. */
 export async function kaydet(yeni: AyarDegerleri, onayVerildi: boolean): Promise<{ tamam: boolean }> {
+  await yazmaYetkisi();
   if (!onayVerildi) throw new Error("Onay gerekli");
   const v = dogrula(yeni);
   const { siteId, ayar } = await ayarGetir();

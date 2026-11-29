@@ -1,21 +1,23 @@
 "use server";
+import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
 // V2-06 Excel aktarım server action'ları. Dosya FormData'dan gelir (kalıcı saklanmaz). Hepsi { ok, ... } | { ok:false, hata } döner.
 import { db } from "@/lib/db";
-import { siteGetir } from "./daireler";
+import { siteSecimiGetir } from "./site-secim";
 import { FinansHatasi, type Sonuc } from "./finans-ortak";
 import {
   aktarimGecmisi as gecmisCekirdek, geriAl as geriAlCekirdek, onizle as onizleCekirdek, uygula as uygulaCekirdek,
   type AktarimGirdi, type AktarimOzet, type Bicim, type Esleme, type GeriAlSonuc, type HedefTur, type OnizleSecenek, type OnizleSonuc, type UygulaSonuc,
 } from "./aktarim";
 
-async function sar<T extends object>(f: () => Promise<T>): Promise<Sonuc<T>> {
+async function sar<T extends object>(f: () => Promise<T>, yazma = false): Promise<Sonuc<T>> {
   try { return { ok: true, ...(await f()) }; }
   catch (e) {
-    if (e instanceof FinansHatasi) return { ok: false, hata: e.message };
+    if (e instanceof YetkiHatasi || e instanceof FinansHatasi) return { ok: false, hata: e.message };
     console.error("[aktarim]", e);
     return { ok: false, hata: "Aktarım yapılamadı; hiçbir kayıt eklenmedi. " + (e instanceof Error ? e.message : "") };
   }
 }
+const sarY = <T extends object>(f: () => Promise<T>) => sar(f, true) as unknown as ReturnType<typeof sar<T>>;
 
 const TURLER: HedefTur[] = ["DAIRE_MALIK", "DEVIR", "BANKA"];
 
@@ -25,8 +27,10 @@ async function girdiOku(fd: FormData): Promise<AktarimGirdi> {
   const tur = String(fd.get("tur") ?? "") as HedefTur;
   if (!TURLER.includes(tur)) throw new FinansHatasi("Aktarım türü geçersiz.");
   const json = <T,>(ad: string): T | undefined => { const v = fd.get(ad); if (typeof v !== "string" || !v) return undefined; try { return JSON.parse(v) as T; } catch { throw new FinansHatasi(`'${ad}' okunamadı.`); } };
-  const site = await siteGetir();
-  const siteId = typeof fd.get("siteId") === "string" && fd.get("siteId") ? String(fd.get("siteId")) : site.id;
+  // Hedef site her zaman çerezdeki (seçili) sitedir; istemciden gelen siteId'ye güvenilmez.
+  const { aktif } = await siteSecimiGetir();
+  const siteId = aktif.id;
+  if (aktif.demo && tur !== "BANKA") throw new FinansHatasi("Demo sitesine aktarım kapalı: demo verisi korunur. Önce 'Yeni site kur' ile kendi sitenizi oluşturun.");
   if (!(await db.site.findUnique({ where: { id: siteId }, select: { id: true } }))) throw new FinansHatasi("Site bulunamadı.");
   return {
     siteId, dosya: Buffer.from(await dosya.arrayBuffer()), dosyaAdi: dosya.name, tur, bicim: (String(fd.get("bicim") ?? "DIGER") as Bicim),
@@ -36,14 +40,14 @@ async function girdiOku(fd: FormData): Promise<AktarimGirdi> {
 }
 
 export async function aktarimOnizle(fd: FormData): Promise<Sonuc<{ sonuc: OnizleSonuc }>> {
-  return sar(async () => ({ sonuc: await onizleCekirdek(await girdiOku(fd)) }));
+  return sarY(async () => ({ sonuc: await onizleCekirdek(await girdiOku(fd)) }));
 }
 export async function aktarimUygula(fd: FormData): Promise<Sonuc<{ sonuc: UygulaSonuc }>> {
-  return sar(async () => ({ sonuc: await uygulaCekirdek(await girdiOku(fd)) }));
+  return sarY(async () => ({ sonuc: await uygulaCekirdek(await girdiOku(fd)) }));
 }
 export async function aktarimGeriAl(islemId: string, gerekce?: string): Promise<Sonuc<{ sonuc: GeriAlSonuc }>> {
-  return sar(async () => ({ sonuc: await geriAlCekirdek((await siteGetir()).id, islemId, gerekce) }));
+  return sarY(async () => ({ sonuc: await geriAlCekirdek((await siteSecimiGetir()).aktif.id, islemId, gerekce) }));
 }
 export async function aktarimGecmisi(): Promise<Sonuc<{ liste: AktarimOzet[] }>> {
-  return sar(async () => ({ liste: await gecmisCekirdek((await siteGetir()).id) }));
+  return sar(async () => ({ liste: await gecmisCekirdek((await siteSecimiGetir()).aktif.id) }));
 }

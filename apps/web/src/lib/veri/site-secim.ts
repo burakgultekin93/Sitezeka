@@ -1,20 +1,20 @@
-import { cookies } from "next/headers";
-import { db } from "@/lib/db";
+import { aktifSiteId, yetkiliSiteler } from "@/lib/oturum";
+import { SITE_COOKIE } from "@/lib/oturum-imza";
 import { SITE_ADI } from "@/lib/veri/daireler";
 
-export const SITE_COOKIE = "sz_site";
+export { SITE_COOKIE };
 
 export interface SiteKisa { id: string; ad: string; demo: boolean }
 
 /**
- * Site seçici verisi. DEMO NOTU (V2-11): mevcut ekranlar hâlâ yalnız demo siteyi (Kalevar) okur;
- * seçilen yeni site yalnız /baslarken sayfasında görünür. Çoklu site tam desteği V2-09'da.
+ * Site seçici verisi (V2-09): yalnız kullanıcının yetkili olduğu siteler (oturum yoksa + DEMO_MODE: tüm siteler).
+ * Aktif site = aktifSiteId() (oturum/çerez); tüm ekranlar aynı siteyi okur. Demo (Kalevar) listede ilk sırada.
  */
 export async function siteSecimiGetir(): Promise<{ siteler: SiteKisa[]; aktif: SiteKisa }> {
-  const tum = await db.site.findMany({ select: { id: true, ad: true }, orderBy: { olusturma: "asc" } });
-  const siteler = tum.map((s) => ({ ...s, demo: s.ad === SITE_ADI }));
-  const demo = siteler.find((s) => s.demo) ?? { id: "", ad: SITE_ADI, demo: true };
-  const cid = (await cookies()).get(SITE_COOKIE)?.value;
-  const aktif = siteler.find((s) => s.id === cid) ?? demo;
-  return { siteler: [demo, ...siteler.filter((s) => !s.demo)], aktif };
+  const liste = (await yetkiliSiteler()).map((s) => ({ id: s.id, ad: s.ad, demo: s.ad === SITE_ADI }));
+  const siteler = [...liste.filter((s) => s.demo), ...liste.filter((s) => !s.demo)];
+  const aid = await aktifSiteId();
+  const aktif = siteler.find((s) => s.id === aid) ?? siteler[0];
+  if (!aktif) throw new Error("Yetkili site yok.");
+  return { siteler, aktif };
 }

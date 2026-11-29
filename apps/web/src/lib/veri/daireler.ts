@@ -1,10 +1,11 @@
 import { cache } from "react";
 import { bakiyeHesapla, DEMO_BUGUN, type Borc } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
+import { DEMO_SITE_ADI, aktifSiteId } from "@/lib/oturum";
 
 /** Demo hesap tarihi (sabit). */
 export const BUGUN: string = DEMO_BUGUN;
-export const SITE_ADI = "Kalevar Demo Sitesi";
+export const SITE_ADI = DEMO_SITE_ADI;
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 type BakiyeSonuc = ReturnType<typeof bakiyeHesapla>;
@@ -36,8 +37,9 @@ export function ayarDonustur(a: { gecikmeYontemi: string; gecikmeOraniAylik: str
   } as unknown as AyarKaydi;
 }
 
+/** V2-09: aktif site (oturum/çerez); oturum yoksa ve DEMO_MODE açıksa Kalevar. Tüm lib/veri dosyaları siteyi buradan alır. */
 export const siteGetir = cache(async () => {
-  return db.site.findFirstOrThrow({ where: { ad: SITE_ADI }, include: { ayar: true } });
+  return db.site.findUniqueOrThrow({ where: { id: await aktifSiteId() }, include: { ayar: true } });
 });
 
 /** Tüm daireler; bakiye her zaman packages/hesap bakiyeHesapla ile hesaplanır. */

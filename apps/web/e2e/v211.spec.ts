@@ -31,7 +31,7 @@ test("V2-11 kurulum sihirbazı -> başlarken -> demo siteye dön", async ({ page
   await page.getByRole("button", { name: /Devam/ }).click();
 
   // Adım 3
-  await expect(page.getByText("Yakında").first()).toBeVisible();
+  await expect(page.getByTestId("arsa-excel")).toBeVisible();
   await page.getByLabel(/Aylık aidat/).fill("1.250,00");
   await page.screenshot({ path: "../../demo-ekran/v211/adim3.png" });
   await page.getByRole("button", { name: /Devam/ }).click();

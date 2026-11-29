@@ -221,6 +221,9 @@ importers:
       '@sitezeka/hesap':
         specifier: workspace:*
         version: link:../../packages/hesap
+      '@sitezeka/iletisim':
+        specifier: workspace:*
+        version: link:../../packages/iletisim
       '@sitezeka/muhasebe':
         specifier: workspace:*
         version: link:../../packages/muhasebe

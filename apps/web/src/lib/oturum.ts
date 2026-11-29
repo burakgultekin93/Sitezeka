@@ -1,0 +1,232 @@
+// V2-09: giriş (telefon + tek kullanımlık kod), imzalı httpOnly cookie oturumu, aktif site, rol yetkileri.
+// SMS YOK: DEMO_MODE açıkken kod ekranda gösterilmek üzere döner; kapalıyken "SMS sağlayıcı tanımlı değil".
+// Yalnızca sunucuda içe aktarın. Oturum yoksa ve DEMO_MODE açıksa istek "demo yönetici" (Kalevar) sayılır.
+import { randomInt } from "node:crypto";
+import { cookies } from "next/headers";
+import { db } from "@/lib/db";
+import {
+  OTURUM_COOKIE, OTURUM_SURESI_MS, ROL_ADI, SITE_COOKIE, aktifRolSec, demoModuAcik, hmacHex, jetonDogrula, jetonImzala,
+  type Jeton, type Rol, type RolKaydi,
+} from "@/lib/oturum-imza";
+
+export { OTURUM_COOKIE, SITE_COOKIE, ROL_ADI, demoModuAcik };
+export type { Rol };
+
+export const DEMO_SITE_ADI = "Kalevar Demo Sitesi";
+const KOD_OMRU_MS = 5 * 60 * 1000;
+const KOD_LIMIT_10DK = 5; // aynı telefona 10 dk'da en çok 5 kod
+const DENEME_SINIRI = 5;
+
+export class YetkiHatasi extends Error {}
+export class OturumHatasi extends Error {}
+
+export interface OturumRol { siteId: string; siteAd: string; rol: Rol; daireId: string | null; daireKod: string | null }
+export interface Oturum { kullaniciId: string; ad: string; telefon: string; roller: OturumRol[] }
+export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean }
+
+/** "0555 000 00 01", "+90 555 000 00 01", "5550000001" -> "05550000001"; geçersizse null. */
+export function telefonNormallestir(t: string): string | null {
+  let d = String(t ?? "").replace(/\D/g, "");
+  if (d.startsWith("90") && d.length === 12) d = d.slice(1);
+  if (d.length === 10 && d.startsWith("5")) d = "0" + d;
+  return /^05\d{9}$/.test(d) ? d : null;
+}
+
+async function cerezler() {
+  try { return await cookies(); } catch { return null; } // istek dışı (script/test) -> çerez yok
+}
+
+// ---------------------------------------------------------------- giriş kodu
+
+export type KodGonderSonuc = { ok: true; demoKod?: string; sonGecerlilik: string } | { ok: false; hata: string };
+
+/** DEMO: kod yanıtta (ekranda gösterilmek üzere) döner; gerçek SMS gönderilmez. */
+export async function kodGonder(telefon: string): Promise<KodGonderSonuc> {
+  if (!demoModuAcik()) return { ok: false, hata: "SMS sağlayıcı tanımlı değil; kod gönderilemiyor." };
+  const t = telefonNormallestir(telefon);
+  if (!t) return { ok: false, hata: "Telefon numarası geçersiz (örn. 0555 000 00 01)." };
+  const k = await db.kullanici.findUnique({ where: { telefon: t } });
+  if (!k || !k.aktif) return { ok: false, hata: "Bu telefona kayıtlı aktif bir kullanıcı yok." };
+  const simdi = new Date();
+  const son10 = await db.girisKodu.count({ where: { telefon: t, olusturma: { gt: new Date(simdi.getTime() - 10 * 60_000) } } });
+  if (son10 >= KOD_LIMIT_10DK) return { ok: false, hata: "Çok fazla kod istendi. Birkaç dakika sonra yeniden deneyin." };
+  await db.girisKodu.updateMany({ where: { telefon: t, kullanildi: false }, data: { kullanildi: true } }); // eski kodlar düşer
+  const kod = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const sonGecerlilik = new Date(simdi.getTime() + KOD_OMRU_MS);
+  await db.girisKodu.create({ data: { telefon: t, kodHash: await hmacHex(`kod:${t}:${kod}`), sonGecerlilik } });
+  return { ok: true, demoKod: kod, sonGecerlilik: sonGecerlilik.toISOString() };
+}
+
+export type KodDogrulaSonuc = { ok: true; kullanici: { id: string; ad: string }; yonlendir: string } | { ok: false; hata: string };
+
+async function jetonUret(kullaniciId: string): Promise<{ jeton: Jeton; ad: string } | null> {
+  const k = await db.kullanici.findUnique({
+    where: { id: kullaniciId },
+    include: { roller: { include: { site: { select: { ad: true } }, daire: { include: { blok: true } } } } },
+  });
+  if (!k || !k.aktif) return null;
+  const r: RolKaydi[] = k.roller.map((x) => ({ s: x.siteId, r: x.rol as Rol, d: x.daire ? `${x.daire.blok.ad.replace(" Blok", "")}-${x.daire.no}` : null }));
+  return { jeton: { k: k.id, a: k.ad, e: Date.now() + OTURUM_SURESI_MS, r }, ad: k.ad };
+}
+
+async function cerezYaz(jeton: Jeton): Promise<void> {
+  const c = await cerezler();
+  if (!c) return;
+  c.set(OTURUM_COOKIE, await jetonImzala(jeton), { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: Math.floor(OTURUM_SURESI_MS / 1000) });
+  const sec = aktifRolSec(jeton.r, c.get(SITE_COOKIE)?.value);
+  if (sec && c.get(SITE_COOKIE)?.value !== sec.siteId) c.set(SITE_COOKIE, sec.siteId, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
+}
+
+export async function kodDogrula(telefon: string, kod: string): Promise<KodDogrulaSonuc> {
+  const t = telefonNormallestir(telefon);
+  const hataMsg = "Kod hatalı ya da süresi dolmuş.";
+  if (!t || !/^\d{6}$/.test(String(kod ?? "").trim())) return { ok: false, hata: hataMsg };
+  const kayit = await db.girisKodu.findFirst({ where: { telefon: t, kullanildi: false }, orderBy: { olusturma: "desc" } });
+  if (!kayit || kayit.sonGecerlilik.getTime() < Date.now()) return { ok: false, hata: hataMsg };
+  if (kayit.deneme >= DENEME_SINIRI) {
+    await db.girisKodu.update({ where: { id: kayit.id }, data: { kullanildi: true } });
+    return { ok: false, hata: "Çok fazla hatalı deneme. Yeni kod isteyin." };
+  }
+  const dogru = (await hmacHex(`kod:${t}:${String(kod).trim()}`)) === kayit.kodHash; // özetler sabit uzunlukta; kaba kuvvet deneme sayacıyla sınırlı
+  if (!dogru) {
+    await db.girisKodu.update({ where: { id: kayit.id }, data: { deneme: { increment: 1 } } });
+    return { ok: false, hata: hataMsg };
+  }
+  await db.girisKodu.update({ where: { id: kayit.id }, data: { kullanildi: true } });
+  const k = await db.kullanici.findUnique({ where: { telefon: t } });
+  const j = k ? await jetonUret(k.id) : null;
+  if (!k || !j) return { ok: false, hata: "Kullanıcı pasif ya da bulunamadı." };
+  await cerezYaz(j.jeton);
+  const ilk = j.jeton.r[0];
+  const { ilkSayfa } = await import("@/lib/oturum-imza");
+  return { ok: true, kullanici: { id: k.id, ad: k.ad }, yonlendir: ilk ? ilkSayfa(ilk.r, ilk.d) : "/panel" };
+}
+
+/** Rol/site değişince (örn. yeni site kurulumu) çerezdeki rol listesini tazeler. */
+export async function oturumYenile(): Promise<void> {
+  const c = await cerezler();
+  const j = await jetonDogrula(c?.get(OTURUM_COOKIE)?.value);
+  if (!j) return;
+  const y = await jetonUret(j.k);
+  if (y) await cerezYaz(y.jeton);
+}
+
+export async function cikis(): Promise<void> {
+  const c = await cerezler();
+  c?.delete(OTURUM_COOKIE);
+}
+
+// ---------------------------------------------------------------- oturum + aktif site
+
+/** Geçerli oturum (imza + DB'de aktif kullanıcı + güncel roller). Yoksa null. */
+export async function oturumGetir(): Promise<Oturum | null> {
+  const c = await cerezler();
+  const j = await jetonDogrula(c?.get(OTURUM_COOKIE)?.value);
+  if (!j) return null;
+  const k = await db.kullanici.findUnique({
+    where: { id: j.k },
+    include: { roller: { include: { site: { select: { ad: true } }, daire: { include: { blok: true } } } } },
+  });
+  if (!k || !k.aktif) return null;
+  return {
+    kullaniciId: k.id, ad: k.ad, telefon: k.telefon,
+    roller: k.roller.map((x) => ({ siteId: x.siteId, siteAd: x.site.ad, rol: x.rol as Rol, daireId: x.daireId, daireKod: x.daire ? `${x.daire.blok.ad.replace(" Blok", "")}-${x.daire.no}` : null })),
+  };
+}
+
+async function demoSiteId(): Promise<string> {
+  const s = (await db.site.findFirst({ where: { ad: DEMO_SITE_ADI }, select: { id: true } })) ?? (await db.site.findFirst({ orderBy: { olusturma: "asc" }, select: { id: true } }));
+  if (!s) throw new OturumHatasi("Site bulunamadı (seed çalıştırın).");
+  return s.id;
+}
+
+/** Aktif site + bu sitedeki roller. Oturum yoksa: DEMO_MODE açıkken Kalevar (ya da geçerli site çerezi) + demo yönetici; kapalıyken OturumHatasi. */
+export async function aktifBaglam(): Promise<AktifBaglam> {
+  const c = await cerezler();
+  const sc = c?.get(SITE_COOKIE)?.value;
+  const o = await oturumGetir();
+  if (o) {
+    const sec = aktifRolSec(o.roller.map((r) => ({ s: r.siteId, r: r.rol })), sc);
+    if (!sec) throw new YetkiHatasi("Hiçbir siteye yetkiniz yok.");
+    const mine = o.roller.filter((r) => r.siteId === sec.siteId);
+    return { oturum: o, siteId: sec.siteId, roller: mine.map((r) => r.rol), daireKod: mine.find((r) => r.rol === "SAKIN")?.daireKod ?? null, demoYonetici: false };
+  }
+  if (!demoModuAcik()) throw new OturumHatasi("Giriş yapmanız gerekiyor.");
+  const cookieSite = sc ? await db.site.findUnique({ where: { id: sc }, select: { id: true } }) : null;
+  return { oturum: null, siteId: cookieSite?.id ?? (await demoSiteId()), roller: ["YONETICI"], daireKod: null, demoYonetici: true };
+}
+
+/** Tüm lib/veri dosyalarının kullandığı TEK siteId kaynağı. */
+export async function aktifSiteId(): Promise<string> {
+  return (await aktifBaglam()).siteId;
+}
+
+/** Aktif kullanıcının yetkili olduğu siteler (oturum yoksa + DEMO: tüm siteler). */
+export async function yetkiliSiteler(): Promise<{ id: string; ad: string; rol: Rol | null }[]> {
+  const o = await oturumGetir();
+  if (o) {
+    const gor = new Map<string, { id: string; ad: string; rol: Rol | null }>();
+    for (const r of o.roller) if (!gor.has(r.siteId)) gor.set(r.siteId, { id: r.siteId, ad: r.siteAd, rol: r.rol });
+    return [...gor.values()];
+  }
+  if (!demoModuAcik()) return [];
+  return (await db.site.findMany({ select: { id: true, ad: true }, orderBy: { olusturma: "asc" } })).map((s) => ({ ...s, rol: "YONETICI" as Rol }));
+}
+
+// ---------------------------------------------------------------- yetki
+
+export const DENETCI_MESAJI = "Denetçi rolü değişiklik yapamaz";
+
+/** İzin verilen rollerden birine sahip değilse YetkiHatasi fırlatır. Başarıda aktif bağlamı döner. */
+export async function yetkiKontrol(izinli: Rol[]): Promise<AktifBaglam> {
+  let b: AktifBaglam;
+  try { b = await aktifBaglam(); } catch (e) {
+    if (e instanceof OturumHatasi) throw new YetkiHatasi(e.message);
+    throw e;
+  }
+  if (b.roller.some((r) => izinli.includes(r))) return b;
+  if (b.roller.includes("DENETCI") && !izinli.includes("DENETCI") && izinli.includes("YONETICI")) throw new YetkiHatasi(DENETCI_MESAJI);
+  throw new YetkiHatasi("Bu işlem için yetkiniz yok.");
+}
+
+/** Her yazma action'ının ilk satırı: yalnız YONETICI yazabilir (denetçi/kurul/sakin reddedilir). */
+export const yazmaYetkisi = () => yetkiKontrol(["YONETICI"]);
+/** Okuma: yönetici + denetçi (kurul üyesi yalnız rapor/genel kurul, sakin yalnız kendi portalı). */
+export const okumaYetkisi = () => yetkiKontrol(["YONETICI", "DENETCI"]);
+
+/** Sakin portalı: sakin yalnız kendi dairesine; yönetici/denetçi (ve demo) her daireye bakabilir; kurul üyesi bakamaz. */
+export async function sakinErisimi(daireKod: string, yazma = false): Promise<AktifBaglam> {
+  const b = await yetkiKontrol(["YONETICI", "DENETCI", "SAKIN"]);
+  if (b.roller.includes("YONETICI")) return b;
+  if (b.roller.includes("DENETCI")) {
+    if (yazma) throw new YetkiHatasi(DENETCI_MESAJI);
+    return b;
+  }
+  if (b.daireKod !== daireKod) throw new YetkiHatasi("Yalnızca kendi dairenizin bilgilerine erişebilirsiniz.");
+  return b;
+}
+
+/** Denetim izi için (db uzantısı kullanır): oturum yoksa null. DB'ye gitmez; yalnız imzalı jeton. */
+export async function denetimKullanicisi(): Promise<{ id: string; ad: string } | null> {
+  const c = await cerezler();
+  const j = await jetonDogrula(c?.get(OTURUM_COOKIE)?.value);
+  return j ? { id: j.k, ad: j.a } : null;
+}
+
+/** Hata fırlatmayan biçim: yetki yoksa kullanıcıya gösterilecek mesaj, varsa null (sonuç nesnesi döndüren action'lar için). */
+export async function yetkiMesaji(izinli: Rol[] = ["YONETICI"]): Promise<string | null> {
+  try { await yetkiKontrol(izinli); return null; } catch (e) {
+    if (e instanceof YetkiHatasi) return e.message;
+    throw e;
+  }
+}
+
+export interface KullaniciGostergesi { giris: boolean; demo: boolean; ad: string; rol: Rol; rolAdi: string; siteId: string; siteAd: string; telefon: string | null }
+
+/** Sağ üst kullanıcı/rol göstergesi için tek çağrı. Oturum yoksa (DEMO): "Demo yönetici" olarak giris=false döner. */
+export async function kullaniciGostergesi(): Promise<KullaniciGostergesi> {
+  const b = await aktifBaglam();
+  const site = await db.site.findUnique({ where: { id: b.siteId }, select: { ad: true } });
+  const rol = (["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN"] as Rol[]).find((r) => b.roller.includes(r)) ?? "YONETICI";
+  return { giris: !!b.oturum, demo: demoModuAcik(), ad: b.oturum?.ad ?? "Demo yönetici", rol, rolAdi: ROL_ADI[rol], siteId: b.siteId, siteAd: site?.ad ?? "", telefon: b.oturum?.telefon ?? null };
+}

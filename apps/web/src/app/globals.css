@@ -55,9 +55,12 @@ body {
 
 /* Yazdırma: A4, menü/üst çubuk gizli (cari ekstre vb.) */
 @media print {
+  .rapor-yatay { page: yatay; }
   @page { size: A4; margin: 14mm; }
   body { background: #fff; color: #000; }
   table { font-size: 11px; }
   tr { break-inside: avoid; }
   thead { display: table-header-group; }
 }
+@page yatay { size: A4 landscape; margin: 12mm; }
+

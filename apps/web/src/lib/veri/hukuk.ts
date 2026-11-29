@@ -19,7 +19,7 @@ const SITE_ADRES = "Demo Mah. Örnek Sok. No:1 (sahte)";
 const YONETICI_AD = "Demo Yönetici (sahte)";
 const YONETICI_UNVAN = "Site Yöneticisi";
 const ILETISIM = "yonetim@ornek.test";
-const IBAN_SAHTE = "TR00 0000 0000 0000 0000 0000 00 (sahte; gerçek IBAN değildir)";
+const IBAN_SAHTE = "________"; // belgelerde IBAN yok: yönetici elle doldurur
 const BOS = "________________";
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 

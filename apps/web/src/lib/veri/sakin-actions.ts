@@ -1,4 +1,5 @@
 "use server";
+import { YetkiHatasi, sakinErisimi } from "@/lib/oturum";
 
 import { Decimal, kurusaCevir } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
@@ -13,6 +14,7 @@ export interface OdemeBildirSonucu { ok: boolean; hata?: string; mesaj?: string;
  */
 export async function odemeBildir(daireKod: string, tutar: string | number, tarih: string, not?: string): Promise<OdemeBildirSonucu> {
   if (!/^[A-Za-z]-\d{1,3}$/.test(daireKod)) return { ok: false, hata: "Daire kodu geçersiz." };
+  try { await sakinErisimi(daireKod, true); } catch (e) { if (e instanceof YetkiHatasi) return { ok: false, hata: e.message }; throw e; }
   let kurus: number;
   try {
     const t = new Decimal(typeof tutar === "string" ? tutar.trim().replace(/\./g, "").replace(",", ".") : tutar);
