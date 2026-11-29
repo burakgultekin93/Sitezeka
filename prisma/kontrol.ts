@@ -156,7 +156,8 @@ async function main() {
       // + aktif harici gelir ± aktif virman (V2-S2); iptaller ters fişle zaten kasa defterinde net sıfırdır.
       const virman = fisler.filter((f) => f.tur === "VIRMAN" && f.durum === "AKTIF").reduce((t, f) => t + f.satirlar.filter((x) => x.kasaHesapId === k.id).reduce((u, x) => u + x.borcKurus - x.alacakKurus, 0), 0);
       const bag = (od.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0) - (go.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0)
-        + (hg.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0) + virman;
+        + (hg.find((x) => x.kasaHesapId === k.id)?._sum.tutarKurus ?? 0) + virman
+        + fisler.filter((f) => f.tur === "ACILIS" && f.durum === "AKTIF").reduce((t, f) => t + f.satirlar.filter((x) => x.kasaHesapId === k.id).reduce((u, x) => u + x.borcKurus - x.alacakKurus, 0), 0); // açılış (devir) bakiyesi
       kasaOzet.push(`${k.ad}=${tl(defter)}`);
       kontrol(`K-D ${k.ad} defter = ödeme+harici gelir±virman−gider ödemesi, ≥ 0`, defter === bag && defter >= 0, `${tl(defter)} TL`);
     }

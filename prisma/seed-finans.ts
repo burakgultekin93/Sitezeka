@@ -3,7 +3,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { bakiyeHesapla, DEMO_BUGUN, type Borc } from "../packages/hesap/src/index";
 import {
-  VARSAYILAN_HESAP_PLANI, borclandirmaFisi, tahsilatFisi, tazminatFarkFisi, giderTahakkukFisi, giderOdemeFisi,
+  VARSAYILAN_HESAP_PLANI, acilisFisi, borclandirmaFisi, tahsilatFisi, tazminatFarkFisi, giderTahakkukFisi, giderOdemeFisi,
   giderGrubuHesabi, type Fis, type KasaRef,
 } from "../packages/muhasebe/src/index";
 
@@ -15,13 +15,32 @@ const GIDER_GRUPLARI: { ad: string; kalem?: string }[] = [
   { ad: "Yakıt", kalem: "YAKIT" }, { ad: "Asansör" }, { ad: "Bakım" }, { ad: "Temizlik" }, { ad: "Güvenlik" },
   { ad: "Sigorta" }, { ad: "Yönetim" }, { ad: "Vergi" }, { ad: "Diğer", kalem: "DIGER" }, { ad: "Banka masrafı" },
 ];
-const TEDARIKCILER: { ad: string; grup: string }[] = [
+const TEDARIKCILER: { ad: string; grup: string; tur?: "PERSONEL" }[] = [
   { ad: "DEMO ELEKTRIK A.S. (ortak alan)", grup: "Elektrik" },
   { ad: "DEMO SU IDARESI", grup: "Su" },
   { ad: "DEMO ASANSOR BAKIM LTD.", grup: "Asansör" },
   { ad: "DEMO TEMIZLIK HIZMETLERI LTD.", grup: "Temizlik" },
   { ad: "DEMO GUVENLIK A.S.", grup: "Güvenlik" },
   { ad: "DEMO SIGORTA ACENTESI", grup: "Sigorta" },
+  { ad: "DEMO PERSONEL — kapıcı maaşı (sahte)", grup: "Personel", tur: "PERSONEL" },
+];
+
+// V2-06: Aralık 2025 – Kasım 2026 aylık ortak gider geçmişi (kuruş). Eylül/Ekim'de mevcut seed giderleri (elektrik, su, asansör) tekrar yazılmaz.
+// Kasım elektrik = Ekim'in %35 fazlası (1.126.000 × 1,35): "neden gider arttı" açıklaması yakalasın.
+const AYLAR = ["2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+const MEVCUT_SEED = new Set(["2026-09", "2026-10"]); // elektrik/su/asansör zaten var
+interface Seri { kod: string; tedarikci: string; grup: string; kalem: "ELEKTRIK" | "SU" | "DIGER"; ode: number; tutar: number[]; mevcutAtla: boolean; etiket: string }
+const SERILER: Seri[] = [
+  { kod: "ELK", tedarikci: "DEMO ELEKTRIK A.S. (ortak alan)", grup: "Elektrik", kalem: "ELEKTRIK", ode: 18, mevcutAtla: true, etiket: "Elektrik",
+    tutar: [1350000, 1420000, 1380000, 1210000, 1060000, 985000, 1015000, 1090000, 1068000, 0, 0, 1520100] },
+  { kod: "SU", tedarikci: "DEMO SU IDARESI", grup: "Su", kalem: "SU", ode: 18, mevcutAtla: true, etiket: "Su",
+    tutar: [372000, 366000, 358000, 380000, 391000, 405000, 418000, 436000, 429000, 0, 0, 405000] },
+  { kod: "ASN", tedarikci: "DEMO ASANSOR BAKIM LTD.", grup: "Asansör", kalem: "DIGER", ode: 15, mevcutAtla: true, etiket: "Asansör bakım",
+    tutar: [480000, 480000, 480000, 480000, 480000, 480000, 480000, 480000, 480000, 0, 0, 480000] },
+  { kod: "PER", tedarikci: "DEMO PERSONEL — kapıcı maaşı (sahte)", grup: "Personel", kalem: "DIGER", ode: 27, mevcutAtla: false, etiket: "Personel maaşı",
+    tutar: [2450000, 2650000, 2650000, 2650000, 2650000, 2650000, 2650000, 2650000, 2650000, 2650000, 2650000, 2650000] },
+  { kod: "TEM", tedarikci: "DEMO TEMIZLIK HIZMETLERI LTD.", grup: "Temizlik", kalem: "DIGER", ode: 12, mevcutAtla: false, etiket: "Temizlik malzemesi",
+    tutar: [175000, 182000, 168000, 190000, 176000, 184000, 179000, 188000, 181000, 186000, 188000, 192000] },
 ];
 
 interface Olay { tarih: string; oncelik: number; seq: number; fis: Fis; sonra?: (fisId: string) => Promise<void> }
@@ -61,9 +80,9 @@ export async function finansBackfill(prisma: PrismaClient, siteId: string, ayar:
   for (const t of TEDARIKCILER) {
     n++;
     const ted = await prisma.tedarikci.create({
-      data: { siteId, ad: t.ad, tur: "FIRMA", vergiNoSahte: `SAHTE-${String(n).padStart(4, "0")}`, giderGrubuId: grupId[t.grup]! },
+      data: { siteId, ad: t.ad, tur: t.tur ?? "FIRMA", vergiNoSahte: `SAHTE-${String(n).padStart(4, "0")}`, giderGrubuId: grupId[t.grup]! },
     });
-    const cari = await prisma.cariHesap.create({ data: { siteId, tur: "TEDARIKCI", tedarikciId: ted.id, ad: t.ad } });
+    const cari = await prisma.cariHesap.create({ data: { siteId, tur: t.tur === "PERSONEL" ? "PERSONEL" : "TEDARIKCI", tedarikciId: ted.id, ad: t.ad } });
     tedId[t.ad] = { id: ted.id, cariId: cari.id, grup: t.grup };
   }
 
@@ -203,6 +222,64 @@ export async function finansBackfill(prisma: PrismaClient, siteId: string, ayar:
         sonra: async (fisId) => {
           await prisma.giderOdeme.create({ data: { siteId, giderId: g.id, tutarKurus: g.tutarKurus, tarih: gun(odTarih), kasaHesapId: banka1.kasaHesapId, yontem: "HAVALE_EFT", fisId } });
         },
+      });
+    }
+  }
+
+
+  // 7b) V2-06: aylık gider geçmişi (Aralık 2025 – Kasım 2026). Hepsi ONAYLI + Banka-1'den ödenmiş; aidattan karşılanır (dağıtım/Tahakkuk YOK → borçlar değişmez).
+  //     Ödenmemiş (Ödenecekler demosu) yalnız yukarıdaki Ekim giderleridir.
+  const kalemDb = await prisma.kalem.findMany({ where: { siteId } });
+  const kalemId = (kod: string) => kalemDb.find((k) => k.kod === kod)!.id;
+  for (const sr of SERILER) {
+    const ted = tedId[sr.tedarikci]!;
+    for (let i = 0; i < AYLAR.length; i++) {
+      const donem = AYLAR[i]!;
+      if (sr.mevcutAtla && MEVCUT_SEED.has(donem)) continue;
+      const tutar = sr.tutar[i]!;
+      const belgeNo = `FTR-${donem}-${sr.kod}`;
+      const belgeTarihi = `${donem}-02`;
+      const odTarih = `${donem}-${String(sr.ode).padStart(2, "0")}`;
+      const g = await prisma.gider.create({
+        data: {
+          siteId, kalemId: kalemId(sr.kalem), tedarikci: sr.tedarikci, donem, tutarKurus: tutar, sonOdeme: gun(odTarih), dagitimAnahtari: "ESIT",
+          durum: "ONAYLI", belgeDosya: "AIDATTAN_KARSILANDI", tedarikciId: ted.id, giderGrubuId: grupId[sr.grup]!, belgeNo, belgeTarihi: gun(belgeTarihi),
+        },
+      });
+      const personel = sr.kod === "PER";
+      olaylar.push({
+        tarih: belgeTarihi, oncelik: 0, seq: seq++,
+        fis: giderTahakkukFisi({
+          tarih: belgeTarihi, giderHesapKod: grupHesap[sr.grup]!, tedarikciCariId: ted.cariId, tutarKurus: tutar, personel,
+          aciklama: `${sr.etiket} ${donem}`, kaynakTur: "Gider", kaynakId: g.id, belgeNo, karsiTaraf: sr.tedarikci,
+        }),
+        sonra: async (fisId) => { await prisma.gider.update({ where: { id: g.id }, data: { fisId } }); },
+      });
+      olaylar.push({
+        tarih: odTarih, oncelik: 2, seq: seq++,
+        fis: giderOdemeFisi({
+          tarih: odTarih, kasa: banka1, tutarKurus: tutar, tedarikciCariId: ted.cariId, personel, giderTutarKurus: tutar, oncekiOdenenKurus: 0,
+          aciklama: `${sr.etiket} ${donem} ödemesi`, kaynakTur: "Gider", kaynakId: g.id, belgeNo, karsiTaraf: sr.tedarikci,
+        }),
+        sonra: async (fisId) => {
+          await prisma.giderOdeme.create({ data: { siteId, giderId: g.id, tutarKurus: tutar, tarih: gun(odTarih), kasaHesapId: banka1.kasaHesapId, yontem: "HAVALE_EFT", fisId } });
+        },
+      });
+    }
+  }
+
+  // 7c) Banka-1 hiçbir anda negatife düşmesin: gerekirse 01.12.2025 açılış (devir) fişi ile Banka-1'e devir bakiyesi (500 Sermaye/fon karşılığı).
+  //     Tahakkuk/cari etkisi yoktur; borç rakamları değişmez. Marj: 50.000 ₺; 10.000 ₺'ye yukarı yuvarlanır.
+  {
+    const sirala = (a: Olay, b: Olay) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : a.oncelik - b.oncelik || a.seq - b.seq);
+    let kum = 0, enDusuk = 0;
+    for (const o of [...olaylar].sort(sirala)) for (const x of o.fis.satirlar) if (x.kasaHesapId === banka1.kasaHesapId) { kum += x.borcKurus - x.alacakKurus; enDusuk = Math.min(enDusuk, kum); }
+    const MARJ = 5_000_000, YUVARLA = 1_000_000;
+    if (enDusuk < 0) {
+      const tutar = Math.ceil((MARJ - enDusuk) / YUVARLA) * YUVARLA;
+      olaylar.push({
+        tarih: "2025-12-01", oncelik: -1, seq: seq++,
+        fis: acilisFisi({ tarih: "2025-12-01", aciklama: "Açılış / devir bakiyesi — Banka-1 (demo)", kaynakTur: "Acilis", kaynakId: "demo-acilis-2025-12", kasalar: [{ ...banka1, tutarKurus: tutar }] }),
       });
     }
   }

@@ -110,8 +110,10 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 | V2-12 | Panel: yaşlandırma kartı, kasa-banka özeti, grafik | frontend | ✅ | e2e + ekran | Dalga 1 ile paralel |
 | V2-11 | İlk deneyim: kurulum sihirbazı (blok+daire), Başlarken listesi, örnek veriyle dene | frontend | ✅ | e2e + ekran | |
 | V2-05 | Rapor seti (backend: rapor fonksiyonları + exceljs) | backend ✅ → frontend ⏳ | 🔄 | | spec: rapor-seti.md · BACKEND TAMAM: packages/muhasebe/src/rapor (13 rapor, saf), apps/web/src/lib/veri/rapor*.ts, /api/rapor/[tur]?baslangic&bitis&bicim=xlsx\|docx. Test: `cd packages/muhasebe && npx vitest run` + `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/v205-duman.ts`. Şema değişikliği YOK (ButceKalemi/RaporKaydi yapılmadı; bütçe girdi parametresi, yoksa 12 ay tahmini; indirme DenetimIzi). Frontend bekliyor |
-| V2-06..10 | Dalga 2-3 (PLAN-V2.md) | | ⏳ | | |
+| V2-06 | Excel aktarım (backend ✅) + seed 12 ay gider | backend ✅ → frontend ⏳ | 🔄 | | |
+| V2-07..10 | Dalga 2-3 (PLAN-V2.md) | | ⏳ | | |
 - Seed: eski 'Demo Sitesi' adlı 2 site DB'de kalıyor (site seçicide görünür) — demo:sifirla bunları da temizlesin (backend, V2-S2 ile)
 - V2-S2 adaptörleri: banka/actions.ts odemeleriKaydet → bankaOnayiFisle; faturalar/actions.ts faturaOnayla → faturaDagitimiFisle; iki ekranın 'Demo verisini sıfırla'sı fişleri de temizlemeli (yetim fiş/FK) — frontend V2-03 görevi
 - Seed: Kasım 2026'da gider fişi yok → gelir-gider raporu Kasım gideri 0,00 görünüyor; Kasım ortak giderleri (elektrik, su, maaş, temizlik) + 12 aylık geçmiş bütçe/gider verisi eklenmeli (backend, V2-06 ile)
 - Yaşlandırma dilimleri tek tanım: rapor 0-30/31-60/61-90/90+ — panel kartı da bunu kullansın (frontend)
+- Test izolasyonu: e2e ve duman scriptleri ortak prisma/dev.db kullanıyor → paralel ajanlarda çakışma. e2e ayrı DB (DATABASE_URL=file:./e2e.db + kendi seed) kullanmalı (backend)
