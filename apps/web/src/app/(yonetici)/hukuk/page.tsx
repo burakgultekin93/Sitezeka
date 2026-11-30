@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Sayfa({ searchParams }: { searchParams: Promise<{ sekme?: string }> }) {
   const q = await searchParams;
-  const [adaylar, dosyalar] = await Promise.all([ihtarAdaylariGetir(), hukukDosyalariGetir()]);
+  const [adaylar, dosyalar] = await Promise.all([ihtarAdaylariGetir({ minAy: 0 }), hukukDosyalariGetir()]);
   if (!adaylar.ok) throw new Error(adaylar.hata);
   if (!dosyalar.ok) throw new Error(dosyalar.hata);
   return (

@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Download, FileText, Gavel, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileText, Gavel, Info, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,7 @@ export function HukukEkrani({ adaylar, dosyalar, bugun, ilkSekme }: { adaylar: I
         {SEKMELER.map(([k, ad]) => (
           <button key={k} role="tab" type="button" aria-selected={sekme === k} onClick={() => { setSekme(k); setHaber(null); }} data-testid={`sekme-${k}`}
             className={cn("h-10 rounded-md px-4 text-sm font-medium", sekme === k ? "bg-card shadow-card" : "text-muted-foreground hover:text-foreground")}>
-            {ad}{k === "adaylar" && adaylar.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({adaylar.length})</span>}{k === "dosyalar" && acik.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({acik.length})</span>}
+            {ad}{k === "adaylar" && adaylar.filter((a) => a.gecikmeAy >= 3).length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({adaylar.filter((a) => a.gecikmeAy >= 3).length})</span>}{k === "dosyalar" && acik.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({acik.length})</span>}
           </button>
         ))}
       </div>
@@ -55,9 +55,13 @@ export function HukukEkrani({ adaylar, dosyalar, bugun, ilkSekme }: { adaylar: I
 }
 
 // ------------------------------------------------------------------ ihtar adayları
-function Adaylar({ adaylar, bugun, haber }: { adaylar: IhtarAdayi[]; bugun: string; haber: (h: { tur: "ok" | "hata"; metin: string } | null) => void }) {
+function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[]; bugun: string; haber: (h: { tur: "ok" | "hata"; metin: string } | null) => void }) {
   const router = useRouter();
-  const secilebilir = adaylar.filter((a) => !a.hukukDurumu);
+  // Varsayılan liste: 3 ay ve üzeri. "Tüm borçlu daireler": ihtar her zaman çekilebilir; 3 ay eşiği yalnız öneridir.
+  const [tum, setTum] = React.useState(false);
+  const adaylar = tum ? tumAdaylar : tumAdaylar.filter((a) => a.gecikmeAy >= 3);
+  // Açık İCRA/hazırlık dosyası olanlar hariç hepsi seçilebilir (sunucu da aynı kuralı uygular).
+  const secilebilir = adaylar.filter((a) => !a.hukukDurumu || a.hukukDurumu.asama === "IHTAR");
   const [secili, setSecili] = React.useState<Set<string>>(new Set());
   const [pencere, setPencere] = React.useState(false);
   const [tarih, setTarih] = React.useState(bugun);
@@ -79,16 +83,21 @@ function Adaylar({ adaylar, bugun, haber }: { adaylar: IhtarAdayi[]; bugun: stri
     router.refresh();
   });
 
-  if (adaylar.length === 0 && !sonuc) return <BosDurum ikon={Gavel} baslik="İhtar gerektiren daire yok" aciklama="Üç ay ve daha uzun süredir borcu olan daire çıktığında burada listelenir." />;
+  if (tumAdaylar.length === 0 && !sonuc) return <BosDurum ikon={Gavel} baslik="Borçlu daire yok" aciklama="Borcu olan daire çıktığında burada listelenir; ihtar her zaman hazırlanabilir." />;
   return (
     <div className="space-y-5">
+      <p role="note" data-testid="ihtar-bilgi" className="flex items-start gap-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
+        <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span><strong className="text-foreground">Bilgi:</strong> Bazı durumlarda (ör. yönetim planında vade belirliyse) temerrüt için ihtar gerekmeyebilir. Bu yalnızca bilgilendirmedir; ihtarı yine de çekebilirsiniz. Karar sizin, emin değilseniz avukatınıza danışın. (TASLAK, avukat teyidi bekliyor)</span>
+      </p>
       {sonuc && <Sonuc sonuc={sonuc} />}
-      {adaylar.length > 0 && (
+      {tumAdaylar.length > 0 && (
         <section aria-labelledby="aday-baslik" className="rounded-[var(--radius-card)] border border-border bg-card shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <div>
               <h2 id="aday-baslik" className="text-base font-semibold">Uzun süredir borcu olanlar</h2>
-              <p className="text-sm text-muted-foreground">En eski borcu 3 ay ve üzeri olan daireler. İhtar çıkarılacakları seçin.</p>
+              <p className="text-sm text-muted-foreground">{tum ? "Borcu olan tüm daireler." : "En eski borcu 3 ay ve üzeri olan daireler."} İhtar çıkarılacakları seçin.</p>
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="size-5" checked={tum} onChange={(e) => { setTum(e.target.checked); setSecili(new Set()); }} data-testid="ihtar-tum" /> Tüm borçlu daireleri göster (3 aydan kısa olanlar dahil)</label>
             </div>
             <Button disabled={secili.size === 0} onClick={() => { haber(null); setPencere(true); }} data-testid="ihtar-hazirla">{secili.size > 0 ? `${secili.size} daire için ihtar hazırla` : "İhtar hazırla"}</Button>
           </div>
@@ -105,7 +114,7 @@ function Adaylar({ adaylar, bugun, haber }: { adaylar: IhtarAdayi[]; bugun: stri
               <tbody className="divide-y divide-border">
                 {adaylar.map((a) => (
                   <tr key={a.daireKod} data-testid="aday-satir" data-daire={a.daireKod}>
-                    <td className="px-4 py-2"><input type="checkbox" className="size-5" aria-label={`${a.daireKod} seç`} disabled={!!a.hukukDurumu} checked={secili.has(a.daireKod)} onChange={() => degistir(a.daireKod)} /></td>
+                    <td className="px-4 py-2"><input type="checkbox" className="size-5" aria-label={`${a.daireKod} seç`} disabled={!!a.hukukDurumu && a.hukukDurumu.asama !== "IHTAR"} checked={secili.has(a.daireKod)} onChange={() => degistir(a.daireKod)} /></td>
                     <th scope="row" className="px-2 py-2 text-left font-semibold">{a.daireKod}{a.hukukDurumu && <Badge tone={ASAMA[a.hukukDurumu.asama].tone} className="ml-2">{a.icrada ? "İcrada" : "Dosya açık"}</Badge>}</th>
                     <td className="px-2 py-2">{a.malikAd}</td>
                     <td className="px-2 py-2 tabular-nums">{tarihBicim(a.enEskiVade)}</td>

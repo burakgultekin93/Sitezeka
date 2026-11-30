@@ -14,7 +14,7 @@ Biçim: her soruda ürünün **şu anki varsayımı** yazılıdır; avukat "uygu
 | S-H03 | Tam ay yönteminde "tamamlanan ay" mı "başlanan ay" mı? | Tamamlanan ay (ONAY-07) |
 | S-H04 | Vade resmî tatile denk gelirse vade kayar mı? | Kaymaz (ONAY-07) |
 | S-H05 | Tazminata tazminat işlemez (basit hesap) — teyit | Basit (K-04) |
-| S-H06 | Gecikme tazminatı TBK m.100 anlamında "faiz" sayılır mı; kısmi ödemede önce tazminata mahsup doğru mu? | Önce en eski borç, aynı borçta önce tazminat (K-07) |
+| S-H06 | Gecikme tazminatı TBK m.100 anlamında "faiz" sayılır mı; kısmi ödemede önce tazminata mahsup doğru mu? Yönetim planındaki farklı mahsup hükmü kanun sırasına üstün mü? | Önce en eski borç, aynı borçta önce tazminat (K-07). **Ayarda seçenekli** (Burak, 2026-11-30): "önce tazminat" varsayılan / "ana paradan düş"; madde metni + "yönetim planına bakın" uyarısı ile. Ayar metni: `ayar-metni-mahsup.md` — avukat bu metni de onaylasın |
 | S-H07 | Devir (açılış) bakiyesine tazminat işletilmemesi doğru mu? | İşletilmez |
 | S-H08 | Kuruş artığının dağıtım sırası | Daire sırası (A-1 önce) |
 | S-H09 | Muafiyet, kapıcı dairesi, sığınak, blok bazlı giderlerde pay | Ayar; varsayılan yok (K-08) |
@@ -51,7 +51,7 @@ Biçim: her soruda ürünün **şu anki varsayımı** yazılıdır; avukat "uygu
 | No | Soru | Ürün varsayımı |
 |---|---|---|
 | S-B01 ⭐ | **Kaç aylık borçta ihtar çekilmesini önerirsiniz?** Tutar eşiği olmalı mı? | ≥3 başlamış ay ve ≥2 aylık aidat tutarı (K-3) |
-| S-B02 ⭐ | Ödeme günü belli aidatta temerrüt için ihtar gerekmez (TBK m.117/2) değerlendirmesi doğru mu? İhtarın icra öncesi pratik gereği var mı? | İhtar ön şart değil; delil/uzlaşma aracı |
+| S-B02 | Ödeme günü belli aidatta temerrüt için ihtar gerekmez (TBK m.117/2) değerlendirmesi doğru mu? İhtarın icra öncesi pratik gereği var mı? | **Burak kararı (2026-11-30):** ihtar gerekmeyebilir bilgisi gösterilir, ama yöneticiler isterse ihtar her aşamada çekilebilir (ne zorunlu ne engelli). Soru yalnızca bilgi notunun doğruluğunu teyit içindir; ürün davranışını değiştirmez |
 | S-B03 | Yalnızca gecikme tazminatından oluşan borç için ihtar/icra önerilmeli mi? | Önerilmez |
 | S-B04 | Kiracıya hatırlatma (K-1/K-2) gönderilebilir mi; K-3 sonrası yalnız malik mi? | K-1/K-2 aidat kiracıdaysa kiracıya; K-3+ yalnız malik |
 | S-B05 | Aidat alacağında zamanaşımı 5 yıl (TBK m.147/1) mı; ödeme planı/kısmi ödeme kesme etkisi | 5 yıl; 4. yılda uyarı |

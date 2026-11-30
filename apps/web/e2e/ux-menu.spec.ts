@@ -59,3 +59,15 @@ test("aktarım: elle giriş demo sitede daire/devir için kapalı, banka için �
   await page.getByRole("tab", { name: "Daire ve kişi" }).click();
   await expect(page.getByText(/Demo sitesinde daire ve devir girişi kapalı/)).toBeVisible();
 });
+
+test("ayarlar: mahsup seçenekleri dayanak ve plan uyarısı gösterir; ihtar her zaman çekilebilir", async ({ page }) => {
+  await page.goto("/ayarlar/tahsilat");
+  await expect(page.getByTestId("plan-uyarisi")).toHaveCount(2);
+  expect(await page.getByTestId("dayanak").count()).toBeGreaterThanOrEqual(3);
+  await expect(page.getByText("Önce gecikme bedeli (önerilen)")).toBeVisible();
+  await page.goto("/hukuk");
+  await expect(page.getByTestId("ihtar-bilgi")).toContainText("ihtarı yine de çekebilirsiniz");
+  await expect(page.getByTestId("aday-satir")).toHaveCount(4);
+  await page.getByTestId("ihtar-tum").check();
+  expect(await page.getByTestId("aday-satir").count()).toBeGreaterThan(4);
+});
