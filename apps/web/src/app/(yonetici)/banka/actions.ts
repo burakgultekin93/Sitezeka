@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { EkstreHatasi } from "@sitezeka/eslestirme";
 import { db } from "@/lib/db";
 import { siteGetir } from "@/lib/veri/daireler";
+import { tutarMetniniCevir } from "@/lib/format";
 import { bankaVeriGetir, demoModuAcik, ekstreIceAktar } from "@/lib/veri/banka";
 import { demoVerisiniSifirla } from "@/lib/veri/demo-sifirla";
 import { bankaOnayiFisle } from "@/lib/veri/tahsilat";
@@ -33,6 +34,29 @@ export async function ekstreYukle(csv: string): Promise<IslemSonucu> {
   } catch (e) {
     if (e instanceof EkstreHatasi) return { tamam: false, mesaj: `Dosya okunamadı. ${e.message}` };
     return { tamam: false, mesaj: "Dosya okunamadı. Tarih, açıklama ve tutar sütunlarını içeren bir CSV seçin." };
+  }
+}
+
+/** Elle banka hareketi: ekstre satırıyla aynı kayıt (YENI), aynı eşleştirme ve onay yolundan geçer. */
+export async function hareketElleEkle(g: { tarih: string; aciklama: string; tutar: string; yon: "GELEN" | "GIDEN" }): Promise<IslemSonucu> {
+  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  const aciklama = g.aciklama.replace(/[\r\n;\t]+/g, " ").trim().slice(0, 200);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || Number.isNaN(Date.parse(`${g.tarih}T00:00:00Z`))) return { tamam: false, mesaj: "Geçerli bir tarih girin." };
+  if (aciklama.length < 3) return { tamam: false, mesaj: "Açıklama en az 3 karakter olmalı (ör. gönderenin adı ve daire no)." };
+  const kurus = tutarMetniniCevir(g.tutar);
+  if (kurus === null || kurus <= 0) return { tamam: false, mesaj: "Tutarı pozitif girin (ör. 1.250,00); yönü ayrıca seçin." };
+  try {
+    const site = await siteGetir();
+    const tutarKurus = g.yon === "GIDEN" ? -kurus : kurus;
+    const hamSatir = `${g.tarih};${aciklama};${tutarKurus}`;
+    const var_ = await db.bankaHareket.findFirst({ where: { siteId: site.id, dosyaHash: "ELLE", hamSatir }, select: { id: true } });
+    if (var_) return { tamam: false, mesaj: "Aynı tarih, açıklama ve tutarda bir hareket zaten girilmiş." };
+    const h = await db.bankaHareket.create({ data: { siteId: site.id, tarih: new Date(`${g.tarih}T00:00:00.000Z`), aciklama, tutarKurus, hamSatir, dosyaHash: "ELLE", durum: "YENI" } });
+    await db.denetimIzi.create({ data: { siteId: site.id, tablo: "BankaHareket", kayitId: h.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tarih: g.tarih, aciklama, tutarKurus }), neden: "Banka hareketi elle girildi" } });
+    yenile();
+    return { tamam: true, sayi: 1, mesaj: "Hareket eklendi; eşleştirme listesinde görünür. Onaylayana kadar hiçbir ödeme yazılmaz." };
+  } catch {
+    return { tamam: false, mesaj: "Hareket kaydedilemedi; tekrar deneyin." };
   }
 }
 

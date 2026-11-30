@@ -2,15 +2,36 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, FileSpreadsheet, FileUp, Info, RotateCcw, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileSpreadsheet, FileUp, Info, PencilLine, RotateCcw, Search, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { BosDurum } from "@/components/bos-durum";
+import { Input } from "@/components/ui/input";
+import { YazdirDugmesi } from "@/components/liste/yazdir-dugmesi";
+import { ADET_SECENEKLERI, aramaAnahtari } from "@/lib/liste";
 import { BankaSatiri } from "./banka-satiri";
 import { paraBicim } from "@/lib/format";
 import { daireOdemesiMi, sekmedeMi, topluOnayaUygun, type BankaVeri, type Sekme } from "@/lib/veri/banka-tipler";
-import { askiyaAl, demoSifirla, ekstreYukle, giderOnayla, ornekEkstreYukle, tekOnayla, topluOnayla, type IslemSonucu } from "@/app/(yonetici)/banka/actions";
+import { askiyaAl, demoSifirla, ekstreYukle, hareketElleEkle, giderOnayla, ornekEkstreYukle, tekOnayla, topluOnayla, type IslemSonucu } from "@/app/(yonetici)/banka/actions";
+
+function ElleHareketFormu({ mesgul, onEkle }: { mesgul: boolean; onEkle: (g: { tarih: string; aciklama: string; tutar: string; yon: "GELEN" | "GIDEN" }) => void }) {
+  const [g, setG] = React.useState<{ tarih: string; aciklama: string; tutar: string; yon: "GELEN" | "GIDEN" }>({ tarih: "2026-11-28", aciklama: "", tutar: "", yon: "GELEN" });
+  return (
+    <form className="mt-4 grid gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:grid-cols-[9rem_1fr_9rem_9rem_auto] sm:items-end" data-testid="elle-hareket-formu"
+      onSubmit={(e) => { e.preventDefault(); onEkle(g); }}>
+      <label className="text-sm font-medium">Tarih<Input type="date" value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} required /></label>
+      <label className="text-sm font-medium">Açıklama<Input value={g.aciklama} onChange={(e) => setG({ ...g, aciklama: e.target.value })} placeholder="ör. Ayşe Demir B-7 kasım aidat" required /></label>
+      <label className="text-sm font-medium">Tutar (₺)<Input inputMode="decimal" className="text-right tabular-nums" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} placeholder="1.250,00" required /></label>
+      <label className="text-sm font-medium">Yön
+        <select className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm" value={g.yon} onChange={(e) => setG({ ...g, yon: e.target.value as "GELEN" | "GIDEN" })}>
+          <option value="GELEN">Gelen (tahsilat)</option><option value="GIDEN">Giden (ödeme)</option>
+        </select>
+      </label>
+      <Button type="submit" disabled={mesgul} data-testid="elle-hareket-ekle">Ekle</Button>
+    </form>
+  );
+}
 
 const SEKME_ADI: Record<Sekme, string> = { yuksek: "Yüksek güven", kontrol: "Kontrol gerekli", eslesmedi: "Eşleşmedi", gider: "Giderler" };
 
@@ -22,6 +43,11 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
   const [pencere, setPencere] = React.useState(false);
   const dialogRef = React.useRef<HTMLDialogElement>(null);
   const dosyaRef = React.useRef<HTMLInputElement>(null);
+  const [elleAcik, setElleAcik] = React.useState(false);
+  const [q, setQ] = React.useState("");
+  const [adet, setAdet] = React.useState<number>(50);
+  const [sayfa, setSayfa] = React.useState(1);
+  React.useEffect(() => setSayfa(1), [q, adet]);
 
   const { satirlar } = veri;
   const gruplar = React.useMemo(() => {
@@ -102,8 +128,10 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
             <input ref={dosyaRef} type="file" accept=".csv,.txt,text/csv" className="sr-only" aria-label="Ekstre dosyası seç" onChange={dosyaSecildi} />
             <Button disabled={bekliyor} onClick={() => dosyaRef.current?.click()}><FileUp /> CSV dosyası seç</Button>
             <Button variant="accent" disabled={bekliyor} onClick={() => calistir(ornekEkstreYukle)}><FileSpreadsheet /> Örnek ekstreyi kullan</Button>
+            <Button variant="outline" disabled={bekliyor} onClick={() => setElleAcik((a) => !a)} data-testid="banka-elle"><PencilLine /> Elle hareket ekle</Button>
             {bekliyor && <span className="text-sm text-muted-foreground" role="status">Satırlar okunuyor ve eşleştiriliyor…</span>}
           </CardContent>
+          {elleAcik && <CardContent><ElleHareketFormu mesgul={bekliyor} onEkle={(g) => calistir(() => hareketElleEkle(g))} /></CardContent>}
         </Card>
         {veri.onayliSayisi > 0 ? (
           <div className="mt-4"><BosDurum ikon={CheckCircle2} baslik="Bekleyen banka hareketi yok" aciklama={`${veri.onayliSayisi} hareket işlendi. Yeni bir ekstre yükleyebilirsiniz.`} /></div>
@@ -113,7 +141,10 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
     );
   }
 
-  const liste = gruplar[sekme];
+  const aranan = q.trim() ? gruplar[sekme].filter((s) => aramaAnahtari(`${s.aciklama} ${s.daire ?? ""} ${s.sakin ?? ""}`).includes(aramaAnahtari(q.trim()))) : gruplar[sekme];
+  const sayfaSayisi = Math.max(1, Math.ceil(aranan.length / adet));
+  const gSayfa = Math.min(sayfa, sayfaSayisi);
+  const liste = aranan.slice((gSayfa - 1) * adet, gSayfa * adet);
   return (
     <div>
       {bildirimKutusu}
@@ -134,8 +165,10 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
           </Button>
           <input ref={dosyaRef} type="file" accept=".csv,.txt,text/csv" className="sr-only" aria-label="Başka ekstre dosyası seç" onChange={dosyaSecildi} />
           <Button variant="outline" disabled={bekliyor} onClick={() => dosyaRef.current?.click()}><FileUp /> Başka ekstre yükle</Button>
+          <Button variant="outline" disabled={bekliyor} onClick={() => setElleAcik((a) => !a)} data-testid="banka-elle"><PencilLine /> Elle hareket ekle</Button>
           {demoDugme}
         </div>
+        {elleAcik && <ElleHareketFormu mesgul={bekliyor} onEkle={(g) => calistir(() => hareketElleEkle(g))} />}
       </Card>
 
       <div className="mb-4 overflow-x-auto">
@@ -150,6 +183,14 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
         <p className="mb-3 flex items-start gap-2 text-sm text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Bu satırlar için öneri var ama emin değiliz. Daireyi kontrol edip onaylayın ya da değiştirin.</p>
       )}
 
+      <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden" data-testid="liste-cubugu">
+        <label className="relative min-w-56 flex-1">
+          <span className="sr-only">Hareketlerde ara</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Açıklama, daire veya sakin ara…" className="pl-9" data-testid="liste-ara" />
+        </label>
+        <YazdirDugmesi />
+      </div>
       {liste.length === 0 ? (
         <BosDurum ikon={CheckCircle2} baslik="Bu sekmede satır yok" aciklama="Diğer sekmelere bakabilirsiniz." />
       ) : (
@@ -161,6 +202,20 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
               onAskiya={(id) => calistir(() => askiyaAl(id))} />
           ))}
         </ul>
+      )}
+      {aranan.length > 0 && (
+        <nav aria-label="Sayfalama" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm print:hidden" data-testid="sayfalama">
+          <p className="text-muted-foreground" data-testid="sayfalama-ozet">{aranan.length} kayıttan {(gSayfa - 1) * adet + 1}–{(gSayfa - 1) * adet + liste.length} gösteriliyor</p>
+          <div className="flex items-center gap-1">
+            <span className="mr-1 text-muted-foreground">Sayfa başına</span>
+            {ADET_SECENEKLERI.map((a) => <Button key={a} size="sm" variant={a === adet ? "default" : "outline"} onClick={() => setAdet(a)}>{a}</Button>)}
+            {sayfaSayisi > 1 && (<>
+              <Button size="sm" variant="outline" disabled={gSayfa <= 1} onClick={() => setSayfa(gSayfa - 1)}>‹ Önceki</Button>
+              <span className="px-2">{gSayfa} / {sayfaSayisi}</span>
+              <Button size="sm" variant="outline" disabled={gSayfa >= sayfaSayisi} onClick={() => setSayfa(gSayfa + 1)}>Sonraki ›</Button>
+            </>)}
+          </div>
+        </nav>
       )}
 
       <dialog ref={dialogRef} onClose={() => setPencere(false)} aria-labelledby="onay-baslik"
