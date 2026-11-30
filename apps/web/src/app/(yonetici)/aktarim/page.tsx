@@ -1,5 +1,6 @@
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { AktarimSihirbazi } from "@/components/aktarim/aktarim-sihirbazi";
+import { ElleGiris } from "@/components/aktarim/elle-giris";
 import { AktarimGecmisi } from "@/components/aktarim/gecmis";
 import type { AlanListesi } from "@/components/aktarim/ortak";
 import { aktarimGecmisi } from "@/lib/veri/aktarim";
@@ -15,6 +16,7 @@ export default async function Sayfa() {
   return (
     <>
       <SayfaBasligi baslik="Veri aktarımı" aciklama={`Excel dosyanızdan daire, devir bakiyesi ve banka hareketlerini alın. Hedef site: ${aktif.ad}. Önce kontrol edersiniz, sonra onaylarsınız; her aktarım geri alınabilir.`} />
+      <ElleGiris key={`elle-${aktif.id}`} hedefDemo={aktif.demo} />
       <AktarimSihirbazi key={aktif.id} alanlar={alanlar} hedefAd={aktif.ad} hedefDemo={aktif.demo} />
       <AktarimGecmisi liste={liste} />
     </>
