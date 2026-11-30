@@ -14,6 +14,7 @@ import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/form
 import { ANAHTAR_ADI, TUR_ADI, type Anahtar, type FaturaForm, type FaturaSayfaVeri, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
 import { faturaDemoSifirla, faturaOkuAction, faturaOnayla, yenidenHesapla } from "@/app/(yonetici)/faturalar/actions";
 
+const ELLE_AD = "Elle girildi";
 type Bildirim = { tur: "ok" | "hata"; mesaj: string; ozet?: boolean } | null;
 
 function formdan(t: FaturaTaslagi): FaturaForm {
@@ -102,6 +103,13 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
   const dosyaSecildi = (f: File) => { const fd = new FormData(); fd.set("dosya", f); void oku_(fd); };
   const ornekSecildi = (ad: string) => { const fd = new FormData(); fd.set("ornek", ad); void oku_(fd); };
 
+  /** Elle giriş: boş form, aynı doğrulama ve aynı onay yolu (faturaOnayla). */
+  function elleGir() {
+    setBildirim(null);
+    const bos: FaturaTaslagi = { tedarikci: null, faturaTuru: null, donemBaslangic: null, donemBitis: null, sonOdemeTarihi: null, tutarKurus: null, aboneNo: null, alanGuven: {}, uyarilar: [] };
+    sonucuAc({ tamam: true, ad: ELLE_AD, gorsel: null, taslak: bos, onizleme: null });
+  }
+
   function iptal() { setOku(null); setForm(null); setOnizleme(null); setUyarilar([]); }
 
   function degis(alan: FaturaAlani, kismi: Partial<FaturaForm>) {
@@ -168,8 +176,8 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
       <div>
         {bildirimKutusu}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">Dosya: <span className="font-medium text-foreground">{oku.ad}</span></p>
-          <Button variant="ghost" size="sm" onClick={iptal}><X /> Vazgeç, başka fatura seç</Button>
+          <p className="text-sm text-muted-foreground">{oku.ad === ELLE_AD ? "Elle giriş" : "Dosya"}: <span className="font-medium text-foreground">{oku.ad === ELLE_AD ? "bilgileri siz yazıyorsunuz" : oku.ad}</span></p>
+          <Button variant="ghost" size="sm" onClick={iptal}><X /> Vazgeç</Button>
         </div>
 
         {okunamadi && (
@@ -189,8 +197,8 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
           </ul>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <Card className="self-start">
+        <div className={oku.ad === ELLE_AD ? "grid gap-4" : "grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"}>
+          {oku.ad !== ELLE_AD && <Card className="self-start">
             <CardHeader><CardTitle>Fatura görseli</CardTitle></CardHeader>
             <CardContent>
               {oku.gorsel ? (
@@ -200,11 +208,11 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
                 <div className="grid h-48 place-items-center rounded-lg bg-muted text-sm text-muted-foreground"><span className="flex items-center gap-2"><FileText className="size-5" aria-hidden /> Önizleme yok ({oku.ad})</span></div>
               )}
             </CardContent>
-          </Card>
+          </Card>}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">Okunan alanlar <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"><Sparkles className="size-3" aria-hidden /> AI okudu</span></CardTitle>
-              <CardDescription>Sarı çerçeveli alanlardan emin değiliz; lütfen kontrol edin. Her alan düzenlenebilir.</CardDescription>
+              <CardTitle className="flex items-center gap-2">{oku.ad === ELLE_AD ? "Fatura bilgileri" : "Okunan alanlar"} {oku.ad !== ELLE_AD && <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"><Sparkles className="size-3" aria-hidden /> AI okudu</span>}</CardTitle>
+              <CardDescription>{oku.ad === ELLE_AD ? "Faturanın üzerindeki bilgileri girin. Tutar, dönem ve dağıtım aynı kurallarla doğrulanır." : "Sarı çerçeveli alanlardan emin değiliz; lütfen kontrol edin. Her alan düzenlenebilir."}</CardDescription>
             </CardHeader>
             <CardContent>
               <OkunanForm form={form} guven={oku.taslak.alanGuven} duzenlenen={duzenlenen} onDegis={degis} />
@@ -254,13 +262,13 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
   return (
     <div>
       {bildirimKutusu}
-      <YuklemeAlani onDosya={dosyaSecildi} onOrnek={ornekSecildi} ornekler={veri.ornekler} mesgul={bekliyor} />
+      <YuklemeAlani onElle={elleGir} onDosya={dosyaSecildi} onOrnek={ornekSecildi} ornekler={veri.ornekler} mesgul={bekliyor} />
 
       <Card className="mt-6">
         <CardHeader><CardTitle>Girilen faturalar</CardTitle><CardDescription>Onaylanıp dairelere dağıtılmış faturalar.</CardDescription></CardHeader>
         <CardContent>
           {veri.giderler.length === 0 ? (
-            <BosDurum ikon={FileText} baslik="Henüz fatura girilmedi" aciklama="Yukarıdan bir fatura fotoğrafı yükleyin ya da örnek faturayı deneyin." />
+            <BosDurum ikon={FileText} baslik="Henüz fatura girilmedi" aciklama="Yukarıdan fotoğraf yükleyin, elle girin ya da örnek faturayı deneyin." />
           ) : (
             <div className="overflow-x-auto">
               <table data-testid="gider-tablosu" className="w-full text-sm">

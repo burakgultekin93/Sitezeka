@@ -117,14 +117,14 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
       const g = await tx.gider.create({
         data: {
           siteId: site.id, kalemId: kalem.id, tedarikci, donem, tutarKurus,
-          sonOdeme: new Date(`${sonOdeme}T00:00:00Z`), dagitimAnahtari: anahtar, durum: "ONAYLI", ocrGuven: ocr, belgeDosya: ad,
+          sonOdeme: new Date(`${sonOdeme}T00:00:00Z`), dagitimAnahtari: anahtar, durum: "ONAYLI", ocrGuven: ocr, belgeDosya: ad === "Elle girildi" ? null : ad,
         },
       });
       await tx.denetimIzi.create({
         data: {
           siteId: site.id, tablo: "Gider", kayitId: g.id, islem: "OLUSTUR", kullanici: KULLANICI,
           sonraki: JSON.stringify({ tedarikci, tur, donemBaslangic, donemBitis, aboneNo: t.aboneNo ?? null, tutarKurus, anahtar, daireSayisi: dagitim.satirlar.length, belge: ad }),
-          neden: "Fatura fotoğraftan okundu, yönetici kontrol edip onayladı",
+          neden: ad === "Elle girildi" ? "Fatura elle girildi, yönetici kontrol edip onayladı" : "Fatura fotoğraftan okundu, yönetici kontrol edip onayladı",
         },
       });
       for (const s of dagitim.satirlar) {
