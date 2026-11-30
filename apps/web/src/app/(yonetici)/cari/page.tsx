@@ -7,6 +7,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
+import { Sayfalama } from "@/components/liste/liste-cubugu";
+import { YazdirDugmesi } from "@/components/liste/yazdir-dugmesi";
+import { listeDurumu, sayfala } from "@/lib/liste";
 import { cn } from "@/lib/utils";
 import { cariListesi, type CariFiltreTur } from "@/lib/veri/cari";
 
@@ -14,12 +17,15 @@ export const dynamic = "force-dynamic";
 
 const SEKMELER: { v: CariFiltreTur; ad: string }[] = [{ v: "MALIK", ad: "Malikler" }, { v: "KIRACI", ad: "Kiracılar" }, { v: "TEDARIKCI", ad: "Tedarikçiler" }];
 
-export default async function CariSayfasi({ searchParams }: { searchParams: Promise<{ tur?: string; q?: string; borclu?: string }> }) {
+export default async function CariSayfasi({ searchParams }: { searchParams: Promise<{ tur?: string; q?: string; borclu?: string; sayfa?: string; adet?: string }> }) {
   const sp = await searchParams;
   const tur: CariFiltreTur = SEKMELER.some((s) => s.v === sp.tur) ? (sp.tur as CariFiltreTur) : "MALIK";
   const borclu = sp.borclu === "1";
   const q = (sp.q ?? "").slice(0, 60);
   const liste = await cariListesi({ tur, arama: q, sadeceBorclu: borclu });
+  const ld = listeDurumu(sp);
+  const sayfa = sayfala(liste, ld);
+  const korunan = { tur, q: q || undefined, borclu: borclu ? "1" : undefined, adet: sp.adet };
   const url = (p: { tur?: string; q?: string; borclu?: string }) => {
     const u = new URLSearchParams();
     const t = p.tur ?? tur, qq = p.q ?? q, b = p.borclu ?? (borclu ? "1" : "");
@@ -31,6 +37,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
   return (
     <>
       <SayfaBasligi baslik="Cari hesaplar" aciklama="Her malik, kiracı ve tedarikçinin ayrı hesabı. Bir satıra tıklayın, hesap ekstresini görün.">
+        <YazdirDugmesi />
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5" aria-hidden /> Kişi adlarını yalnızca yönetici görür</span>
       </SayfaBasligi>
       <nav aria-label="Cari türü" className="mb-4 inline-flex rounded-lg bg-muted p-1">
@@ -64,7 +71,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
               <TR className="hover:bg-transparent"><TH>{tedarik ? "Firma / kişi" : "Ad"}</TH><TH>Daire</TH><TH align="right">{tedarik ? "Ödenecek" : "Bakiye (borç)"}</TH>{!tedarik && <TH align="right">Avans</TH>}{!tedarik && <TH align="right">Net</TH>}<TH><span className="sr-only">Ekstre</span></TH></TR>
             </THead>
             <TBody>
-              {liste.map((c) => (
+              {sayfa.satirlar.map((c) => (
                 <TR key={c.cariId} data-testid="cari-satir" data-daire={c.daireKod} data-net={c.netKurus} data-bakiye={c.bakiyeKurus}>
                   <TD><Link href={`/cari/${c.cariId}`} className="flex min-h-11 items-center font-medium hover:underline">{c.ad}</Link></TD>
                   <TD className="whitespace-nowrap">{c.daireKod ?? "—"}</TD>
@@ -78,6 +85,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
           </Table>
         </Card>
       )}
+      <Sayfalama yol="/cari" korunan={korunan} s={sayfa} />
     </>
   );
 }

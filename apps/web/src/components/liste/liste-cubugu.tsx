@@ -34,7 +34,7 @@ export function Sayfalama({ yol, korunan = {}, s }: { yol: string; korunan?: Rec
   return (
     <nav aria-label="Sayfalama" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm print:hidden" data-testid="sayfalama">
       <p className="text-muted-foreground" data-testid="sayfalama-ozet">{s.toplam} kayıttan {s.ilk}–{s.son} gösteriliyor</p>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <span className="mr-1 text-muted-foreground">Sayfa başına</span>
         {ADET_SECENEKLERI.map((a) => (
           <LinkButton key={a} href={adresYap(yol, korunan, { adet: String(a), sayfa: undefined })} size="sm" variant={a === s.adet ? "default" : "outline"} aria-current={a === s.adet ? "true" : undefined}>{a}</LinkButton>

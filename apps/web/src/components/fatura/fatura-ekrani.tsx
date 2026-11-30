@@ -177,7 +177,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
         {bildirimKutusu}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">{oku.ad === ELLE_AD ? "Elle giriş" : "Dosya"}: <span className="font-medium text-foreground">{oku.ad === ELLE_AD ? "bilgileri siz yazıyorsunuz" : oku.ad}</span></p>
-          <Button variant="ghost" size="sm" onClick={iptal}><X /> Vazgeç</Button>
+          <Button variant="ghost" size="sm" onClick={iptal}><X /> Vazgeç, başka fatura seç</Button>
         </div>
 
         {okunamadi && (
