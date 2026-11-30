@@ -1,4 +1,4 @@
-import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet } from "lucide-react";
+import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, type LucideIcon } from "lucide-react";
 
 export type MenuRol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
 
@@ -7,31 +7,76 @@ const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/fatural
 /** Kurul üyesi yalnız rapor ve genel kurul görür (middleware yolIzni ile aynı). */
 const KURUL_MENUSU = new Set(["/raporlar", "/genel-kurul"]);
 
-export function menuRoleGore(rol: MenuRol) {
-  if (rol === "KURUL_UYESI") return MENU.filter((m) => KURUL_MENUSU.has(m.href));
-  if (rol === "DENETCI") return MENU.filter((m) => !YAZMA_MENUSU.has(m.href));
-  return MENU;
+export interface MenuMadde { href: string; ad: string; ikon: LucideIcon }
+export type RozetAnahtar = "eksikYukumluluk" | "gecikmisDaire" | "bankaBekleyen" | "eksikFatura";
+export interface MenuGrup {
+  id: string;
+  ad: string;
+  ikon: LucideIcon;
+  maddeler: MenuMadde[];
+  /** Başlığın yanındaki bekleyen iş sayısı: tıklayınca ilgili liste açılır. */
+  rozet?: { anahtar: RozetAnahtar; href: string; metin: (n: number) => string };
 }
 
-export const MENU = [
-  { href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard },
-  { href: "/daireler", ad: "Daireler", ikon: Building2 },
-  { href: "/borclandir", ad: "Borçlandır", ikon: Receipt },
-  { href: "/cari", ad: "Cari hesaplar", ikon: BookUser },
-  { href: "/tahsilat", ad: "Tahsilat", ikon: HandCoins },
-  { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet },
-  { href: "/kasa", ad: "Kasa ve banka", ikon: PiggyBank },
-  { href: "/giderler", ad: "Giderler", ikon: ReceiptText },
-  { href: "/faturalar", ad: "Faturalar", ikon: FileText },
-  { href: "/raporlar", ad: "Raporlar", ikon: BarChart3 },
-  { href: "/banka", ad: "Banka", ikon: Landmark },
-  { href: "/takvim", ad: "Takvim", ikon: CalendarClock },
-  { href: "/genel-kurul", ad: "Genel Kurul", ikon: Users },
-  { href: "/asistan", ad: "AI Asistan", ikon: Sparkles },
-  { href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings },
-  { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet },
-  { href: "/iletisim", ad: "İletişim", ikon: MessageSquare },
-  { href: "/sayac", ad: "Sayaç ve yakıt", ikon: Flame },
-  { href: "/hukuk", ad: "Hukuk", ikon: Scale },
-  { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle },
+/** 8 başlık. Alt maddelerin adresleri değişmedi (eski bağlantılar ve testler çalışır). */
+export const MENU_GRUPLARI: MenuGrup[] = [
+  {
+    id: "ana", ad: "Ana Sayfa", ikon: Home,
+    maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock }],
+    rozet: { anahtar: "eksikYukumluluk", href: "/takvim", metin: (n) => `${n} eksik yasal yükümlülük (bu ay)` },
+  },
+  {
+    id: "daireler", ad: "Daireler ve Sakinler", ikon: Building2,
+    maddeler: [{ href: "/daireler", ad: "Daireler", ikon: Building2 }, { href: "/cari", ad: "Cari hesaplar", ikon: BookUser }, { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet }],
+    rozet: { anahtar: "gecikmisDaire", href: "/daireler?durum=gecikmis", metin: (n) => `${n} gecikmiş daire` },
+  },
+  {
+    id: "tahsilat", ad: "Tahsilat ve Kasa", ikon: HandCoins,
+    maddeler: [{ href: "/tahsilat", ad: "Tahsilat", ikon: HandCoins }, { href: "/kasa", ad: "Kasa ve banka", ikon: PiggyBank }, { href: "/banka", ad: "Banka", ikon: Landmark }],
+    rozet: { anahtar: "bankaBekleyen", href: "/banka", metin: (n) => `${n} eşleşmeyi bekleyen banka hareketi` },
+  },
+  {
+    id: "gider", ad: "Gider ve Faturalar", ikon: ReceiptText,
+    maddeler: [{ href: "/giderler", ad: "Giderler", ikon: ReceiptText }, { href: "/faturalar", ad: "Faturalar", ikon: FileText }],
+    rozet: { anahtar: "eksikFatura", href: "/faturalar", metin: (n) => `${n} girilmemiş fatura` },
+  },
+  {
+    id: "borclandir", ad: "Borçlandır", ikon: Receipt,
+    maddeler: [{ href: "/borclandir", ad: "Aidat ve ek borç", ikon: Receipt }, { href: "/sayac", ad: "Sayaç ve yakıt", ikon: Flame }],
+  },
+  { id: "rapor", ad: "Raporlar", ikon: BarChart3, maddeler: [{ href: "/raporlar", ad: "Raporlar", ikon: BarChart3 }] },
+  {
+    id: "hukuk", ad: "Hukuk ve Genel Kurul", ikon: Gavel,
+    maddeler: [{ href: "/hukuk", ad: "Hukuk", ikon: Scale }, { href: "/genel-kurul", ad: "Genel Kurul", ikon: Users }],
+  },
+  {
+    id: "ayar", ad: "Ayarlar", ikon: Settings,
+    maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
+  },
 ];
+
+/** Üst çubuğa taşınan iki özellik (menüde değil). */
+export const UST_CUBUK: MenuMadde[] = [
+  { href: "/asistan", ad: "AI Asistan", ikon: Sparkles },
+  { href: "/iletisim", ad: "İletişim", ikon: MessageSquare },
+];
+
+function izinli(rol: MenuRol, adres: string): boolean {
+  const href = adres.split("?")[0]!;
+  if (rol === "KURUL_UYESI") return KURUL_MENUSU.has(href);
+  if (rol === "DENETCI") return !YAZMA_MENUSU.has(href);
+  return true;
+}
+
+export function menuRoleGore(rol: MenuRol): MenuGrup[] {
+  return MENU_GRUPLARI
+    .map((g) => ({ ...g, maddeler: g.maddeler.filter((m) => izinli(rol, m.href)) }))
+    .filter((g) => g.maddeler.length > 0)
+    // Kurul/denetçi rozet bağlantısı göremediği bir sayfaya gitmesin.
+    .map((g) => (g.rozet && !izinli(rol, g.rozet.href) ? { ...g, rozet: undefined } : g));
+}
+
+export function ustCubukRoleGore(rol: MenuRol): MenuMadde[] {
+  if (rol === "KURUL_UYESI") return [];
+  return UST_CUBUK.filter((m) => izinli(rol, m.href));
+}

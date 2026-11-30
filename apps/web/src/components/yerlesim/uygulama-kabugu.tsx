@@ -4,37 +4,82 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, Home, ChevronDown, Check, PlusCircle, LogOut, LogIn, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { menuRoleGore, type MenuRol } from "./menu";
+import { menuRoleGore, ustCubukRoleGore, type MenuRol, type RozetAnahtar } from "./menu";
 import { cikisAction } from "@/lib/oturum-actions";
 import type { KullaniciGostergesi } from "@/lib/oturum";
 import { siteSec } from "@/lib/veri/kurulum-actions";
 import type { SiteKisa } from "@/lib/veri/site-secim";
 
-function Gezinti({ rol, onGit }: { rol: MenuRol; onGit?: () => void }) {
+function Gezinti({ rol, rozetler, onGit }: { rol: MenuRol; rozetler: Partial<Record<RozetAnahtar, number>>; onGit?: () => void }) {
   const yol = usePathname();
-  const MENU = menuRoleGore(rol);
+  const gruplar = menuRoleGore(rol);
   return (
-    <nav aria-label="Ana menü" className="flex flex-col gap-1 p-3">
-      {MENU.map(({ href, ad, ikon: Ikon }) => {
-        const aktif = yol === href || yol.startsWith(href + "/");
-        const ai = href === "/asistan";
+    <nav aria-label="Ana menü" className="flex flex-col gap-3 p-3">
+      {gruplar.map((g) => {
+        const sayi = g.rozet ? rozetler[g.rozet.anahtar] ?? 0 : 0;
+        const tek = g.maddeler.length === 1 ? g.maddeler[0]! : null;
+        const Ikon = g.ikon;
+        const aktifGrup = g.maddeler.some((m) => yol === m.href || yol.startsWith(m.href + "/"));
         return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onGit}
-            aria-current={aktif ? "page" : undefined}
-            className={cn(
-              "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-              aktif ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted",
-            )}
-          >
-            <Ikon className={cn("size-[18px]", !aktif && ai && "text-accent")} aria-hidden />
-            {ad}
-          </Link>
+          <div key={g.id} data-testid={`menu-grup-${g.id}`}>
+            <div className="flex items-center justify-between gap-2 px-3 pb-1">
+              {tek ? null : (
+                <p className={cn("flex items-center gap-2 text-xs font-semibold uppercase tracking-wide", aktifGrup ? "text-primary" : "text-muted-foreground")}>
+                  <Ikon className="size-3.5" aria-hidden />{g.ad}
+                </p>
+              )}
+              {g.rozet && sayi > 0 && (
+                <Link
+                  href={g.rozet.href}
+                  onClick={onGit}
+                  title={g.rozet.metin(sayi)}
+                  aria-label={g.rozet.metin(sayi)}
+                  data-testid={`rozet-${g.rozet.anahtar}`}
+                  className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-warning-soft px-2 py-0.5 text-xs font-bold text-warning-text ring-1 ring-warning/40 hover:bg-warning/20"
+                >
+                  {sayi}
+                </Link>
+              )}
+            </div>
+            {g.maddeler.map(({ href, ad, ikon: MIkon }) => {
+              const aktif = yol === href || yol.startsWith(href + "/");
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onGit}
+                  aria-current={aktif ? "page" : undefined}
+                  className={cn(
+                    "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+                    aktif ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted",
+                  )}
+                >
+                  <MIkon className="size-[18px]" aria-hidden />
+                  {ad}
+                </Link>
+              );
+            })}
+          </div>
         );
       })}
     </nav>
+  );
+}
+
+function UstCubukKisayol({ rol }: { rol: MenuRol }) {
+  const yol = usePathname();
+  return (
+    <>
+      {ustCubukRoleGore(rol).map(({ href, ad, ikon: Ikon }) => {
+        const aktif = yol === href || yol.startsWith(href + "/");
+        return (
+          <Link key={href} href={href} title={ad} aria-label={ad} data-testid={`ust-${href.slice(1)}`}
+            className={cn("flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-muted", aktif ? "bg-primary-soft text-primary" : "text-foreground", href === "/asistan" && !aktif && "text-accent")}>
+            <Ikon className="size-[18px]" aria-hidden /><span className="hidden md:inline">{ad}</span>
+          </Link>
+        );
+      })}
+    </>
   );
 }
 
@@ -133,7 +178,7 @@ function SecimUyarisi({ aktif }: { aktif: SiteKisa }) {
   );
 }
 
-export function UygulamaKabugu({ siteler, aktif, kullanici, children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; children: React.ReactNode }) {
+export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
   const rol: MenuRol = kullanici.rol;
   return (
@@ -142,7 +187,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, children }: { sitele
       <aside className="hidden print:!hidden w-64 shrink-0 border-r border-border bg-card lg:block">
         <div className="sticky top-0 max-h-screen overflow-y-auto">
           <Logo />
-          <Gezinti rol={rol} />
+          <Gezinti rol={rol} rozetler={rozetler} />
         </div>
       </aside>
 
@@ -156,7 +201,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, children }: { sitele
                 <X className="size-5" />
               </button>
             </div>
-            <Gezinti rol={rol} onGit={() => setAcik(false)} />
+            <Gezinti rol={rol} rozetler={rozetler} onGit={() => setAcik(false)} />
           </div>
         </div>
       )}
@@ -172,6 +217,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, children }: { sitele
             <Menu className="size-5" />
           </button>
           <div className="min-w-0 flex-1"><SiteSecici siteler={siteler} aktif={aktif} /></div>
+          <UstCubukKisayol rol={rol} />
           <span
             className="inline-flex items-center rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning-text"
             title="Bu ekrandaki tüm veriler uydurmadır"
