@@ -71,3 +71,46 @@ test("ayarlar: mahsup seçenekleri dayanak ve plan uyarısı gösterir; ihtar he
   await page.getByTestId("ihtar-tum").check();
   expect(await page.getByTestId("aday-satir").count()).toBeGreaterThan(4);
 });
+
+test("mobil (375px): hamburger menü açılır, kayar, seçim/dış tık/Esc ile kapanır", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/panel");
+  const ac = page.getByRole("button", { name: "Menüyü aç" });
+  const menu = page.getByTestId("mobil-menu");
+
+  await ac.click();
+  await expect(menu).toBeVisible();
+  await expect(ac).toHaveAttribute("aria-expanded", "true");
+  // Arka sayfa kilitli
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+
+  // Menü ekrandan uzun: kaydırma alanı kayar ve son madde görünür/tıklanır olur
+  const kaydir = page.getByTestId("mobil-menu-kaydir");
+  const { sh, ch } = await kaydir.evaluate((e) => ({ sh: e.scrollHeight, ch: e.clientHeight }));
+  expect(sh).toBeGreaterThan(ch);
+  await kaydir.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+  expect(await kaydir.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+  const son = menu.getByRole("navigation").getByRole("link").last();
+  const hedef = await son.getAttribute("href");
+  await expect(son).toBeInViewport();
+  await page.waitForTimeout(300); // açılış animasyonu bitsin
+  await page.screenshot({ path: "../../demo-ekran/ux/mobil-menu-kaydirilmis.png" });
+
+  // Madde seçilince kapanır ve sayfaya gider
+  await son.click();
+  await expect(page).toHaveURL(new RegExp(hedef!.replace(/[?]/g, "\\?")));
+  await expect(menu).toHaveCount(0);
+  expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+
+  // Dışına (karartmaya) tıklayınca kapanır
+  await ac.click();
+  await expect(menu).toBeVisible();
+  await page.mouse.click(360, 400);
+  await expect(menu).toHaveCount(0);
+
+  // Esc ile kapanır
+  await ac.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+});
