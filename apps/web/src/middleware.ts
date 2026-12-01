@@ -3,9 +3,13 @@
 //  - DEMO_MODE=false + oturum yok              -> /giris
 //  - Oturum var                                 -> rol/yol kuralı (oturum-imza.ts yolIzni): sakin yalnız kendi dairesi, kurul yalnız rapor+genel kurul...
 import { NextResponse, type NextRequest } from "next/server";
+import { erisimKapisi } from "@/lib/erisim";
 import { OTURUM_COOKIE, SITE_COOKIE, aktifRolSec, demoModuAcik, jetonDogrula, yolIzni } from "@/lib/oturum-imza";
 
 export async function middleware(istek: NextRequest) {
+  // İnternet yayını: önce erişim şifresi (ERISIM_SIFRE yoksa etkisiz).
+  const kapi = await erisimKapisi(istek);
+  if (kapi) return kapi;
   const yol = istek.nextUrl.pathname;
   if (yol === "/giris" || yol.startsWith("/giris/")) return NextResponse.next();
   const jeton = await jetonDogrula(istek.cookies.get(OTURUM_COOKIE)?.value);
