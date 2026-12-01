@@ -8,6 +8,7 @@ import {
 import { db } from "@/lib/db";
 import { fisDonustur } from "./cari";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
+import { surumluOnbellek } from "./surum-onbellek";
 
 export const RAPOR_TURLERI = [
   { tur: "tahsilat", ad: "Tahsilat Raporu", grup: "Finans" },
@@ -45,9 +46,16 @@ const dairKodu = (blok: string, no: string) => `${blok.replace(" Blok", "")}-${n
 
 export interface RaporVeriKaynagi { baglam: RaporBaglam; borclu: BorcluGirdi[]; yasBorclar: { daireKod: string; anaparaKurus: number; vade: string }[]; oran: number }
 
-/** Tüm raporların ortak girdisi: tek okuma turu. */
+/**
+ * Tüm raporların ortak girdisi: tek okuma turu. Veri değişmedikçe sunucu önbelleğinden gelir
+ * (dönem/ay değiştirmek yalnız tarih süzgecini değiştirir; fişleri ve bakiyeleri her tıklamada baştan okumak gerekmez).
+ */
 export async function raporBaglamiKur(): Promise<RaporVeriKaynagi> {
   const site = await siteGetir();
+  return surumluOnbellek(`rapor-baglam:${site.id}`, () => baglamHesapla(site));
+}
+
+async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promise<RaporVeriKaynagi> {
   const siteId = site.id;
   const [fisSatirlari, kasalar, cariRows, daireRows, odemeler, giderler, daireler] = await Promise.all([
     db.yevmiyeFis.findMany({ where: { siteId }, include: { satirlar: true }, orderBy: [{ tarih: "asc" }, { no: "asc" }] }),

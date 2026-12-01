@@ -1,17 +1,12 @@
-import Link from "next/link";
 import { DONEM_SECENEKLERI, type DonemKodu } from "@/lib/rapor-donem";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { DonemBaglantilari } from "./donem-baglantilari";
 
 export function DonemSecici({ tur, aktif, baslangic, bitis, tekTarih }: { tur: string; aktif: DonemKodu; baslangic: string; bitis: string; tekTarih?: boolean }) {
   return (
     <div className="flex flex-col gap-3 print:hidden" data-testid="donem-secici">
-      <nav aria-label="Dönem" className="inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1 self-start">
-        {DONEM_SECENEKLERI.map((d) => (
-          <Link key={d.v} href={`/raporlar/${tur}?donem=${d.v}${d.v === "ozel" ? `&baslangic=${baslangic}&bitis=${bitis}` : ""}`} aria-current={d.v === aktif ? "page" : undefined} data-testid={`donem-${d.v}`}
-            className={cn("flex h-10 items-center rounded-md px-4 text-sm font-medium", d.v === aktif ? "bg-card shadow-card" : "text-muted-foreground hover:text-foreground")}>{d.ad}</Link>
-        ))}
-      </nav>
+      <DonemBaglantilari aktif={aktif}
+        secenekler={DONEM_SECENEKLERI.map((d) => ({ v: d.v, ad: d.ad, href: `/raporlar/${tur}?donem=${d.v}${d.v === "ozel" ? `&baslangic=${baslangic}&bitis=${bitis}` : ""}` }))} />
       {aktif === "ozel" && (
         <form method="get" className="flex flex-wrap items-end gap-3" data-testid="ozel-donem-formu">
           <input type="hidden" name="donem" value="ozel" />

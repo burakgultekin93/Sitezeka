@@ -1,5 +1,6 @@
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { veriSurumunuArtir } from "@/lib/veri/surum-onbellek";
 
 const g = globalThis as unknown as { __prisma?: PrismaClient };
 
@@ -20,17 +21,41 @@ async function kullaniciEkle(veri: unknown): Promise<void> {
   if (k) { v.kullaniciId = k.id; v.kullanici = k.ad; }
 }
 
+const YAZMA = new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
+
 function uret(): PrismaClient {
   const temel = new PrismaClient({ datasourceUrl: `file:${dbYolu}` });
-  return temel.$extends({
-    query: {
-      denetimIzi: {
-        async create({ args, query }) { await kullaniciEkle(args.data); return query(args); },
-        async createMany({ args, query }) {
-          for (const s of Array.isArray(args.data) ? args.data : [args.data]) await kullaniciEkle(s);
-          return query(args);
+  const genis = temel
+    .$extends({
+      query: {
+        denetimIzi: {
+          async create({ args, query }) { await kullaniciEkle(args.data); return query(args); },
+          async createMany({ args, query }) {
+            for (const s of Array.isArray(args.data) ? args.data : [args.data]) await kullaniciEkle(s);
+            return query(args);
+          },
         },
       },
+    })
+    .$extends({
+      query: {
+        // Her yazma, sunucu önbelleğinin (surum-onbellek) veri sürümünü artırır: raporlar/rozetler eski veri göstermez.
+        $allModels: {
+          async $allOperations({ operation, args, query }) {
+            if (!YAZMA.has(operation)) return query(args);
+            try { return await query(args); } finally { veriSurumunuArtir(); }
+          },
+        },
+      },
+    });
+  // Etkileşimli işlem (transaction) commit'i son sorgudan sonra olur: bitişte sürümü bir kez daha artır.
+  return new Proxy(genis, {
+    get(hedef, ad, alici) {
+      const v = Reflect.get(hedef, ad, alici);
+      if (ad === "$transaction" && typeof v === "function") {
+        return (...a: unknown[]) => (v as (...x: unknown[]) => Promise<unknown>).apply(hedef, a).finally(veriSurumunuArtir);
+      }
+      return v;
     },
   }) as unknown as PrismaClient;
 }

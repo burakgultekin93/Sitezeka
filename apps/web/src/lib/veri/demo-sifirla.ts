@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { dbYolu } from "@/lib/db";
+import { veriSurumunuArtir } from "./surum-onbellek";
 
 const calistir = promisify(execFile);
 
@@ -19,5 +20,7 @@ export async function demoVerisiniSifirla(): Promise<void> {
   } catch (e) {
     console.error("[demo-sifirla]", e);
     throw new Error("Demo verisi yeniden kurulamadı.");
+  } finally {
+    veriSurumunuArtir(); // seed ayrı süreçte yazar: sunucu önbelleği geçersizleşsin
   }
 }
