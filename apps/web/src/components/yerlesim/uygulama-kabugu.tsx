@@ -181,6 +181,18 @@ function SecimUyarisi({ aktif }: { aktif: SiteKisa }) {
 export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
   const rol: MenuRol = kullanici.rol;
+  const yol = usePathname();
+  // Sayfa değişince mobil menü kapanır.
+  React.useEffect(() => { setAcik(false); }, [yol]);
+  // Mobil menü açıkken arka sayfa kaymaz; Esc ile kapanır.
+  React.useEffect(() => {
+    if (!acik) return;
+    const onceki = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const tus = (e: KeyboardEvent) => { if (e.key === "Escape") setAcik(false); };
+    document.addEventListener("keydown", tus);
+    return () => { document.body.style.overflow = onceki; document.removeEventListener("keydown", tus); };
+  }, [acik]);
   return (
     <div className="min-h-screen lg:flex">
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
@@ -194,14 +206,16 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
       {acik && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menü">
           <button aria-label="Menüyü kapat" className="absolute inset-0 bg-black/40" onClick={() => setAcik(false)} />
-          <div className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-card shadow-xl">
-            <div className="flex items-center justify-between pr-2">
+          <div data-testid="mobil-menu" className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-card shadow-xl animate-in slide-in-from-left duration-200">
+            <div className="flex shrink-0 items-center justify-between border-b border-border pr-2">
               <Logo />
               <button aria-label="Menüyü kapat" className="grid size-11 place-items-center rounded-lg hover:bg-muted" onClick={() => setAcik(false)}>
                 <X className="size-5" />
               </button>
             </div>
-            <Gezinti rol={rol} rozetler={rozetler} onGit={() => setAcik(false)} />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" data-testid="mobil-menu-kaydir">
+              <Gezinti rol={rol} rozetler={rozetler} onGit={() => setAcik(false)} />
+            </div>
           </div>
         </div>
       )}
