@@ -8,3 +8,4 @@ export * from "./bakiye";
 export * from "./demo";
 export * from "./tahsilat-orani";
 export * from "./sayac";
+export * from "./hukuk";

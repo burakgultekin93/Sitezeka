@@ -20,10 +20,9 @@ interface CekirdekBolum {
   id: string;
   muaf: boolean;
   agirlik: Decimal;
-  oncelik: Decimal; // beraberlikte büyük olan önce (arsa payı)
 }
 
-/** Ortak çekirdek: en büyük kesir; beraberlikte büyük öncelik (arsa payı), sonra dizi sırası. Σ pay = tutar. */
+/** Ortak çekirdek: en büyük kesir; beraberlikte YALNIZ dizi (daire) sırası, A-1 önce (KR-10, ONAY-07/17; Q-1 ONAY-18 bekliyor). Σ pay = tutar. */
 function agirlikCekirdegi(tutarKurus: number, bolumler: CekirdekBolum[]): DagitimPay[] {
   tamsayiKurus(tutarKurus, "tutarKurus");
   const dahil = bolumler.filter((b) => !b.muaf);
@@ -41,7 +40,7 @@ function agirlikCekirdegi(tutarKurus: number, bolumler: CekirdekBolum[]): Dagiti
   });
   let artik = tutarKurus - satir.reduce((s, r) => s + r.taban, 0);
   const sirali = [...satir].sort(
-    (p, q) => q.kesir.comparedTo(p.kesir) || q.b.oncelik.comparedTo(p.b.oncelik) || p.b.i - q.b.i,
+    (p, q) => q.kesir.comparedTo(p.kesir) || p.b.i - q.b.i,
   );
   for (const r of sirali) {
     if (artik <= 0) break;
@@ -52,7 +51,7 @@ function agirlikCekirdegi(tutarKurus: number, bolumler: CekirdekBolum[]): Dagiti
   return bolumler.map((b) => ({ id: b.id, payKurus: harita.get(b.i) ?? 0 }));
 }
 
-/** En büyük kesir yöntemi; beraberlikte büyük arsa payı, sonra dizi sırası. Toplam = tutar. */
+/** En büyük kesir yöntemi; beraberlikte yalnız dizi (daire) sırası (KR-10). Toplam = tutar. */
 export function giderDagit(tutarKurus: number, bolumler: DagitimBolum[], anahtar: DagitimAnahtari): DagitimPay[] {
   const cek: CekirdekBolum[] = bolumler.map((b, i) => {
     const pay = new Decimal(b.arsaPayi);
@@ -61,7 +60,7 @@ export function giderDagit(tutarKurus: number, bolumler: DagitimBolum[], anahtar
       if (pay.isNegative()) throw new HesapHatasi(`${b.id}: arsa payı negatif`);
       agirlik = pay;
     }
-    return { i, id: b.id, muaf: !!b.muaf, agirlik, oncelik: pay };
+    return { i, id: b.id, muaf: !!b.muaf, agirlik };
   });
   if (!cek.some((b) => !b.muaf) && tutarKurus !== 0) tamsayiKurus(tutarKurus, "tutarKurus");
   return agirlikCekirdegi(tutarKurus, cek);
@@ -79,7 +78,7 @@ export interface AgirlikliBolum {
 
 /**
  * Borçlandırma dağıtımı. ESIT/M2/ARSA_PAYI/KISI_BASI: tutarKurus TOPLAMDIR, giderDagit ile aynı
- * kuruş artığı kuralı (en büyük kesir; beraberlikte büyük arsa payı, sonra dizi sırası).
+ * kuruş artığı kuralı (en büyük kesir; beraberlikte yalnız dizi sırası, KR-10).
  * SABIT: tutarKurus BİRİM tutardır; muaf olmayan her bölüme aynı tutar (artık yok).
  * Gerekli alan eksik/negatif ise HesapHatasi.
  */
@@ -102,7 +101,7 @@ export function agirlikliDagit(
       agirlik = new Decimal(v);
       if (agirlik.isNegative()) throw new HesapHatasi(`${b.id}: ${ad} negatif`);
     }
-    return { i, id: b.id, muaf: !!b.muaf, agirlik, oncelik: new Decimal(b.arsaPayi ?? 0) };
+    return { i, id: b.id, muaf: !!b.muaf, agirlik };
   });
   return agirlikCekirdegi(tutarKurus, cek);
 }

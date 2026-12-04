@@ -152,7 +152,9 @@ function gundemSonucu(
     const [to, tp] = toplam();
     const [ko, kp] = katilan();
     const tGecti = to.saglandi && tp.saglandi;
-    const kGecti = ko.saglandi && kp.saglandi;
+    // Q-4 (ONAY-18 bekliyor): ikinci toplantıda yalnız sayı ölçütü ayarı.
+    const yalnizSayi = ikinci && ayar.ikinciToplantiKurali === "NISAP_ARANMAZ" && ayar.ikinciToplantiOlcut === "YALNIZ_SAYI";
+    const kGecti = ko.saglandi && (yalnizSayi || kp.saglandi);
     modeller = { TOPLAM: tGecti, KATILAN: kGecti };
     // İkinci toplantıda (nisap aranmaz kuralıyla) karar katılanlara göre (K-16).
     model = ikinci && ayar.ikinciToplantiKurali === "NISAP_ARANMAZ" ? "KATILAN" : ayar.kararNisabiTabani;
@@ -163,7 +165,8 @@ function gundemSonucu(
     }
   }
 
-  const gecti = sayi.saglandi && pay.saglandi;
+  const yalnizSayiKarar = model === "KATILAN" && ikinci && ayar.ikinciToplantiKurali === "NISAP_ARANMAZ" && ayar.ikinciToplantiOlcut === "YALNIZ_SAYI" && g.nisapTuru === "BASIT";
+  const gecti = sayi.saglandi && (yalnizSayiKarar || pay.saglandi);
   return {
     ...baz, uygulananModel: model, sayi, pay, gecti, sonuc: sonuc(gecti), modeller, uyarilar,
     aciklama:

@@ -14,6 +14,12 @@ export interface HesapAyar {
   kalemSirasi: string; // "AIDAT,YAKIT,..."
   /** Gecikme tazminatı işlemeyen kalemler (ONAY-15: devir bakiyesine tazminat işlemez). Varsayılan ["DEVIR"]. */
   tazminatsizKalemler?: string[];
+  /**
+   * KR-17 / Q-2: kiracı ödemesi (sifat=KIRACI) belirleme yoksa nereye mahsup edilir?
+   * KIRA_DONEMI_ONCE (varsayılan): önce kira süresiyle kesişen dönemlere (Borc.kiraDonemi), sonra normal sıra.
+   * CARI_SIRASI: malik carisindeki normal mahsup sırası. // ONAY-18 bekliyor
+   */
+  kiraciOdemeMahsup?: "KIRA_DONEMI_ONCE" | "CARI_SIRASI";
 }
 
 export const VARSAYILAN_AYAR: HesapAyar = {
@@ -24,6 +30,7 @@ export const VARSAYILAN_AYAR: HesapAyar = {
   tazminatSirasi: "TAZMINAT_ONCE",
   kalemSirasi: "AIDAT,YAKIT,DEMIRBAS,ELEKTRIK,SU,DOGALGAZ,DIGER",
   tazminatsizKalemler: ["DEVIR"],
+  kiraciOdemeMahsup: "KIRA_DONEMI_ONCE", // ONAY-18 bekliyor (Q-2)
 };
 
 export interface Borc {
@@ -31,11 +38,17 @@ export interface Borc {
   kalem: string;
   anaparaKurus: number;
   vade: Tarih;
+  /** Dönem kiracının kira süresiyle kesişiyor mu (KR-16). Yalnız kiracı ödemesi mahsubunda kullanılır. */
+  kiraDonemi?: boolean;
 }
 
 export interface Odeme {
   tarih: Tarih;
   tutarKurus: number;
+  /** Ödeyenin sıfatı (KR-17): KIRACI ödemesi malik carisine "malik adına" işlenir. */
+  sifat?: "MALIK" | "KIRACI";
+  /** Borçlunun açık belirlemesi (KR-08): doluysa ayardan önce bu borca mahsup edilir. */
+  borcId?: string;
 }
 
 export interface MahsupSatiri {

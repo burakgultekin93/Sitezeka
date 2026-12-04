@@ -94,7 +94,16 @@ export function bakiyeHesapla(
     let kalan = o.tutarKurus;
     const tazminatOnce = ayar.tazminatSirasi === "TAZMINAT_ONCE";
     const turler: ("TAZMINAT" | "ANAPARA")[] = tazminatOnce ? ["TAZMINAT", "ANAPARA"] : ["ANAPARA", "TAZMINAT"];
-    for (const d of siraliBorclar(durumlar, ayar)) {
+    let sira = siraliBorclar(durumlar, ayar);
+    if (o.sifat === "KIRACI" && (ayar.kiraciOdemeMahsup ?? "KIRA_DONEMI_ONCE") === "KIRA_DONEMI_ONCE") {
+      // KR-17/Q-2: kiracı ödemesi önce kira dönemine (ONAY-18 bekliyor); kararlı sıralama, kendi içinde normal sıra korunur.
+      sira = [...sira.filter((d) => d.borc.kiraDonemi), ...sira.filter((d) => !d.borc.kiraDonemi)];
+    }
+    if (o.borcId) {
+      // KR-08: açık belirleme ayardan önce.
+      sira = [...sira.filter((d) => d.borc.id === o.borcId), ...sira.filter((d) => d.borc.id !== o.borcId)];
+    }
+    for (const d of sira) {
       for (const tur of turler) {
         if (kalan <= 0) break;
         const mevcut = tur === "TAZMINAT" ? d.tazminat : d.anapara;

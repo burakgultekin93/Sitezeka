@@ -135,7 +135,7 @@ describe("GK-04 vekâlet sınırı", () => {
 
 describe("GK-05 ikinci toplantı", () => {
   it("çağrı 15 gün, ikinci toplantı 7 gün", () => {
-    const c = cagriKontrol("2026-11-30", "2026-12-15", "2026-12-22");
+    const c = cagriKontrol("2026-11-30", "2026-12-15", "2026-12-22", { cagriSayim: "FARK" }); // Q-3 ONAY-18: FARK sayımı (varsayılan TAM_GUN_HARIC)
     expect(c.cagriGun).toBe(15); expect(c.cagriSaglandi).toBe(true);
     expect(c.ikinciAralikGun).toBe(7); expect(c.ikinciSaglandi).toBe(true); expect(c.uyarilar).toHaveLength(0);
   });
