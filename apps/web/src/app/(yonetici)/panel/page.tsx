@@ -11,10 +11,23 @@ import { BUGUN } from "@/lib/veri/daireler";
 import { panelVeri } from "@/lib/veri/panel";
 import { ayBicim, kisaAy, paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
-function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle" }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string }) {
+/** Görev kartlarının renkli ikon kutusu ve sol şeridi (menüdeki başlık renkleriyle uyumlu). */
+const RENK = {
+  turuncu: "from-orange-500 to-amber-400 border-l-orange-500",
+  mor: "from-violet-500 to-fuchsia-400 border-l-violet-500",
+  yesil: "from-emerald-500 to-teal-400 border-l-emerald-500",
+  sari: "from-amber-500 to-yellow-400 border-l-amber-500",
+  mavi: "from-sky-500 to-blue-400 border-l-sky-500",
+  pembe: "from-rose-500 to-pink-400 border-l-rose-500",
+} as const;
+type Renk = keyof typeof RENK;
+const ikonKutu = (r: Renk) => `grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm ${RENK[r].split(" ").slice(0, 2).join(" ")}`;
+const serit = (r: Renk) => `border-l-4 ${RENK[r].split(" ")[2]}`;
+
+function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle", renk }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string; renk: Renk }) {
   return (
-    <Card className="flex items-center gap-4 p-4">
-      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
+    <Card className={`flex items-center gap-4 p-4 ${serit(renk)}`}>
+      <span className={ikonKutu(renk)}>
         <Ikon className="size-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
@@ -50,13 +63,13 @@ export default async function PanelSayfasi() {
       </SayfaBasligi>
 
       <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">
-        <Gorev ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />
-        <Gorev ikon={MessageSquare} sayi={p.gecikenDaire} baslik="daireye hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)" href="/iletisim?kitle=borclular&sablon=BORC_NAZIK" eylem="Borçlulara bildirim" />
-        <Gorev ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
-        <Gorev ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
-        <Gorev ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />
-        <Card className="flex items-center gap-4 p-4 md:col-span-2" data-testid="odeme-bildirimleri">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><HandCoins className="size-5" aria-hidden /></span>
+        <Gorev renk="turuncu" ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />
+        <Gorev renk="mor" ikon={MessageSquare} sayi={p.gecikenDaire} baslik="daireye hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)" href="/iletisim?kitle=borclular&sablon=BORC_NAZIK" eylem="Borçlulara bildirim" />
+        <Gorev renk="yesil" ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
+        <Gorev renk="sari" ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
+        <Gorev renk="mavi" ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />
+        <Card className={`flex items-center gap-4 p-4 md:col-span-2 ${serit("pembe")}`} data-testid="odeme-bildirimleri">
+          <span className={ikonKutu("pembe")}><HandCoins className="size-5" aria-hidden /></span>
           <div className="min-w-0 flex-1">
             <p className="text-2xl font-semibold leading-none tabular-nums">{p.bekleyenOdemeBildirimi}</p>
             <p className="mt-1 text-sm text-muted-foreground">Onay bekleyen ödeme bildirimi (sakinlerden gelen &quot;ödedim&quot; bildirimleri)</p>
@@ -66,7 +79,7 @@ export default async function PanelSayfasi() {
       </section>
 
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">
-        <Card className="p-5">
+        <Card className="border-t-4 border-t-primary p-5">
           <CardDescription>Son 6 ay tahsilat oranı</CardDescription>
           <p className="mt-2 text-3xl font-semibold tabular-nums">{yuzdeBicim(oran)}</p>
           {p.toplamAnaparaKurus === 0 && p.grafik.every((g) => g.tahakkukKurus === 0) ? (
@@ -77,14 +90,14 @@ export default async function PanelSayfasi() {
             </Badge>
           )}
         </Card>
-        <Card className="p-5">
+        <Card className="border-t-4 border-t-warning p-5">
           <CardDescription>Toplam alacak (tüm borçlar)</CardDescription>
           <p className="mt-2 text-3xl" data-testid="panel-toplam-alacak" data-kurus={p.toplamAlacakKurus}>
             <Tutar kurus={p.toplamAlacakKurus} tur="borc" className="text-3xl font-semibold" />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">{p.daireSayisi} daire üzerinden</p>
         </Card>
-        <Card className="p-5">
+        <Card className="border-t-4 border-t-success p-5">
           <CardDescription>Bu ay toplanan</CardDescription>
           <p className="mt-2 text-3xl">
             <Tutar kurus={p.buAyToplananKurus} tur="alacak" className="text-3xl font-semibold" />
@@ -136,7 +149,7 @@ export default async function PanelSayfasi() {
           <CardHeader>
             <CardTitle>Son 6 ay tahsilat</CardTitle>
             <CardDescription>
-              Gri: borçlandırılan, petrol mavisi: tahsil edilen. {ayBicim(son.ay)}: {paraBicim(son.tahsilKurus)} / {paraBicim(son.tahakkukKurus)}
+              Açık renk: borçlandırılan, koyu renk: tahsil edilen. {ayBicim(son.ay)}: {paraBicim(son.tahsilKurus)} / {paraBicim(son.tahakkukKurus)}
             </CardDescription>
           </CardHeader>
           <CardContent>

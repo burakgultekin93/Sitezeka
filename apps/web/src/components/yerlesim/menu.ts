@@ -13,44 +13,46 @@ export interface MenuGrup {
   id: string;
   ad: string;
   ikon: LucideIcon;
+  /** Başlık ikonunun renkli kutusu (tema değişse de aynı kalır; başlıklar renginden tanınır). */
+  renk: string;
   maddeler: MenuMadde[];
   /** Başlığın yanındaki bekleyen iş sayısı: tıklayınca ilgili liste açılır. */
   rozet?: { anahtar: RozetAnahtar; href: string; metin: (n: number) => string };
 }
 
-/** 8 başlık. Alt maddelerin adresleri değişmedi (eski bağlantılar ve testler çalışır). */
+/** 8 başlık; kenar menüde akordeon: başlığa tıklayınca alt maddeler altında açılır. Alt maddelerin adresleri değişmedi (eski bağlantılar ve testler çalışır). */
 export const MENU_GRUPLARI: MenuGrup[] = [
   {
-    id: "ana", ad: "Ana Sayfa", ikon: Home,
+    id: "ana", ad: "Ana Sayfa", ikon: Home, renk: "bg-sky-500",
     maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock }],
     rozet: { anahtar: "eksikYukumluluk", href: "/takvim", metin: (n) => `${n} eksik yasal yükümlülük (bu ay)` },
   },
   {
-    id: "daireler", ad: "Daireler ve Sakinler", ikon: Building2,
+    id: "daireler", ad: "Daireler ve Sakinler", ikon: Building2, renk: "bg-violet-500",
     maddeler: [{ href: "/daireler", ad: "Daireler", ikon: Building2 }, { href: "/cari", ad: "Cari hesaplar", ikon: BookUser }, { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet }],
     rozet: { anahtar: "gecikmisDaire", href: "/daireler?durum=gecikmis", metin: (n) => `${n} gecikmiş daire` },
   },
   {
-    id: "tahsilat", ad: "Tahsilat ve Kasa", ikon: HandCoins,
+    id: "tahsilat", ad: "Tahsilat ve Kasa", ikon: HandCoins, renk: "bg-emerald-500",
     maddeler: [{ href: "/tahsilat", ad: "Tahsilat", ikon: HandCoins }, { href: "/kasa", ad: "Kasa ve banka", ikon: PiggyBank }, { href: "/banka", ad: "Banka", ikon: Landmark }],
     rozet: { anahtar: "bankaBekleyen", href: "/banka", metin: (n) => `${n} eşleşmeyi bekleyen banka hareketi` },
   },
   {
-    id: "gider", ad: "Gider ve Faturalar", ikon: ReceiptText,
+    id: "gider", ad: "Gider ve Faturalar", ikon: ReceiptText, renk: "bg-amber-500",
     maddeler: [{ href: "/giderler", ad: "Giderler", ikon: ReceiptText }, { href: "/faturalar", ad: "Faturalar", ikon: FileText }],
     rozet: { anahtar: "eksikFatura", href: "/faturalar", metin: (n) => `${n} girilmemiş fatura` },
   },
   {
-    id: "borclandir", ad: "Borçlandır", ikon: Receipt,
+    id: "borclandir", ad: "Borçlandır", ikon: Receipt, renk: "bg-rose-500",
     maddeler: [{ href: "/borclandir", ad: "Aidat ve ek borç", ikon: Receipt }, { href: "/sayac", ad: "Sayaç ve yakıt", ikon: Flame }],
   },
-  { id: "rapor", ad: "Raporlar", ikon: BarChart3, maddeler: [{ href: "/raporlar", ad: "Raporlar", ikon: BarChart3 }] },
+  { id: "rapor", ad: "Raporlar", ikon: BarChart3, renk: "bg-blue-500", maddeler: [{ href: "/raporlar", ad: "Raporlar", ikon: BarChart3 }] },
   {
-    id: "hukuk", ad: "Hukuk ve Genel Kurul", ikon: Gavel,
+    id: "hukuk", ad: "Hukuk ve Genel Kurul", ikon: Gavel, renk: "bg-indigo-500",
     maddeler: [{ href: "/hukuk", ad: "Hukuk", ikon: Scale }, { href: "/genel-kurul", ad: "Genel Kurul", ikon: Users }],
   },
   {
-    id: "ayar", ad: "Ayarlar", ikon: Settings,
+    id: "ayar", ad: "Ayarlar", ikon: Settings, renk: "bg-slate-500",
     maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
   },
 ];

@@ -18,6 +18,17 @@ test("menü 8 başlık; rozetler kilit demo rakamlarını gösterir; AI/İletiş
 
   await page.screenshot({ path: "../../demo-ekran/ux/menu-8-baslik-rozet.png" });
 
+  // Akordeon: başlığa tıklayınca alt maddeler altında açılır, öteki başlık kapanır
+  const tahsilatBaslik = menu.getByRole("button", { name: "Tahsilat ve Kasa" });
+  await expect(tahsilatBaslik).toHaveAttribute("aria-expanded", "false");
+  await expect(menu.getByRole("link", { name: "Kasa ve banka" })).toHaveCount(0);
+  await tahsilatBaslik.click();
+  await expect(tahsilatBaslik).toHaveAttribute("aria-expanded", "true");
+  await expect(menu.getByRole("link", { name: "Kasa ve banka" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Gösterge Paneli" })).toHaveCount(0);
+  await tahsilatBaslik.click();
+  await expect(menu.getByRole("link", { name: "Kasa ve banka" })).toHaveCount(0);
+
   // rozet tıklayınca liste: yalnız gecikmiş daireler
   await page.getByTestId("rozet-gecikmisDaire").click();
   await expect(page).toHaveURL(/\/daireler\?durum=gecikmis/);
@@ -84,13 +95,12 @@ test("mobil (375px): hamburger menü açılır, kayar, seçim/dış tık/Esc ile
   // Arka sayfa kilitli
   expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
 
-  // Menü ekrandan uzun: kaydırma alanı kayar ve son madde görünür/tıklanır olur
+  // Akordeon: son başlığı (Ayarlar) aç; kaydırma alanı en alta iner, son madde görünür/tıklanır olur
+  await menu.getByRole("button", { name: "Ayarlar" }).click();
   const kaydir = page.getByTestId("mobil-menu-kaydir");
-  const { sh, ch } = await kaydir.evaluate((e) => ({ sh: e.scrollHeight, ch: e.clientHeight }));
-  expect(sh).toBeGreaterThan(ch);
   await kaydir.evaluate((e) => e.scrollTo(0, e.scrollHeight));
-  expect(await kaydir.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   const son = menu.getByRole("navigation").getByRole("link").last();
+  await expect(son).toHaveText("Yeni site kur");
   const hedef = await son.getAttribute("href");
   await expect(son).toBeInViewport();
   await page.waitForTimeout(300); // açılış animasyonu bitsin
@@ -113,4 +123,18 @@ test("mobil (375px): hamburger menü açılır, kayar, seçim/dış tık/Esc ile
   await expect(menu).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
+});
+
+test("tema seçici: tema değişir, sayfa yenilenince hatırlanır", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/panel");
+  await page.getByTestId("tema-secici").click();
+  await expect(page.getByTestId("tema-listesi")).toBeVisible();
+  await page.getByTestId("tema-mor").click();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "mor");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "mor");
+  await page.getByTestId("tema-secici").click();
+  await page.getByTestId("tema-deniz").click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-tema", /.+/);
 });
