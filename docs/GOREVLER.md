@@ -143,11 +143,13 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | ✅ | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
 | V3-D1 | QA P0-2/6 bulguları: tarih alanları tr-TR (YÜKSEK), 390px giderler tablosu taşıyor (ORTA), e2e ekran görüntülerini commit'li dosyaların üstüne yazmasın (ORTA) | frontend | ✅ | e2e + ekran | docs/qa/qa-v3-p0-2-6.md |
 | V3-D2 | Seed'de makbuz yok → Tahsilat "Son makbuzlar" boş; ödemelerden makbuz üret | backend | 🔄 | kontrol.ts temiz, kilit rakamlar aynı | Backend bitti (2026-12-04): seed 259 makbuz (no tarih sırasıyla, tutar/tarih/cari/kasa ödemeyle aynı; yevmiye/bakiye değişmez); kontrol.ts K-G. Test: `pnpm exec tsx scripts/test-db.ts <geçici.db>` + `DATABASE_URL=file:<geçici.db> pnpm exec tsx prisma/kontrol.ts`; demo:sifirla makbuzları da kurar. |
-| V3-H3 | ONAY-18 sonrası belge güncellemesi (HS-41, HS-32a yeni varsayılana; bayat notlar) + kodda "ONAY-18 bekliyor" yorumlarını kaldır | hukuk → backend | 🔄 | belge = kod varsayılanı | |
+| V3-H3 | ONAY-18 sonrası belge güncellemesi (HS-41, HS-32a yeni varsayılana; bayat notlar) + kodda "ONAY-18 bekliyor" yorumlarını kaldır | hukuk → backend | ✅ | belge = kod varsayılanı | |
 | P1-7a | Bilgi bankası içerik maddeleri (TASLAK) | hukuk | ✅ | docs/hukuk/bilgi-bankasi/*.md | ONAY-19 |
-| P1-7b | Bilgi bankası + icra dosyası + adres etiketi kodu | backend → frontend → qa | ⏳ | spec kabul kriterleri | ONAY-19 |
-| F-1 | İleri tarihli borç listesi | backend → frontend → qa | ⏳ | docs/spec/ileri-tarihli-borc.md kabul kriterleri | ONAY-20 |
+| P1-7b | Bilgi bankası + icra dosyası + adres etiketi kodu | backend → frontend → qa | 🔄 | spec kabul kriterleri | ONAY-19 |
+| F-1 | İleri tarihli borç listesi | backend → frontend → qa | 🔄 | docs/spec/ileri-tarihli-borc.md kabul kriterleri | ONAY-20 |
 | F-2 | Ödeme talimatı | backend → frontend → qa | ⏳ | docs/spec/banka-talimati.md | ONAY-20 |
 | F-3 | AI ay sonu paketi | backend → frontend → qa | ⏳ | docs/spec/ai-ay-sonu-paketi.md | ONAY-20 |
 | V3-D3 | e2e v203 (tahsilat → /makbuz yönlendirmesi) ve v208 (B-7 beklenen 4.589,78, gelen 3.589,78) düşüyor — büyük olasılıkla V3-D2/P0-5 seed değişikliği (makbuz no / bildirim) | backend | ⏳ | iki test tam koşuda geçer | V3-H2 koşusunda görüldü |
 | V3-H2b | KVKK backend: "Okudum" kaydı, rıza kaydı tablosu, KvkkBasvuru (yerleşim notu) | backend → frontend | ⏳ | | pilot öncesi; demoda localStorage |
+- F-1 notu: daire borç kartı (sakinOzeti/daireleriGetir.borcKurus) vadesi gelmemiş AKTİF tahakkuku da sayıyor; demo verisinde böyle kayıt yok, etkisi yok. Pilot öncesi "vadesi gelmiş borç" ayrımı (backend + e2e v201 güncellemesi)
+- HS-38 belgesi: "açık ay 4" ile anapara 0 çelişiyor; motor tanımı (başlamış ay = kalan anapara > 0) esas — hukuk belgeyi netleştirsin
