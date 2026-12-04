@@ -395,7 +395,7 @@ Ortak: yöntem A, bölen 30, `ROUND_HALF_UP`, mahsup varsayılanı `ESKI_BORC_ON
 | KR-36, KR-37 | — | HS-49, HS-50 |
 
 ## 8. Müdür'e ONAY / açık sorular
-- **Q-1 (KR-10):** Kuruş artığı beraberlik sırası: yalnız daire sırası (ONAY-07/17 metni; bu belgede varsayılan) mı, "arsa payı büyük önce, sonra daire sırası" (K-06 ve eski test ortak kuralı) mı? Ortak kurallar bölümü ve K-06 güncellenmeli.
+- **Q-1 (KR-10): KAPANDI (ONAY-07 metni: yalnız daire sırası).** Kurallar.md K-06 ve test-senaryolari ortak kuralı 2026-12-04'te buna göre güncellendi. (Eski soru:) Kuruş artığı beraberlik sırası: yalnız daire sırası (ONAY-07/17 metni; bu belgede varsayılan) mı, "arsa payı büyük önce, sonra daire sırası" (K-06 ve eski test ortak kuralı) mı? Ortak kurallar bölümü ve K-06 güncellenmeli.
 - **Q-2 (KR-16/17):** Kiracı sorumluluğuna gecikme tazminatı dahil mi; kiracının ödemeyi belirli döneme yapma beyanı yoksa mahsup sırası cari düzeyinde mi kiracı kapsamı dönemlerinde mi? HS-32 iki yolu da yazar; varsayılan seçilmeli.
 - **Q-3 (KR-25):** 15 gün sayımı: iki tarih farkı ≥ 15 (bu belge) mi, çağrı ve toplantı günü hariç tam 15 gün mü (fark ≥ 16)? (ONAY-GK-2)
 - **Q-4 (KR-29):** İkinci toplantıda ölçüt sayı ve pay birlikte mi, yalnız oy sayısı mı? (ONAY-GK-4)
