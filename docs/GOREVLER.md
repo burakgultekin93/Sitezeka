@@ -152,7 +152,7 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | F-3 | AI ay sonu paketi | backend → frontend → qa | ✅ | docs/spec/ai-ay-sonu-paketi.md | ONAY-20 |
 <!-- F-3 backend BİTTİ: lib/veri/ay-sonu.ts (kapanisKontrolu, ayPaketiVerisi), ay-sonu-aciklama.ts (ayPaketiAciklama, yer tutucu şablon), ay-sonu-yer-tutucu.ts (doğrulayıcı), ay-sonu-belge.ts (ayPaketiBelge, HTML), API /api/ay-sonu/[donem]?onay=1 (GET) ve POST {onay, sablon}. Şema değişikliği YOK. Test: apps/web içinde `pnpm exec tsx --tsconfig tsconfig.json ../../scripts/f3-duman.ts` (web test zincirinde). Word ikinci aşama; 590 kapanışı sonraki sürüm. -->
 | V3-D3 | e2e v203 (tahsilat → /makbuz yönlendirmesi) ve v208 (B-7 beklenen 4.589,78, gelen 3.589,78) düşüyor — büyük olasılıkla V3-D2/P0-5 seed değişikliği (makbuz no / bildirim) | backend | ✅ | iki test tam koşuda geçer | V3-H2 koşusunda görüldü |
-| V3-H2b | KVKK backend: "Okudum" kaydı, rıza kaydı tablosu, KvkkBasvuru (yerleşim notu) | backend → frontend | ⏳ | | pilot öncesi; demoda localStorage |
+| V3-H2b | KVKK backend: "Okudum" kaydı, rıza kaydı tablosu, KvkkBasvuru (yerleşim notu) | backend → frontend | ✅ ba6d33f (QA bekliyor) | | açık: Okudum modal kapısı (P1-1 A1), başvuru hız sınırı, "Sakinlere yayınla" sürüm artırma, R-2/R-3 arayüzü |
 - F-1 notu: daire borç kartı (sakinOzeti/daireleriGetir.borcKurus) vadesi gelmemiş AKTİF tahakkuku da sayıyor; demo verisinde böyle kayıt yok, etkisi yok. Pilot öncesi "vadesi gelmiş borç" ayrımı (backend + e2e v201 güncellemesi)
 - HS-38 belgesi: "açık ay 4" ile anapara 0 çelişiyor; motor tanımı (başlamış ay = kalan anapara > 0) esas — hukuk belgeyi netleştirsin
 - P1-7b notu: "icrada" rozeti eski HukukDosyasi'ndan geliyor, yeni IcraDosyasi (B-3, B-14, A-8) rozete bağlı değil → P1-7 frontend ile tek kaynağa bağlanmalı (backend küçük iş)
@@ -164,3 +164,11 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 ### KALDIĞIMIZ YER (2026-12-04 akşam)
 - e2e: dev 33/33, üretim (--uretim) 33/33 yeşil. Push YOK (Burak onayı bekliyor). İŞ-11 Render yeniden yayın Burak'ta.
 - Yarın: V3-H2b (KVKK kayıtları backend), demo verisine kesin ileri tarihli borç (kilit rakam etkisi önce Müdür'e), P1-1 sakin portalı v2, P0-4 tanıtım sitesi (ad/marka ONAY gerekir), menü oturumuna rozet+sayfa girişleri listesi.
+
+### P1-1 Sakin portalı v2a (ONAY-21 ✅, 2026-12-04)
+| No | Görev | Sahip | Durum |
+|---|---|---|---|
+| P1-1-B | Tablolar SakinDavet, SiteBelgesi, Duyuru (seed) + servis/action: davet listesi (yönetici onayı, maskeli tel), ekstre verisi + PDF, belge paylaşım bayrağı | backend | 🔄 |
+| P1-1-F | Ekranlar A1 (giriş + Okudum kapısı), A2, A3, A4, A5, A6 + PWA manifest/ikon | frontend | ⏳ (P1-1-B sonrası) |
+| P1-1-QA | e2e + 390px ekran + vay-be puanı | qa | ⏳ |
+Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar da aynı). Müdür'ün brifindeki 2.444.564,85 yanlış hatırlamaydı.
