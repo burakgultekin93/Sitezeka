@@ -139,5 +139,5 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | P0-7 | Her sayfada "?" yardım katmanı | frontend → qa | ⏳ | e2e | video yeri Burak'ın işi |
 | V3-H1 | Onaylı hukuk varsayımlarını kodda kesinleştir + birim testleri | hukuk → backend → qa | 🔄 | docs/hukuk/kesin-kurallar.md, her kurala test | ONAY-17 |
 | V3-H2 | KVKK metinleri ürüne: giriş + sakin portalı bağlantısı, Ayarlar>KVKK | hukuk → frontend → qa | 🔄 | metin TASLAK başlıklı; e2e | P1-8'in ilk parçası |
-| P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | 🔄 | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
+| P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | 🟡 | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
 | V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | ⏳ | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
