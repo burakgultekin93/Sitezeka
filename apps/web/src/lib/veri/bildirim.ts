@@ -5,6 +5,7 @@
 import { daireKodlariBul, type DaireBilgi } from "@sitezeka/eslestirme";
 import { Decimal } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
+import { paraBicim } from "@/lib/format";
 import { yazmaYetkisi } from "@/lib/oturum";
 import { BUGUN, siteGetir } from "./daireler";
 import { FinansHatasi, KULLANICI, gun, iso, tutarDogrula, tarihDogrulaF, yeniTx, type Istemci } from "./finans-ortak";
@@ -138,7 +139,7 @@ export async function eslesmeOnerisi(bildirimId: string): Promise<EslesmeOnerisi
   // Başka bekleyen bildirime zaten bağlanmış hareket önerilmez (bağ yalnız onayda kurulur; yine de kapanmış bildirimdeki bağ düşülür).
   const bagli = new Set((await db.odemeBildirimi.findMany({ where: { siteId, bankaHareketId: { not: null } }, select: { bankaHareketId: true } })).map((x) => x.bankaHareketId));
   const adaylar: EslesmeAdayi[] = hareketler.filter((h) => !bagli.has(h.id)).map((h) => {
-    const nedenler = [`Tutar birebir aynı (${(new Decimal(h.tutarKurus).div(100)).toFixed(2)} TL).`];
+    const nedenler = [`Tutar birebir aynı (${paraBicim(h.tutarKurus)}).`];
     const fark = gunFarki(iso(h.tarih), tarih);
     nedenler.push(fark === 0 ? "Aynı gün." : `Tarih farkı ${fark} gün (en çok ${ESLESME_TARIH_TOLERANSI_GUN}).`);
     let puan = new Decimal(50);

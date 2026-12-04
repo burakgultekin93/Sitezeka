@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarCheck, CalendarClock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { paraBicim, tarihBicim } from "@/lib/format";
@@ -22,7 +22,11 @@ export function YaklasanOdemelerKarti({ veri }: { veri: YaklasanOdemeler }) {
       <h2 id="yaklasan-baslik" className="flex items-center gap-2 text-lg font-semibold"><CalendarClock className="size-5 text-primary" aria-hidden /> Yaklaşan ödemeler</h2>
       <Card className="mt-2 overflow-hidden">
         {veri.bos ? (
-          <p className="p-4 text-muted-foreground" data-testid="yaklasan-bos">{veri.bosMesaj ?? "Önümüzdeki dönemde vadesi gelmemiş borç yok"}</p>
+          <div className="flex flex-col items-center gap-2 px-5 py-8 text-center" data-testid="yaklasan-bos">
+            <span className="grid size-12 place-items-center rounded-full bg-success-soft text-success-text"><CalendarCheck className="size-6" aria-hidden /></span>
+            <p className="text-base font-semibold">Kesinleşmiş yaklaşan ödemeniz yok.</p>
+            <p className="max-w-xs text-sm text-muted-foreground">Yeni aidat oluştuğunda burada görünür.</p>
+          </div>
         ) : (
           <>
             <ul className="divide-y divide-border" aria-label="Yaklaşan ödemeler">{ilk.map(satir)}</ul>
@@ -38,7 +42,7 @@ export function YaklasanOdemelerKarti({ veri }: { veri: YaklasanOdemeler }) {
             </div>
           </>
         )}
-        <p className="px-4 py-3 text-xs text-muted-foreground">Bu tutarlar güncel borcunuza dahil değildir. {veri.not}</p>
+        <p className="px-4 py-3 text-xs text-muted-foreground">{veri.bos ? "" : "Bu tutarlar güncel borcunuza dahil değildir. "}{veri.not}</p>
       </Card>
     </section>
   );

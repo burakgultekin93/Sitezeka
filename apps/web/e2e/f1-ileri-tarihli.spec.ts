@@ -41,7 +41,7 @@ test("F-1 sakin portalı: Yaklaşan ödemeler var, Tahmin yok, borç kartına da
   const kart = page.getByTestId("yaklasan-odemeler");
   await expect(kart).toBeVisible();
   // Seed'de KESİN ileri tarihli tahakkuk yok (yalnız taslak "Tahmin"); sakine yalnız kesin kalemler gösterilir -> boş durum.
-  await expect(kart.getByTestId("yaklasan-bos")).toContainText("vadesi gelmemiş borç yok");
+  await expect(kart.getByTestId("yaklasan-bos")).toContainText("Kesinleşmiş yaklaşan ödemeniz yok");
   await expect(kart).not.toContainText("Tahmin");
   await expect(page.getByTestId("borc-karti")).not.toContainText("Yaklaşan");
 });

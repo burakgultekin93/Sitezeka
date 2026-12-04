@@ -1,8 +1,11 @@
 // F-3: yönetim kurulu 1 sayfalık açıklama. AI yalnız {{yer_tutucu}} şablonu yazar; sayıları sunucu motor verisinden doldurur.
 // DEMO_MODE / anahtarsız: hazır şablon (aynı doğrulama hattından geçer). Model hatası/geçersiz çıktı: 1 yeniden deneme, sonra hazır şablon.
-import { claudeFetchIstemcisi, soruMaskele, tl, type ClaudeCevap, type ClaudeIstemci } from "@sitezeka/asistan";
+import { claudeFetchIstemcisi, soruMaskele, tl as tlMotor, type ClaudeCevap, type ClaudeIstemci } from "@sitezeka/asistan";
 import { ayPaketiVerisi, type AyPaketiVerisi } from "./ay-sonu";
 import { dayanakAdi, kisiselVeriBul, yerTutucuDoldur, yerTutucuDogrula } from "./ay-sonu-yer-tutucu";
+
+/** Motor "1.234,56 TL" üretir; yönetici ekranında ve paket belgesinde tutarlı "₺" gösterilir. */
+const tl = (k: number) => tlMotor(k).replace(/ TL$/, " ₺");
 
 export const AI_ETIKETI = "Yapay zekâ taslağı, yönetici onayına tabi";
 export const ZORUNLU_YER_TUTUCU = ["R4.toplamGelir", "R4.toplamGider", "R9.toplamBorc"] as const;
