@@ -1,0 +1,53 @@
+// KVKK metinleri: docs/hukuk/kvkk altındaki markdown dosyalarından okunur (metin koda kopyalanmaz).
+import "server-only";
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+
+export interface KvkkMetin {
+  kod: string; // url parçası
+  no: string; // KV-1 ...
+  baslik: string;
+  kim: string;
+  dosya: string;
+  /** Dosyadan yalnız bu başlıkla başlayan bölüm alınır (yoksa tüm dosya). */
+  bolum?: string;
+}
+
+export const KVKK_METINLER: KvkkMetin[] = [
+  { kod: "aydinlatma", no: "KV-1", baslik: "Kişisel verilerin işlenmesi hakkında aydınlatma metni (sakin)", kim: "Sakin, yönetici", dosya: "aydinlatma-metni.md" },
+  { kod: "yonetici-aydinlatma", no: "KV-2", baslik: "SiteZeka kullanıcı (yönetici) aydınlatma metni", kim: "Yönetici", dosya: "yerlesim.md", bolum: "## 3. " },
+  { kod: "riza", no: "KV-3/4/5", baslik: "Açık rıza metinleri (komşu rehberi, ticari ileti, özel nitelikli veri)", kim: "Sakin", dosya: "acik-riza.md", bolum: "## 3. " },
+  { kod: "basvuru", no: "KV-6", baslik: "KVKK başvuru bilgilendirmesi ve form metni", kim: "Sakin", dosya: "yerlesim.md", bolum: "## 4. " },
+  { kod: "basvuru-yanit", no: "KV-7", baslik: "Başvuru yanıt şablonları", kim: "Yönetici", dosya: "basvuru-yanit.md" },
+  { kod: "saklama-imha", no: "KV-8", baslik: "Saklama ve imha politikası", kim: "Yönetici", dosya: "saklama-imha.md" },
+  { kod: "veri-isleme", no: "KV-9", baslik: "Veri işleme sözleşmesi (yönetim ve SiteZeka)", kim: "Yönetici", dosya: "veri-isleyen-sozlesmesi.md" },
+];
+
+export const KVKK_HERKESE_ACIK = ["aydinlatma", "yonetici-aydinlatma", "basvuru", "riza"];
+
+function klasor(): string {
+  let d = process.cwd();
+  for (let i = 0; i < 5; i++) {
+    const a = path.join(d, "docs", "hukuk", "kvkk");
+    if (existsSync(a)) return a;
+    d = path.dirname(d);
+  }
+  throw new Error("docs/hukuk/kvkk bulunamadı");
+}
+
+export function kvkkBul(kod: string): KvkkMetin | undefined {
+  return KVKK_METINLER.find((m) => m.kod === kod);
+}
+
+/** Markdown kaynağını okur; "bolum" varsa bir sonraki "## " başlığına kadar keser. */
+export function kvkkOku(m: KvkkMetin): string {
+  let t = readFileSync(path.join(klasor(), m.dosya), "utf8");
+  if (m.bolum) {
+    const bas = t.indexOf("\n" + m.bolum);
+    if (bas >= 0) {
+      const sonra = t.indexOf("\n## ", bas + 4);
+      t = t.slice(bas + 1, sonra < 0 ? undefined : sonra);
+    }
+  }
+  return t;
+}

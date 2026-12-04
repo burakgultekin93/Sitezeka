@@ -111,6 +111,31 @@ export const YARDIM: Record<string, YardimIcerik> = {
     neIseYarar: "Ödemelerin borçlara hangi sırayla düşeceğini ve gecikme bedelinin nasıl hesaplanacağını seçersiniz.",
     adimlar: ["Dağıtım sırasını seçin.", "Gecikme bedeli kuralını belirleyin.", "Kaydedin; yeni kural sonraki ödemelerde geçerli olur."],
   },
+  "/ayarlar/kvkk": {
+    baslik: "KVKK",
+    neIseYarar: "Kişisel verilerin korunması için hazırlanan tüm metinleri okur, yazdırır ya da PDF olarak kaydedersiniz. Metinler taslaktır; avukat onayından sonra yayınlanır.",
+    adimlar: ["Soldaki listeden bir metin seçin.", "Metni sağda okuyun; boş alanlar site bilgilerinizle dolacaktır.", "\"Yazdır\" düğmesiyle çıktı alın veya PDF kaydedin."],
+  },
+  "/giris/kvkk": {
+    baslik: "Aydınlatma metni",
+    neIseYarar: "Kişisel verilerinizin kim tarafından, ne amaçla ve ne kadar süre işlendiğini anlatan metni okursunuz. Okumak bir onay değildir.",
+    adimlar: ["Metni baştan sona okuyun.", "Sorunuz varsa metindeki başvuru yolunu kullanın.", "\"Geri dön\" ile kaldığınız yere dönün."],
+  },
+  "/giris": {
+    baslik: "Giriş",
+    neIseYarar: "Telefon numaranıza gelen tek kullanımlık kodla giriş yaparsınız. Şifre gerekmez. Altındaki bağlantıdan aydınlatma metnini okuyabilirsiniz.",
+    adimlar: ["Telefon numaranızı yazın.", "Telefonunuza gelen 6 haneli kodu girin.", "Ekranınız otomatik açılır."],
+  },
+  "/sakin": {
+    baslik: "Sakin portalı",
+    neIseYarar: "Dairenizi seçip borcunuzu, ödemelerinizi ve site giderlerini görürsünüz.",
+    adimlar: ["Bloğunuzu seçin.", "Dairenizi seçin.", "Borç ve ödeme bilgilerinizi okuyun."],
+  },
+  "/sakin/[id]": {
+    baslik: "Daireniz",
+    neIseYarar: "Borcunuzu, ödemelerinizi ve gizlilik tercihlerinizi görürsünüz. Rıza kutuları boş gelir; işaretlemek isteğe bağlıdır.",
+    adimlar: ["Borç kartına bakın.", "Ödeme yaptıysanız \"Ödeme bildir\" ile haber verin.", "Gizlilik bölümünden aydınlatma metnini okuyun, isterseniz tercih verin."],
+  },
   "/aktarim": {
     baslik: "Veri aktarımı",
     neIseYarar: "Excel dosyanızdan daire, devir bakiyesi ve banka hareketlerini sisteme alırsınız. Önce kontrol edersiniz, sonra onaylarsınız.",

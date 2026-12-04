@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Home } from "lucide-react";
 import { demoModuAcik } from "@/lib/oturum-imza";
+import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { GirisFormu } from "@/components/giris/giris-formu";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +24,14 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
         SiteZeka
       </div>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Giriş yapın</h1>
+        <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">Giriş yapın</h1><YardimDugmesi yol="/giris" /></div>
         <p className="mt-1 text-sm text-muted-foreground">Telefonunuza gelen tek kullanımlık kodla giriş yapın. Şifre gerekmez.</p>
       </div>
       <GirisFormu git={git} demoKullanicilar={demoModuAcik() ? DEMO : []} />
+      <p className="text-center text-sm text-muted-foreground">
+        Giriş yaparak kişisel verilerinizin işlenmesine ilişkin metni okuduğunuzu bildirirsiniz:{" "}
+        <Link href="/giris/kvkk/aydinlatma" data-testid="giris-aydinlatma" className="font-medium text-primary underline">Kişisel verilerin işlenmesi hakkında aydınlatma metni</Link>
+      </p>
       <p className="text-center text-xs text-muted-foreground">DEMO · sahte veri. Gerçek SMS gönderilmez.</p>
     </main>
   );

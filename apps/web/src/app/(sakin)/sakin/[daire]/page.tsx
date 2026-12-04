@@ -4,6 +4,8 @@ import { CheckCircle2, ChevronDown, Clock, Hourglass, ArrowLeft } from "lucide-r
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
+import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
+import { GizlilikKarti } from "@/components/sakin/gizlilik-karti";
 import { OdemeBildirFormu } from "@/components/sakin/odeme-bildir-formu";
 import { BUGUN } from "@/lib/veri/daireler";
 import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
@@ -27,7 +29,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           <p className="text-sm text-muted-foreground">Merhaba, {o.sakin}</p>
           <p className="text-lg font-semibold">Daire {o.daire}</p>
         </div>
-        <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> Daire değiştir</LinkButton>
+        <div className="flex items-center gap-1"><YardimDugmesi yol="/sakin/[id]" /><LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> Daire değiştir</LinkButton></div>
       </div>
 
       {/* Borç kartı */}
@@ -156,6 +158,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           </div>
         </Card>
       </section>
+      <GizlilikKarti />
     </div>
   );
 }
