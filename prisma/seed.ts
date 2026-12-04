@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/index";
-import { finansBackfill } from "./seed-finans";
+import { finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
 
 const prisma = new PrismaClient();
@@ -249,6 +249,7 @@ async function main() {
   }
   const fin = await finansBackfill(prisma, siteId, ayar);
   console.log(`Finans: ${fin.fis} fiş, ${fin.cari} cari`);
+  console.log(`V3-D2: ${await makbuzSeed(prisma, siteId)} makbuz`);
   const v2 = await iletisimSayacSeed(prisma, siteId);
   console.log(`V2-07/08: ${v2.sablon} şablon, ${v2.sayac} sayaç, ${v2.okuma} okuma`);
   // V2-09: demo kullanıcılar (TAMAMEN SAHTE telefon; giriş kodu DEMO'da ekranda gösterilir)

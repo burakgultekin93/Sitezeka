@@ -315,3 +315,27 @@ export async function finansBackfill(prisma: PrismaClient, siteId: string, ayar:
   });
   return { fis: no, cari: cariSayisi };
 }
+
+/**
+ * V3-D2: seed ödemelerinin hepsine makbuz. Ödeme + fiş + mahsup DEĞİŞMEZ (yevmiye/bakiye aynı kalır); yalnız Makbuz satırı eklenir.
+ * No: yıl içinde ödeme tarihine (sonra giriş sırasına) göre 1..N; tutar/tarih/yöntem/kasa/cari ödemeyle birebir.
+ * finansBackfill'den SONRA çağrılır (ödemelerde cariId/kasaHesapId/yontem/fisId dolu olmalı).
+ */
+export async function makbuzSeed(prisma: PrismaClient, siteId: string): Promise<number> {
+  const odemeler = await prisma.odeme.findMany({ where: { siteId, durum: "AKTIF" }, orderBy: [{ tarih: "asc" }, { olusturma: "asc" }, { id: "asc" }] });
+  const sayac = new Map<number, number>();
+  for (const o of odemeler) {
+    if (!o.cariId || !o.kasaHesapId) throw new Error(`Makbuz seed: ödeme ${o.id} cari/kasa eksik (finansBackfill önce çalışmalı).`);
+    const yil = o.tarih.getUTCFullYear();
+    const no = (sayac.get(yil) ?? 0) + 1;
+    sayac.set(yil, no);
+    const m = await prisma.makbuz.create({
+      data: { siteId, no, yil, odemeId: o.id, cariId: o.cariId, tarih: o.tarih, tutarKurus: o.tutarKurus, yontem: o.yontem, kasaHesapId: o.kasaHesapId, odeyenSifat: o.odeyenSifat ?? "MALIK", adinaOdenen: o.adinaOdenen ?? "MALIK" },
+    });
+    await prisma.denetimIzi.create({
+      data: { siteId, tablo: "Makbuz", kayitId: m.id, islem: "OLUSTUR", kullanici: "seed", sonraki: JSON.stringify({ no: `${yil}-${String(no).padStart(6, "0")}`, odemeId: o.id, tutarKurus: o.tutarKurus }), neden: "Demo seed: tahsilat makbuzu" },
+    });
+  }
+  await prisma.siteAyar.update({ where: { siteId }, data: { sonMakbuzNo: odemeler.length } });
+  return odemeler.length;
+}

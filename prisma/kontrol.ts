@@ -174,6 +174,12 @@ async function main() {
     const b3 = borclular.find((b) => b.no === 3), b7 = borclular.find((b) => b.no === 7);
     kontrol("K-F B-3 = 18.241,33 ve B-7 = 4.589,78", b3?.toplam === 1824133 && b7?.toplam === 458978, `${tl(b3?.toplam ?? 0)} / ${tl(b7?.toplam ?? 0)}`);
     kontrol("K-F panel 16 gecikmiş daire", vadesiGecmisBorclu.length === 16);
+    // K-G (V3-D2): makbuz = ödeme (tutar, tarih, cari, kasa) ve yıl içinde no ardışık 1..N (iptal makbuz da no tüketir)
+    const mkbzlar = await prisma.makbuz.findMany({ where: { siteId }, });
+    const odMap = new Map((await prisma.odeme.findMany({ where: { siteId } })).map((o) => [o.id, o]));
+    const uyumsuz = mkbzlar.filter((m) => { const o = odMap.get(m.odemeId); return !o || o.tutarKurus !== m.tutarKurus || iso(o.tarih) !== iso(m.tarih) || o.cariId !== m.cariId || o.kasaHesapId !== m.kasaHesapId; }).length;
+    const noSirasiOk = [...new Set(mkbzlar.map((m) => m.yil))].every((y) => { const l = mkbzlar.filter((m) => m.yil === y).map((m) => m.no).sort((a, b) => a - b); return l.every((n, i) => n === i + 1); });
+    kontrol("K-G makbuz = ödeme (tutar/tarih/cari/kasa), no ardışık", uyumsuz === 0 && noSirasiOk, `${mkbzlar.length} makbuz, uyumsuz ${uyumsuz}`);
     // Referans bütünlüğü: her cari/kasa etiketi var
     const cariIds = new Set((await prisma.cariHesap.findMany({ where: { siteId }, select: { id: true } })).map((c) => c.id));
     const yetim = fisler.flatMap((f) => f.satirlar).filter((x) => x.cariId && !cariIds.has(x.cariId)).length;
