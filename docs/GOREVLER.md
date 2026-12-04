@@ -138,7 +138,7 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | P0-6 | "Yakında"/yarım temizliği: iletişim e2e, gelir-gider % hatası, denetçi gizli sayfa | frontend + backend → qa | ✅ | e2e | V2-07/V2-08 ekranları var |
 | P0-7 | Her sayfada "?" yardım katmanı | frontend → qa | ✅ | e2e | video yeri Burak'ın işi |
 | V3-H1 | Onaylı hukuk varsayımlarını kodda kesinleştir + birim testleri | hukuk → backend → qa | ✅ | docs/hukuk/kesin-kurallar.md, her kurala test | ONAY-17 · QA 442/442 (docs/qa/qa-v3-h1.md); HS-41 ve HS-32a belgesi ONAY-18 kararına göre güncellenecek (hukuk); HS-38 test girdisi düzeltilecek (backend, düşük) |
-| V3-H2 | KVKK metinleri ürüne: giriş + sakin portalı bağlantısı, Ayarlar>KVKK | hukuk → frontend → qa | 🔄 | metin TASLAK başlıklı; e2e | P1-8'in ilk parçası |
+| V3-H2 | KVKK metinleri ürüne: giriş + sakin portalı bağlantısı, Ayarlar>KVKK | hukuk → frontend → qa | ✅ | metin TASLAK başlıklı; e2e | P1-8'in ilk parçası |
 | P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | 🔄 | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
 | V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | ✅ | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
 | V3-D1 | QA P0-2/6 bulguları: tarih alanları tr-TR (YÜKSEK), 390px giderler tablosu taşıyor (ORTA), e2e ekran görüntülerini commit'li dosyaların üstüne yazmasın (ORTA) | frontend | ✅ | e2e + ekran | docs/qa/qa-v3-p0-2-6.md |
@@ -149,3 +149,5 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | F-1 | İleri tarihli borç listesi | backend → frontend → qa | ⏳ | docs/spec/ileri-tarihli-borc.md kabul kriterleri | ONAY-20 |
 | F-2 | Ödeme talimatı | backend → frontend → qa | ⏳ | docs/spec/banka-talimati.md | ONAY-20 |
 | F-3 | AI ay sonu paketi | backend → frontend → qa | ⏳ | docs/spec/ai-ay-sonu-paketi.md | ONAY-20 |
+| V3-D3 | e2e v203 (tahsilat → /makbuz yönlendirmesi) ve v208 (B-7 beklenen 4.589,78, gelen 3.589,78) düşüyor — büyük olasılıkla V3-D2/P0-5 seed değişikliği (makbuz no / bildirim) | backend | ⏳ | iki test tam koşuda geçer | V3-H2 koşusunda görüldü |
+| V3-H2b | KVKK backend: "Okudum" kaydı, rıza kaydı tablosu, KvkkBasvuru (yerleşim notu) | backend → frontend | ⏳ | | pilot öncesi; demoda localStorage |
