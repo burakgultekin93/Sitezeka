@@ -111,6 +111,26 @@ export const YARDIM: Record<string, YardimIcerik> = {
     neIseYarar: "Seçtiğiniz raporu dönem için gösterir. Toplamlar defterle karşılaştırılır; fark varsa uyarı çıkar.",
     adimlar: ["Üstten dönemi seçin.", "Tabloyu ve toplam satırını kontrol edin.", "Excel'e aktarın ya da yazdırın."],
   },
+  "/hukuk/bilgi-bankasi": {
+    baslik: "Hukuk bilgi bankası",
+    neIseYarar: "Aidat, genel kurul, icra ve kişisel veri konularında sade özetler. Hukuki görüş değildir; her maddede ne zaman avukata gidileceği yazılıdır.",
+    adimlar: ["Üstten kategori seçin ya da aradığınız sözcüğü yazın.", "Maddeyi açıp özetini okuyun.", "Sarı ya da kırmızı kutu varsa işlem yapmadan önce avukata danışın."],
+  },
+  "/hukuk/bilgi-bankasi/[slug]": {
+    baslik: "Bilgi bankası maddesi",
+    neIseYarar: "Seçtiğiniz konunun sade anlatımı. Başındaki TASLAK şeridi, metnin avukat onayını beklediğini gösterir; DOĞRULANMADI rozeti kaynağın henüz teyit edilmediği anlamına gelir.",
+    adimlar: ["Metni okuyun.", "En alttaki Avukata danışın kutusuna bakın.", "Emin değilseniz kararı avukatınızla verin."],
+  },
+  "/hukuk/icra-dosyalari": {
+    baslik: "İcra dosyaları",
+    neIseYarar: "Avukata verdiğiniz icra dosyalarını, hangi avukatta olduğunu ve kalan borcu görürsünüz. Kalan borç her gün borç kayıtlarından yeniden hesaplanır.",
+    adimlar: ["Üstten avukata ya da duruma göre süzün.", "Yeni dosya için Yeni icra dosyası düğmesini kullanın.", "Kapanan dosyayı Düzenle ile kapatın ve nedenini yazın."],
+  },
+  "/hukuk/adres-etiketi": {
+    baslik: "Adres etiketi",
+    neIseYarar: "Mektup göndereceğiniz dairelerin sahipleri için A4 etiket sayfası hazırlar. Etikete yalnız ad ve adres basılır; borç tutarı basılmaz.",
+    adimlar: ["Daireleri seçin (tümü, blok, borçlular ya da tek tek).", "Önizlemeyi kontrol edin; adresi eksik daireler listelenir.", "Yazdır düğmesine basın; kâğıt boyutu A4, ölçek %100 olsun."],
+  },
   "/hukuk": {
     baslik: "Hukuk işlemleri",
     neIseYarar: "Geciken borçlar için ihtarname hazırlar, dosyaları izlersiniz. Hiçbir belge sizin onayınız olmadan dışarı çıkmaz.",
@@ -183,6 +203,7 @@ export function yardimBul(yol: string): YardimIcerik | null {
   const temiz = yol.split("?")[0]!.replace(/\/+$/, "") || "/";
   if (YARDIM[temiz]) return YARDIM[temiz]!;
   const parca = temiz.split("/").filter(Boolean);
+  if (parca.length === 3 && parca[0] === "hukuk" && parca[1] === "bilgi-bankasi") return YARDIM["/hukuk/bilgi-bankasi/[slug]"] ?? null;
   if (parca.length === 2) {
     const sablon = `/${parca[0]}/${parca[0] === "raporlar" ? "[tur]" : parca[0] === "bakiye" ? "[daire]" : "[id]"}`;
     if (YARDIM[sablon]) return YARDIM[sablon]!;

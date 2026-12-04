@@ -13,7 +13,7 @@ import { ListeCubugu, Sayfalama } from "@/components/liste/liste-cubugu";
 import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
 import { kurusToplam } from "@sitezeka/hesap";
 import { ara, listeDurumu, sayfala } from "@/lib/liste";
-import { Building2 } from "lucide-react";
+import { Building2, Tag } from "lucide-react";
 
 const BLOKLAR = ["A", "B", "C"] as const;
 
@@ -43,7 +43,14 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
 
   return (
     <>
-      <SayfaBasligi baslik="Daireler" aciklama={`${aranan.length} daire. Bir daireye tıklayarak kalem kalem borç durumunu görün.`} />
+      <SayfaBasligi baslik="Daireler" aciklama={`${aranan.length} daire. Bir daireye tıklayarak kalem kalem borç durumunu görün.`}>
+        {/* Toplu işlem: satırlardaki kutular bu forma bağlıdır (form="daire-secim"); seçilenler GET ile etiket ekranına gider. */}
+        <form id="daire-secim" method="get" action="/hukuk/adres-etiketi">
+          <button type="submit" data-testid="toplu-etiket" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted">
+            <Tag className="size-4" aria-hidden /> Seçilenlere adres etiketi
+          </button>
+        </form>
+      </SayfaBasligi>
       {yasSecili && (
         <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-soft px-3 py-2 text-sm" data-testid="yas-filtre">
           Filtre: <strong>{yasSecili.ad}</strong> vadeli açık borcu olan daireler.
@@ -84,6 +91,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
             <caption className="sr-only">Daire listesi</caption>
             <THead>
               <TR className="hover:bg-transparent">
+                <TH className="w-12"><span className="sr-only">Etiket için seç</span></TH>
                 <TH>Daire</TH>
                 <TH className="hidden sm:table-cell">Sakin</TH>
                 <TH>Durum</TH>
@@ -94,6 +102,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
             <TBody>
               {satirlar.map(({ d, borc, durum }) => (
                 <TR key={d.id}>
+                  <TD><input type="checkbox" form="daire-secim" name="daireler" value={d.id} className="size-5" aria-label={`${d.id} dairesini adres etiketi için seç`} data-testid="daire-sec" /></TD>
                   <TD className="font-semibold whitespace-nowrap">{d.id}{icrada.has(d.id) && <Badge tone="warning" className="ml-2" data-testid="icrada-rozet">İcrada</Badge>}</TD>
                   <TD className="hidden sm:table-cell">{d.sakin}</TD>
                   <TD><DurumRozeti durum={durum} /></TD>
