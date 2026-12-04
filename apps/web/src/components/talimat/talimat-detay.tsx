@@ -61,7 +61,7 @@ export function TalimatDetayEkrani({ talimat: t }: { talimat: TalimatDetay }) {
   }
 
   return (
-    <div className="grid gap-5" data-testid="talimat-detay" data-durum={t.durum}>
+    <div className="grid min-w-0 gap-5 [&>*]:min-w-0" data-testid="talimat-detay" data-durum={t.durum}>
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <TalimatDurumRozeti durum={t.durum} />
         <span className="text-sm text-muted-foreground">{t.turEtiket} · {tarihBicim(t.tarih)} · {t.kasaAd}</span>
@@ -91,11 +91,11 @@ export function TalimatDetayEkrani({ talimat: t }: { talimat: TalimatDetay }) {
               {t.satirlar.map((s) => (
                 <TR key={s.id} data-testid="talimat-kalem">
                   <TD>{s.sira}</TD><TD className="min-w-40 font-medium">{s.aliciAd}{s.uyari && <span className="block text-xs font-normal text-warning-text">{s.uyari}</span>}</TD>
-                  <TD className="whitespace-nowrap tabular-nums text-muted-foreground">{s.ibanMaske ?? "—"}</TD><TD>{s.aciklama ?? "—"}</TD><TD>{s.belgeNo ?? "—"}</TD>
+                  <TD className="whitespace-nowrap tabular-nums text-muted-foreground">{s.ibanMaske ?? "—"}</TD><TD>{s.aciklama ?? "—"}</TD><TD className="whitespace-nowrap">{s.belgeNo ?? "—"}</TD>
                   <TD align="right"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>
                 </TR>
               ))}
-              <TR className="border-t-2 border-foreground/30 bg-muted/60 font-semibold hover:bg-muted/60"><TD colSpan={5}>Toplam ({t.satirSayisi} satır)</TD><TD align="right" data-testid="talimat-toplam" data-kurus={t.toplamKurus}>{paraBicim(t.toplamKurus)}</TD></TR>
+              <TR className="border-t-2 border-foreground/30 bg-muted/60 font-semibold hover:bg-muted/60"><TD colSpan={5}>Toplam ({t.satirSayisi} satır)</TD><TD align="right" className="whitespace-nowrap" data-testid="talimat-toplam" data-kurus={t.toplamKurus}>{paraBicim(t.toplamKurus)}</TD></TR>
             </TBody>
           </Table>
         </CardContent>

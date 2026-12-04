@@ -32,7 +32,7 @@ export function BildirimEkrani({ kartlar, yazabilir, hata, kasaId }: { kartlar: 
   if (hata) return <div role="alert" className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm text-warning-text"><AlertCircle className="size-5" aria-hidden />{hata}</div>;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4 [&>*]:min-w-0">
       {bitenler.map((b) => (
         <div key={b.id} role="status" data-testid="bildirim-sonuc" data-tur={b.tur} data-makbuz={b.tur === "onay" ? b.sonuc.makbuzNo : undefined}
           className={`rounded-[var(--radius-card)] border p-5 ${b.tur === "onay" ? "border-success/40 bg-success-soft" : "border-border bg-muted"}`}>
@@ -52,10 +52,10 @@ export function BildirimEkrani({ kartlar, yazabilir, hata, kasaId }: { kartlar: 
         <BosDurum ikon={HandCoins} baslik="Onay bekleyen bildirim yok" aciklama="Sakinler portaldan “ödedim” bildirimi gönderdiğinde burada görünür." eylem={{ href: "/tahsilat", etiket: "Tahsilata dön" }} />
       ) : (<>
         <ListeAraclari liste={liste} aramaYer="Daire, kişi veya not ara…" eylemsiz />
-        <ul className="grid gap-4" data-testid="bildirim-liste">
+        <ul className="grid min-w-0 gap-4 [&>*]:min-w-0" data-testid="bildirim-liste">
           {(liste.gorunen as BildirimKarti[]).map((k) => (
             <li key={k.bildirim.id}>
-              <Card className="grid gap-4 p-5 lg:grid-cols-[1fr_1.2fr]" data-testid="bildirim-kart" data-daire={k.bildirim.daireKod}>
+              <Card className="grid gap-4 p-5 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] [&>*]:min-w-0" data-testid="bildirim-kart" data-daire={k.bildirim.daireKod}>
                 <div className="grid content-start gap-2">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-lg font-semibold">Daire {k.bildirim.daireKod}</p>
@@ -107,11 +107,11 @@ function EslesmeKarti({ oneri, secili, sec }: { oneri: EslesmeOnerisi | null; se
     return (
       <fieldset className="rounded-lg border border-warning/40 bg-warning-soft p-4" data-testid="eslesme-aday">
         <legend className="px-1 text-sm font-semibold text-warning-text">Olası banka hareketleri · hangisi bu ödeme?</legend>
-        <div className="grid gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 [&>*]:min-w-0">
           {oneri.adaylar.map((a) => (
             <label key={a.bankaHareketId} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg bg-card p-3 text-sm">
               <input type="radio" className="mt-1 size-4" name={`aday-${oneri.bildirimId}`} checked={secili === a.bankaHareketId} onChange={() => sec(a.bankaHareketId)} data-testid="aday-sec" />
-              <span className="grid gap-1"><span className="font-medium">{a.aciklama}</span><span className="text-muted-foreground">{tarihBicim(a.tarih)} · {paraBicim(a.tutarKurus)} · uyum %{a.puan}</span><Nedenler a={a} /></span>
+              <span className="grid min-w-0 gap-1 break-words"><span className="font-medium">{a.aciklama}</span><span className="text-muted-foreground">{tarihBicim(a.tarih)} · {paraBicim(a.tutarKurus)} · uyum %{a.puan}</span><Nedenler a={a} /></span>
             </label>
           ))}
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-card p-3 text-sm">
@@ -129,7 +129,7 @@ function EslesmeKarti({ oneri, secili, sec }: { oneri: EslesmeOnerisi | null; se
   );
 }
 
-const Nedenler = ({ a }: { a: EslesmeAdayi }) => <span className="mt-1 flex flex-wrap gap-1.5">{a.nedenler.map((n) => <Badge key={n} tone="success">{n}</Badge>)}</span>;
+const Nedenler = ({ a }: { a: EslesmeAdayi }) => <span className="mt-1 flex flex-wrap gap-1.5">{a.nedenler.map((n) => <Badge key={n} tone="success" className="whitespace-normal rounded-lg text-left">{n}</Badge>)}</span>;
 
 function OnayPenceresi({ hedef, kasaId, kapat, bitti }: { hedef: { k: BildirimKarti; hareketId?: string } | null; kasaId: string; kapat: () => void; bitti: (k: BildirimKarti, s: BildirimOnaySonuc) => void }) {
   const [on, setOn] = React.useState<TahsilatOnizleme | null>(null);
@@ -176,7 +176,7 @@ function OnayPenceresi({ hedef, kasaId, kapat, bitti }: { hedef: { k: BildirimKa
                 ))}</TBody>
               </Table>
             )}
-            <dl className="grid grid-cols-3 gap-2">
+            <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div><dt className="text-muted-foreground">Borca düşen</dt><dd className="font-semibold"><Tutar kurus={on.mahsupToplamKurus} tur="alacak" /></dd></div>
               <div><dt className="text-muted-foreground">Avans</dt><dd className="font-semibold"><Tutar kurus={on.avansKurus} tur="alacak" /></dd></div>
               <div><dt className="text-muted-foreground">Kalan borç</dt><dd className="font-semibold"><Tutar kurus={on.kalanBorcKurus} tur="borc" /></dd></div>

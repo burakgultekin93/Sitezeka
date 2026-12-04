@@ -23,7 +23,7 @@ export function TalimatListesi({ talimatlar, taslakToplamKurus }: { talimatlar: 
     return <BosDurum ikon={FileText} baslik="Henüz ödeme talimatı yok" aciklama="Ay sonunda ödenecek faturaları ve maaşları tek listede toplayın; listeyi yazdırıp bankada ödeyin." eylem={{ href: "/talimat/yeni", etiket: "İlk talimatı hazırla" }} />;
   }
   return (
-    <div className="grid gap-4" data-testid="talimat-listesi">
+    <div className="grid min-w-0 gap-4 [&>*]:min-w-0" data-testid="talimat-listesi">
       <section aria-label="Özet" className="grid gap-3 sm:grid-cols-2">
         <Card className="p-4"><p className="text-sm text-muted-foreground">Ödenmeyi bekleyen taslaklar ({taslakSayisi})</p><p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="taslak-toplam" data-kurus={taslakToplamKurus}>{paraBicim(taslakToplamKurus)}</p></Card>
         <Card className="p-4 text-sm text-muted-foreground">Sistem bankaya para göndermez. Listeyi yazdırın ya da Excel'e alın, ödemeyi bankada kendiniz yapın; sonra talimatta "Ödendi" deyin.</Card>
