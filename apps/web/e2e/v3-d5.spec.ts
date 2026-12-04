@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 // V3-D5: toplu QA düzeltmeleri. Yatay taşma (390px), ileri tarihli daire süzgeci + hydration, KVKK yer tutucuları, sakin boş durumu.

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 // V2-03/04: Tahsilat + makbuz, kasa/virman, giderler/kısmi ödeme, banka adaptörü (mizan dengesi).

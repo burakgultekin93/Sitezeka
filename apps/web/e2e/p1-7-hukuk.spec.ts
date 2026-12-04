@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 
 // P1-7 Hukuk tamamlayıcıları. Demo verisi: icra dosyaları B-3, B-14, A-8.
 test("P1-7 bilgi bankası: arama 'gecikme' -> madde, TASLAK şeridi ve danışın kutusu", async ({ page }) => {

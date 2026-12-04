@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 test.use({ viewport: { width: 390, height: 844 } });
 test("g21 mobil ekran görüntüleri", async ({ page }) => {

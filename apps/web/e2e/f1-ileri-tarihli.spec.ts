@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 
 // F-1 İleri tarihli borç. Demo: "Asansör yenileme 1/6..6/6" kesin taksitler + tahmin satırları. Bugün 2026-12-04.
 test("F-1 yönetici: matris, Tahmin etiketi, filtre ve B-7 ödeme planı", async ({ page }) => {

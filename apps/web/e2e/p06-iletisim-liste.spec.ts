@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 // P0-6: iletişim akışı (önizle -> simüle gönder -> giden kutusu; zamanla -> iptal) + P0-2 ortak liste deseni.

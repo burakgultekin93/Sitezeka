@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 import fs from "node:fs";
 

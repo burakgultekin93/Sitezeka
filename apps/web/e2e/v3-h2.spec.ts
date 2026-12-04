@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 const EKRAN = "../../demo-ekran/v3-kvkk";

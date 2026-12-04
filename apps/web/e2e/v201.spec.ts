@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 // V2-01/02: Borçlandır + Cari. Her adım demo durumunu geri alma ile eski haline getirir.

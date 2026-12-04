@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 // UX-MENU-V3: 8 başlık, rozetler, üst çubuk, ortak liste düzeni, elle giriş

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 
 // F-3 AI ay sonu paketi. Kasım 2026 demo verisi: 200 eşleşmeyen banka hareketi, 1 eksik fatura, 3 ödeme bildirimi, 1 taslak talimat.
 // Paket üretimi para kaydı oluşturmaz; yalnız indirme DenetimIzi'ne yazılır.

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { ekranKaydet } from "./yardimci/ekran";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import ExcelJS from "exceljs";
 import { e2eSiteleriniSil } from "./yardimci/site-sil";
 

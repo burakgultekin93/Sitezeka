@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 
 // F-2 Ödeme talimatı. Seed: T-1 TASLAK, toplam 42.560,00 ₺. Bu akış T-1'i ÖDENDİ yapar (durum değiştirir); tek test, sıralı.
 test("F-2 T-1: aç, toplam, Excel, Ödendi önizleme + onay, ikinci ödeme engeli", async ({ page }) => {

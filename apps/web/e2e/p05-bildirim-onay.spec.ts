@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 // P0-5: ödeme bildirimi onay ekranı. Seed: A-2 net eşleşir, B-15 aday var, B-11 eşleşme yok.

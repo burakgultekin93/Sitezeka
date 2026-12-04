@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
 
 // V2-10 hukuk: 4 ihtar adayı -> toplu ihtar (daire başı .docx + birleşik) -> icrada rozeti -> dosyayı kapat
 test("hukuk: ihtar adayları, belgeler indirilir, icrada rozeti, dosya kapanır", async ({ page, request }) => {

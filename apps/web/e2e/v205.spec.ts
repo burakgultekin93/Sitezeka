@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 import { ekranKaydet } from "./yardimci/ekran";
 
 // V2-05: rapor seti ekranları. Rakamlar raporun kendi kanıt alanlarına (rozet, toplam satırı, API) dayanır; seed'e değil.
