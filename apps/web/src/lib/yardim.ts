@@ -131,6 +131,11 @@ export const YARDIM: Record<string, YardimIcerik> = {
     neIseYarar: "Mektup göndereceğiniz dairelerin sahipleri için A4 etiket sayfası hazırlar. Etikete yalnız ad ve adres basılır; borç tutarı basılmaz.",
     adimlar: ["Daireleri seçin (tümü, blok, borçlular ya da tek tek).", "Önizlemeyi kontrol edin; adresi eksik daireler listelenir.", "Yazdır düğmesine basın; kâğıt boyutu A4, ölçek %100 olsun."],
   },
+  "/ay-sonu": {
+    baslik: "Ay sonu paketi",
+    neIseYarar: "Dönemi kapatmadan önce eksikleri kontrol eder, yönetim kuruluna sunacağınız özet paketi ve yapay zekâ taslağı açıklamayı hazırlar. Hiçbir kayıt oluşturmaz.",
+    adimlar: ["Kontrol listesindeki eksikleri Çöz bağlantısıyla giderin (isterseniz yine de devam edebilirsiniz).", "Paketi ve açıklama metnini okuyun, gerekirse düzeltin.", "Paketi indirin; açılan onay penceresinde taslak uyarısını onaylayın."],
+  },
   "/hukuk": {
     baslik: "Hukuk işlemleri",
     neIseYarar: "Geciken borçlar için ihtarname hazırlar, dosyaları izlersiniz. Hiçbir belge sizin onayınız olmadan dışarı çıkmaz.",

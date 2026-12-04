@@ -1,4 +1,4 @@
-import { MessageSquare, AlertCircle, BarChart3, Building2, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import { MessageSquare, AlertCircle, BarChart3, Building2, ArrowRight, Receipt, FileWarning, HandCoins, Landmark, ShieldCheck, Sparkles, CalendarCheck } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +64,15 @@ export default async function PanelSayfasi() {
           <LinkButton href="/tahsilat/bildirimler" variant="outline" data-testid="bildirim-incele">İncele →</LinkButton>
         </Card>
       </section>
+
+      <Card className="mt-3 flex items-center gap-4 border-accent/40 p-4" data-testid="ay-sonu-karti">
+        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><CalendarCheck className="size-5" aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">Ay sonu paketini hazırla</p>
+          <p className="text-sm text-muted-foreground">Eksikleri kontrol edin, yönetim kurulu paketini ve yapay zekâ taslağı açıklamayı hazırlayın.</p>
+        </div>
+        <LinkButton href="/ay-sonu" variant="accent" data-testid="ay-sonu-baslat">Dönemi kapat <ArrowRight /></LinkButton>
+      </Card>
 
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">
         <Card className="p-5">

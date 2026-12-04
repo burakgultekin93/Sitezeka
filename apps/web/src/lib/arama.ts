@@ -28,6 +28,7 @@ export const ISLEMLER: Islem[] = [
   { baslik: "Hatırlatma / duyuru gönder", href: "/iletisim", anahtar: "mesaj sms eposta duyuru hatirlat iletisim" },
   { baslik: "Genel kurul hazırla", href: "/genel-kurul", anahtar: "genel kurul toplanti cagri tutanak" },
   { baslik: "İhtar hazırla", href: "/hukuk", anahtar: "ihtar hukuk icra gecikme dosya" },
+  { baslik: "Ay sonu paketini hazırla (dönemi kapat)", href: "/ay-sonu", anahtar: "ay sonu paket donem kapat kapanis kontrol yonetim kurulu ozet aciklama mizan gelir gider" },
   { baslik: "Hukuk bilgi bankası", href: "/hukuk/bilgi-bankasi", anahtar: "hukuk bilgi bankasi madde gecikme tazminat kmk avukata danis kvkk" },
   { baslik: "İcra dosyaları", href: "/hukuk/icra-dosyalari", anahtar: "icra dosya avukat takip kalan borc" },
   { baslik: "Adres etiketi yazdır", href: "/hukuk/adres-etiketi", anahtar: "adres etiket yazdir mektup zarf a4 posta" },
