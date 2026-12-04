@@ -147,9 +147,10 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | P1-7a | Bilgi bankası içerik maddeleri (TASLAK) | hukuk | ✅ | docs/hukuk/bilgi-bankasi/*.md | ONAY-19 |
 | P1-7b | Bilgi bankası + icra dosyası + adres etiketi kodu | backend → frontend → qa | 🔄 backend ✅ | spec kabul kriterleri | ONAY-19; backend: lib/veri/{bilgi-bankasi,icra,adres-etiketi}(-actions).ts; bilgi bankası docs/hukuk/bilgi-bankasi/*.md dosyadan (tablo yok); test: `pnpm -r test` (scripts/p17b-duman.ts); frontend/QA sırada |
 | F-1 | İleri tarihli borç listesi | backend → frontend → qa | 🔄 | docs/spec/ileri-tarihli-borc.md kabul kriterleri | ONAY-20 |
-| F-2 | Ödeme talimatı | backend → frontend → qa | ⏳ | docs/spec/banka-talimati.md | ONAY-20 |
+| F-2 | Ödeme talimatı | backend → frontend → qa | 🔄 | docs/spec/banka-talimati.md | ONAY-20 |
 | F-3 | AI ay sonu paketi | backend → frontend → qa | ⏳ | docs/spec/ai-ay-sonu-paketi.md | ONAY-20 |
 | V3-D3 | e2e v203 (tahsilat → /makbuz yönlendirmesi) ve v208 (B-7 beklenen 4.589,78, gelen 3.589,78) düşüyor — büyük olasılıkla V3-D2/P0-5 seed değişikliği (makbuz no / bildirim) | backend | ⏳ | iki test tam koşuda geçer | V3-H2 koşusunda görüldü |
 | V3-H2b | KVKK backend: "Okudum" kaydı, rıza kaydı tablosu, KvkkBasvuru (yerleşim notu) | backend → frontend | ⏳ | | pilot öncesi; demoda localStorage |
 - F-1 notu: daire borç kartı (sakinOzeti/daireleriGetir.borcKurus) vadesi gelmemiş AKTİF tahakkuku da sayıyor; demo verisinde böyle kayıt yok, etkisi yok. Pilot öncesi "vadesi gelmiş borç" ayrımı (backend + e2e v201 güncellemesi)
 - HS-38 belgesi: "açık ay 4" ile anapara 0 çelişiyor; motor tanımı (başlamış ay = kalan anapara > 0) esas — hukuk belgeyi netleştirsin
+- P1-7b notu: "icrada" rozeti eski HukukDosyasi'ndan geliyor, yeni IcraDosyasi (B-3, B-14, A-8) rozete bağlı değil → P1-7 frontend ile tek kaynağa bağlanmalı (backend küçük iş)
