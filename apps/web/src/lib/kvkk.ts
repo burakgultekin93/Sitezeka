@@ -2,6 +2,9 @@
 import "server-only";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { DEMO_SITE_ADI } from "@/lib/oturum";
+import { BUGUN } from "@/lib/veri/daireler";
+import { tarihBicim } from "@/lib/format";
 
 export interface KvkkMetin {
   kod: string; // url parçası
@@ -50,4 +53,21 @@ export function kvkkOku(m: KvkkMetin): string {
     }
   }
   return t;
+}
+
+/** Gösterimde doldurulan demo site bilgileri (kaynak markdown değişmez). Burada olmayan yer tutucular "____" görünür. */
+export function kvkkDegerler(): Record<string, string> {
+  return {
+    site_adi: DEMO_SITE_ADI,
+    surum: "0.1 (taslak)",
+    yururluk_tarihi: tarihBicim(BUGUN),
+    yazilim_adi: "SiteZeka",
+    sitezeka_unvan: "SiteZeka (demo)",
+  };
+}
+
+/** Yaklaşık okuma süresi (dakika, en az 1); dakikada 200 sözcük. */
+export function okumaSuresiDk(metin: string): number {
+  const soz = metin.replace(/<!--[\s\S]*?-->/g, "").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(soz / 200));
 }
