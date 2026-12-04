@@ -139,7 +139,13 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | P0-7 | Her sayfada "?" yardım katmanı | frontend → qa | ✅ | e2e | video yeri Burak'ın işi |
 | V3-H1 | Onaylı hukuk varsayımlarını kodda kesinleştir + birim testleri | hukuk → backend → qa | ✅ | docs/hukuk/kesin-kurallar.md, her kurala test | ONAY-17 · QA 442/442 (docs/qa/qa-v3-h1.md); HS-41 ve HS-32a belgesi ONAY-18 kararına göre güncellenecek (hukuk); HS-38 test girdisi düzeltilecek (backend, düşük) |
 | V3-H2 | KVKK metinleri ürüne: giriş + sakin portalı bağlantısı, Ayarlar>KVKK | hukuk → frontend → qa | 🔄 | metin TASLAK başlıklı; e2e | P1-8'in ilk parçası |
-| P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | 🟡 | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
-| V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | 🟡 | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
+| P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | 🔄 | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
+| V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | ✅ | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
 | V3-D1 | QA P0-2/6 bulguları: tarih alanları tr-TR (YÜKSEK), 390px giderler tablosu taşıyor (ORTA), e2e ekran görüntülerini commit'li dosyaların üstüne yazmasın (ORTA) | frontend | ✅ | e2e + ekran | docs/qa/qa-v3-p0-2-6.md |
 | V3-D2 | Seed'de makbuz yok → Tahsilat "Son makbuzlar" boş; ödemelerden makbuz üret | backend | 🔄 | kontrol.ts temiz, kilit rakamlar aynı | Backend bitti (2026-12-04): seed 259 makbuz (no tarih sırasıyla, tutar/tarih/cari/kasa ödemeyle aynı; yevmiye/bakiye değişmez); kontrol.ts K-G. Test: `pnpm exec tsx scripts/test-db.ts <geçici.db>` + `DATABASE_URL=file:<geçici.db> pnpm exec tsx prisma/kontrol.ts`; demo:sifirla makbuzları da kurar. |
+| V3-H3 | ONAY-18 sonrası belge güncellemesi (HS-41, HS-32a yeni varsayılana; bayat notlar) + kodda "ONAY-18 bekliyor" yorumlarını kaldır | hukuk → backend | 🔄 | belge = kod varsayılanı | |
+| P1-7a | Bilgi bankası içerik maddeleri (TASLAK) | hukuk | 🔄 | docs/hukuk/bilgi-bankasi/*.md | ONAY-19 |
+| P1-7b | Bilgi bankası + icra dosyası + adres etiketi kodu | backend → frontend → qa | ⏳ | spec kabul kriterleri | ONAY-19 |
+| F-1 | İleri tarihli borç listesi | backend → frontend → qa | ⏳ | docs/spec/ileri-tarihli-borc.md kabul kriterleri | ONAY-20 |
+| F-2 | Ödeme talimatı | backend → frontend → qa | ⏳ | docs/spec/banka-talimati.md | ONAY-20 |
+| F-3 | AI ay sonu paketi | backend → frontend → qa | ⏳ | docs/spec/ai-ay-sonu-paketi.md | ONAY-20 |
