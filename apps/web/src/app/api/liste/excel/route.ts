@@ -23,6 +23,7 @@ export async function POST(istek: Request) {
     const ws = wb.addWorksheet(String(g.baslik ?? "Liste").replace(/[:\\/?*[\]]/g, "-").slice(0, 31) || "Liste");
     const b = ws.addRow([String(g.baslik ?? "Liste")]);
     b.font = { bold: true, size: 14 };
+    for (const n of Array.isArray(g.notlar) ? g.notlar.slice(0, 5) : []) { const x = ws.addRow([String(n).slice(0, 300)]); x.font = { italic: true }; }
     ws.addRow([]);
     const ust = ws.addRow(g.sutunlar.map((s) => s.ad));
     ust.font = { bold: true, color: { argb: "FFFFFFFF" } };
