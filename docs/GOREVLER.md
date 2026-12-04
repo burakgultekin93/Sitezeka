@@ -123,3 +123,21 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 - Gelir-gider 'Bu yıl' açıklaması ilk döneme göre %1000 artış diyor (açılış/ilk ay etkisi?) — V2 QA turunda kontrol
 - Hukuk belgelerinde sahte IBAN sabiti var → IBAN alanı '________' olsun (önceki karar: belgelerde IBAN yok); birleşik ihtar indirmesinde 'yalnız yönetici içindir' uyarısı (frontend V2-10)
 | V2 | Dalga 1-3 tamam: e2e 62/62 (izole), birim testleri geçiyor | — | ✅ | | Not: denetçi gizli sayfaya adresle girebilir (yazma action'ları reddeder) — pilot |
+
+## V3 (plan: docs/YOL-HARITASI-V3.md) — dönem başlangıcı 2026-12-04
+Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde DOKUNULMAZ (başka oturum).
+| ID | Görev | Ajan | Durum | Bitti kriteri | Not |
+|---|---|---|---|---|---|
+| P0-1 | Menü 8 başlık | frontend | ✅ | | 2026-12-01 |
+| P0-1b | Menü sayı rozetleri | frontend | ✅ | | 2026-12-01 |
+| P0-8 | Elle giriş her yerde | frontend | ✅ | | 2026-12-01 |
+| V3-G0 | Render yayın hatası (3968cba sonrası) — yerel üretim derlemesi + düzeltme | backend → qa | 🔄 | pnpm build / docker build temiz | |
+| P0-2 | Ortak liste deseni kalan ekranlara (Tahsilat, Giderler, Raporlar, diğer listeler) | frontend → qa | ⏳ | filtre/arama/sayfalama/toplam/Excel·Yazdır; e2e | Daireler, Cari, Banka tamam |
+| P0-3 | Ctrl+K komut çubuğu + genel arama (üst çubuk) | frontend → qa | ⏳ | e2e | |
+| P0-5 | Ödeme bildirimi onay ekranı; paneldeki "yakında" kartı kalkar | backend + frontend → qa | ⏳ | kuyruk → eşleşme önerisi → onay → makbuz; e2e | |
+| P0-6 | "Yakında"/yarım temizliği: iletişim e2e, gelir-gider % hatası, denetçi gizli sayfa | frontend + backend → qa | ⏳ | e2e | V2-07/V2-08 ekranları var |
+| P0-7 | Her sayfada "?" yardım katmanı | frontend → qa | ⏳ | e2e | video yeri Burak'ın işi |
+| V3-H1 | Onaylı hukuk varsayımlarını kodda kesinleştir + birim testleri | hukuk → backend → qa | 🔄 | docs/hukuk/kesin-kurallar.md, her kurala test | ONAY-17 |
+| V3-H2 | KVKK metinleri ürüne: giriş + sakin portalı bağlantısı, Ayarlar>KVKK | hukuk → frontend → qa | 🔄 | metin TASLAK başlıklı; e2e | P1-8'in ilk parçası |
+| P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | 🔄 | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
+| V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | ⏳ | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
