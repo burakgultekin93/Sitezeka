@@ -6,14 +6,16 @@
  * Yaklaşan toplam, sakinOzeti().borcKurus / daire borç kartına DAHİL EDİLMEZ (ayrı alan).
  * Yetki: yönetici ekranı çağıranı okumaYetkisi() ile korumalıdır (ileri-tarihli-actions.ts); yaklasanOdemeler yalnız verilen daireyi döndürür (sakinOzeti ile aynı model).
  */
-import { ileriTarihliBorc, odemePlani as planUret, ayEkle, kurusToplam, type IleriFiltre, type IleriKalem, type IleriTarihliSonuc, type OdemePlani } from "@sitezeka/hesap";
+import { ileriTarihliBorc, odemePlani as planUret, ayEkle, kurusToplam, type IleriFiltre as HesapFiltre, type IleriKalem, type IleriTarihliSonuc, type OdemePlani } from "@sitezeka/hesap";
 import type { ListeExcelIstegi } from "@/lib/liste-excel";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 import { borclandirmaOnizle, islemOnizle, planlariListele, varsayilanAciklama, type BorclandirmaGirdi } from "./borclandirma";
 import { donemAdi, kalemAdi, kodGecerliMi } from "./sakin";
 
-export type { IleriFiltre, IleriKalem, IleriTarihliSonuc, OdemePlani };
+/** Hesap motorunun süzgeçlerine ek olarak tek daire ("B-7") süzgeci; yalnız satır seçer, tutar hesaplamaz. */
+export type IleriFiltre = HesapFiltre & { daire?: string };
+export type { IleriKalem, IleriTarihliSonuc, OdemePlani };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -98,13 +100,17 @@ export async function ileriTarihliMatris(filtre: IleriFiltre = {}): Promise<Iler
   const bitis = filtre.bitis ?? ayEkle(BUGUN, 6);
   const kesin = await kesinKalemler();
   const tahmin = filtre.tahminDahil === false ? [] : await tahminKalemleri(bitis);
-  return ileriTarihliBorc([...kesin, ...tahmin], BUGUN, { ...filtre, bitis });
+  const { daire, ...motorFiltre } = filtre;
+  const kod = daire?.trim().toUpperCase();
+  const kalemler = [...kesin, ...tahmin].filter((k) => !kod || k.daireId.toUpperCase() === kod);
+  return ileriTarihliBorc(kalemler, BUGUN, { ...motorFiltre, bitis });
 }
 
 /** Daire bazlı ödeme planı (yazdırma + ekran). daireKod "B-7". Geçersiz kod: boş plan. */
 export async function odemePlaniDaire(daireKod: string, filtre: IleriFiltre = {}): Promise<OdemePlani & { siteAdi: string; uretimTarihi: string }> {
   const site = await siteGetir();
-  const sonuc = await ileriTarihliMatris(filtre);
+  const { daire: _yok, ...digerleri } = filtre; // plan zaten tek daire içindir
+  const sonuc = await ileriTarihliMatris(digerleri);
   return { ...planUret(sonuc, daireKod.toUpperCase()), siteAdi: site.ad, uretimTarihi: BUGUN };
 }
 

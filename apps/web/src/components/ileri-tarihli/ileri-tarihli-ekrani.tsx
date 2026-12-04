@@ -1,13 +1,14 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { CalendarClock, Info, Printer, X } from "lucide-react";
+import { CalendarClock, CalendarRange, Info, Printer, Sparkles, Wallet, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { IleriGrafik } from "./ileri-grafik";
 import { BosDurum } from "@/components/bos-durum";
 import { ExcelGetirDugmesi } from "@/components/liste/excel-getir-dugmesi";
 import { KALEM_ADI, kisaAy, paraBicim, tarihBicim } from "@/lib/format";
@@ -22,7 +23,7 @@ const ayBasligi = (ay: string) => `${kisaAy(ay)} ${ay.slice(0, 4)}`;
 function Hucre({ kesin, tahmin }: { kesin: number; tahmin: number }) {
   if (!kesin && !tahmin) return <span className="text-muted-foreground" aria-label="Tutar yok">—</span>;
   return (
-    <span className="inline-flex flex-col items-end leading-tight">
+    <span className="inline-flex flex-col items-end whitespace-nowrap leading-tight">
       {kesin > 0 && <span className="font-medium tabular-nums" data-tur="kesin">{paraBicim(kesin)}</span>}
       {tahmin > 0 && <span className="italic tabular-nums text-muted-foreground" data-tur="tahmin" title="Tahmin: henüz borçlandırılmadı"><span className="mr-1 not-italic text-[10px] font-semibold uppercase tracking-wide">Tahmin</span>{paraBicim(tahmin)}</span>}
     </span>
@@ -32,6 +33,7 @@ function Hucre({ kesin, tahmin }: { kesin: number; tahmin: number }) {
 export function IleriTarihliEkrani({ ilk, ilkHata, bloklar, kalemler, ilkDaire }: { ilk: IleriTarihliSonuc | null; ilkHata: string | null; bloklar: string[]; kalemler: string[]; ilkDaire?: string }) {
   const [blok, setBlok] = React.useState("");
   const [kalem, setKalem] = React.useState("");
+  const [daireGirdi, setDaireGirdi] = React.useState(ilkDaire?.toUpperCase() ?? "");
   const [tahminDahil, setTahminDahil] = React.useState(true);
   const [bitis, setBitis] = React.useState(ilk?.bitis ?? "");
   const [sonuc, setSonuc] = React.useState<IleriTarihliSonuc | null>(ilk);
@@ -42,7 +44,8 @@ export function IleriTarihliEkrani({ ilk, ilkHata, bloklar, kalemler, ilkDaire }
   const [planYukleniyor, setPlanYukleniyor] = React.useState<string | null>(null);
   const planRef = React.useRef<HTMLElement>(null);
 
-  const filtre = React.useMemo<IleriFiltre>(() => ({ ...(blok ? { blok } : {}), ...(kalem ? { kalem } : {}), ...(bitis ? { bitis } : {}), tahminDahil }), [blok, kalem, bitis, tahminDahil]);
+  const daire = /^[A-ZÇĞİÖŞÜ]+-\d{1,4}$/.test(daireGirdi.trim().toUpperCase()) ? daireGirdi.trim().toUpperCase() : "";
+  const filtre = React.useMemo<IleriFiltre>(() => ({ ...(daire ? { daire } : {}), ...(blok ? { blok } : {}), ...(kalem ? { kalem } : {}), ...(bitis ? { bitis } : {}), tahminDahil }), [daire, blok, kalem, bitis, tahminDahil]);
   const ilkYuk = React.useRef(true);
 
   React.useEffect(() => {
@@ -72,13 +75,16 @@ export function IleriTarihliEkrani({ ilk, ilkHata, bloklar, kalemler, ilkDaire }
 
   const planAcik = plan !== null;
   return (
-    <div className="grid gap-5" data-testid="ileri-tarihli">
+    <div className="grid min-w-0 gap-5 [&>*]:min-w-0" data-testid="ileri-tarihli">
       <div className="flex items-start gap-3 rounded-lg border border-primary/30 bg-primary-soft p-4 text-sm" data-testid="tazminat-notu" role="note">
         <Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
         <p><strong>Vadeden önce gecikme tazminatı işlemez.</strong> {sonuc?.tazminatNotu ?? "Vadesi gelince gecikme, vade ertesi günden başlar."} Bu ekran bilgi amaçlıdır; borca eklenmiş tutarlar değildir.</p>
       </div>
 
       <section aria-label="Süzgeçler" className={`flex flex-wrap items-end gap-3 print:hidden`}>
+        <div className="grid gap-1"><label htmlFor="it-daire" className="text-sm font-medium">Daire</label>
+          <input id="it-daire" value={daireGirdi} onChange={(e) => setDaireGirdi(e.target.value)} placeholder="örn. B-7" maxLength={12} data-testid="filtre-daire" autoComplete="off"
+            aria-invalid={daireGirdi.trim() !== "" && !daire ? true : undefined} className="h-11 w-28 rounded-lg border border-border bg-card px-3 text-sm placeholder:text-muted-foreground" /></div>
         <div className="grid gap-1"><label htmlFor="it-blok" className="text-sm font-medium">Blok</label>
           <Select id="it-blok" value={blok} onChange={(e) => setBlok(e.target.value)} className="w-36" data-testid="filtre-blok"><option value="">Tümü</option>{bloklar.map((b) => <option key={b} value={b}>{b}</option>)}</Select></div>
         <div className="grid gap-1"><label htmlFor="it-kalem" className="text-sm font-medium">Kalem</label>
@@ -104,22 +110,31 @@ export function IleriTarihliEkrani({ ilk, ilkHata, bloklar, kalemler, ilkDaire }
       {sonuc && !hata && !yukleniyor && (sonuc.bos ? (
         <BosDurum ikon={CalendarClock} baslik={sonuc.bosMesaj ?? "Önümüzdeki dönemde vadesi gelmemiş borç yok"} aciklama="Süzgeçleri genişletmeyi ya da tahminleri göstermeyi deneyin." />
       ) : (
-        <div className={planAcik ? "grid gap-5 print:hidden" : "grid gap-5"}>
-          <section aria-label="Özet" className="grid gap-3 sm:grid-cols-3">
-            <Card className="p-4"><p className="text-sm text-muted-foreground">Toplam gelecek borç</p><p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="genel-toplam" data-kurus={sonuc.genelToplamKurus}>{paraBicim(sonuc.genelToplamKurus)}</p>
-              {sonuc.tahminToplamKurus > 0 && <p className="mt-1 text-xs italic text-muted-foreground">Bunun {paraBicim(sonuc.tahminToplamKurus)} tutarı tahmin</p>}</Card>
-            <Card className="p-4"><p className="text-sm text-muted-foreground">Önümüzdeki 30 gün</p><p className="mt-1 text-2xl font-semibold tabular-nums">{paraBicim(sonuc.yakin30GunKurus)}</p></Card>
-            <Card className="p-4"><p className="text-sm text-muted-foreground">Etkilenen daire</p><p className="mt-1 text-2xl font-semibold tabular-nums">{sonuc.etkilenenDaireSayisi}</p></Card>
+        <div className={planAcik ? "grid min-w-0 gap-5 print:hidden [&>*]:min-w-0" : "grid min-w-0 gap-5 [&>*]:min-w-0"}>
+          <section aria-label="Özet" className="grid gap-3 sm:grid-cols-3" data-testid="ileri-ozet">
+            <Card className="flex items-start gap-3 p-4"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><CalendarRange className="size-5" aria-hidden /></span>
+              <div className="min-w-0"><p className="text-sm text-muted-foreground">Önümüzdeki 30 gün</p><p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="yakin-30">{paraBicim(sonuc.yakin30GunKurus)}</p><p className="mt-1 text-xs text-muted-foreground">{sonuc.etkilenenDaireSayisi} daire</p></div></Card>
+            <Card className="flex items-start gap-3 p-4"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success-soft text-success-text"><Wallet className="size-5" aria-hidden /></span>
+              <div className="min-w-0"><p className="text-sm text-muted-foreground">Kesin toplam</p><p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="kesin-toplam" data-kurus={sonuc.kesinToplamKurus}>{paraBicim(sonuc.kesinToplamKurus)}</p><p className="mt-1 text-xs text-muted-foreground">Borçlandırılmış, vadesi gelmemiş</p></div></Card>
+            <Card className="flex items-start gap-3 p-4"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><Sparkles className="size-5" aria-hidden /></span>
+              <div className="min-w-0"><p className="text-sm text-muted-foreground">Tahmin toplamı</p><p className="mt-1 text-2xl font-semibold italic tabular-nums text-muted-foreground" data-testid="tahmin-toplam" data-kurus={sonuc.tahminToplamKurus}>{paraBicim(sonuc.tahminToplamKurus)}</p><p className="mt-1 text-xs text-muted-foreground">Henüz borçlandırılmadı</p></div></Card>
           </section>
+          <Card>
+            <CardContent className="p-4">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-sm font-semibold">Aylara göre vadesi gelecek tutar</h2>
+                <p className="text-xs text-muted-foreground">Genel toplam: <span className="font-medium tabular-nums" data-testid="genel-toplam" data-kurus={sonuc.genelToplamKurus}>{paraBicim(sonuc.genelToplamKurus)}</span></p></div>
+              <IleriGrafik sonuc={sonuc} />
+            </CardContent>
+          </Card>
           <Card>
             <CardContent className="p-0">
               <div className="hidden border-b border-black p-3 print:block"><p className="text-lg font-bold">İleri tarihli borç (bilgi amaçlı)</p><p className="text-sm">{tarihBicim(sonuc.bugun)} – {tarihBicim(sonuc.bitis)}. {sonuc.tazminatNotu}</p></div>
               <Table data-testid="ileri-matris">
-                <THead><TR className="hover:bg-transparent"><TH>Daire</TH>{sonuc.aylar.map((a) => <TH key={a} align="right" className="whitespace-nowrap">{ayBasligi(a)}</TH>)}<TH align="right">Toplam</TH></TR></THead>
+                <THead><TR className="hover:bg-transparent"><TH className="sticky left-0 z-10 bg-card">Daire</TH>{sonuc.aylar.map((a) => <TH key={a} align="right" className="whitespace-nowrap">{ayBasligi(a)}</TH>)}<TH align="right">Toplam</TH></TR></THead>
                 <TBody>
                   {sonuc.matris.map((m) => (
                     <TR key={m.daireId} data-testid="ileri-satir" data-daire={m.daireId}>
-                      <TD className="whitespace-nowrap">
+                      <TD className="sticky left-0 z-10 whitespace-nowrap bg-card">
                         <button type="button" onClick={() => planAc(m.daireId)} disabled={planYukleniyor === m.daireId} data-testid="daire-plan" aria-label={`${m.daireId} ödeme planını aç`}
                           className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">{m.daireId}</button>
                       </TD>
@@ -128,7 +143,7 @@ export function IleriTarihliEkrani({ ilk, ilkHata, bloklar, kalemler, ilkDaire }
                     </TR>
                   ))}
                   <TR className="border-t-2 border-foreground/30 bg-muted/60 font-semibold hover:bg-muted/60" data-testid="ileri-toplam-satiri">
-                    <TD>Toplam</TD>
+                    <TD className="sticky left-0 z-10 bg-muted">Toplam</TD>
                     {sonuc.aylar.map((a) => <TD key={a} align="right"><Hucre kesin={sonuc.sutunToplamlari[a]?.kesinKurus ?? 0} tahmin={sonuc.sutunToplamlari[a]?.tahminKurus ?? 0} /></TD>)}
                     <TD align="right">{paraBicim(sonuc.genelToplamKurus)}</TD>
                   </TR>
