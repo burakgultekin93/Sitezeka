@@ -2,7 +2,7 @@
 // Çalıştırma (apps/web içinden): pnpm exec tsx --tsconfig tsconfig.json ../../scripts/h2b-duman.ts
 import assert from "node:assert";
 import { execSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -99,6 +99,18 @@ async function main() {
   const o = await A.aydinlatmaOkunduKaydet("B-21"); assert.equal(o.ok && o.durum.okundu, true);
   const ba = await A.kvkkBasvuruOlustur({ basvuran: "Demo Action", talepTuru: "BILGI", aciklama: "bilgi istiyorum" }); assert.equal(ba.ok, true);
   const hs = await A.kvkkBasvuruOlustur({ basvuran: "", talepTuru: "BILGI", aciklama: "bilgi istiyorum" }); assert.equal(hs.ok, false);
+  const ba3 = await A.kvkkBasvuruOlustur({ basvuran: "Demo Action3", talepTuru: "BILGI", aciklama: "bilgi istiyorum" }); assert.equal(ba3.ok, true);
+  const ba4 = await A.kvkkBasvuruOlustur({ basvuran: "Demo Action4", talepTuru: "BILGI", aciklama: "bilgi istiyorum" });
+  assert.equal(ba4.ok, false); assert.ok(!ba4.ok && ba4.hata.includes("Çok fazla"), "hız sınırı: 4. başvuru engellenir");
+  const { hizSiniriKontrol } = await import("../apps/web/src/lib/hiz-siniri");
+  hizSiniriKontrol("t", 3, 600000, 0); hizSiniriKontrol("t", 3, 600000, 1); hizSiniriKontrol("t", 3, 600000, 2);
+  assert.throws(() => hizSiniriKontrol("t", 3, 600000, 3), /Çok fazla/);
+  hizSiniriKontrol("t", 3, 600000, 600001); // pencere kaydı: ilk kayıt düştü
+  { // KVKK yer tutucuları (server-only modülü tsx'te yüklenmez: kaynaktan doğrula)
+    const kaynak = readFileSync(join(KOK, "apps/web/src/lib/kvkk.ts"), "utf8");
+    for (const k of ["site_adres", "basvuru_eposta", "site_adi"]) assert.ok(new RegExp(`\\b${k}:`).test(kaynak), `yer tutucu dolu: ${k}`);
+    assert.ok(!readFileSync(join(KOK, "apps/web/src/components/kvkk/md.tsx"), "utf8").includes(">____<"), "ekranda ____ yok");
+  }
   assert.equal((await A.kvkkBasvuruListele()).ok, true);
   assert.equal((await A.rizaIstatistigi()).ok, true);
 

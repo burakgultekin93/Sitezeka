@@ -13,7 +13,7 @@ function satirIci(s: string, k: string, d: Record<string, string>): React.ReactN
     else {
       const ad = p.slice(2, -2).trim();
       const v = d[ad];
-      out.push(v ? <span key={`${k}-${i++}`}>{v}</span> : <span key={`${k}-${i++}`} className="whitespace-nowrap text-muted-foreground" title="Bu alan yayın sırasında doldurulacak">____</span>);
+      out.push(v ? <span key={`${k}-${i++}`}>{v}</span> : <span key={`${k}-${i++}`} className="text-muted-foreground" title="Bu alan yayın sırasında doldurulacak">[doldurulacak: {ad.replace(/_/g, " ")}]</span>);
     }
     son = m.index + p.length;
   }

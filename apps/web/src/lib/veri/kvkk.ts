@@ -101,6 +101,7 @@ export async function basvuruOlustur(siteId: string, g: BasvuruGirdi, bugun: str
   if (!TALEP_TURLERI.some((t) => t.kod === g.talepTuru)) throw new FinansHatasi("Talep türü geçersiz.");
   const iletisim = (g.iletisim ?? "").trim().slice(0, 120) || null;
   const daireKod = g.daireKod?.trim() ? daireDogrula(g.daireKod) : null;
+  // Demo tutarlılığı için tarih BUGUN sabitinden gelir (seed tarihleriyle uyumlu). Pilotta gerçek saat kullanılacak (bugun = o günün tarihi).
   const alinma = gun(bugun);
   const b = await db.kvkkBasvuru.create({ data: { siteId, basvuran: ad, daireKod, iletisim, talepTuru: g.talepTuru, aciklama: acik, alinmaTarihi: alinma, sonTarih: sonTarihHesapla(alinma) } });
   await yaz(siteId, "KvkkBasvuru", b.id, daireKod ? `sakin:${daireKod}` : "basvuran", { talepTuru: g.talepTuru, sonTarih: iso(b.sonTarih) }, "KVKK başvurusu alındı (yasal süre 30 gün)");

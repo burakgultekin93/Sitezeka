@@ -55,7 +55,7 @@ export function kvkkOku(m: KvkkMetin): string {
   return t;
 }
 
-/** Gösterimde doldurulan demo site bilgileri (kaynak markdown değişmez). Burada olmayan yer tutucular "____" görünür. */
+/** Gösterimde doldurulan demo site bilgileri (kaynak markdown değişmez). Burada olmayan yer tutucular "[doldurulacak: alan]" görünür (md.tsx). */
 export function kvkkDegerler(): Record<string, string> {
   return {
     site_adi: DEMO_SITE_ADI,
@@ -63,6 +63,16 @@ export function kvkkDegerler(): Record<string, string> {
     yururluk_tarihi: tarihBicim(BUGUN),
     yazilim_adi: "SiteZeka",
     sitezeka_unvan: "SiteZeka (demo)",
+    // Sahte demo değerleri (Siteye adres/e-posta alanı yok; pilotta site kaydından gelecek).
+    site_adres: "Örnek Mah. Demo Sk. No: 1, Örnekşehir (sahte adres)",
+    basvuru_eposta: "kvkk@ornek-site.test",
+    sitezeka_basvuru_eposta: "kvkk@sitezeka.test",
+    sitezeka_iletisim: "destek@sitezeka.test",
+    sitezeka_adres: "Örnek İş Merkezi, Demo Cd. No: 2, Örnekşehir (sahte adres)",
+    kep_adresi: "ornek-site@hs01.kep.tr.test",
+    yonetici_ad: "Demo Yönetici",
+    veri_sorumlusu_temsilci: "Demo Yönetici",
+    yetkili_mahkeme: "Örnekşehir Mahkemeleri",
   };
 }
 

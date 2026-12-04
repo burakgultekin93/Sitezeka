@@ -130,6 +130,12 @@ async function main() {
 
   adim("Seed jetonu (B-3): giriş -> yalnız kendi dairesi");
   const kb = await D.davetKodIste("DEMOJETONBUC"); assert.ok(kb.ok);
+  { // hız sınırı: jeton başına 5 dk'da 3 kod; 4. çağrı anlaşılır hata (geçersiz jeton da sayılır, ayrıntı sızmaz)
+    const DA = await import("../apps/web/src/lib/veri/sakin-davet-actions");
+    for (let i = 0; i < 3; i++) await DA.sakinDavetKodIste("HIZTESTJETON");
+    const h = await DA.sakinDavetKodIste("HIZTESTJETON");
+    assert.ok(!h.ok && h.hata.includes("Çok fazla"), "davet kodu hız sınırı");
+  }
   const gb = await D.davetGirisYap("DEMOJETONBUC", "B-3", kb.ok ? kb.demoKod! : ""); assert.ok(gb.ok);
   const mevcutB3 = await PA.sakinEkstreGetir("B-3"); assert.ok(mevcutB3.ok);
   for (const diger of ["B-7", "A-1", "b-7"]) {

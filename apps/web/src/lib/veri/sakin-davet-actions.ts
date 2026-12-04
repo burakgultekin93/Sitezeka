@@ -2,6 +2,7 @@
 // P1-1-B davet action'ları (frontend: /ayarlar/davet ve /d/[jeton] giriş akışı). Yönetici işlemleri sarY (yalnız YONETICI; denetçi okur).
 // Jeton/OTP action'ları herkese açıktır (oturum yok); yalnız geçerli davet jetonuyla çalışır, ayrıntı sızdırmaz.
 import { revalidatePath } from "next/cache";
+import { hizSiniriKontrol, HizSiniriHatasi } from "@/lib/hiz-siniri";
 import { siteGetir } from "./daireler";
 import { sar, sarY, type Sonuc } from "./finans-ortak";
 import {
@@ -32,7 +33,11 @@ export async function sakinDavetGonderDemo(ids: string[]): Promise<Sonuc<{ sonuc
 
 // ---- herkese açık (jeton) ----
 export async function sakinDavetJetonBilgi(jeton: string): Promise<JetonBilgi> { return bilgiCekirdek(jeton); }
-export async function sakinDavetKodIste(jeton: string) { return kodCekirdek(jeton); }
+export async function sakinDavetKodIste(jeton: string) {
+  try { hizSiniriKontrol(`davet-kod:${String(jeton).slice(0, 64)}`, 3, 5 * 60_000); } // jeton başına 5 dk'da 3 kod
+  catch (e) { if (e instanceof HizSiniriHatasi) return { ok: false as const, hata: e.message }; throw e; }
+  return kodCekirdek(jeton);
+}
 export async function sakinDavetGirisYap(jeton: string, daireKod: string, kod: string): Promise<DavetGirisSonuc> {
   const s = await girisCekirdek(jeton, daireKod, kod);
   if (s.ok) revalidatePath("/", "layout");

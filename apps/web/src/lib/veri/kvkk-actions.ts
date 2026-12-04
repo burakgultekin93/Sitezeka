@@ -4,6 +4,7 @@
 // Başvuru oluşturma giriş gerektirmez (herkese açık form; metin sınırları serviste). Yanıtlama/istatistik/liste: yönetici (sar/sarY).
 import { FinansHatasi, sar, sarY, type Sonuc } from "./finans-ortak";
 import { siteGetir } from "./daireler";
+import { hizSiniriKontrol, HizSiniriHatasi, istemciAnahtari } from "@/lib/hiz-siniri";
 import { sakinErisimi, YetkiHatasi, OturumHatasi } from "@/lib/oturum";
 import type { RizaKodu } from "@/lib/kvkk-sabit";
 import {
@@ -42,9 +43,12 @@ export async function rizaIstatistigi(): Promise<Sonuc<{ istatistik: RizaIstatis
   return sar("rizaIstatistigi", async () => ({ istatistik: await istCekirdek((await siteGetir()).id) }));
 }
 export async function kvkkBasvuruOlustur(g: BasvuruGirdi): Promise<Sonuc<{ basvuru: BasvuruOzet }>> {
-  try { return { ok: true, basvuru: await olusturCekirdek((await siteGetir()).id, g) }; }
+  try {
+    hizSiniriKontrol(`kvkk-basvuru:${await istemciAnahtari()}`, 3, 10 * 60_000); // herkese açık form: 10 dk'da 3 başvuru
+    return { ok: true, basvuru: await olusturCekirdek((await siteGetir()).id, g) };
+  }
   catch (e) {
-    if (e instanceof FinansHatasi) return { ok: false, hata: e.message };
+    if (e instanceof FinansHatasi || e instanceof HizSiniriHatasi) return { ok: false, hata: e.message };
     console.error("[kvkkBasvuruOlustur]", e);
     return { ok: false, hata: "Başvuru kaydedilemedi; lütfen tekrar deneyin." };
   }
