@@ -7,6 +7,8 @@ import { Tutar } from "@/components/tutar";
 import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { GizlilikKarti } from "@/components/sakin/gizlilik-karti";
 import { OdemeBildirFormu } from "@/components/sakin/odeme-bildir-formu";
+import { YaklasanOdemelerKarti } from "@/components/sakin/yaklasan-odemeler";
+import { yaklasanOdemeler } from "@/lib/veri/ileri-tarihli";
 import { BUGUN } from "@/lib/veri/daireler";
 import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
@@ -19,6 +21,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
   await sakinErisimi(decodeURIComponent(daire)).catch(() => notFound()); // sakin yalnız kendi dairesi (middleware + sayfa)
   const o = await sakinOzeti(decodeURIComponent(daire));
   if (!o) notFound();
+  const yaklasan = await yaklasanOdemeler(o.daire, 50); // yetki yukarıda sakinErisimi ile; borç kartına dahil edilmez
   const s = await siteSeffafligi();
   const enBuyuk = Math.max(1, ...s.giderKategorileri.map((k) => k.tutarKurus));
 
@@ -77,6 +80,8 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           <OdemeBildirFormu daire={o.daire} bugun={BUGUN} />
         </div>
       </Card>
+
+      <YaklasanOdemelerKarti veri={yaklasan} />
 
       {/* Son ödemeler */}
       <section aria-labelledby="son-odemeler">

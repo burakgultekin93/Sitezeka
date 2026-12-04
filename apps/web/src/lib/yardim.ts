@@ -66,6 +66,26 @@ export const YARDIM: Record<string, YardimIcerik> = {
     neIseYarar: "Faturaları ve ödemeleri bir arada gösterir: neyi ne zaman ödemeniz gerektiğini görürsünüz.",
     adimlar: ["Ödenecek gideri listeden bulun.", "\"Öde\" düğmesine basıp tutarı (kısmi ya da tam) ve tarihi girin.", "Hangi hesaptan ödediğinizi seçip kaydedin."],
   },
+  "/ileri-tarihli": {
+    baslik: "İleri tarihli borç",
+    neIseYarar: "Vadesi henüz gelmemiş borçları daire ve ay bazında görürsünüz. Vadesi gelmeden gecikme bedeli işlemez; tahminler soluk ve \"Tahmin\" etiketiyle ayrı gösterilir.",
+    adimlar: ["Blok, kalem ya da tahmin süzgecini seçin.", "Bir dairenin adına tıklayıp ödeme planını açın.", "Planı yazdırın ya da Excel'e aktarın."],
+  },
+  "/talimat": {
+    baslik: "Ödeme talimatı",
+    neIseYarar: "Ay sonunda ödenecek faturaları ve maaşları tek listede toplarsınız. Listeyi yazdırıp ya da Excel'e alıp bankada kendiniz ödersiniz; sistem bankaya para göndermez.",
+    adimlar: ["\"Yeni talimat\" ile ödenecekleri seçin.", "Listeyi yazdırın ya da Excel'e aktarın, ödemeyi bankada yapın.", "Ödemeyi yaptıktan sonra \"Ödendi\" deyip muhasebe kaydını onaylayın."],
+  },
+  "/talimat/yeni": {
+    baslik: "Yeni ödeme talimatı",
+    neIseYarar: "Türü seçer, ödenecek kalemleri işaretler ve hangi hesaptan ödeyeceğinizi belirlersiniz. Kaydedince taslak oluşur; para hareketi olmaz.",
+    adimlar: ["Tedarikçi, personel ya da karışık türünü seçin.", "Ödenecekleri işaretleyin; gerekirse tutarı düşürün.", "Banka hesabını seçip taslağı kaydedin."],
+  },
+  "/talimat/[id]": {
+    baslik: "Ödeme talimatı detayı",
+    neIseYarar: "Talimattaki satırları, uyarıları ve toplamı görürsünüz. IBAN ekranda maskeli, çıktıda boş bırakılır.",
+    adimlar: ["Satırları ve uyarıları kontrol edin.", "Yazdırın ya da Excel'e aktarın; ödemeyi bankada yapın.", "\"Ödendi\" ile muhasebe kaydını önizleyip onaylayın; vazgeçerseniz gerekçeyle iptal edin."],
+  },
   "/faturalar": {
     baslik: "Faturalar",
     neIseYarar: "Fatura fotoğrafını yüklersiniz; sistem alanları okur, siz kontrol edip dairelere dağıtırsınız.",

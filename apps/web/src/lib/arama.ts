@@ -21,6 +21,8 @@ export const ISLEMLER: Islem[] = [
   { baslik: "Fatura ekle", href: "/faturalar", anahtar: "fatura gir yukle fotograf ocr elektrik su dogalgaz" },
   { baslik: "Gider gir", href: "/giderler", anahtar: "gider harcama masraf tedarikci" },
   { baslik: "Borçlandır", href: "/borclandir", anahtar: "borclandir aidat ek borc tahakkuk donem" },
+  { baslik: "İleri tarihli borçlar / ödeme planı", href: "/ileri-tarihli", anahtar: "ileri tarihli borc odeme plani taksit gelecek vade yaklasan tahmin" },
+  { baslik: "Ödeme talimatı hazırla", href: "/talimat", anahtar: "odeme talimat banka eft havale tedarikci maas liste yazdir" },
   { baslik: "Sayaç okuması gir", href: "/sayac", anahtar: "sayac okuma yakit isinma su" },
   { baslik: "Banka hareketlerini eşleştir", href: "/banka", anahtar: "banka ekstre eslestir hareket havale" },
   { baslik: "Hatırlatma / duyuru gönder", href: "/iletisim", anahtar: "mesaj sms eposta duyuru hatirlat iletisim" },
