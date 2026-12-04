@@ -184,6 +184,7 @@ model Site {
   hukukBelgeleri   HukukBelgesi[]
   avukatlar        Avukat[]
   icraDosyalari    IcraDosyasi[]
+  bankaTalimatlari BankaTalimati[]
 }
 
 model SiteAyar {
@@ -1220,4 +1221,50 @@ model IcraDosyasi {
   @@index([siteId])
   @@index([daireId])
   @@index([avukatId])
+}
+
+// F-2 Ödeme talimatı (spec docs/spec/banka-talimati.md, ONAY-20). Taslak ödeme listesi; bankaya gönderim YOK.
+// Talimat/satır silinmez: TASLAK -> ODENDI (gider ödeme servisi, 320/335 B / 102 A) ya da IPTAL. IBAN'ın yalnız maskeli hali saklanır (tam IBAN bu tabloda YOK).
+// Personel maaşı: Tedarikci(tur=PERSONEL) + onaylı Gider (335) üzerinden gelir; ayrı maaş tablosu yok.
+model BankaTalimati {
+  id             String   @id @default(cuid())
+  siteId         String
+  site           Site     @relation(fields: [siteId], references: [id])
+  no             Int      // site içinde ardışık (T-1, T-2 ...)
+  tur            String   // TEDARIKCI | PERSONEL
+  kasaHesapId    String   // 102 banka hesabı (KasaHesap.id)
+  durum          String   @default("TASLAK") // TASLAK | ODENDI | IPTAL
+  aciklama       String?
+  olusturan      String
+  tarih          DateTime // talimat tarihi
+  odemeTarihi    DateTime?
+  iptalNeden     String?
+  olusturma      DateTime @default(now())
+
+  satirlar BankaTalimatSatiri[]
+
+  @@unique([siteId, no])
+  @@index([siteId])
+}
+
+model BankaTalimatSatiri {
+  id            String        @id @default(cuid())
+  siteId        String
+  talimatId     String
+  talimat       BankaTalimati @relation(fields: [talimatId], references: [id])
+  sira          Int
+  giderId       String
+  tedarikciId   String
+  cariId        String
+  aliciAd       String
+  tutarKurus    Int
+  aciklama      String?
+  belgeNo       String?
+  ibanMaske     String?       // TR** **** **** **** **** **26; tam IBAN saklanmaz
+  giderOdemeId  String?       // ödendi onayında GiderOdeme.id (çift ödeme engeli)
+  fisNo         Int?
+
+  @@index([siteId])
+  @@index([talimatId])
+  @@index([giderId])
 }
