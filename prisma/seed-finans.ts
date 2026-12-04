@@ -313,6 +313,20 @@ export async function finansBackfill(prisma: PrismaClient, siteId: string, ayar:
       kapsam: JSON.stringify({ tur: "TUM_SITE" }), durum: "TASLAK", uygulamaTarihi: gun("2026-12-01"),
     },
   });
+
+  // 10) F-1 demo: "Asansör yenileme" 6 taksitli borçlandırma PLANI (TASLAK = tahakkuk/yevmiye YOK; ileri tarihli listede "Tahmin").
+  // Toplam 360.000,00 TL, taksit başı 60.000,00 TL, arsa payına göre; ilk taksit Ocak 2027 (vade ayın 1'i). Bakiye/120 etkilenmez.
+  for (let i = 1; i <= 6; i++) {
+    const donem = `2027-${String(i).padStart(2, "0")}`;
+    const ad = `Asansör yenileme ${i}/6`;
+    const girdi = { tur: "DEMIRBAS", donem, vade: `${donem}-01`, yontem: "ARSA_PAYI", tutarKurus: 6_000_000, hedef: "TUMU", aciklama: ad, sorumlu: "MALIK" };
+    await prisma.borclandirmaIslem.create({
+      data: {
+        siteId, ad, kalem: "DEMIRBAS", yontem: "ARSA_PAYI", donem, toplamKurus: 6_000_000, vade: gun(`${donem}-01`), sorumluKural: "MALIK",
+        kapsam: JSON.stringify({ surum: 1, girdi }), durum: "TASLAK", uygulamaTarihi: gun(`${donem}-01`),
+      },
+    });
+  }
   return { fis: no, cari: cariSayisi };
 }
 
