@@ -37,3 +37,11 @@ docs/arastirma/**/.DS_Store
 .next-e2e/
 # İzole e2e veritabanı (pnpm test:e2e:izole)
 prisma/e2e.db*
+
+# Yerel derleme/test artıkları
+apps/web/.next-*/
+apps/web/private/
+prisma/*-sablon.db
+prisma/qa-*.db
+prisma/d4.db
+prisma/e2e.db

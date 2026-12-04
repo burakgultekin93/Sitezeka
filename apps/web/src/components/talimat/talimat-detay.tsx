@@ -84,7 +84,25 @@ export function TalimatDetayEkrani({ talimat: t }: { talimat: TalimatDetay }) {
         </ul>
       )}
 
-      <Card className="print:hidden">
+      {/* Telefon (< md): IBAN kesilmesin diye her satır kart; tablo yalnız md ve üstünde */}
+      <ul className="space-y-3 md:hidden print:hidden" data-testid="talimat-kartlar">
+        {t.satirlar.map((s) => (
+          <li key={s.id} className="rounded-xl border border-border bg-card p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 font-medium"><span className="text-muted-foreground">{s.sira}. </span>{s.aliciAd}</p>
+              <span className="shrink-0 whitespace-nowrap"><Tutar kurus={s.tutarKurus} tur="notr" /></span>
+            </div>
+            {s.uyari && <p className="mt-1 text-xs text-warning-text">{s.uyari}</p>}
+            <p className="mt-2 break-all text-sm tabular-nums text-muted-foreground">{s.ibanMaske ?? "—"}</p>
+            <p className="mt-1 text-sm">{s.aciklama ?? "—"}{s.belgeNo ? <span className="text-muted-foreground"> · {s.belgeNo}</span> : null}</p>
+          </li>
+        ))}
+        <li className="flex items-center justify-between rounded-xl border-2 border-foreground/30 bg-muted/60 p-4 font-semibold">
+          <span>Toplam ({t.satirSayisi} satır)</span><span className="whitespace-nowrap">{paraBicim(t.toplamKurus)}</span>
+        </li>
+      </ul>
+
+      <Card className="hidden print:hidden md:block">
         <CardContent className="p-0">
           <Table>
             <THead><TR className="hover:bg-transparent"><TH>Sıra</TH><TH>Alıcı</TH><TH>IBAN</TH><TH>Açıklama</TH><TH>Belge</TH><TH align="right">Tutar</TH></TR></THead>
