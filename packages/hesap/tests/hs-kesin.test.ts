@@ -115,7 +115,7 @@ describe("HS-32 kiracı kısmi ödemesi (KR-17)", () => {
   const hesap = (odeme: { borcId?: string }, ayar = {}) =>
     bakiyeHesapla(borclar, [{ tarih: "2026-04-01", tutarKurus: 80000, sifat: "KIRACI", ...odeme }], "2026-04-01", { gecikmeOraniAylik: "0", ...ayar });
 
-  it("HS-32 (a): dönem beyanı yok, cari sırası (ESKI_BORC_ONCE) -> Ocak 200,00 kalır; malik 2.200; kiracı 2.000", () => {
+  it("HS-32 eski değer (ayar kiraciOdemeMahsup=CARI_SIRASI, beyan yok): ESKI_BORC_ONCE -> Ocak 200,00 kalır; malik 2.200; kiracı 2.000", () => {
     const r = hesap({}, { kiraciOdemeMahsup: "CARI_SIRASI" });
     expect(r.borcBakiyesiKurus).toBe(220000);
     expect(r.borclar.find((b) => b.id === "2026-01")!.anaparaKurus).toBe(20000);
@@ -127,7 +127,7 @@ describe("HS-32 kiracı kısmi ödemesi (KR-17)", () => {
     expect(r.borclar.find((b) => b.id === "2026-02")!.anaparaKurus).toBe(20000);
     expect(kiraci(r).kiraciEnCokKurus).toBe(120000);
   });
-  it("HS-32 (a) Q-2 varsayılanı (ONAY-18): beyan yoksa önce kira dönemine -> kiracı 1.200 (belgedeki 2.000 değerinden FARKLI, raporda)", () => {
+  it("HS-32 (a) varsayılan (ONAY-18, 2026-12-04, KIRA_DONEMI_ONCE): beyan yok -> Şubat 200,00 kalır; malik 2.200; kiracı 1.200", () => {
     const r = hesap({});
     expect(r.borcBakiyesiKurus).toBe(220000);
     expect(r.borclar.find((b) => b.id === "2026-02")!.anaparaKurus).toBe(20000);
@@ -208,6 +208,8 @@ describe("HS-38 yalnız tazminat borcu (KR-22)", () => {
   it("HS-38: anapara 0, tazminat 120,00, 4 dönem -> öneri yok, bilgi notu, düğme etkin", () => {
     const d = ["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01"].map((v) => dn(v, 0));
     const r = kad(d, "2026-05-01", 12000);
+    // Not: 4 dönem vadesi geçmiş ama kalan anapara 0 -> motor tanımına göre "başlamış (açık) ay" 0; belgedeki "açık ay 4" ifadesi tutarsız (Müdür'e not).
+    expect(r.baslamisAy).toBe(0); expect(r.toplamKalanAnaparaKurus).toBe(0);
     expect(r.kademe).toBe("YOK"); expect(r.notlar.join(" ")).toMatch(/yalnızca gecikme tazminatı/i); expect(r.ihtarDugmesiAktif).toBe(true);
   });
 });

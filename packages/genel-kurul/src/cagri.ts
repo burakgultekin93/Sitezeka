@@ -25,7 +25,7 @@ export function cagriKontrol(
   const a = { ...VARSAYILAN_AYAR, ...ayar };
   const uyarilar: string[] = [];
   const cagriGun = gunFarki(cagriTarihi, birinciTarih);
-  // ONAY-18 bekliyor (Q-3): TAM_GUN_HARIC => çağrı ve toplantı günü hariç tam cagriGunu gün => fark >= cagriGunu + 1.
+  // ONAY-18 (2026-12-04) onaylı varsayılan (Q-3): TAM_GUN_HARIC => çağrı ve toplantı günü hariç tam cagriGunu gün => fark >= cagriGunu + 1.
   const gerekenFark = a.cagriSayim === "FARK" ? a.cagriGunu : a.cagriGunu + 1;
   const cagriSaglandi = cagriGun >= gerekenFark;
   if (!cagriSaglandi) uyarilar.push(`Çağrı süresi ${cagriGun} gün (tarih farkı); en az ${gerekenFark} gün fark gerekir (K-14, DOĞRULANMADI).`);

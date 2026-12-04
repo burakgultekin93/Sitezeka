@@ -170,7 +170,7 @@ describe("dağıtım önizleme", () => {
   it("sıfır tutar; 1 kuruş 3 daireye; kimse dahil değilse hata", () => {
     expect(dagitimOnizle({ tutarKurus: 0 }, daireler.slice(0, 3), "ESIT").toplamKurus).toBe(0);
     const o = dagitimOnizle({ tutarKurus: 1 }, daireler.slice(0, 3), "ESIT");
-    expect(o.satirlar.map((r) => r.payKurus)).toEqual([1, 0, 0]); // eşit kesirde yalnız daire sırası (KR-10, ONAY-07/17; Q-1 ONAY-18 bekliyor)
+    expect(o.satirlar.map((r) => r.payKurus)).toEqual([1, 0, 0]); // eşit kesirde yalnız daire sırası (KR-10, ONAY-07/17; Q-1 ONAY-18 (2026-12-04) onaylı varsayılan)
     expect(() => dagitimOnizle({ tutarKurus: 100 }, daireler.slice(0, 2), "ESIT", ["d1", "d2"])).toThrow();
   });
   it("demo faturaları 48 daireye tam dağılır", async () => {

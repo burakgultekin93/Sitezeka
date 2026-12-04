@@ -96,7 +96,7 @@ export function bakiyeHesapla(
     const turler: ("TAZMINAT" | "ANAPARA")[] = tazminatOnce ? ["TAZMINAT", "ANAPARA"] : ["ANAPARA", "TAZMINAT"];
     let sira = siraliBorclar(durumlar, ayar);
     if (o.sifat === "KIRACI" && (ayar.kiraciOdemeMahsup ?? "KIRA_DONEMI_ONCE") === "KIRA_DONEMI_ONCE") {
-      // KR-17/Q-2: kiracı ödemesi önce kira dönemine (ONAY-18 bekliyor); kararlı sıralama, kendi içinde normal sıra korunur.
+      // KR-17/Q-2: kiracı ödemesi önce kira dönemine (ONAY-18 (2026-12-04) onaylı varsayılan); kararlı sıralama, kendi içinde normal sıra korunur.
       sira = [...sira.filter((d) => d.borc.kiraDonemi), ...sira.filter((d) => !d.borc.kiraDonemi)];
     }
     if (o.borcId) {

@@ -22,7 +22,7 @@ interface CekirdekBolum {
   agirlik: Decimal;
 }
 
-/** Ortak çekirdek: en büyük kesir; beraberlikte YALNIZ dizi (daire) sırası, A-1 önce (KR-10, ONAY-07/17; Q-1 ONAY-18 bekliyor). Σ pay = tutar. */
+/** Ortak çekirdek: en büyük kesir; beraberlikte YALNIZ dizi (daire) sırası, A-1 önce (KR-10, ONAY-07/17; Q-1 ONAY-18 (2026-12-04) onaylı varsayılan). Σ pay = tutar. */
 function agirlikCekirdegi(tutarKurus: number, bolumler: CekirdekBolum[]): DagitimPay[] {
   tamsayiKurus(tutarKurus, "tutarKurus");
   const dahil = bolumler.filter((b) => !b.muaf);

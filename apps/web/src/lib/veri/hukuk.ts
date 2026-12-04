@@ -131,7 +131,7 @@ export interface IhtarAdayi {
 /**
  * Borçlu listesi (motor) içinden "başlamış ay" (vadesi geçmiş, kalan anaparası > 0 aidat dönemi; KR-20) en az `minAy` olan daireler; büyük borç önce.
  * minAy >= 3 iken tutar eşiği de aranır: kalan anapara >= ihtarEsikTutar (varsayılan 2 x son dönem aidatı; yalnız anapara).
- * // ONAY-18 bekliyor (Q-5)
+ * // ONAY-18 (2026-12-04) onaylı varsayılan (Q-5)
  */
 export async function ihtarAdaylari(secenek: { minAy?: number; minTutarKurus?: number } = {}): Promise<IhtarAdayi[]> {
   const minAy = secenek.minAy ?? 3;

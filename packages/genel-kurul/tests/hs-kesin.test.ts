@@ -1,4 +1,4 @@
-// HS-41..HS-48 (docs/hukuk/kesin-kurallar.md bölüm 6) + Q-3/Q-4 ayar parametreleri (ONAY-18 bekliyor).
+// HS-41..HS-48 (docs/hukuk/kesin-kurallar.md bölüm 6) + Q-3/Q-4 ayar parametreleri (ONAY-18 (2026-12-04) onaylı varsayılan).
 import { describe, expect, it } from "vitest";
 import {
   cagriKontrol, iptalDavaSuresi, nisapHesapla, olaganToplantiKontrol, vekilSiniri,
@@ -31,15 +31,19 @@ function yapi(N: number, T: number, g: { kabul?: G; ret?: G; yok?: G }) {
 const top = (nisapTuru: "BASIT" | "NITELIKLI" | "OYBIRLIGI", sira: 1 | 2 = 1): ToplantiBilgisi => ({ sira, gundem: [{ id: "G1", nisapTuru }] });
 
 describe("HS-41 çağrı süresi (KR-25)", () => {
-  it("HS-41: FARK sayımı: 11-30 -> 12-15 fark 15 uygun; 12-01 fark 14 uyarı (engel değil)", () => {
+  it("HS-41 varsayılan (ONAY-18, 2026-12-04, TAM_GUN_HARIC fark >= 16): 11-29 uygun; 11-30 uyarı (fark 15); 12-01 uyarı (fark 14, engel değil)", () => {
+    const a = cagriKontrol("2026-11-29", "2026-12-15", "2026-12-22");
+    expect(a.cagriGun).toBe(16); expect(a.cagriSaglandi).toBe(true);
+    const b = cagriKontrol("2026-11-30", "2026-12-15", "2026-12-22");
+    expect(b.cagriGun).toBe(15); expect(b.cagriSaglandi).toBe(false); expect(b.uyarilar.length).toBeGreaterThan(0);
+    const c = cagriKontrol("2026-12-01", "2026-12-15", "2026-12-22");
+    expect(c.cagriGun).toBe(14); expect(c.cagriSaglandi).toBe(false); expect(c.uyarilar.length).toBeGreaterThan(0);
+  });
+  it("HS-41 eski değer (ayar cagriSayim=FARK, fark >= 15): 11-30 uygun; 12-01 uyarı", () => {
     const a = cagriKontrol("2026-11-30", "2026-12-15", "2026-12-22", { cagriSayim: "FARK" });
     expect(a.cagriGun).toBe(15); expect(a.cagriSaglandi).toBe(true);
     const b = cagriKontrol("2026-12-01", "2026-12-15", "2026-12-22", { cagriSayim: "FARK" });
     expect(b.cagriGun).toBe(14); expect(b.cagriSaglandi).toBe(false); expect(b.uyarilar.length).toBeGreaterThan(0);
-  });
-  it("Q-3 varsayılan (ONAY-18): çağrı ve toplantı günü hariç tam 15 gün => fark >= 16; HS-41 fark 15 burada UYARI (belge ile çelişki, raporda)", () => {
-    expect(cagriKontrol("2026-11-30", "2026-12-15", "2026-12-22").cagriSaglandi).toBe(false);
-    expect(cagriKontrol("2026-11-29", "2026-12-15", "2026-12-22").cagriSaglandi).toBe(true);
   });
 });
 
@@ -94,7 +98,7 @@ describe("HS-46 ikinci toplantıda karar, eşitlik (KR-29)", () => {
   });
   it("HS-46: kabul 6/1300 -> KABUL", () => { expect(r([6, 1300], [4, 1100]).gundem[0]!.sonuc).toBe("KABUL"); });
   it("HS-46: kabul 6/1200 -> pay eşitliği KABUL EDİLMEDİ", () => { expect(r([6, 1200], [4, 1200]).gundem[0]!.sonuc).toBe("RET"); });
-  it("Q-4 ayarı (ONAY-18 bekliyor): YALNIZ_SAYI ile kabul 6/1200 KABUL; varsayılan SAYI_VE_PAY RET", () => {
+  it("Q-4 ayarı (ONAY-18 (2026-12-04) onaylı varsayılan): YALNIZ_SAYI ile kabul 6/1200 KABUL; varsayılan SAYI_VE_PAY RET", () => {
     expect(r([6, 1200], [4, 1200], { ikinciToplantiOlcut: "YALNIZ_SAYI" }).gundem[0]!.sonuc).toBe("KABUL");
   });
 });

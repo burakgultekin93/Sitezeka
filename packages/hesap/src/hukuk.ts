@@ -89,7 +89,7 @@ export function donemKiraylaKesisir(donem: string, kiraBasi: Tarih, kiraSonu: Ta
 }
 
 /**
- * KR-16: kiracı yalnız kira süresiyle kesişen dönemlerin kalan anaparasından sorumlu (tazminat hariç, Q-2 // ONAY-18 bekliyor);
+ * KR-16: kiracı yalnız kira süresiyle kesişen dönemlerin kalan anaparasından sorumlu (tazminat hariç, Q-2 // ONAY-18 (2026-12-04) onaylı varsayılan);
  * tutar hiçbir halde malikin toplam kalan anaparasını aşamaz.
  */
 export function kiraciSorumluluk(
@@ -161,7 +161,7 @@ export interface IhtarSonuc {
 }
 
 /**
- * KR-20 / Q-5 (ONAY-18 bekliyor): eşik yalnız ANAPARA üzerinden; "aylık aidat" = en son vadeli dönemin özgün tutarı.
+ * KR-20 / Q-5 (ONAY-18 (2026-12-04) onaylı varsayılan): eşik yalnız ANAPARA üzerinden; "aylık aidat" = en son vadeli dönemin özgün tutarı.
  * Varsayılan eşik = 2 × bu tutar.
  */
 export function ihtarEsikVarsayilan(donemler: IhtarDonem[]): number {

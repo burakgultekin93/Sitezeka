@@ -152,7 +152,7 @@ function gundemSonucu(
     const [to, tp] = toplam();
     const [ko, kp] = katilan();
     const tGecti = to.saglandi && tp.saglandi;
-    // Q-4 (ONAY-18 bekliyor): ikinci toplantıda yalnız sayı ölçütü ayarı.
+    // Q-4 (ONAY-18 (2026-12-04) onaylı varsayılan): ikinci toplantıda yalnız sayı ölçütü ayarı.
     const yalnizSayi = ikinci && ayar.ikinciToplantiKurali === "NISAP_ARANMAZ" && ayar.ikinciToplantiOlcut === "YALNIZ_SAYI";
     const kGecti = ko.saglandi && (yalnizSayi || kp.saglandi);
     modeller = { TOPLAM: tGecti, KATILAN: kGecti };

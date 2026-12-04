@@ -17,7 +17,7 @@ export interface HesapAyar {
   /**
    * KR-17 / Q-2: kiracı ödemesi (sifat=KIRACI) belirleme yoksa nereye mahsup edilir?
    * KIRA_DONEMI_ONCE (varsayılan): önce kira süresiyle kesişen dönemlere (Borc.kiraDonemi), sonra normal sıra.
-   * CARI_SIRASI: malik carisindeki normal mahsup sırası. // ONAY-18 bekliyor
+   * CARI_SIRASI: malik carisindeki normal mahsup sırası. // ONAY-18 (2026-12-04) onaylı varsayılan
    */
   kiraciOdemeMahsup?: "KIRA_DONEMI_ONCE" | "CARI_SIRASI";
 }
@@ -30,7 +30,7 @@ export const VARSAYILAN_AYAR: HesapAyar = {
   tazminatSirasi: "TAZMINAT_ONCE",
   kalemSirasi: "AIDAT,YAKIT,DEMIRBAS,ELEKTRIK,SU,DOGALGAZ,DIGER",
   tazminatsizKalemler: ["DEVIR"],
-  kiraciOdemeMahsup: "KIRA_DONEMI_ONCE", // ONAY-18 bekliyor (Q-2)
+  kiraciOdemeMahsup: "KIRA_DONEMI_ONCE", // ONAY-18 (2026-12-04) onaylı varsayılan (Q-2)
 };
 
 export interface Borc {
