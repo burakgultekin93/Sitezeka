@@ -190,3 +190,35 @@ test("1440px sakin ekstre tablosu", async ({ page }) => {
   await page.goto("/sakin/B-7");
   await ekranKaydet(page, { path: `${EKRAN}/masaustu-ana-ekran.png` });
 });
+
+test("cila: 390px davet kartları yatay kaymaz; sakin ana ekranı katlanır bölümler + ana ekrana ekle ipucu kapanır", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ayarlar/davet");
+  await expect(page.getByTestId("davet-kartlar")).toBeVisible();
+  await expect(page.getByTestId("davet-liste")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-davet-liste.png` });
+
+  await page.goto("/sakin/B-7");
+  await expect(page.getByTestId("ana-ekrana-ekle")).toBeVisible();
+  await expect(page.getByTestId("nereye-gitti").locator("summary")).toBeVisible();
+  await expect(page.getByTestId("nereye-gitti").getByText("Ortak giderlerden")).toBeVisible();
+  expect(await page.getByTestId("nereye-gitti").evaluate((e) => (e as HTMLDetailsElement).open)).toBe(false);
+  await page.getByTestId("site-ozeti").locator("summary").click();
+  await expect(page.getByTestId("site-ozeti").getByText(/Aidat toplama oranı/)).toBeVisible();
+  await page.getByTestId("ana-ekrana-kapat").click();
+  await expect(page.getByTestId("ana-ekrana-ekle")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("borc-karti")).toBeVisible();
+  await expect(page.getByTestId("ana-ekrana-ekle")).toHaveCount(0);
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-ana-ekran.png`, fullPage: true });
+});
+
+test("cila: 390px KVKK başvuru talep türü kesilmez", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/giris/kvkk/basvuru");
+  const t = page.getByTestId("talep-turu");
+  await expect(t).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await ekranKaydet(t, { path: `${EKRAN}/mobil-kvkk-talep-turu.png` });
+});

@@ -31,6 +31,8 @@ test("sakin portalı: B-7 borcu, ödeme bildirimi bakiyeyi değiştirmez, başka
   expect(govde).not.toMatch(/\bB-3\b/);
   expect(govde).not.toMatch(/\b[A-C]-(?!7\b)\d{1,3}\b/);
 
+  await page.getByTestId("nereye-gitti").locator("summary").click();
+  await page.getByTestId("site-ozeti").locator("summary").click();
   await page.getByTestId("nereye-gitti").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("nereye-gitti")).toContainText("arsa payı");
   await ekranKaydet(page.getByTestId("nereye-gitti"), { path: `${EKRAN}/mobil-nereye-gitti.png` });

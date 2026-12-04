@@ -14,6 +14,8 @@ type Gonderim = Extract<Awaited<ReturnType<typeof sakinDavetGonderDemo>>, { ok: 
 type Atlanan = { daire: string; neden: string }[];
 
 const TON = { TASLAK: "warning", ONAYLANDI: "primary", GONDERILDI_DEMO: "accent" } as const;
+type Satir = Liste["davetler"][number];
+const notMetni = (d: Satir) => d.girisYapti ? `Giriş: ${tarih(d.girisTarihi)}` : d.jetonSuresiDoldu ? "Bağlantı süresi doldu" : d.durum === "GONDERILDI_DEMO" ? `Bağlantı ${tarih(d.sonGecerlilik)} tarihine kadar geçerli` : d.durum === "ONAYLANDI" ? `Onay: ${tarih(d.onayTarihi)}` : "Telefon numarasını kontrol edin";
 const tarih = (iso: string | null) => (iso ? tarihBicim(iso.slice(0, 10)) : "—");
 
 export function DavetPaneli({ ilk }: { ilk: Liste }) {
@@ -99,7 +101,7 @@ export function DavetPaneli({ ilk }: { ilk: Liste }) {
           <p className="text-sm text-muted-foreground">&quot;Davet listesi oluştur&quot; ile telefonu kayıtlı dairelerden liste hazırlayın.</p>
         </Card>
       ) : (
-        <Card className="overflow-x-auto" data-testid="davet-liste">
+        <Card className="overflow-x-auto max-md:hidden" data-testid="davet-liste">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
@@ -122,6 +124,21 @@ export function DavetPaneli({ ilk }: { ilk: Liste }) {
             </tbody>
           </table>
         </Card>
+      )}
+
+      {liste.davetler.length > 0 && (
+        <ul className="space-y-2 md:hidden" data-testid="davet-kartlar" aria-label="Davet listesi">
+          {liste.davetler.map((d) => (
+            <li key={d.id}><Card className="flex items-start gap-3 p-3" data-testid="davet-kart" data-daire={d.daireKod}>
+              <input type="checkbox" className="mt-1 size-6 shrink-0" aria-label={`${d.daireKod} dairesini seç`} checked={secili.has(d.id)} disabled={d.girisYapti} onChange={() => degistir(d.id)} />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{d.daireKod}</span><Badge tone={d.girisYapti ? "success" : TON[d.durum]}>{d.durumEtiketi}</Badge></div>
+                <p className="text-sm tabular-nums">{d.telefonMaskeli}</p>
+                <p className="text-xs text-muted-foreground">{notMetni(d)}</p>
+              </div>
+            </Card></li>
+          ))}
+        </ul>
       )}
 
       {onizleme && (
