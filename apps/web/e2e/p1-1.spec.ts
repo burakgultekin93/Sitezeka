@@ -23,8 +23,11 @@ test("A1-A5 davet bağlantısı -> kod -> giriş -> ana ekran -> ekstre -> belge
   await page.getByTestId("daire-kod").fill("b-3");
   await page.getByTestId("giris-yap").click();
 
-  // B-3 aydınlatmayı seed'de zaten okudu: kapı çıkmaz (kapının kendisi ikinci testte, B-11 ile)
+  // B-3 aydınlatmayı okumadı (seed): tam ekran Okudum kapısı çıkar, geçilmeden borç kartı yok
   await expect(page).toHaveURL(/\/sakin\/B-3$/);
+  await expect(page.getByTestId("okudum-kapisi")).toBeVisible();
+  await expect(page.getByTestId("borc-karti")).toHaveCount(0);
+  await page.getByTestId("kapi-okudum").click();
   await expect(page.getByTestId("okudum-kapisi")).toHaveCount(0);
 
   // A2 ana ekran

@@ -124,7 +124,8 @@ async function main() {
 
   for (const k of kisiJ.kisiler) {
     const kisi = await prisma.kisi.create({
-      data: { siteId, ad: `${k.ad} ${k.soyad}`, telefon: k.telefon, eposta: k.eposta },
+      // P1-1 demo: "telefonsuz daire" örneği için A-9 ve A-10 kişilerinin telefonu boş (para/bakiye etkisi yok).
+      data: { siteId, ad: `${k.ad} ${k.soyad}`, telefon: ["A-9", "A-10"].includes(k.daireId) ? null : k.telefon, eposta: k.eposta },
     });
     await prisma.daireKisi.create({
       data: {

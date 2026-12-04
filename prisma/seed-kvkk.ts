@@ -15,7 +15,8 @@ export async function kvkkSeed(prisma: PrismaClient, siteId: string): Promise<{ 
     const k = await prisma.rizaKaydi.create({ data: { siteId, daireId: r.d, rizaKodu: "R-1", islem: r.islem, surum: SURUM, tarih: topla(DEMO_BUGUN, r.t) } });
     await prisma.denetimIzi.create({ data: { siteId, tablo: "RizaKaydi", kayitId: k.id, islem: "OLUSTUR", kullanici: `sakin:${r.d}`, sonraki: JSON.stringify({ rizaKodu: "R-1", islem: r.islem }), neden: "Demo seed: rıza kaydı" } });
   }
-  for (const d of ["B-9", "B-3"]) {
+  // B-3: demo davet akışı (/d/DEMOJETONBUC) "Okudum" kapısını göstermek için okundu kaydı YOK; yalnız B-9 okumuş.
+  for (const d of ["B-9"]) {
     const k = await prisma.aydinlatmaOkundu.create({ data: { siteId, daireId: d, metinKodu: "aydinlatma", surum: SURUM, tarih: topla(DEMO_BUGUN, -20) } });
     await prisma.denetimIzi.create({ data: { siteId, tablo: "AydinlatmaOkundu", kayitId: k.id, islem: "OLUSTUR", kullanici: `sakin:${d}`, sonraki: JSON.stringify({ metinKodu: "aydinlatma", surum: SURUM }), neden: "Demo seed: aydınlatma okundu" } });
   }
