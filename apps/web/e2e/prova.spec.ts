@@ -52,7 +52,7 @@ async function adim(no: string, ad: string, beklenen: string, fn: () => Promise<
   if (sure > 3000) not = `${not ? not + " · " : ""}YAVAŞ (${(sure / 1000).toFixed(1)} sn)`;
   satirlar.push({ no, adim: ad, beklenen, gercek, durum, sure_ms: sure, not });
   if (opts.shot) {
-    await (globalThis as unknown as { __page: Page }).__page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await (globalThis as unknown as { __page: Page }).__ekranKaydet(page, { path: path.join(PROVA, `${opts.shot}.png`), fullPage: true }).catch(() => {});
+    await (globalThis as unknown as { __page: Page }).__page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet((globalThis as unknown as { __page: Page }).__page, { path: path.join(PROVA, `${opts.shot}.png`), fullPage: true }).catch(() => {});
   }
 }
 
