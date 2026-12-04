@@ -61,7 +61,7 @@ export default async function PanelSayfasi() {
             <p className="text-2xl font-semibold leading-none tabular-nums">{p.bekleyenOdemeBildirimi}</p>
             <p className="mt-1 text-sm text-muted-foreground">Onay bekleyen ödeme bildirimi (sakinlerden gelen &quot;ödedim&quot; bildirimleri)</p>
           </div>
-          <Badge tone="neutral">Onay ekranı yakında</Badge>
+          <LinkButton href="/tahsilat/bildirimler" variant="outline" data-testid="bildirim-incele">İncele →</LinkButton>
         </Card>
       </section>
 

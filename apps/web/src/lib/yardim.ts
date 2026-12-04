@@ -46,6 +46,11 @@ export const YARDIM: Record<string, YardimIcerik> = {
     neIseYarar: "Dairenin yaptığı ödemeyi kaydedersiniz. Para en eski borçtan başlayarak düşer; kaydetmeden önce nasıl düşeceğini görürsünüz.",
     adimlar: ["Daireyi, tutarı ve ödeme tarihini girin.", "Önizlemede paranın hangi borçlara düştüğünü kontrol edin.", "Onaylayın; makbuz hazır olur."],
   },
+  "/tahsilat/bildirimler": {
+    baslik: "Ödeme bildirimleri",
+    neIseYarar: "Sakinlerin portaldan \"ödedim\" diye bildirdiği ödemeleri onaylarsınız. Sistem bankada karşılığını arar; siz onaylamadan hiçbir şey kaydedilmez.",
+    adimlar: ["Bildirimin yanındaki banka eşleşmesine bakın; gerekirse doğru hareketi seçin.", "\"Onayla\"ya basın, paranın hangi borçlara düşeceğini kontrol edin.", "Onaylayın; makbuz kesilir. Yanlışsa \"Reddet\" deyip nedenini yazın."],
+  },
   "/kasa": {
     baslik: "Kasa ve banka",
     neIseYarar: "Sitenin parasının hangi hesapta ne kadar olduğunu gösterir. Hesaplar arası aktarım ve aidat dışı gelirleri de buradan girersiniz.",

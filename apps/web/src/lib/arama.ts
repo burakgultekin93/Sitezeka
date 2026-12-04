@@ -17,6 +17,7 @@ export interface Islem { baslik: string; href: string; anahtar: string }
 /** Yönetici işleri. Hedef sayfa o role açık değilse (menü yetkisi) sonuçta görünmez. */
 export const ISLEMLER: Islem[] = [
   { baslik: "Tahsilat gir", href: "/tahsilat", anahtar: "tahsilat ode odeme al para geldi makbuz kasaya" },
+  { baslik: "Ödeme bildirimlerini onayla", href: "/tahsilat/bildirimler", anahtar: "odeme bildirim bildirimi onayla sakin odedim eslestir makbuz" },
   { baslik: "Fatura ekle", href: "/faturalar", anahtar: "fatura gir yukle fotograf ocr elektrik su dogalgaz" },
   { baslik: "Gider gir", href: "/giderler", anahtar: "gider harcama masraf tedarikci" },
   { baslik: "Borçlandır", href: "/borclandir", anahtar: "borclandir aidat ek borc tahakkuk donem" },
