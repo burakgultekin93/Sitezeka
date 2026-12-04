@@ -142,6 +142,7 @@ model Site {
   ayar          SiteAyar?
   bloklar       Blok[]
   daireler      Daire[]
+  odemeBildirimleri OdemeBildirimi[]
   kisiler       Kisi[]
   daireKisileri DaireKisi[]
   kalemler      Kalem[]
@@ -235,6 +236,7 @@ model Daire {
   kisiler     DaireKisi[]
   tahakkuklar Tahakkuk[]
   odemeler    Odeme[]
+  odemeBildirimleri OdemeBildirimi[]
   giderDagitimlari GiderDagitim[]
   bankaHareketleri BankaHareket[] @relation("OneriDaire")
   katilimlar Katilim[]
@@ -780,6 +782,37 @@ model KasaHesap {
   sira     Int      @default(0)
 
   @@index([siteId])
+}
+
+enum BildirimDurumu {
+  BEKLIYOR
+  ONAYLANDI
+  REDDEDILDI
+}
+
+// P0-5: sakinin "ödedim" bildirimi. Bakiyeyi DEĞİŞTİRMEZ; yönetici onaylayınca tahsilat (Odeme+Mahsup+fiş+Makbuz) kaydedilir.
+// Karar tek yönlüdür (BEKLIYOR -> ONAYLANDI | REDDEDILDI); kayıt silinmez.
+model OdemeBildirimi {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id])
+  daireId     String
+  daire       Daire    @relation(fields: [daireId], references: [id])
+  tutarKurus  Int
+  tarih       DateTime // sakinin bildirdiği ödeme tarihi
+  not         String?
+  bildiren    String   // "sakin:B-7"
+  durum       BildirimDurumu @default(BEKLIYOR)
+  olusturma   DateTime @default(now())
+  kararZamani DateTime?
+  kararVeren  String?
+  redNedeni   String?
+  odemeId        String? @unique // onaylanınca oluşan Odeme
+  bankaHareketId String? @unique // eşleştirilen banka hareketi (aynı hareket iki bildirime bağlanamaz)
+  makbuzNo       String? // "2026-000123"
+
+  @@index([siteId, durum])
+  @@index([siteId, daireId])
 }
 
 model Makbuz {

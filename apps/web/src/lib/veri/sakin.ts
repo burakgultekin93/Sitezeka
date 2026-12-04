@@ -89,11 +89,8 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
     return { gider: ad, donem: g.gider.donem, tutarKurus: g.tutarKurus, anahtar, metin: `${ad}: ${tl(g.tutarKurus)}, ${anahtar}` };
   });
 
-  const bildirimler = await db.denetimIzi.findMany({ where: { siteId: site.id, tablo: "OdemeBildirimi", kayitId: daireSatiri.id }, orderBy: { zaman: "desc" } });
-  const bekleyenBildirimler = bildirimler
-    .map((b) => JSON.parse(b.sonraki ?? "{}") as { tur?: string; durum?: string; daire?: string; tarih?: string; tutarKurus?: number; not?: string | null })
-    .filter((b) => b.tur === "ODEME_BILDIRIMI" && b.durum === "BEKLIYOR" && b.daire === kod)
-    .map((b) => ({ tarih: b.tarih ?? "", tutarKurus: b.tutarKurus ?? 0, not: b.not ?? null }));
+  const bildirimler = await db.odemeBildirimi.findMany({ where: { siteId: site.id, daireId: daireSatiri.id, durum: "BEKLIYOR" }, orderBy: [{ olusturma: "desc" }, { id: "desc" }] });
+  const bekleyenBildirimler = bildirimler.map((b) => ({ tarih: b.tarih.toISOString().slice(0, 10), tutarKurus: b.tutarKurus, not: b.not }));
 
   return {
     daire: kod, sakin: d.sakin, borcKurus: d.borcKurus, alacakKurus: d.bakiye.alacakBakiyesiKurus,

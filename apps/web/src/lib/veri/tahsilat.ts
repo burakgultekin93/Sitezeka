@@ -318,12 +318,16 @@ async function sonrakiMakbuzNo(tx: Istemci, siteId: string, yil: number): Promis
 }
 
 // ---------------------------------------------------------------- elle tahsilat
-export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): Promise<TahsilatSonuc> {
-  girdiDogrula(g, bugun);
+/** Tahsilat kaynağı seçenekleri (ödeme bildirimi onayı banka hareketini bağlayabilir). */
+export interface TahsilatSecenek { kaynak?: "MANUEL" | "BANKA"; bankaHareketId?: string; neden?: string }
+
+/**
+ * Tahsilatın tek-transaction gövdesi (Odeme + mahsup + TAHSILAT fişi + Makbuz + DenetimIzi). Çağıran transaction'ı açar:
+ * ödeme bildirimi onayı bildirim durumunu aynı transaction'da kapatır (yarım iş kalmaz).
+ */
+export async function tahsilatTx(tx: Istemci, siteId: string, g: TahsilatGirdi, bugun: string, sec: TahsilatSecenek = {}): Promise<TahsilatSonuc> {
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
-  const site = await siteGetir();
-  const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  {
     const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
     const kilit = ayarSatiri.kilitTarihi ? iso(ayarSatiri.kilitTarihi) : null;
     const b = await daireBaglami(tx, siteId, g);
@@ -338,8 +342,8 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
     const makbuzNo = await sonrakiMakbuzNo(tx, siteId, yil);
     const odeme = await tx.odeme.create({
       data: {
-        siteId, daireId: b.daireId, tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kaynak: "MANUEL", cariId: cari.id, kasaHesapId: kasa.kasaHesapId,
-        yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina,
+        siteId, daireId: b.daireId, tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kaynak: sec.kaynak ?? "MANUEL", cariId: cari.id, kasaHesapId: kasa.kasaHesapId,
+        yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, ...(sec.bankaHareketId ? { bankaHareketId: sec.bankaHareketId } : {}),
       },
     });
     const fisAciklama = `Tahsilat — ${b.daireKod}${aciklama ? `: ${aciklama}` : ""}`;
@@ -350,7 +354,7 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
     const mahsupToplam = c.kirilim.reduce((s, x) => s + x.tutarKurus, 0);
     await tx.denetimIzi.createMany({
       data: [
-        { siteId, tablo: "Odeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daire: b.daireKod, cariId: cari.id, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, fisNo: c.fisNo, avansKurus: c.avansKurus }), neden: aciklama || "Elle tahsilat" },
+        { siteId, tablo: "Odeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daire: b.daireKod, cariId: cari.id, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, fisNo: c.fisNo, avansKurus: c.avansKurus, ...(sec.bankaHareketId ? { bankaHareketId: sec.bankaHareketId } : {}) }), neden: sec.neden ?? (aciklama || "Elle tahsilat") },
         { siteId, tablo: "Makbuz", kayitId: makbuz.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ no: makbuzNoMetni(yil, makbuzNo), odemeId: odeme.id, tutarKurus: g.tutarKurus }), neden: "Tahsilat makbuzu" },
       ],
     });
@@ -359,7 +363,13 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
       odemeId: odeme.id, makbuzId: makbuz.id, makbuzNo: makbuzNoMetni(yil, makbuzNo), fisId: c.fisId, fisNo: c.fisNo, kirilim: c.kirilim,
       mahsupToplamKurus: mahsupToplam, avansKurus: c.avansKurus, kalanBorcKurus: kalan, ekFisSayisi: c.ekFis,
     };
-  }, yeniTx);
+  }
+}
+
+export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): Promise<TahsilatSonuc> {
+  girdiDogrula(g, bugun);
+  const site = await siteGetir();
+  return db.$transaction((tx) => tahsilatTx(tx, site.id, g, bugun), yeniTx);
 }
 
 // ---------------------------------------------------------------- iptal (ters fiş)

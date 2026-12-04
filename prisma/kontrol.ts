@@ -194,7 +194,7 @@ async function main() {
     "|---|---|---|---|---|", ...satirlar, "",
   ].join("\n");
   console.log(md);
-  writeFileSync(resolve(__dirname, "../demo-dosyalar/demo-veri/borc-ozeti.md"), md);
+  if (!process.env.KONTROL_OZET_YAZMA) writeFileSync(resolve(__dirname, "../demo-dosyalar/demo-veri/borc-ozeti.md"), md); // testler (geçici DB) KONTROL_OZET_YAZMA=1 ile depo dosyasını ezmez
   if (borclular.length < 4) hata = true;
   console.log(hata ? "KONTROL BAŞARISIZ" : "KONTROL TAMAM");
   process.exitCode = hata ? 1 : 0;

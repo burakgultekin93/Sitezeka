@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/index";
-import { finansBackfill, makbuzSeed } from "./seed-finans";
+import { bildirimSeed, finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
 
 const prisma = new PrismaClient();
@@ -41,6 +41,7 @@ async function temizle() {
     await prisma.sayac.deleteMany({ where: w });
     await prisma.yevmiyeSatir.deleteMany({ where: w });
     await prisma.yevmiyeFis.deleteMany({ where: w });
+    await prisma.odemeBildirimi.deleteMany({ where: w }); // P0-5 (daireden önce)
     await prisma.makbuz.deleteMany({ where: w });
     await prisma.giderOdeme.deleteMany({ where: w });
     await prisma.hariciGelir.deleteMany({ where: w });
@@ -250,6 +251,7 @@ async function main() {
   const fin = await finansBackfill(prisma, siteId, ayar);
   console.log(`Finans: ${fin.fis} fiş, ${fin.cari} cari`);
   console.log(`V3-D2: ${await makbuzSeed(prisma, siteId)} makbuz`);
+  console.log(`P0-5: ${await bildirimSeed(prisma, siteId, daireId)} bekleyen ödeme bildirimi`);
   const v2 = await iletisimSayacSeed(prisma, siteId);
   console.log(`V2-07/08: ${v2.sablon} şablon, ${v2.sayac} sayaç, ${v2.okuma} okuma`);
   // V2-09: demo kullanıcılar (TAMAMEN SAHTE telefon; giriş kodu DEMO'da ekranda gösterilir)

@@ -339,3 +339,24 @@ export async function makbuzSeed(prisma: PrismaClient, siteId: string): Promise<
   await prisma.siteAyar.update({ where: { siteId }, data: { sonMakbuzNo: odemeler.length } });
   return odemeler.length;
 }
+
+/**
+ * P0-5: 3 bekleyen sakin ödeme bildirimi (panel rozeti = 3). Bakiye/yevmiye DEĞİŞMEZ (onaylanana dek).
+ *  A-2: 2.439,02 TL, 02.11 — banka hareketi "ODMEE A-2" (01.11, aynı tutar) ile NET eşleşir (açıklamada daire kodu; borç tutardan büyük, avans oluşmaz).
+ *  B-11: 1.050,00 TL, 26.11 — eşleşen hareket yok (yönetici bankada görüp elle onaylar ya da reddeder).
+ *  B-15: 1.111,59 TL, 26.11 — "OZLEM AKGUL AIDAT" hareketi tutar+tarihle uyar ama açıklamada daire kodu yok (net değil, doğrulama ister).
+ */
+export async function bildirimSeed(prisma: PrismaClient, siteId: string, daireId: Record<string, string>): Promise<number> {
+  const liste = [
+    { d: "A-2", kurus: 243902, tarih: "2026-11-02", not: "Havale yaptım, açıklamaya daire numarasını yazdım." },
+    { d: "B-11", kurus: 105000, tarih: "2026-11-26", not: "Kasım aidatı için EFT yaptım." },
+    { d: "B-15", kurus: 111159, tarih: "2026-11-26", not: null },
+  ];
+  for (const x of liste) {
+    const b = await prisma.odemeBildirimi.create({ data: { siteId, daireId: daireId[x.d]!, tutarKurus: x.kurus, tarih: gun(x.tarih), not: x.not, bildiren: `sakin:${x.d}` } });
+    await prisma.denetimIzi.create({
+      data: { siteId, tablo: "OdemeBildirimi", kayitId: b.id, islem: "OLUSTUR", kullanici: `sakin:${x.d}`, sonraki: JSON.stringify({ durum: "BEKLIYOR", tutarKurus: x.kurus, tarih: x.tarih }), neden: "Demo seed: sakin ödeme bildirimi; yönetici onayı bekliyor" },
+    });
+  }
+  return liste.length;
+}
