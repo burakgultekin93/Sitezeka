@@ -58,9 +58,10 @@ test("F-3: önizleme, demo açıklaması, rakamlı düzenleme reddi, indirme ona
   await expect(pencere).toContainText("taslak");
   await expect(page.getByTestId("indir-onayla")).toBeDisabled();
   await page.getByTestId("indir-okudum").check();
-  const [yeni] = await Promise.all([context.waitForEvent("page"), page.getByTestId("indir-onayla").click()]);
-  await yeni.waitForLoadState();
-  await expect(page.getByTestId("indir-tamam")).toBeVisible();
-  await expect(yeni.locator("body")).toContainText("TASLAK");
+  // Paket route'u ilk istekte (next dev) soğuk derlenebilir: sekme önce boş açılır, içerik gelince blob'a yönlenir.
+  // Bu yüzden sabit 20 sn yerine uzun zaman aşımıyla önce yeni sekmenin içeriğini, sonra ana sayfadaki "tamam" iletisini bekleriz.
+  const [yeni] = await Promise.all([context.waitForEvent("page", { timeout: 30000 }), page.getByTestId("indir-onayla").click()]);
+  await expect(yeni.locator("body")).toContainText("TASLAK", { timeout: 90000 });
   await expect(yeni.locator("body")).toContainText("yapay zekâ");
+  await expect(page.getByTestId("indir-tamam")).toBeVisible({ timeout: 30000 });
 });
