@@ -4,8 +4,13 @@ import { CheckCircle2, ChevronDown, Clock, Hourglass, ArrowLeft } from "lucide-r
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
+import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
+import { BUGUN, siteGetir } from "@/lib/veri/daireler";
+import { okunduSorgula, rizaDurumu } from "@/lib/veri/kvkk";
+import { GizlilikKarti } from "@/components/sakin/gizlilik-karti";
 import { OdemeBildirFormu } from "@/components/sakin/odeme-bildir-formu";
-import { BUGUN } from "@/lib/veri/daireler";
+import { YaklasanOdemelerKarti } from "@/components/sakin/yaklasan-odemeler";
+import { yaklasanOdemeler } from "@/lib/veri/ileri-tarihli";
 import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
@@ -17,6 +22,10 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
   await sakinErisimi(decodeURIComponent(daire)).catch(() => notFound()); // sakin yalnız kendi dairesi (middleware + sayfa)
   const o = await sakinOzeti(decodeURIComponent(daire));
   if (!o) notFound();
+  const yaklasan = await yaklasanOdemeler(o.daire, 50); // yetki yukarıda sakinErisimi ile; borç kartına dahil edilmez
+  const siteKvkk = (await siteGetir()).id;
+  const rizaIlk = (await rizaDurumu(siteKvkk, o.daire, "R-1")).verildi;
+  const okunduIlk = (await okunduSorgula(siteKvkk, o.daire)).okundu;
   const s = await siteSeffafligi();
   const enBuyuk = Math.max(1, ...s.giderKategorileri.map((k) => k.tutarKurus));
 
@@ -27,7 +36,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           <p className="text-sm text-muted-foreground">Merhaba, {o.sakin}</p>
           <p className="text-lg font-semibold">Daire {o.daire}</p>
         </div>
-        <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> Daire değiştir</LinkButton>
+        <div className="flex items-center gap-1"><YardimDugmesi yol="/sakin/[id]" /><LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> Daire değiştir</LinkButton></div>
       </div>
 
       {/* Borç kartı */}
@@ -75,6 +84,8 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           <OdemeBildirFormu daire={o.daire} bugun={BUGUN} />
         </div>
       </Card>
+
+      <YaklasanOdemelerKarti veri={yaklasan} />
 
       {/* Son ödemeler */}
       <section aria-labelledby="son-odemeler">
@@ -156,6 +167,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           </div>
         </Card>
       </section>
+      <GizlilikKarti daire={o.daire} rizaIlk={rizaIlk} okunduIlk={okunduIlk} />
     </div>
   );
 }

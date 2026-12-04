@@ -92,6 +92,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
           {cariler.map((c) => (
             <LinkButton key={c.cariId} href={`/cari/${c.cariId}`} variant="outline" data-testid="cari-ekstre-link">Cari ekstre{cariler.length > 1 ? ` · ${c.tur === "MALIK" ? "Malik" : "Kiracı"}` : ""}</LinkButton>
           ))}
+          <LinkButton href={`/ileri-tarihli?daire=${encodeURIComponent(d.id)}`} variant="outline" data-testid="odeme-plani-link">Ödeme planı</LinkButton>
         </div>
       </SayfaBasligi>
       <BakiyeGorunum kartlar={kartlar} satirlar={satirlar} toplamKurus={s.borcBakiyesiKurus} alacakKurus={s.alacakBakiyesiKurus} />

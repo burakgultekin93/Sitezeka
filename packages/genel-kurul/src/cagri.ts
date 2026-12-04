@@ -25,8 +25,10 @@ export function cagriKontrol(
   const a = { ...VARSAYILAN_AYAR, ...ayar };
   const uyarilar: string[] = [];
   const cagriGun = gunFarki(cagriTarihi, birinciTarih);
-  const cagriSaglandi = cagriGun >= a.cagriGunu;
-  if (!cagriSaglandi) uyarilar.push(`Çağrı süresi ${cagriGun} gün; en az ${a.cagriGunu} gün gerekir (K-14, DOĞRULANMADI).`);
+  // ONAY-18 (2026-12-04) onaylı varsayılan (Q-3): TAM_GUN_HARIC => çağrı ve toplantı günü hariç tam cagriGunu gün => fark >= cagriGunu + 1.
+  const gerekenFark = a.cagriSayim === "FARK" ? a.cagriGunu : a.cagriGunu + 1;
+  const cagriSaglandi = cagriGun >= gerekenFark;
+  if (!cagriSaglandi) uyarilar.push(`Çağrı süresi ${cagriGun} gün (tarih farkı); en az ${gerekenFark} gün fark gerekir (K-14, DOĞRULANMADI).`);
   let ikinciAralikGun: number | null = null;
   let ikinciSaglandi: boolean | null = null;
   if (ikinciTarih) {
@@ -37,4 +39,30 @@ export function cagriKontrol(
     uyarilar.push("İkinci toplantı tarihi çağrıda belirtilmelidir (K-14).");
   }
   return { cagriGun, cagriSaglandi, ikinciAralikGun, ikinciSaglandi, uyarilar };
+}
+
+// ---------------------------------------------------------------- KR-34 olağan toplantı ayı
+export interface OlaganToplantiSonucu { uygun: boolean; uyarilar: string[] }
+/** Olağan toplantı ayı ayar ayı (varsayılan Ocak) dışındaysa UYARI (engel yok). */
+export function olaganToplantiKontrol(toplantiTarihi: string, olaganToplantiAyi = 1): OlaganToplantiSonucu {
+  const ay = Number(toplantiTarihi.slice(5, 7));
+  const uygun = ay === olaganToplantiAyi;
+  return { uygun, uyarilar: uygun ? [] : [`Olağan toplantı yönetim planındaki zamanda / ${olaganToplantiAyi}. ayda yapılmalıdır (K-13, DOĞRULANMADI).`] };
+}
+
+// ---------------------------------------------------------------- KR-35 iptal davası süresi (yalnız hatırlatma)
+function ayEkle(t: string, n: number): string {
+  const [y, m, d] = t.split("-").map(Number) as [number, number, number];
+  const toplam = y * 12 + (m - 1) + n;
+  const yy = Math.floor(toplam / 12), mm = (toplam % 12) + 1;
+  const son = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  return `${String(yy).padStart(4, "0")}-${String(mm).padStart(2, "0")}-${String(Math.min(d, son)).padStart(2, "0")}`;
+}
+export interface IptalDavaSuresi { iptalSonTarih: string; azamiSure: string; etiket: string }
+export function iptalDavaSuresi(kararTarihi: string, iptalDavaSuresiAy = 1, azamiSureAy = 6): IptalDavaSuresi {
+  return {
+    iptalSonTarih: ayEkle(kararTarihi, iptalDavaSuresiAy),
+    azamiSure: ayEkle(kararTarihi, azamiSureAy),
+    etiket: "hukuki hesap değildir",
+  };
 }

@@ -1,6 +1,8 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Download, FileText, Gavel, Info, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -80,7 +82,7 @@ function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[];
     if (!s.ok) return haber({ tur: "hata", metin: s.hata });
     setSonuc(s.sonuc);
     setSecili(new Set());
-    router.refresh();
+    sonraYenile(router);
   });
 
   if (tumAdaylar.length === 0 && !sonuc) return <BosDurum ikon={Gavel} baslik="Borçlu daire yok" aciklama="Borcu olan daire çıktığında burada listelenir; ihtar her zaman hazırlanabilir." />;
@@ -132,7 +134,7 @@ function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[];
       <Pencere acik={pencere} kapat={() => setPencere(false)} baslik={`${secili.size} daire için ihtar hazırlansın mı?`} testid="ihtar-pencere">
         <p className="mt-2 text-sm text-muted-foreground">Her daire için ayrı bir Word belgesi oluşur. Belgeler taslaktır; avukatınız onaylamadan göndermeyin.</p>
         <div className="mt-4 grid gap-3">
-          <label className="grid gap-1 text-sm font-medium">İhtar tarihi<Input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm font-medium">İhtar tarihi<TarihAlani value={tarih} onChange={(e) => setTarih(e.target.value)} /></label>
           <label className="grid gap-1 text-sm font-medium">Ödeme için tanınan gün<Input inputMode="numeric" value={gun} onChange={(e) => setGun(e.target.value.replace(/\D/g, ""))} /></label>
           <label className="grid gap-1 text-sm font-medium">Gönderim yöntemi
             <Select value={yontem} onChange={(e) => setYontem(e.target.value)}><option value="taahhütlü mektup">Taahhütlü mektup</option><option value="noter">Noter</option><option value="elden teslim">Elden teslim</option></Select>
@@ -180,7 +182,7 @@ function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h:
     const s = await icraOnBilgiUret(d.id);
     if (!s.ok) return haber({ tur: "hata", metin: s.hata });
     haber({ tur: "ok", metin: `${d.daireKod} için icra ön bilgi formu hazırlandı. Dosya satırından indirebilirsiniz; avukata iletilecek taslaktır.` });
-    router.refresh();
+    sonraYenile(router);
   });
   const guncelle = () => basla(async () => {
     if (!islem) return;
@@ -188,7 +190,7 @@ function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h:
     if (!s.ok) { haber({ tur: "hata", metin: s.hata }); return setIslem(null); }
     haber({ tur: "ok", metin: islem.hedef === "ICRADA" ? `${islem.dosya.daireKod} icrada olarak işaretlendi.` : `${islem.dosya.daireKod} dosyası kapatıldı.` });
     setIslem(null); setNot(""); setAvukat("");
-    router.refresh();
+    sonraYenile(router);
   });
 
   if (dosyalar.length === 0) return <BosDurum ikon={FileText} baslik="Henüz hukuk dosyası yok" aciklama="İhtar hazırladığınızda her daire için bir dosya açılır ve burada izlenir." />;

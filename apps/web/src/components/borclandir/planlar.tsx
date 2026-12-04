@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { CalendarClock, Play, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ export function Planlar({ planlar, daireler }: { planlar: PlanKaydi[]; daireler:
       });
       if (!s.ok) { setHata(s.hata); return; }
       setYeni(false); setF({ ...f, ad: "", tutar: "" });
-      router.refresh();
+      sonraYenile(router);
     });
   }
   function calistir() {
@@ -50,7 +51,7 @@ export function Planlar({ planlar, daireler }: { planlar: PlanKaydi[]; daireler:
       const s = await planCalistir();
       if (!s.ok) { setHata(s.hata); return; }
       setSonuclar(s.sonuclar);
-      router.refresh();
+      sonraYenile(router);
     });
   }
 

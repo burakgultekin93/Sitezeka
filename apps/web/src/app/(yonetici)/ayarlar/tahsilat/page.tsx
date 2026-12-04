@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { TahsilatAyarFormu } from "@/components/tahsilat-ayar-formu";
 import { ayarGetir, daireleriGetir } from "@/lib/veri/daireler";
@@ -21,6 +23,10 @@ export default async function TahsilatAyarSayfasi() {
         daireler={daireler.filter((d) => d.borcKurus > 0 || d.odemeler.length > 0).map((d) => ({ id: d.id, sakin: d.sakin }))}
         varsayilanDaire={daireler.some((d) => d.id === "B-7") ? "B-7" : daireler[0]!.id}
       />
+      <Link href="/ayarlar/kvkk" data-testid="ayar-kvkk-karti" className="mt-6 flex min-h-16 items-center gap-4 rounded-[var(--radius-card)] border border-border bg-card p-4 hover:bg-muted">
+        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><ShieldCheck className="size-5" aria-hidden /></span>
+        <span><span className="block font-semibold">KVKK metinleri</span><span className="block text-sm text-muted-foreground">Aydınlatma ve açık rıza metinlerini görün (taslak). →</span></span>
+      </Link>
     </>
   );
 }

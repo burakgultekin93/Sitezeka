@@ -8,3 +8,8 @@ export function kurusaCevir(tl: Decimal.Value): number {
 }
 
 export { Decimal };
+
+/** Kuruş listesini Decimal ile toplar (liste "Toplam" satırları için; float toplama yok). */
+export function kurusToplam(kuruslar: readonly number[]): number {
+  return kuruslar.reduce((t, k) => t.plus(k), new Decimal(0)).toNumber();
+}

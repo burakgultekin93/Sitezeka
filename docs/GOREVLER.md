@@ -123,3 +123,44 @@ Birim 198/198 · e2e 30/30 (prova dahil). Sıradaki: Burak'ın demo incelemesi �
 - Gelir-gider 'Bu yıl' açıklaması ilk döneme göre %1000 artış diyor (açılış/ilk ay etkisi?) — V2 QA turunda kontrol
 - Hukuk belgelerinde sahte IBAN sabiti var → IBAN alanı '________' olsun (önceki karar: belgelerde IBAN yok); birleşik ihtar indirmesinde 'yalnız yönetici içindir' uyarısı (frontend V2-10)
 | V2 | Dalga 1-3 tamam: e2e 62/62 (izole), birim testleri geçiyor | — | ✅ | | Not: denetçi gizli sayfaya adresle girebilir (yazma action'ları reddeder) — pilot |
+
+## V3 (plan: docs/YOL-HARITASI-V3.md) — dönem başlangıcı 2026-12-04
+Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde DOKUNULMAZ (başka oturum).
+| ID | Görev | Ajan | Durum | Bitti kriteri | Not |
+|---|---|---|---|---|---|
+| P0-1 | Menü 8 başlık | frontend | ✅ | | 2026-12-01 |
+| P0-1b | Menü sayı rozetleri | frontend | ✅ | | 2026-12-01 |
+| P0-8 | Elle giriş her yerde | frontend | ✅ | | 2026-12-01 |
+| V3-G0 | Render yayın hatası (3968cba sonrası) — yerel üretim derlemesi + düzeltme | backend → qa | ⛔ | pnpm build / docker build temiz | Yerelde temiz (docker yok, pnpm adımları); Render logu bekleniyor (İŞ-11) |
+| P0-2 | Ortak liste deseni kalan ekranlara (Tahsilat, Giderler, Raporlar, diğer listeler) | frontend → qa | ✅ | filtre/arama/sayfalama/toplam/Excel·Yazdır; e2e | Daireler, Cari, Banka tamam |
+| P0-3 | Ctrl+K komut çubuğu + genel arama (üst çubuk) | frontend → qa | ✅ | e2e | |
+| P0-5 | Ödeme bildirimi onay ekranı; paneldeki "yakında" kartı kalkar | backend + frontend → qa | ✅ | kuyruk → eşleşme önerisi → onay → makbuz; e2e | Backend bitti (2026-12-04, ekran bekliyor): OdemeBildirimi tablosu (migration 20261204131233), lib/veri/bildirim.ts + bildirim-actions.ts (kuyruk, eşleşme önerisi, onay, red), seed 3 bekleyen bildirim. Test: `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/p05-duman.ts` (kendi geçici DB'sini kurar). |
+| P0-6 | "Yakında"/yarım temizliği: iletişim e2e, gelir-gider % hatası, denetçi gizli sayfa | frontend + backend → qa | ✅ | e2e | V2-07/V2-08 ekranları var |
+| P0-7 | Her sayfada "?" yardım katmanı | frontend → qa | ✅ | e2e | video yeri Burak'ın işi |
+| V3-H1 | Onaylı hukuk varsayımlarını kodda kesinleştir + birim testleri | hukuk → backend → qa | ✅ | docs/hukuk/kesin-kurallar.md, her kurala test | ONAY-17 · QA 442/442 (docs/qa/qa-v3-h1.md); HS-41 ve HS-32a belgesi ONAY-18 kararına göre güncellenecek (hukuk); HS-38 test girdisi düzeltilecek (backend, düşük) |
+| V3-H2 | KVKK metinleri ürüne: giriş + sakin portalı bağlantısı, Ayarlar>KVKK | hukuk → frontend → qa | ✅ | metin TASLAK başlıklı; e2e | P1-8'in ilk parçası |
+| P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | ✅ | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
+| V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | ✅ | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
+| V3-D1 | QA P0-2/6 bulguları: tarih alanları tr-TR (YÜKSEK), 390px giderler tablosu taşıyor (ORTA), e2e ekran görüntülerini commit'li dosyaların üstüne yazmasın (ORTA) | frontend | ✅ | e2e + ekran | docs/qa/qa-v3-p0-2-6.md |
+| V3-D2 | Seed'de makbuz yok → Tahsilat "Son makbuzlar" boş; ödemelerden makbuz üret | backend | 🔄 | kontrol.ts temiz, kilit rakamlar aynı | Backend bitti (2026-12-04): seed 259 makbuz (no tarih sırasıyla, tutar/tarih/cari/kasa ödemeyle aynı; yevmiye/bakiye değişmez); kontrol.ts K-G. Test: `pnpm exec tsx scripts/test-db.ts <geçici.db>` + `DATABASE_URL=file:<geçici.db> pnpm exec tsx prisma/kontrol.ts`; demo:sifirla makbuzları da kurar. |
+| V3-H3 | ONAY-18 sonrası belge güncellemesi (HS-41, HS-32a yeni varsayılana; bayat notlar) + kodda "ONAY-18 bekliyor" yorumlarını kaldır | hukuk → backend | ✅ | belge = kod varsayılanı | |
+| P1-7a | Bilgi bankası içerik maddeleri (TASLAK) | hukuk | ✅ | docs/hukuk/bilgi-bankasi/*.md | ONAY-19 |
+| P1-7b | Bilgi bankası + icra dosyası + adres etiketi kodu | backend → frontend → qa | 🔄 backend ✅ | spec kabul kriterleri | ONAY-19; backend: lib/veri/{bilgi-bankasi,icra,adres-etiketi}(-actions).ts; bilgi bankası docs/hukuk/bilgi-bankasi/*.md dosyadan (tablo yok); test: `pnpm -r test` (scripts/p17b-duman.ts); frontend/QA sırada |
+| F-1 | İleri tarihli borç listesi | backend → frontend → qa | ✅ | docs/spec/ileri-tarihli-borc.md kabul kriterleri | ONAY-20 |
+| F-2 | Ödeme talimatı | backend → frontend → qa | ✅ | docs/spec/banka-talimati.md | ONAY-20 |
+<!-- F-2 backend BİTTİ: lib/veri/talimat.ts + talimat-actions.ts (yalnız YONETICI), BankaTalimati/BankaTalimatSatiri (migration banka_talimati), seed T-1 (TASLAK, 3 satır: Ekim elektrik + asansör + Aralık personel maaşı, tür KARISIK; yeni ONAYLI personel gideri FTR-2026-12-PER 26.500,00). Ödendi = giderOdeTx (320/335 B / 102 A, "TALIMAT-n"). Test: apps/web içinde `pnpm exec tsx --tsconfig tsconfig.json ../../scripts/f2-duman.ts`. Frontend/menü sırada. Ayrıca daire listesi icrada rozeti artık HukukDosyasi + IcraDosyasi(ACIK) birleşimi. -->
+| F-3 | AI ay sonu paketi | backend → frontend → qa | ✅ | docs/spec/ai-ay-sonu-paketi.md | ONAY-20 |
+<!-- F-3 backend BİTTİ: lib/veri/ay-sonu.ts (kapanisKontrolu, ayPaketiVerisi), ay-sonu-aciklama.ts (ayPaketiAciklama, yer tutucu şablon), ay-sonu-yer-tutucu.ts (doğrulayıcı), ay-sonu-belge.ts (ayPaketiBelge, HTML), API /api/ay-sonu/[donem]?onay=1 (GET) ve POST {onay, sablon}. Şema değişikliği YOK. Test: apps/web içinde `pnpm exec tsx --tsconfig tsconfig.json ../../scripts/f3-duman.ts` (web test zincirinde). Word ikinci aşama; 590 kapanışı sonraki sürüm. -->
+| V3-D3 | e2e v203 (tahsilat → /makbuz yönlendirmesi) ve v208 (B-7 beklenen 4.589,78, gelen 3.589,78) düşüyor — büyük olasılıkla V3-D2/P0-5 seed değişikliği (makbuz no / bildirim) | backend | ✅ | iki test tam koşuda geçer | V3-H2 koşusunda görüldü |
+| V3-H2b | KVKK backend: "Okudum" kaydı, rıza kaydı tablosu, KvkkBasvuru (yerleşim notu) | backend → frontend | ⏳ | | pilot öncesi; demoda localStorage |
+- F-1 notu: daire borç kartı (sakinOzeti/daireleriGetir.borcKurus) vadesi gelmemiş AKTİF tahakkuku da sayıyor; demo verisinde böyle kayıt yok, etkisi yok. Pilot öncesi "vadesi gelmiş borç" ayrımı (backend + e2e v201 güncellemesi)
+- HS-38 belgesi: "açık ay 4" ile anapara 0 çelişiyor; motor tanımı (başlamış ay = kalan anapara > 0) esas — hukuk belgeyi netleştirsin
+- P1-7b notu: "icrada" rozeti eski HukukDosyasi'ndan geliyor, yeni IcraDosyasi (B-3, B-14, A-8) rozete bağlı değil → P1-7 frontend ile tek kaynağa bağlanmalı (backend küçük iş)
+| V3-D4 | ÜRETİM HATASI: `next start` ile işlem sonrası router.refresh() ekranı yenilemiyor (v210 icra ön bilgi sonrası B-7 belge sayısı 1'de kalıyor; dev'de doğru). Şüpheli: lib/db.ts sürümlü önbellek / useTransition içinde refresh. Render demosunu etkiler | backend (+frontend) → qa | ✅ | üretim derlemesinde tüm yazma akışları ekrana yansır; e2e üretim derlemesiyle koşabilir | YÜKSEK | **Not (backend):** Kök neden: Next 15.5 üretim derlemesinde router güncellemesi (action yanıtı/refresh/ön yüklenmiş gezinme) React'te zamanlanmadan bekliyor, ilgisiz bir sonraki güncellemeye kadar ekran bayat (sunucu yanıtı doğru). Düzeltme: lib/db.ts her yazmada revalidatePath; istemci refresh -> sonraYenile (gecikme + YenileTetik acil güncelleme); next/link varsayılan prefetch kapalı. Test: `pnpm test:e2e:izole --uretim` (yeni bayrak; varsayılan next dev).
+| V3-QA | Toplu QA: P0-5, F-1, F-2, P1-7, F-3, KVKK ekranları + kilit rakamlar | qa | ✅ | rapor docs/qa/qa-v3-toplu.md | |
+| V3-D5 | Toplu QA bulguları (docs/qa/qa-v3-toplu.md): 390px taşma (ileri-tarihli, talimat, bildirimler), ?daire filtresi, KVKK yer tutucuları, hydration, sakin "Yaklaşan ödemeler" boş durumu, talimat toplam hücresi, TL/₺ birliği, f3 flaky | frontend → qa | ✅ | vay-be ≥4/5, 390px'te taşma yok | vay-be 3/5 |
+| V3-D6 | Dev modunda kalıcı e2e hataları (anasayfa menü gezinme, g32 asistan mobil, v3-h2 ×2, ux-menu 375px) — üretimde 104/104 geçiyor; talimat-detay 390px IBAN sütunu kesik; .gitignore'a .next-*, prisma/*-sablon.db, geçici db'ler | frontend → qa | ✅ | dev ve üretim e2e ikisi de yeşil | docs/qa/qa-v3-son.md |
+
+### KALDIĞIMIZ YER (2026-12-04 akşam)
+- e2e: dev 33/33, üretim (--uretim) 33/33 yeşil. Push YOK (Burak onayı bekliyor). İŞ-11 Render yeniden yayın Burak'ta.
+- Yarın: V3-H2b (KVKK kayıtları backend), demo verisine kesin ileri tarihli borç (kilit rakam etkisi önce Müdür'e), P1-1 sakin portalı v2, P0-4 tanıtım sitesi (ad/marka ONAY gerekir), menü oturumuna rozet+sayfa girişleri listesi.

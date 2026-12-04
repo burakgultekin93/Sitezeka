@@ -1,14 +1,18 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, FileSpreadsheet, FileUp, Info, PencilLine, RotateCcw, Search, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { BosDurum } from "@/components/bos-durum";
 import { Input } from "@/components/ui/input";
-import { YazdirDugmesi } from "@/components/liste/yazdir-dugmesi";
+import { ExcelYazdir } from "@/components/liste/excel-dugmesi";
+import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
+import { kurusToplam } from "@sitezeka/hesap";
 import { ADET_SECENEKLERI, aramaAnahtari } from "@/lib/liste";
 import { BankaSatiri } from "./banka-satiri";
 import { paraBicim } from "@/lib/format";
@@ -20,7 +24,7 @@ function ElleHareketFormu({ mesgul, onEkle }: { mesgul: boolean; onEkle: (g: { t
   return (
     <form className="mt-4 grid gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:grid-cols-[9rem_1fr_9rem_9rem_auto] sm:items-end" data-testid="elle-hareket-formu"
       onSubmit={(e) => { e.preventDefault(); onEkle(g); }}>
-      <label className="text-sm font-medium">Tarih<Input type="date" value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} required /></label>
+      <label className="text-sm font-medium">Tarih<TarihAlani value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} required /></label>
       <label className="text-sm font-medium">Açıklama<Input value={g.aciklama} onChange={(e) => setG({ ...g, aciklama: e.target.value })} placeholder="ör. Ayşe Demir B-7 kasım aidat" required /></label>
       <label className="text-sm font-medium">Tutar (₺)<Input inputMode="decimal" className="text-right tabular-nums" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} placeholder="1.250,00" required /></label>
       <label className="text-sm font-medium">Yön
@@ -75,7 +79,7 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
         setBildirim(s.tamam
           ? { tur: "ok", mesaj: okMesaj ? okMesaj(s) : s.mesaj, ozet: s.toplamKurus !== undefined && s.sayi ? { sayi: s.sayi, toplamKurus: s.toplamKurus } : undefined }
           : { tur: "hata", mesaj: s.mesaj });
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ tur: "hata", mesaj: "İşlem tamamlanamadı. Lütfen tekrar deneyin; kaydedilmiş bir şey kaybolmadı." });
       }
@@ -189,7 +193,7 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Açıklama, daire veya sakin ara…" className="pl-9" data-testid="liste-ara" />
         </label>
-        <YazdirDugmesi />
+        <ExcelYazdir istek={{ baslik: `Banka hareketleri - ${SEKME_ADI[sekme]}`, dosya: `banka-${sekme}`, sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Açıklama", tur: "METIN" }, { ad: "Daire", tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }], satirlar: aranan.map((s) => [s.tarih, s.aciklama, s.daire ?? "", s.sakin ?? "", s.tutarKurus]) }} />
       </div>
       {liste.length === 0 ? (
         <BosDurum ikon={CheckCircle2} baslik="Bu sekmede satır yok" aciklama="Diğer sekmelere bakabilirsiniz." />
@@ -203,6 +207,7 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
           ))}
         </ul>
       )}
+      {aranan.length > 0 && <ToplamCubugu adet={aranan.length} toplamlar={[{ etiket: "Tutar", kurus: kurusToplam(aranan.map((s) => s.tutarKurus)) }]} />}
       {aranan.length > 0 && (
         <nav aria-label="Sayfalama" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm print:hidden" data-testid="sayfalama">
           <p className="text-muted-foreground" data-testid="sayfalama-ozet">{aranan.length} kayıttan {(gSayfa - 1) * adet + 1}–{(gSayfa - 1) * adet + liste.length} gösteriliyor</p>

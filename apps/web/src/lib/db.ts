@@ -1,5 +1,6 @@
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { veriSurumunuArtir } from "@/lib/veri/surum-onbellek";
 
 const g = globalThis as unknown as { __prisma?: PrismaClient };
@@ -23,11 +24,23 @@ async function kullaniciEkle(veri: unknown): Promise<void> {
 
 const YAZMA = new Set(["create", "createMany", "createManyAndReturn", "update", "updateMany", "updateManyAndReturn", "upsert", "delete", "deleteMany"]);
 
+/**
+ * V3-D4: üretim derlemesinde (next start) server action + router.refresh() sonrası ekran bayat kalıyordu: action'ın kendi
+ * yanıtı (yeniden doğrulama işareti yok) ile ardından gelen refresh GET'i istemci yönlendiricisinde çakışıyor, taze veri ekrana
+ * yansımıyordu (sunucu yanıtı doğruydu). Çözüm: her yazma, action bağlamındaysa tüm sayfaları geçersiz kılar; böylece taze
+ * ekran verisi action yanıtıyla birlikte gelir ve istemci Router Cache'i temizlenir. Action/route dışında (render, script) sessizce atlanır.
+ */
+function sayfalariYenile(): void {
+  try { revalidatePath("/", "layout"); } catch { /* action/route bağlamı yok (script, render): önemsiz */ }
+}
+
 function uret(): PrismaClient {
   const temel = new PrismaClient({ datasourceUrl: `file:${dbYolu}` });
   const genis = temel
     .$extends({
       query: {
+        // V3-H2b: RizaKaydi append-only (rıza/geri alma yeni satırdır): güncelleme ve silme uygulama katmanında engellenir.
+        rizaKaydi: Object.fromEntries(["update", "updateMany", "upsert", "delete", "deleteMany"].map((op) => [op, async () => { throw new Error("RizaKaydi değiştirilemez/silinemez (append-only)."); }])),
         denetimIzi: {
           async create({ args, query }) { await kullaniciEkle(args.data); return query(args); },
           async createMany({ args, query }) {
@@ -43,7 +56,7 @@ function uret(): PrismaClient {
         $allModels: {
           async $allOperations({ operation, args, query }) {
             if (!YAZMA.has(operation)) return query(args);
-            try { return await query(args); } finally { veriSurumunuArtir(); }
+            try { return await query(args); } finally { veriSurumunuArtir(); sayfalariYenile(); }
           },
         },
       },
@@ -53,7 +66,7 @@ function uret(): PrismaClient {
     get(hedef, ad, alici) {
       const v = Reflect.get(hedef, ad, alici);
       if (ad === "$transaction" && typeof v === "function") {
-        return (...a: unknown[]) => (v as (...x: unknown[]) => Promise<unknown>).apply(hedef, a).finally(veriSurumunuArtir);
+        return (...a: unknown[]) => (v as (...x: unknown[]) => Promise<unknown>).apply(hedef, a).finally(() => { veriSurumunuArtir(); sayfalariYenile(); });
       }
       return v;
     },

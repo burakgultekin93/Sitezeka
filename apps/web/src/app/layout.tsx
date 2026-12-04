@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import "./globals.css";
 import { TEMA_BETIGI } from "@/components/yerlesim/tema-betigi";
+import { YenileTetik } from "@/components/yenile-tetik";
 
 export const metadata = {
   title: "SiteZeka demo",
@@ -13,7 +14,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: TEMA_BETIGI }} />
       </head>
-      <body>{children}</body>
+      <body>{children}<YenileTetik /></body>
     </html>
   );
 }

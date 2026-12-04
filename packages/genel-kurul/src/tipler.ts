@@ -49,6 +49,15 @@ export interface Ayar {
   /** NISAP_ARANMAZ: ikinci toplantıda toplantı nisabı yok, karar KATILAN. ILK_TOPLANTI_GIBI: ilk toplantı kuralları. */
   ikinciToplantiKurali: "NISAP_ARANMAZ" | "ILK_TOPLANTI_GIBI";
   cagriGunu: number;
+  /**
+   * Q-3 (KR-25), ONAY-18 (2026-12-04) onaylı varsayılan. TAM_GUN_HARIC (varsayılan): çağrı ve toplantı günü hariç tam cagriGunu gün => tarih farkı >= cagriGunu+1.
+   * FARK: iki tarihin farkı >= cagriGunu (kesin-kurallar.md KR-25 metni).
+   */
+  cagriSayim: "TAM_GUN_HARIC" | "FARK";
+  /**
+   * Q-4 (KR-29), ONAY-18 (2026-12-04) onaylı varsayılan. İkinci toplantıda KATILAN karar ölçütü: SAYI_VE_PAY (varsayılan, ikisi birlikte) | YALNIZ_SAYI.
+   */
+  ikinciToplantiOlcut: "SAYI_VE_PAY" | "YALNIZ_SAYI";
   toplantiArasiGun: number;
   vekaletYuzde: number;
   /** Küçük yapı eşiği (bölüm sayısı ≤ eşik) ve o durumda vekil başına sınır (K-19). */
@@ -61,6 +70,8 @@ export const VARSAYILAN_AYAR: Ayar = {
   kararNisabiTabani: "TOPLAM",
   ikinciToplantiKurali: "NISAP_ARANMAZ",
   cagriGunu: 15,
+  cagriSayim: "TAM_GUN_HARIC", // ONAY-18 (2026-12-04) onaylı varsayılan (Q-3)
+  ikinciToplantiOlcut: "SAYI_VE_PAY", // ONAY-18 (2026-12-04) onaylı varsayılan (Q-4)
   toplantiArasiGun: 7,
   vekaletYuzde: 5,
   vekaletKucukYapiEsigi: 40,

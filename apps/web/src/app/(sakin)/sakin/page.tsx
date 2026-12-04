@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { aktifBaglam } from "@/lib/oturum";
 import { KeyRound } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { LinkButton } from "@/components/ui/button";
 import { daireleriGetir } from "@/lib/veri/daireler";
 
@@ -18,7 +19,7 @@ export default async function SakinGiris({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Dairenizi seçin</h1>
+      <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">Dairenizi seçin</h1><YardimDugmesi yol="/sakin" /></div>
       <p className="mt-1 text-muted-foreground">Borcunuzu, ödemelerinizi ve paranızın nereye gittiğini görün.</p>
 
       <h2 className="mt-6 text-sm font-semibold">1. Bloğunuz</h2>

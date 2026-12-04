@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, Plus, ShieldQuestion } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ export function YukumlulukListesi({ yukumlulukler, sablonlar }: { yukumlulukler:
         const s = await sablonEkle(secili);
         setBildirim({ ok: s.tamam, mesaj: s.mesaj });
         if (s.tamam) { setSecili([]); setAcik(false); }
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ ok: false, mesaj: "Eklenemedi. Tekrar deneyin." });
       }

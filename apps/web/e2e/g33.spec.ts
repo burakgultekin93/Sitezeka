@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 const EKRAN = "../../demo-ekran/g33";
 
@@ -9,12 +10,12 @@ test("sakin portalı: B-7 borcu, ödeme bildirimi bakiyeyi değiştirmez, başka
   await expect(page.getByText("gerçek girişte telefonunuza tek kullanımlık kod gelir")).toBeVisible();
   await expect(page.getByText("DEMO · sahte veri")).toBeVisible();
   await page.getByRole("link", { name: "B Blok" }).click();
-  await page.screenshot({ path: `${EKRAN}/mobil-giris.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-giris.png` });
   await page.getByRole("link", { name: "B-7", exact: true }).click();
 
   await expect(page.getByTestId("guncel-borc")).toContainText("4.589,78 ₺");
   await expect(page.getByRole("link", { name: /Yönetici|Daireler|Bakiye/ })).toHaveCount(0);
-  await page.screenshot({ path: `${EKRAN}/mobil-ozet.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-ozet.png` });
 
   await page.getByText("Nasıl öderim?").click();
   await expect(page.getByText("daire kodunuzu yazın")).toBeVisible();
@@ -32,11 +33,11 @@ test("sakin portalı: B-7 borcu, ödeme bildirimi bakiyeyi değiştirmez, başka
 
   await page.getByTestId("nereye-gitti").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("nereye-gitti")).toContainText("arsa payı");
-  await page.getByTestId("nereye-gitti").screenshot({ path: `${EKRAN}/mobil-nereye-gitti.png` });
-  await page.getByTestId("site-ozeti").screenshot({ path: `${EKRAN}/mobil-site-ozeti.png` });
+  await ekranKaydet(page.getByTestId("nereye-gitti"), { path: `${EKRAN}/mobil-nereye-gitti.png` });
+  await ekranKaydet(page.getByTestId("site-ozeti"), { path: `${EKRAN}/mobil-site-ozeti.png` });
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/masaustu.png`, fullPage: true });
 });
 
 test("yönetici: daireler tablosunda 'Sakin gözüyle' ve panelde bildirim kartı", async ({ page }) => {

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
 import { siteGetir } from "@/lib/veri/daireler";
 
 export default async function SakinYerlesimi({ children }: { children: ReactNode }) {
@@ -20,6 +21,11 @@ export default async function SakinYerlesimi({ children }: { children: ReactNode
         </div>
       </header>
       <main className="mx-auto max-w-md px-4 pb-16 pt-5">{children}</main>
+      <footer className="mx-auto max-w-md px-4 pb-10 text-sm" data-testid="sakin-altbilgi">
+        <Link href="/giris/kvkk/aydinlatma" className="inline-flex min-h-11 items-center text-primary underline">Aydınlatma metni</Link>
+        <span aria-hidden> · </span>
+        <Link href="/giris/kvkk/basvuru" className="inline-flex min-h-11 items-center text-primary underline">KVKK başvurusu</Link>
+      </footer>
     </div>
   );
 }

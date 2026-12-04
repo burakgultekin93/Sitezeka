@@ -80,16 +80,15 @@ export async function panelVeri(): Promise<PanelVeri> {
   const daireler = await daireleriGetir();
   const aylar = sonAltiAy();
 
-  const [tahakkuklar, odemeler, bankaBekleyen, eksikYukumluluk, eksikFatura, bildirimKayitlari, sonOdemeler] = await Promise.all([
+  const [tahakkuklar, odemeler, bankaBekleyen, eksikYukumluluk, eksikFatura, bekleyenOdemeBildirimi, sonOdemeler] = await Promise.all([
     db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF", donem: { in: aylar } }, select: { donem: true, tutarKurus: true } }),
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, select: { tarih: true, tutarKurus: true } }),
     db.bankaHareket.count({ where: { siteId, durum: "YENI" } }),
     eksikSayisi(),
     eksikFaturaSayisi(),
-    db.denetimIzi.findMany({ where: { siteId, tablo: "OdemeBildirimi" }, select: { sonraki: true } }),
+    db.odemeBildirimi.count({ where: { siteId, durum: "BEKLIYOR" } }), // P0-5: OdemeBildirimi tablosu (bekleyen = yönetici onayını bekleyen)
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, orderBy: [{ tarih: "desc" }, { id: "desc" }], take: 5, include: { daire: { include: { blok: true } } } }),
   ]);
-  const bekleyenOdemeBildirimi = bildirimKayitlari.filter((b) => { try { return JSON.parse(b.sonraki ?? "{}").durum === "BEKLIYOR"; } catch { return false; } }).length;
 
   const grafik = aylar.map((ay) => ({
     ay,

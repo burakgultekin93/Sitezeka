@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function YapildiFormu({ yukumlulukId, donem, bugun, onBitti, onIptal }: {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <label htmlFor={`${kimlik}-t`} className="text-sm font-medium">Ne zaman yapıldı?</label>
-          <Input id={`${kimlik}-t`} type="date" lang="tr-TR" required value={tarih} max={bugun} onChange={(e) => setTarih(e.target.value)} />
+          <TarihAlani id={`${kimlik}-t`} required value={tarih} max={bugun} onChange={(e) => setTarih(e.target.value)} />
         </div>
         <div className="grid gap-1.5">
           <label htmlFor={`${kimlik}-b`} className="text-sm font-medium">Belge adı <span className="font-normal text-muted-foreground">(isteğe bağlı)</span></label>

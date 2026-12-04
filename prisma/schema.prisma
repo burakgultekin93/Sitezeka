@@ -142,6 +142,10 @@ model Site {
   ayar          SiteAyar?
   bloklar       Blok[]
   daireler      Daire[]
+  odemeBildirimleri OdemeBildirimi[]
+  aydinlatmaOkundular AydinlatmaOkundu[]
+  rizaKayitlari RizaKaydi[]
+  kvkkBasvurulari KvkkBasvuru[]
   kisiler       Kisi[]
   daireKisileri DaireKisi[]
   kalemler      Kalem[]
@@ -181,6 +185,9 @@ model Site {
   sayacDagitimlari SayacDagitim[]
   hukukDosyalari   HukukDosyasi[]
   hukukBelgeleri   HukukBelgesi[]
+  avukatlar        Avukat[]
+  icraDosyalari    IcraDosyasi[]
+  bankaTalimatlari BankaTalimati[]
 }
 
 model SiteAyar {
@@ -235,11 +242,13 @@ model Daire {
   kisiler     DaireKisi[]
   tahakkuklar Tahakkuk[]
   odemeler    Odeme[]
+  odemeBildirimleri OdemeBildirimi[]
   giderDagitimlari GiderDagitim[]
   bankaHareketleri BankaHareket[] @relation("OneriDaire")
   katilimlar Katilim[]
   oylar      Oy[]
   hukukDosyalari HukukDosyasi[]
+  icraDosyalari  IcraDosyasi[]
 
   @@unique([siteId, blokId, no])
   @@index([siteId])
@@ -782,6 +791,37 @@ model KasaHesap {
   @@index([siteId])
 }
 
+enum BildirimDurumu {
+  BEKLIYOR
+  ONAYLANDI
+  REDDEDILDI
+}
+
+// P0-5: sakinin "ödedim" bildirimi. Bakiyeyi DEĞİŞTİRMEZ; yönetici onaylayınca tahsilat (Odeme+Mahsup+fiş+Makbuz) kaydedilir.
+// Karar tek yönlüdür (BEKLIYOR -> ONAYLANDI | REDDEDILDI); kayıt silinmez.
+model OdemeBildirimi {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id])
+  daireId     String
+  daire       Daire    @relation(fields: [daireId], references: [id])
+  tutarKurus  Int
+  tarih       DateTime // sakinin bildirdiği ödeme tarihi
+  not         String?
+  bildiren    String   // "sakin:B-7"
+  durum       BildirimDurumu @default(BEKLIYOR)
+  olusturma   DateTime @default(now())
+  kararZamani DateTime?
+  kararVeren  String?
+  redNedeni   String?
+  odemeId        String? @unique // onaylanınca oluşan Odeme
+  bankaHareketId String? @unique // eşleştirilen banka hareketi (aynı hareket iki bildirime bağlanamaz)
+  makbuzNo       String? // "2026-000123"
+
+  @@index([siteId, durum])
+  @@index([siteId, daireId])
+}
+
 model Makbuz {
   id          String       @id @default(cuid())
   siteId      String
@@ -1145,4 +1185,139 @@ model GirisKodu {
   olusturma     DateTime @default(now())
 
   @@index([telefon])
+}
+
+// ---- P1-7b: Avukat tanımı + İcra dosyası listesi (yalnız ekleme). Silme yok: Avukat.aktif=false, IcraDosyasi.durum=IPTAL (DenetimIzi).
+// Kalan borç TABLODA TUTULMAZ: her okumada bakiye motorundan (daireleriGetir) hesaplanır. Bilgi bankası tablo değil, docs/hukuk/bilgi-bankasi/*.md.
+model Avukat {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  ad        String   // sahte ("Av. Demo Bir")
+  baroSicil String?
+  aktif     Boolean  @default(true)
+  olusturma DateTime @default(now())
+
+  icraDosyalari IcraDosyasi[]
+
+  @@unique([siteId, ad])
+  @@index([siteId])
+}
+
+model IcraDosyasi {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  daireId    String
+  daire      Daire    @relation(fields: [daireId], references: [id])
+  avukatId   String?
+  avukat     Avukat?  @relation(fields: [avukatId], references: [id])
+  dosyaNo    String   // icra dosya no (sahte), site içinde tekil
+  acilis     DateTime
+  durum      String   @default("ACIK") // ACIK | KAPANDI | IPTAL (silme yok)
+  takipKurus Int      // takip tutarı (kuruş)
+  not        String?
+  olusturma  DateTime @default(now())
+  guncelleme DateTime @updatedAt
+
+  @@unique([siteId, dosyaNo])
+  @@index([siteId])
+  @@index([daireId])
+  @@index([avukatId])
+}
+
+// F-2 Ödeme talimatı (spec docs/spec/banka-talimati.md, ONAY-20). Taslak ödeme listesi; bankaya gönderim YOK.
+// Talimat/satır silinmez: TASLAK -> ODENDI (gider ödeme servisi, 320/335 B / 102 A) ya da IPTAL. IBAN'ın yalnız maskeli hali saklanır (tam IBAN bu tabloda YOK).
+// Personel maaşı: Tedarikci(tur=PERSONEL) + onaylı Gider (335) üzerinden gelir; ayrı maaş tablosu yok.
+model BankaTalimati {
+  id             String   @id @default(cuid())
+  siteId         String
+  site           Site     @relation(fields: [siteId], references: [id])
+  no             Int      // site içinde ardışık (T-1, T-2 ...)
+  tur            String   // TEDARIKCI | PERSONEL
+  kasaHesapId    String   // 102 banka hesabı (KasaHesap.id)
+  durum          String   @default("TASLAK") // TASLAK | ODENDI | IPTAL
+  aciklama       String?
+  olusturan      String
+  tarih          DateTime // talimat tarihi
+  odemeTarihi    DateTime?
+  iptalNeden     String?
+  olusturma      DateTime @default(now())
+
+  satirlar BankaTalimatSatiri[]
+
+  @@unique([siteId, no])
+  @@index([siteId])
+}
+
+model BankaTalimatSatiri {
+  id            String        @id @default(cuid())
+  siteId        String
+  talimatId     String
+  talimat       BankaTalimati @relation(fields: [talimatId], references: [id])
+  sira          Int
+  giderId       String
+  tedarikciId   String
+  cariId        String
+  aliciAd       String
+  tutarKurus    Int
+  aciklama      String?
+  belgeNo       String?
+  ibanMaske     String?       // TR** **** **** **** **** **26; tam IBAN saklanmaz
+  giderOdemeId  String?       // ödendi onayında GiderOdeme.id (çift ödeme engeli)
+  fisNo         Int?
+
+  @@index([siteId])
+  @@index([talimatId])
+  @@index([giderId])
+}
+
+// V3-H2b: KVKK kayıtları (docs/hukuk/kvkk/yerlesim.md §2, acik-riza.md §4). Aydınlatma "okudum" kaydı RIZA DEĞİLDİR; ayrı tablo.
+// AydinlatmaOkundu: (daire, metinKodu, sürüm) başına tek kayıt; sürüm değişince yeni kayıt gerekir (yeniden gösterilir).
+model AydinlatmaOkundu {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  daireId   String   // sakin portalı kimliği (daire kodu: "B-7"); kişi bazlı kimlik yok
+  metinKodu String   // KV-1 vb. ("aydinlatma")
+  surum     String
+  tarih     DateTime @default(now())
+
+  @@unique([siteId, daireId, metinKodu, surum])
+  @@index([siteId])
+}
+
+// RizaKaydi: APPEND-ONLY. Rıza ve geri alma ayrı satırlardır; güncellenmez/silinmez (db.ts uzantısı da engeller).
+model RizaKaydi {
+  id       String   @id @default(cuid())
+  siteId   String
+  site     Site     @relation(fields: [siteId], references: [id])
+  daireId  String   // "B-7"
+  rizaKodu String   // R-1 | R-2 | R-3
+  islem    String   // VERILDI | GERI_ALINDI
+  surum    String
+  kanal    String   @default("PORTAL")
+  tarih    DateTime @default(now())
+
+  @@index([siteId, daireId, rizaKodu])
+}
+
+// KvkkBasvuru: ilgili kişi başvurusu; yasal süre alinmaTarihi + 30 gün (m.13). Silinmez; durum ilerler.
+model KvkkBasvuru {
+  id           String    @id @default(cuid())
+  siteId       String
+  site         Site      @relation(fields: [siteId], references: [id])
+  basvuran     String    // ad soyad (TCKN istenmez)
+  daireKod     String?
+  iletisim     String?
+  talepTuru    String    // BILGI | DUZELTME | SILME | ITIRAZ | AKTARIM | DIGER
+  aciklama     String
+  alinmaTarihi DateTime
+  sonTarih     DateTime  // alinmaTarihi + 30 gün
+  durum        String    @default("ACIK") // ACIK | YANITLANDI
+  yanitSablonu String?   // Y-1 ... Y-6
+  yanitMetni   String?
+  yanitTarihi  DateTime?
+
+  @@index([siteId, durum])
 }

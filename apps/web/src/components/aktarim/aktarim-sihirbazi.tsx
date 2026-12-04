@@ -1,7 +1,9 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, ShieldAlert, Undo2, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -88,7 +90,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
     basla(async () => {
       const r = await aktarimUygula(form(dosya, esleme));
       if (!r.ok) { setOnayAcik(false); setHata(r.hata); return; }
-      setOnayAcik(false); setSonuc(r.sonuc); setAdim(5); router.refresh();
+      setOnayAcik(false); setSonuc(r.sonuc); setAdim(5); sonraYenile(router);
     });
   }
 
@@ -231,7 +233,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
           {tur === "DEVIR" && (
             <div className="max-w-xs">
               <label htmlFor="acilis" className="text-sm font-medium">Açılış tarihi (dosyada tarih yoksa)</label>
-              <Input id="acilis" type="date" value={secenek.acilisTarihi ?? ""} onChange={(e) => secenekDegis({ acilisTarihi: e.target.value || undefined })} className="mt-1" />
+              <TarihAlani id="acilis" value={secenek.acilisTarihi ?? ""} onChange={(e) => secenekDegis({ acilisTarihi: e.target.value || undefined })} className="mt-1" />
             </div>
           )}
           {[...yanit.uyarilar, ...o.genelUyarilar].map((u, i) => (
@@ -320,7 +322,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
           <Button onClick={uygula} disabled={!dayanak || bekliyor} data-testid="aktar-onayla">{bekliyor ? "Aktarılıyor…" : "Aktar"}</Button>
         </div>
       </Pencere>
-      <GeriAlPenceresi hedef={geriAlAcik && sonuc && dosya ? { islemId: sonuc.islemId, dosyaAdi: dosya.name } : null} kapat={() => setGeriAlAcik(false)} bitti={(m) => { setGeriAlAcik(false); setGeriAlindi(m); router.refresh(); }} />
+      <GeriAlPenceresi hedef={geriAlAcik && sonuc && dosya ? { islemId: sonuc.islemId, dosyaAdi: dosya.name } : null} kapat={() => setGeriAlAcik(false)} bitti={(m) => { setGeriAlAcik(false); setGeriAlindi(m); sonraYenile(router); }} />
     </div>
   );
 }

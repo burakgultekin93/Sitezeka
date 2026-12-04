@@ -12,7 +12,7 @@ Backend bu senaryoları birebir teste çevirir (test adı `HS-xx:` ile başlar).
 - Gün = ödeme tarihi − vade (vade günü dahil değil, ödeme günü dahil). Negatifse 0.
 - Yuvarlama her dönem/kalem sonunda, toplam yuvarlanmış değerlerin toplamıdır.
 - Tazminat bazı = ödenmemiş anapara; birikmiş tazminat bazdan hariç (basit).
-- Dağıtım: her pay kuruşa `floor`, artık kuruşlar kalan (kesir) büyükten küçüğe; beraberlikte arsa payı büyük, sonra bölüm sırası (A-1 önce). Toplam = gider.
+- Dağıtım: her pay kuruşa `floor`, artık kuruşlar kalan (kesir) büyükten küçüğe; beraberlikte yalnız daire sırası (A-1 önce; ONAY-07/17, KR-10; değişiklik 2026-12-04). Toplam = gider.
 - Mahsup varsayılanı (taslak): `ESKI_BORC_ONCE` + kalem içinde `TAZMINAT_ONCE`.
 - Tüm beklenen değerler "bu taslağın kurallarına göre"dir; hukuki kesinlik iddiası taşımaz (DOĞRULANMADI işaretli kurallara dayanır).
 
@@ -135,7 +135,7 @@ Backend bu senaryoları birebir teste çevirir (test adı `HS-xx:` ile başlar).
 - Kural kartı: K-05, K-06
 - Girdi: gider 100,00 ₺; A-1, A-2, A-3 arsa payı 100/300 (eşit); anahtar ARSA_PAYI.
 - Adımlar: 10000 kuruş / 3 = 3333,33…; floor 3333 × 3 = 9999; artık 1 kuruş; kesirler eşit → beraberlik: bölüm sırası → A-1.
-- Beklenen: A-1 **33,34**, A-2 **33,33**, A-3 **33,33**; toplam **100,00 ₺**. Artık, dağıtıma dahil bölümler arasında yazılır (beraberlik kuralı DOĞRULANMADI/ONAY).
+- Beklenen: A-1 **33,34**, A-2 **33,33**, A-3 **33,33**; toplam **100,00 ₺**. Artık, dağıtıma dahil bölümler arasında yazılır (beraberlik: yalnız daire sırası, ONAY-07/17; değerler eski kuralla da aynı).
 
 ### HS-18 — Arsa payı, farklı kesirler
 - Kural kartı: K-05, K-06

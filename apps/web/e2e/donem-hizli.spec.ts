@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
 
 // 2026-12-01 mizan "ay seçimi" çökmesi: hızlı art arda dönem tıklaması tek sunucu isteğine iner ve ekran son seçime gelir.
 test("rapor dönem seçici: 12 hızlı tıklama tek istek, ekran son seçimi gösterir", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
 
 // V2-09 roller: denetçi girişi -> yazma menüleri yok; kullanıcı göstergesi + çıkış
 test("denetçi girişi: tahsilat menüsü yok, rol göstergesi görünür, çıkış çalışır", async ({ page }) => {

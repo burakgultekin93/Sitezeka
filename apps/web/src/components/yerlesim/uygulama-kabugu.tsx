@@ -8,6 +8,7 @@ import { menuRoleGore, ustCubukRoleGore, type MenuRol, type RozetAnahtar } from 
 import { TemaSecici } from "./tema";
 import { cikisAction } from "@/lib/oturum-actions";
 import type { KullaniciGostergesi } from "@/lib/oturum";
+import { KomutCubugu } from "./komut-cubugu";
 import { siteSec } from "@/lib/veri/kurulum-actions";
 import type { SiteKisa } from "@/lib/veri/site-secim";
 
@@ -261,6 +262,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
             <Menu className="size-5" />
           </button>
           <div className="min-w-0 flex-1"><SiteSecici siteler={siteler} aktif={aktif} /></div>
+          {rol !== "SAKIN" && <KomutCubugu />}
           <UstCubukKisayol rol={rol} />
           <TemaSecici />
           <span

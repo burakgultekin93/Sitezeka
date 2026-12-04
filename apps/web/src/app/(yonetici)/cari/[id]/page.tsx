@@ -1,3 +1,4 @@
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, FileText } from "lucide-react";
@@ -54,8 +55,8 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
           </div>
         </SayfaBasligi>
         <form className="mb-5 flex flex-wrap items-end gap-3" aria-label="Dönem filtresi">
-          <div className="grid gap-1"><label htmlFor="e-bas" className="text-sm font-medium">Başlangıç</label><Input id="e-bas" type="date" name="baslangic" defaultValue={baslangic} className="w-44" /></div>
-          <div className="grid gap-1"><label htmlFor="e-bit" className="text-sm font-medium">Bitiş</label><Input id="e-bit" type="date" name="bitis" defaultValue={bitis} className="w-44" /></div>
+          <div className="grid gap-1"><label htmlFor="e-bas" className="text-sm font-medium">Başlangıç</label><TarihAlani id="e-bas" name="baslangic" defaultValue={baslangic} className="w-44" /></div>
+          <div className="grid gap-1"><label htmlFor="e-bit" className="text-sm font-medium">Bitiş</label><TarihAlani id="e-bit" name="bitis" defaultValue={bitis} className="w-44" /></div>
           <Button type="submit" variant="outline" data-testid="ekstre-filtre">Göster</Button>
           <LinkButton href={`/cari/${id}?baslangic=${yilBasi}`} variant="ghost">Bu yıl</LinkButton>
           <LinkButton href={`/cari/${id}`} variant="ghost">Tümü</LinkButton>

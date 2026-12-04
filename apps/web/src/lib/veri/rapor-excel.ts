@@ -21,6 +21,7 @@ const tarihHucre = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const tl = (k: number) => Number((k / 100).toFixed(2)); // kuruş -> sayı hücresi (2 ondalık, tam)
 
 function hucreDegeri(s: RaporSutun, v: string | number | null | undefined): ExcelJS.CellValue {
+  if ((v === null || v === undefined || v === "") && s.tur === "YUZDE" && s.ad.startsWith("Değişim")) return "ilk dönem";
   if (v === null || v === undefined || v === "") return null;
   if (s.tur === "TUTAR" && typeof v === "number") return tl(v);
   if (s.tur === "TARIH" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return tarihHucre(v);

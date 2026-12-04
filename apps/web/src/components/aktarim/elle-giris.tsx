@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, PencilLine } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export function ElleGiris({ hedefDemo }: { hedefDemo: boolean }) {
     basla(async () => {
       const r = await aktarimUygula(form(yanit.esleme));
       if (!r.ok) { setHata(r.hata); return; }
-      setTamam(r.sonuc.ozet); setYanit(null); setDeger({}); router.refresh();
+      setTamam(r.sonuc.ozet); setYanit(null); setDeger({}); sonraYenile(router);
     });
   }
   const o = yanit?.onizleme;
