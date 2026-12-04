@@ -105,14 +105,23 @@ function borcAnlik(b: Baglam, d: DaireOzet): BorcAnlik {
 }
 
 // ---------------------------------------------------------------- hukuk durumu (daire listesi "icrada" işareti)
-export interface DaireHukukDurumu { dosyaId: string; asama: HukukAsamaKodu; acilis: string }
+export interface DaireHukukDurumu { dosyaId: string; asama: HukukAsamaKodu; acilis: string; /** Durumun geldiği kayıt: eski HukukDosyasi ya da P1-7b IcraDosyasi. */ kaynak?: "HUKUK" | "ICRA" }
 
-/** Kapanmamış, iptal edilmemiş dosyası olan daireler (kod -> durum). Daire listesindeki "icrada" işareti: asama === "ICRADA". */
+/**
+ * Kapanmamış, iptal edilmemiş dosyası olan daireler (kod -> durum). Daire listesindeki "icrada" işareti: asama === "ICRADA".
+ * İki kaynak birleşir: HukukDosyasi (AKTIF, KAPANDI değil) + IcraDosyasi (durum ACIK). Açık icra dosyası daireyi her zaman ICRADA yapar.
+ */
 export async function daireHukukDurumlari(): Promise<Map<string, DaireHukukDurumu>> {
   const site = await siteGetir();
   const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
   const m = new Map<string, DaireHukukDurumu>();
-  for (const d of dosyalar) m.set(`${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis) });
+  for (const d of dosyalar) m.set(`${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis), kaynak: "HUKUK" });
+  const icralar = await db.icraDosyasi.findMany({ where: { siteId: site.id, durum: "ACIK" }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
+  for (const d of icralar) {
+    const kod = `${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`;
+    if (m.get(kod)?.asama === "ICRADA") continue; // zaten icrada (hukuk dosyası); ilk kayıt kalır
+    m.set(kod, { dosyaId: d.id, asama: "ICRADA", acilis: iso(d.acilis), kaynak: "ICRA" });
+  }
   return m;
 }
 export async function icradaDaireKodlari(): Promise<Set<string>> {
