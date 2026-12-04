@@ -64,7 +64,7 @@ export async function kapanisKontrolu(donem: string): Promise<KapanisKontrolu> {
     satir("eksikFatura", "Girilmemiş fatura", eksikFatura, "/faturalar", "Beklenen elektrik/su/doğalgaz faturası kaydı görünmüyor."),
     satir("borclandirilmamis", "Borçlandırılmamış dönem", borclandirilmamis, "/borclandir", `${d.ad} için aidat borçlandırması yapılmamış daire.`),
     satir("bildirimBekleyen", "Onay bekleyen ödeme bildirimi", bildirimBekleyen, "/tahsilat/bildirimler", "Sakinlerden gelen, yönetici onayını bekleyen ödeme bildirimi."),
-    satir("taslakTalimat", "Açık taslak ödeme talimatı", taslakTalimat, "/giderler", "Ödenmemiş ya da iptal edilmemiş TASLAK banka talimatı."),
+    satir("taslakTalimat", "Açık taslak ödeme talimatı", taslakTalimat, "/talimat", "Ödenmemiş ya da iptal edilmemiş TASLAK banka talimatı."),
   ];
   const uyariSayisi = satirlar.filter((s) => s.durum === "UYARI").length;
   const kilit = ayar?.kilitTarihi ?? null;
