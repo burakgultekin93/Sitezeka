@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ function ElleHareketFormu({ mesgul, onEkle }: { mesgul: boolean; onEkle: (g: { t
   return (
     <form className="mt-4 grid gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:grid-cols-[9rem_1fr_9rem_9rem_auto] sm:items-end" data-testid="elle-hareket-formu"
       onSubmit={(e) => { e.preventDefault(); onEkle(g); }}>
-      <label className="text-sm font-medium">Tarih<Input type="date" value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} required /></label>
+      <label className="text-sm font-medium">Tarih<TarihAlani value={g.tarih} onChange={(e) => setG({ ...g, tarih: e.target.value })} required /></label>
       <label className="text-sm font-medium">Açıklama<Input value={g.aciklama} onChange={(e) => setG({ ...g, aciklama: e.target.value })} placeholder="ör. Ayşe Demir B-7 kasım aidat" required /></label>
       <label className="text-sm font-medium">Tutar (₺)<Input inputMode="decimal" className="text-right tabular-nums" value={g.tutar} onChange={(e) => setG({ ...g, tutar: e.target.value })} placeholder="1.250,00" required /></label>
       <label className="text-sm font-medium">Yön

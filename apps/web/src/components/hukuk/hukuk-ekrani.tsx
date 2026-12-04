@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Download, FileText, Gavel, Info, ShieldAlert } from "lucide-react";
@@ -132,7 +133,7 @@ function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[];
       <Pencere acik={pencere} kapat={() => setPencere(false)} baslik={`${secili.size} daire için ihtar hazırlansın mı?`} testid="ihtar-pencere">
         <p className="mt-2 text-sm text-muted-foreground">Her daire için ayrı bir Word belgesi oluşur. Belgeler taslaktır; avukatınız onaylamadan göndermeyin.</p>
         <div className="mt-4 grid gap-3">
-          <label className="grid gap-1 text-sm font-medium">İhtar tarihi<Input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm font-medium">İhtar tarihi<TarihAlani value={tarih} onChange={(e) => setTarih(e.target.value)} /></label>
           <label className="grid gap-1 text-sm font-medium">Ödeme için tanınan gün<Input inputMode="numeric" value={gun} onChange={(e) => setGun(e.target.value.replace(/\D/g, ""))} /></label>
           <label className="grid gap-1 text-sm font-medium">Gönderim yöntemi
             <Select value={yontem} onChange={(e) => setYontem(e.target.value)}><option value="taahhütlü mektup">Taahhütlü mektup</option><option value="noter">Noter</option><option value="elden teslim">Elden teslim</option></Select>

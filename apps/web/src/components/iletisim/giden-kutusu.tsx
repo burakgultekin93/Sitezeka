@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
@@ -48,7 +49,7 @@ export function GidenKutusu({ gonderimler }: { gonderimler: GidenGonderim[] }) {
       {mesaj && <p role="status" className="rounded-lg border border-border bg-card p-3 text-sm" data-testid="giden-mesaj">{mesaj}</p>}
       {zamanlilar.length > 0 && (
         <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card p-3">
-          <label className="grid gap-1 text-xs font-medium">Demo tarihi<Input type="date" value={demoGun} onChange={(e) => setDemoGun(e.target.value)} className="h-9 w-44" /></label>
+          <label className="grid gap-1 text-xs font-medium">Demo tarihi<TarihAlani value={demoGun} onChange={(e) => setDemoGun(e.target.value)} className="h-9 w-44" /></label>
           <Button variant="outline" size="sm" disabled={yuk} onClick={ilerlet}><FastForward aria-hidden />Demo zamanını ilerlet</Button>
           <p className="text-xs text-muted-foreground">Zamanlanmış gönderimleri bu tarihe kadar simüle eder.</p>
         </div>

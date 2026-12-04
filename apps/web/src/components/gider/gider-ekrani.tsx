@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
@@ -159,7 +160,7 @@ function OdeFormu({ hedef, kapat, kasalar, bugun, bitti }: { hedef: OdenecekSati
           <div className="mt-4 grid gap-3">
             <Alan etiket="Ödenecek tutar (₺)" htmlFor="o-tutar"><Input id="o-tutar" inputMode="decimal" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
             <Alan etiket="Para hangi hesaptan çıksın?" htmlFor="o-kasa"><Select id="o-kasa" value={kasaId} onChange={(e) => setKasaId(e.target.value)}>{kasalar.map((k) => <option key={k.id} value={k.id}>{k.ad} ({paraBicim(k.bakiyeKurus)})</option>)}</Select></Alan>
-            <Alan etiket="Ödeme tarihi" htmlFor="o-tarih"><Input id="o-tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
+            <Alan etiket="Ödeme tarihi" htmlFor="o-tarih"><TarihAlani id="o-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
             {kasa && t !== null && t > kasa.bakiyeKurus && <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-text">Dikkat: {kasa.ad} hesabında {paraBicim(kasa.bakiyeKurus)} var; bu ödeme hesabı eksiye düşürür.</p>}
           </div>
           <div className="mt-2"><Hata m={hata} /></div>
@@ -255,8 +256,8 @@ function GiderKaydi({ tedarikciler, gruplar, bugun, bitti }: { tedarikciler: Ted
           {yeni ? <Alan etiket="Yeni tedarikçi adı" htmlFor="g-yeni"><Input id="g-yeni" maxLength={100} value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} placeholder="Örn. Demo Bahçe Hizmetleri" /></Alan> : <div />}
           <Alan etiket="Gider grubu" htmlFor="g-grup"><Select id="g-grup" value={grupId} onChange={(e) => setGrupId(e.target.value)}>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}</Select></Alan>
           <Alan etiket="Tutar (₺)" htmlFor="g-tutar"><Input id="g-tutar" inputMode="decimal" placeholder="Örn. 1.250,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
-          <Alan etiket="Fatura tarihi" htmlFor="g-tarih"><Input id="g-tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
-          <Alan etiket="Son ödeme tarihi (vade)" htmlFor="g-vade"><Input id="g-vade" type="date" value={vade} onChange={(e) => setVade(e.target.value)} /></Alan>
+          <Alan etiket="Fatura tarihi" htmlFor="g-tarih"><TarihAlani id="g-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
+          <Alan etiket="Son ödeme tarihi (vade)" htmlFor="g-vade"><TarihAlani id="g-vade" value={vade} onChange={(e) => setVade(e.target.value)} /></Alan>
           <Alan etiket="Belge no (isteğe bağlı)" htmlFor="g-belge"><Input id="g-belge" maxLength={40} value={belgeNo} onChange={(e) => setBelgeNo(e.target.value)} placeholder="Fatura numarası" /></Alan>
           <Alan etiket="Açıklama (isteğe bağlı)" htmlFor="g-acik"><Input id="g-acik" maxLength={200} value={aciklama} onChange={(e) => setAciklama(e.target.value)} /></Alan>
         </div>

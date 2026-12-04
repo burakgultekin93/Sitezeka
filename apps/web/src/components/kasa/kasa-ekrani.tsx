@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
@@ -86,8 +87,8 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
         <CardContent className="grid gap-4">
           <div className="hidden border-b border-black pb-2 print:block"><p className="text-lg font-bold">Kasa defteri: {seciliKasa?.ad}</p><p className="text-sm">Dönem: {baslangic ? tarihBicim(baslangic) : "başlangıç"} – {bitis ? tarihBicim(bitis) : tarihBicim(bugun)}</p></div>
           <form className="flex flex-wrap items-end gap-3 print:hidden" aria-label="Dönem filtresi" onSubmit={(e) => e.preventDefault()}>
-            <div className="grid gap-1"><label htmlFor="k-bas" className="text-sm font-medium">Başlangıç</label><Input id="k-bas" type="date" value={baslangic} onChange={(e) => setBaslangic(e.target.value)} className="w-44" /></div>
-            <div className="grid gap-1"><label htmlFor="k-bit" className="text-sm font-medium">Bitiş</label><Input id="k-bit" type="date" value={bitis} onChange={(e) => setBitis(e.target.value)} className="w-44" /></div>
+            <div className="grid gap-1"><label htmlFor="k-bas" className="text-sm font-medium">Başlangıç</label><TarihAlani id="k-bas" value={baslangic} onChange={(e) => setBaslangic(e.target.value)} className="w-44" /></div>
+            <div className="grid gap-1"><label htmlFor="k-bit" className="text-sm font-medium">Bitiş</label><TarihAlani id="k-bit" value={bitis} onChange={(e) => setBitis(e.target.value)} className="w-44" /></div>
             <Button variant="ghost" type="button" onClick={() => { setBaslangic(`${bugun.slice(0, 4)}-01-01`); setBitis(""); }}>Bu yıl</Button>
             <Button variant="ghost" type="button" onClick={() => { setBaslangic(""); setBitis(""); }}>Tümü</Button>
           </form>
@@ -193,7 +194,7 @@ function VirmanFormu({ kapat, kasalar, bugun, bitti, varsayilanKaynak }: { kapat
         <Alan etiket="Paranın gireceği hesap" htmlFor="v-hedef"><Select id="v-hedef" value={hedef} onChange={(e) => { setHedef(e.target.value); setHata(null); }}>{kasalar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select></Alan>
         <div className="grid gap-3 sm:grid-cols-2">
           <Alan etiket="Tutar (₺)" htmlFor="v-tutar"><Input id="v-tutar" inputMode="decimal" placeholder="Örn. 500,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
-          <Alan etiket="Tarih" htmlFor="v-tarih"><Input id="v-tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
+          <Alan etiket="Tarih" htmlFor="v-tarih"><TarihAlani id="v-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
         </div>
         <Alan etiket="Açıklama (isteğe bağlı)" htmlFor="v-acik"><Input id="v-acik" maxLength={200} value={aciklama} onChange={(e) => setAciklama(e.target.value)} /></Alan>
         {yetersiz && <p role="status" data-testid="virman-uyari" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-text">Dikkat: {kasaAd(kaynak)?.ad} hesabında {paraBicim(kasaAd(kaynak)?.bakiyeKurus ?? 0)} var; bu tutar yetmiyor, hesap eksiye düşer. Yine de yapabilirsiniz.</p>}
@@ -236,7 +237,7 @@ function GelirFormu({ kapat, kasalar, bugun, bitti, varsayilanKasa }: { kapat: (
         <Alan etiket="Para nereye girdi?" htmlFor="g-kasa"><Select id="g-kasa" value={kasa} onChange={(e) => setKasa(e.target.value)}>{kasalar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select></Alan>
         <div className="grid gap-3 sm:grid-cols-2">
           <Alan etiket="Tutar (₺)" htmlFor="g-tutar"><Input id="g-tutar" inputMode="decimal" placeholder="Örn. 2.500,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
-          <Alan etiket="Tarih" htmlFor="g-tarih"><Input id="g-tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
+          <Alan etiket="Tarih" htmlFor="g-tarih"><TarihAlani id="g-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
         </div>
         <Alan etiket="Açıklama (isteğe bağlı)" htmlFor="g-acik"><Input id="g-acik" maxLength={200} value={aciklama} onChange={(e) => setAciklama(e.target.value)} /></Alan>
       </div>

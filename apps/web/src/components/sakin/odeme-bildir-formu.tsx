@@ -1,5 +1,6 @@
 "use client";
 
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
@@ -48,7 +49,7 @@ export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: strin
       </label>
       <label className="block text-sm font-medium">
         Ödeme tarihi
-        <Input name="tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} required className="mt-1 h-12 text-base" />
+        <TarihAlani name="tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} required className="mt-1 h-12 text-base" />
       </label>
       <label className="block text-sm font-medium">
         Not (isteğe bağlı)

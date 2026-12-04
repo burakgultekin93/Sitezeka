@@ -1,3 +1,4 @@
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import { DONEM_SECENEKLERI, type DonemKodu } from "@/lib/rapor-donem";
 import { Button } from "@/components/ui/button";
 import { DonemBaglantilari } from "./donem-baglantilari";
@@ -12,11 +13,11 @@ export function DonemSecici({ tur, aktif, baslangic, bitis, tekTarih }: { tur: s
           <input type="hidden" name="donem" value="ozel" />
           {!tekTarih && (
             <label className="grid gap-1 text-sm font-medium">Başlangıç
-              <input type="date" name="baslangic" defaultValue={baslangic} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
+              <TarihAlani name="baslangic" defaultValue={baslangic} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
             </label>
           )}
           <label className="grid gap-1 text-sm font-medium">{tekTarih ? "Hangi güne göre" : "Bitiş"}
-            <input type="date" name="bitis" defaultValue={bitis} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
+            <TarihAlani name="bitis" defaultValue={bitis} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
           </label>
           <Button type="submit">Raporu getir</Button>
         </form>

@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, CheckCircle2, Info, Send, ShieldAlert } from "lucide-react";
@@ -235,7 +236,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
             )}
             <div className="mt-1 grid gap-3 border-t border-border pt-3">
               {hata && <p role="alert" className="rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning-text" data-testid="gonderim-hata">{hata}</p>}
-              <label className="grid gap-1.5 text-sm font-medium">İleri tarihli simülasyon (isteğe bağlı)<Input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} className="max-w-48" data-testid="zamanla-tarih" /></label>
+              <label className="grid gap-1.5 text-sm font-medium">İleri tarihli simülasyon (isteğe bağlı)<TarihAlani value={tarih} onChange={(e) => setTarih(e.target.value)} className="max-w-48" data-testid="zamanla-tarih" /></label>
               <div className="flex flex-wrap gap-2">
                 <Button disabled={engel || gonderiyor} onClick={() => gonder(false)} data-testid="simule-et"><Send aria-hidden />Simüle et</Button>
                 <Button variant="outline" disabled={engel || gonderiyor || !tarih} onClick={() => gonder(true)} data-testid="zamanla"><CalendarClock aria-hidden />Zamanla</Button>

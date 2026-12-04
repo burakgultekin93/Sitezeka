@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
@@ -141,7 +142,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Alan etiket="Tutar (₺)" htmlFor="t-tutar"><Input id="t-tutar" inputMode="decimal" placeholder="Örn. 1.000,00" value={tutar} onChange={(e) => { setTutar(e.target.value); degisti(); }} /></Alan>
-            <Alan etiket="Tahsilat tarihi" htmlFor="t-tarih"><Input id="t-tarih" type="date" max={bugun} value={tarih} onChange={(e) => { setTarih(e.target.value); degisti(); }} /></Alan>
+            <Alan etiket="Tahsilat tarihi" htmlFor="t-tarih"><TarihAlani id="t-tarih" max={bugun} value={tarih} onChange={(e) => { setTarih(e.target.value); degisti(); }} /></Alan>
             <Alan etiket="Para nereye girdi?" htmlFor="t-kasa">
               <Select id="t-kasa" value={kasaId} onChange={(e) => kasaSec(e.target.value)}>{kasalar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select>
             </Alan>

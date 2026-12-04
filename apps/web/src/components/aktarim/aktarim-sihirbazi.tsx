@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -231,7 +232,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
           {tur === "DEVIR" && (
             <div className="max-w-xs">
               <label htmlFor="acilis" className="text-sm font-medium">Açılış tarihi (dosyada tarih yoksa)</label>
-              <Input id="acilis" type="date" value={secenek.acilisTarihi ?? ""} onChange={(e) => secenekDegis({ acilisTarihi: e.target.value || undefined })} className="mt-1" />
+              <TarihAlani id="acilis" value={secenek.acilisTarihi ?? ""} onChange={(e) => secenekDegis({ acilisTarihi: e.target.value || undefined })} className="mt-1" />
             </div>
           )}
           {[...yanit.uyarilar, ...o.genelUyarilar].map((u, i) => (
