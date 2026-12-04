@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "test": "tsx --tsconfig tsconfig.json ../../scripts/v212-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/v211-kurulum.ts && tsx --tsconfig tsconfig.json ../../scripts/p05-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/f1-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/p17b-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/f2-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/f3-duman.ts",
+    "test": "tsx --tsconfig tsconfig.json ../../scripts/v212-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/v211-kurulum.ts && tsx --tsconfig tsconfig.json ../../scripts/p05-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/f1-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/p17b-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/f2-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/f3-duman.ts && tsx --tsconfig tsconfig.json ../../scripts/h2b-duman.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

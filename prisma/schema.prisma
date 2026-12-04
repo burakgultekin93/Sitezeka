@@ -143,6 +143,9 @@ model Site {
   bloklar       Blok[]
   daireler      Daire[]
   odemeBildirimleri OdemeBildirimi[]
+  aydinlatmaOkundular AydinlatmaOkundu[]
+  rizaKayitlari RizaKaydi[]
+  kvkkBasvurulari KvkkBasvuru[]
   kisiler       Kisi[]
   daireKisileri DaireKisi[]
   kalemler      Kalem[]
@@ -1267,4 +1270,54 @@ model BankaTalimatSatiri {
   @@index([siteId])
   @@index([talimatId])
   @@index([giderId])
+}
+
+// V3-H2b: KVKK kayıtları (docs/hukuk/kvkk/yerlesim.md §2, acik-riza.md §4). Aydınlatma "okudum" kaydı RIZA DEĞİLDİR; ayrı tablo.
+// AydinlatmaOkundu: (daire, metinKodu, sürüm) başına tek kayıt; sürüm değişince yeni kayıt gerekir (yeniden gösterilir).
+model AydinlatmaOkundu {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  daireId   String   // sakin portalı kimliği (daire kodu: "B-7"); kişi bazlı kimlik yok
+  metinKodu String   // KV-1 vb. ("aydinlatma")
+  surum     String
+  tarih     DateTime @default(now())
+
+  @@unique([siteId, daireId, metinKodu, surum])
+  @@index([siteId])
+}
+
+// RizaKaydi: APPEND-ONLY. Rıza ve geri alma ayrı satırlardır; güncellenmez/silinmez (db.ts uzantısı da engeller).
+model RizaKaydi {
+  id       String   @id @default(cuid())
+  siteId   String
+  site     Site     @relation(fields: [siteId], references: [id])
+  daireId  String   // "B-7"
+  rizaKodu String   // R-1 | R-2 | R-3
+  islem    String   // VERILDI | GERI_ALINDI
+  surum    String
+  kanal    String   @default("PORTAL")
+  tarih    DateTime @default(now())
+
+  @@index([siteId, daireId, rizaKodu])
+}
+
+// KvkkBasvuru: ilgili kişi başvurusu; yasal süre alinmaTarihi + 30 gün (m.13). Silinmez; durum ilerler.
+model KvkkBasvuru {
+  id           String    @id @default(cuid())
+  siteId       String
+  site         Site      @relation(fields: [siteId], references: [id])
+  basvuran     String    // ad soyad (TCKN istenmez)
+  daireKod     String?
+  iletisim     String?
+  talepTuru    String    // BILGI | DUZELTME | SILME | ITIRAZ | AKTARIM | DIGER
+  aciklama     String
+  alinmaTarihi DateTime
+  sonTarih     DateTime  // alinmaTarihi + 30 gün
+  durum        String    @default("ACIK") // ACIK | YANITLANDI
+  yanitSablonu String?   // Y-1 ... Y-6
+  yanitMetni   String?
+  yanitTarihi  DateTime?
+
+  @@index([siteId, durum])
 }

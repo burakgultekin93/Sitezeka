@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Clock, FileText, FileSignature, Archive, HelpCircle, Mail, ShieldCheck, UserCheck, type LucideIcon } from "lucide-react";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
+import { BasvurularPaneli } from "@/components/kvkk/basvurular-paneli";
+import { siteGetir } from "@/lib/veri/daireler";
+import { basvuruListele, rizaIstatistigi } from "@/lib/veri/kvkk";
 import { MetinGorunumu } from "@/components/kvkk/metin-gorunumu";
 import { KVKK_METINLER, kvkkBul, kvkkOku, okumaSuresiDk } from "@/lib/kvkk";
 
@@ -12,6 +15,8 @@ export const metadata = { title: "KVKK · SiteZeka demo" };
 export default async function KvkkAyarSayfasi({ searchParams }: { searchParams: Promise<{ metin?: string }> }) {
   const { metin } = await searchParams;
   const secili = kvkkBul(metin ?? "") ?? KVKK_METINLER[0]!;
+  const siteId = (await siteGetir()).id;
+  const [basvurular, istatistik] = [await basvuruListele(siteId), await rizaIstatistigi(siteId)];
   return (
     <>
       <SayfaBasligi baslik="KVKK" aciklama="Kişisel verilerin korunmasıyla ilgili metinler. Hepsi taslaktır; avukat onayından sonra sakinlere yayınlanır." />
@@ -28,6 +33,7 @@ export default async function KvkkAyarSayfasi({ searchParams }: { searchParams: 
         </nav>
         <MetinGorunumu m={secili} />
       </div>
+      <BasvurularPaneli basvurular={basvurular} istatistik={istatistik} />
     </>
   );
 }

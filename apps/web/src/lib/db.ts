@@ -39,6 +39,8 @@ function uret(): PrismaClient {
   const genis = temel
     .$extends({
       query: {
+        // V3-H2b: RizaKaydi append-only (rıza/geri alma yeni satırdır): güncelleme ve silme uygulama katmanında engellenir.
+        rizaKaydi: Object.fromEntries(["update", "updateMany", "upsert", "delete", "deleteMany"].map((op) => [op, async () => { throw new Error("RizaKaydi değiştirilemez/silinemez (append-only)."); }])),
         denetimIzi: {
           async create({ args, query }) { await kullaniciEkle(args.data); return query(args); },
           async createMany({ args, query }) {
