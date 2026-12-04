@@ -10,6 +10,8 @@ import { YAS_DILIMLERI, yasKodMu, yasKodu } from "@/lib/veri/panel";
 import { Badge } from "@/components/ui/badge";
 import { daireHukukDurumuGetir } from "@/lib/veri/hukuk-actions";
 import { ListeCubugu, Sayfalama } from "@/components/liste/liste-cubugu";
+import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
+import { kurusToplam } from "@sitezeka/hesap";
 import { ara, listeDurumu, sayfala } from "@/lib/liste";
 import { Building2 } from "lucide-react";
 
@@ -54,7 +56,8 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
           <LinkButton href="/daireler" variant="ghost" size="sm">Filtreyi kaldır</LinkButton>
         </p>
       )}
-      <ListeCubugu yol="/daireler" q={ld.q} korunan={{ blok: secili, yas: yasSecili?.kod, durum: korunan.durum, adet: sp.adet }} aramaYer="Daire no veya sakin adı ara…" />
+      <ListeCubugu yol="/daireler" q={ld.q} korunan={{ blok: secili, yas: yasSecili?.kod, durum: korunan.durum, adet: sp.adet }} aramaYer="Daire no veya sakin adı ara…"
+        excel={{ baslik: "Daireler", dosya: "daireler", sutunlar: [{ ad: "Daire", tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Güncel borç", tur: "TUTAR", topla: true }], satirlar: aranan.map((d) => [d.id, d.sakin, d.borcKurus]) }} />
       <nav aria-label="Blok filtresi" className="mb-4 flex flex-wrap gap-2">
         {[{ k: undefined, ad: "Tümü" }, ...BLOKLAR.map((b) => ({ k: b, ad: `${b} Blok` }))].map(({ k, ad }) => {
           const aktif = k === secili;
@@ -109,6 +112,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
           </Table>
         </Card>
       )}
+      <ToplamCubugu adet={aranan.length} toplamlar={[{ etiket: "Güncel borç", kurus: kurusToplam(aranan.map((d) => d.borcKurus)) }]} />
       <Sayfalama yol="/daireler" korunan={korunan} s={sayfa} />
     </>
   );

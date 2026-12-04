@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, FileText, Info, RotateCcw, ScanLine, Sparkles, X } from "lucide-react";
@@ -46,6 +47,7 @@ function Okunuyor() {
 
 export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
   const router = useRouter();
+  const fl = useListe(veri.giderler, (g) => `${g.tedarikci} ${TUR_ADI[g.tur] ?? g.tur} ${g.donem}`);
   const [okunuyor, setOkunuyor] = React.useState(false);
   const [bekliyor, basla] = React.useTransition();
   const [oku, setOku] = React.useState<OkumaSonucu | null>(null);
@@ -271,12 +273,13 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
             <BosDurum ikon={FileText} baslik="Henüz fatura girilmedi" aciklama="Yukarıdan fotoğraf yükleyin, elle girin ya da örnek faturayı deneyin." />
           ) : (
             <div className="overflow-x-auto">
+              <ListeAraclari liste={fl} aramaYer="Tedarikçi veya tür ara…" excel={{ baslik: "Girilen faturalar", dosya: "faturalar", sutunlar: [{ ad: "Tedarikçi", tur: "METIN" }, { ad: "Tür", tur: "METIN" }, { ad: "Dönem", tur: "METIN" }, { ad: "Dağıtım", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }], satirlar: fl.suzulen.map((g) => [g.tedarikci, TUR_ADI[g.tur] ?? g.tur, g.donem.split("-").reverse().join("."), ANAHTAR_ADI[g.anahtar] ?? "", g.tutarKurus]) }} />
               <table data-testid="gider-tablosu" className="w-full text-sm">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr><th className="py-2 pr-3 font-medium">Tedarikçi</th><th className="py-2 pr-3 font-medium">Tür</th><th className="py-2 pr-3 font-medium">Dönem</th><th className="py-2 pr-3 font-medium">Dağıtım</th><th className="py-2 text-right font-medium">Tutar</th></tr>
                 </thead>
                 <tbody>
-                  {veri.giderler.map((g) => (
+                  {fl.gorunen.map((g) => (
                     <tr key={g.id} className="border-t border-border">
                       <td className="py-3 pr-3 font-medium">{g.tedarikci}</td>
                       <td className="py-3 pr-3">{TUR_ADI[g.tur] ?? g.tur}</td>
@@ -287,6 +290,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
                   ))}
                 </tbody>
               </table>
+              <ListeAltBilgi liste={fl} toplamlar={[{ etiket: "Tutar", kurus: topla(fl.suzulen, (g) => g.tutarKurus) }]} />
             </div>
           )}
         </CardContent>

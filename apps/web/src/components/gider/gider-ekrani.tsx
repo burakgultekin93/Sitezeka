@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, CheckCircle2, ChevronRight, Plus, ReceiptText, Wallet } from "lucide-react";
@@ -74,6 +75,7 @@ function Odenecekler({ liste, tedarikciler, aralik, tedFiltre, filtre, kasalar, 
   bitti: (m: string, geri?: { id: string; ozet: string }) => void;
 }) {
   const [hedef, setHedef] = React.useState<OdenecekSatiri | null>(null);
+  const ol = useListe(liste.satirlar, (s) => `${s.tedarikci} ${s.giderGrubu ?? ""} ${s.belgeNo ?? ""}`);
   const ARALIKLAR: { v: Aralik; ad: string }[] = [{ v: "", ad: "Hepsi" }, { v: "GECIKMIS", ad: "Gecikmiş" }, { v: "BU_HAFTA", ad: "Bu hafta" }, { v: "BU_AY", ad: "Bu ay" }];
   return (
     <div className="grid gap-4">
@@ -81,14 +83,16 @@ function Odenecekler({ liste, tedarikciler, aralik, tedFiltre, filtre, kasalar, 
         <div className="rounded-[var(--radius-card)] border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Toplam ödenecek</p><p className="mt-1 text-lg font-semibold" data-testid="odenecek-toplam" data-kurus={liste.toplamKalanKurus}><Tutar kurus={liste.toplamKalanKurus} tur="borc" className="text-lg" /></p></div>
         <div className="rounded-[var(--radius-card)] border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Vadesi geçmiş</p><p className="mt-1 text-lg font-semibold"><Tutar kurus={liste.gecikmisKalanKurus} tur="borc" className="text-lg" /></p></div>
       </div>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Süre filtresi">
+      <ListeAraclari liste={ol} aramaYer="Tedarikçi, grup veya belge no ara…" excel={{ baslik: "Ödenecek giderler", dosya: "odenecek-giderler", sutunlar: [{ ad: "Vade", tur: "TARIH" }, { ad: "Tedarikçi", tur: "METIN" }, { ad: "Grup", tur: "METIN" }, { ad: "Belge no", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }, { ad: "Ödenen", tur: "TUTAR", topla: true }, { ad: "Kalan", tur: "TUTAR", topla: true }], satirlar: ol.suzulen.map((s) => [s.vade, s.tedarikci, s.giderGrubu ?? "", s.belgeNo ?? "", s.tutarKurus, s.odenenKurus, s.kalanKurus]) }}>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Süre filtresi">
         {ARALIKLAR.map((a) => (
           <Button key={a.v} size="sm" variant={a.v === aralik ? "default" : "outline"} aria-pressed={a.v === aralik} className="h-11" onClick={() => filtre(a.v, tedFiltre)}>{a.ad}</Button>
         ))}
         <Select aria-label="Tedarikçiye göre süz" value={tedFiltre} onChange={(e) => filtre(aralik, e.target.value)} className="w-56">
           <option value="">Tüm tedarikçiler</option>{tedarikciler.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
         </Select>
-      </div>
+        </div>
+      </ListeAraclari>
       {liste.muhasebeyeBaglanmamisSayisi > 0 && <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning-text">{liste.muhasebeyeBaglanmamisSayisi} gider henüz muhasebe kaydına bağlanmamış; ödeme yapılamaz.</p>}
       {liste.satirlar.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-14 text-center" data-testid="odenecek-bos">
@@ -101,7 +105,7 @@ function Odenecekler({ liste, tedarikciler, aralik, tedFiltre, filtre, kasalar, 
           <Table>
             <THead><TR className="hover:bg-transparent"><TH>Vade</TH><TH>Tedarikçi</TH><TH>Grup</TH><TH>Belge</TH><TH align="right">Tutar</TH><TH align="right">Ödenen</TH><TH align="right">Kalan</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
             <TBody>
-              {liste.satirlar.map((s) => (
+              {ol.gorunen.map((s) => (
                 <TR key={s.giderId} data-testid="odenecek-satir" data-gider={s.giderId} data-tedarikci={s.tedarikci} data-kalan={s.kalanKurus} data-belge={s.belgeTarihi ?? ""}>
                   <TD className="whitespace-nowrap">{s.vade ? tarihBicim(s.vade) : "—"}{s.gecikmisMi && <Badge tone="warning" className="ml-2">{s.gecikmeGun} gün geçti</Badge>}</TD>
                   <TD className="min-w-44 font-medium">{s.tedarikci}</TD>
@@ -117,6 +121,7 @@ function Odenecekler({ liste, tedarikciler, aralik, tedFiltre, filtre, kasalar, 
           </Table>
         </Card>
       )}
+      <ListeAltBilgi liste={ol} toplamlar={[{ etiket: "Tutar", kurus: topla(ol.suzulen, (s) => s.tutarKurus) }, { etiket: "Ödenen", kurus: topla(ol.suzulen, (s) => s.odenenKurus) }, { etiket: "Kalan", kurus: topla(ol.suzulen, (s) => s.kalanKurus) }]} />
       <OdePenceresi hedef={hedef} kapat={() => setHedef(null)} kasalar={kasalar} bugun={bugun} bitti={(m, g) => { setHedef(null); bitti(m, g); }} />
     </div>
   );
@@ -269,6 +274,8 @@ function Tedarikciler({ liste, gruplar, bitti }: { liste: TedarikciOzet[]; grupl
   const [ad, setAd] = React.useState("");
   const [tur, setTur] = React.useState<"FIRMA" | "PERSONEL">("FIRMA");
   const [grup, setGrup] = React.useState("");
+  const [turSuz, setTurSuz] = React.useState<"" | "FIRMA" | "PERSONEL">("");
+  const tl = useListe(React.useMemo(() => liste.filter((t) => !turSuz || t.tur === turSuz), [liste, turSuz]), (t) => `${t.ad} ${t.giderGrubuAd ?? ""}`);
   const [hata, setHata] = React.useState<string | null>(null);
   const [bekliyor, basla] = React.useTransition();
   function ekle() {
@@ -281,11 +288,14 @@ function Tedarikciler({ liste, gruplar, bitti }: { liste: TedarikciOzet[]; grupl
   return (
     <div className="grid gap-5">
       <Card className="overflow-hidden">
-        {liste.length === 0 ? <p className="p-6 text-sm text-muted-foreground">Henüz tedarikçi yok. Aşağıdan ekleyin.</p> : (
+        {liste.length === 0 ? <p className="p-6 text-sm text-muted-foreground">Henüz tedarikçi yok. Aşağıdan ekleyin.</p> : (<>
+          <div className="px-4 pt-4"><ListeAraclari liste={tl} aramaYer="Tedarikçi ara…" excel={{ baslik: "Tedarikçiler", dosya: "tedarikciler", sutunlar: [{ ad: "Ad", tur: "METIN" }, { ad: "Tür", tur: "METIN" }, { ad: "Gider grubu", tur: "METIN" }, { ad: "Ödenecek", tur: "TUTAR", topla: true }], satirlar: tl.suzulen.map((t) => [t.ad, t.tur === "PERSONEL" ? "Personel" : "Firma", t.giderGrubuAd ?? "", t.odenecekKurus]) }}>
+            <Select aria-label="Türe göre süz" value={turSuz} onChange={(e) => setTurSuz(e.target.value as typeof turSuz)} className="w-44"><option value="">Tüm türler</option><option value="FIRMA">Firma</option><option value="PERSONEL">Personel</option></Select>
+          </ListeAraclari></div>
           <Table>
             <THead><TR className="hover:bg-transparent"><TH>Ad</TH><TH>Tür</TH><TH>Gider grubu</TH><TH align="right">Ödenecek</TH><TH><span className="sr-only">Ekstre</span></TH></TR></THead>
             <TBody>
-              {liste.map((t) => (
+              {tl.gorunen.map((t) => (
                 <TR key={t.id} data-testid="tedarikci-satir" data-ad={t.ad}>
                   <TD className="font-medium">{t.cariId ? <Link href={`/cari/${t.cariId}`} className="flex min-h-11 items-center hover:underline">{t.ad}</Link> : t.ad}</TD>
                   <TD>{t.tur === "PERSONEL" ? "Personel" : "Firma"}</TD><TD>{t.giderGrubuAd ?? "—"}</TD>
@@ -295,7 +305,8 @@ function Tedarikciler({ liste, gruplar, bitti }: { liste: TedarikciOzet[]; grupl
               ))}
             </TBody>
           </Table>
-        )}
+          <div className="px-4 pb-4"><ListeAltBilgi liste={tl} toplamlar={[{ etiket: "Ödenecek", kurus: topla(tl.suzulen, (t) => t.odenecekKurus) }]} /></div>
+        </>)}
       </Card>
       <Card>
         <CardHeader><CardTitle>Tedarikçi ekle</CardTitle><CardDescription>Her tedarikçinin ayrı bir hesabı (cari) açılır.</CardDescription></CardHeader>

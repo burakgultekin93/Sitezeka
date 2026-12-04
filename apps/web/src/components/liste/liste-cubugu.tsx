@@ -1,14 +1,15 @@
 import { Search } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui/button";
-import { YazdirDugmesi } from "./yazdir-dugmesi";
+import { ExcelYazdir } from "./excel-dugmesi";
+import type { ListeExcelIstegi } from "@/lib/liste-excel";
 import { ADET_SECENEKLERI, adresYap, type SayfaSonucu } from "@/lib/liste";
 
 /**
  * Ortak liste çubuğu: arama + (sayfaya özel filtreler = children) + yazdır.
  * GET formu; süzgeç parametreleri `korunan` ile gizli alan olarak taşınır. Sunucu bileşeni, JS gerektirmez (yazdır hariç).
  */
-export function ListeCubugu({ yol, q, korunan = {}, aramaYer = "Ara…", children }: {
-  yol: string; q: string; korunan?: Record<string, string | undefined>; aramaYer?: string; children?: React.ReactNode;
+export function ListeCubugu({ yol, q, korunan = {}, aramaYer = "Ara…", excel, children }: {
+  yol: string; q: string; korunan?: Record<string, string | undefined>; aramaYer?: string; excel?: ListeExcelIstegi; children?: React.ReactNode;
 }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden" data-testid="liste-cubugu">
@@ -23,7 +24,7 @@ export function ListeCubugu({ yol, q, korunan = {}, aramaYer = "Ara…", childre
         {q && <LinkButton href={adresYap(yol, korunan, {})} variant="ghost" size="sm">Temizle</LinkButton>}
       </form>
       {children}
-      <YazdirDugmesi />
+      <ExcelYazdir istek={excel} />
     </div>
   );
 }

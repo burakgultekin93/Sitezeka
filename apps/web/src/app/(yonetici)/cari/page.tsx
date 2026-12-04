@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Sayfalama } from "@/components/liste/liste-cubugu";
-import { YazdirDugmesi } from "@/components/liste/yazdir-dugmesi";
+import { ExcelYazdir } from "@/components/liste/excel-dugmesi";
+import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
+import { kurusToplam } from "@sitezeka/hesap";
 import { listeDurumu, sayfala } from "@/lib/liste";
 import { cn } from "@/lib/utils";
 import { cariListesi, type CariFiltreTur } from "@/lib/veri/cari";
@@ -33,11 +35,11 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
     return `/cari?${u.toString()}`;
   };
   const tedarik = tur === "TEDARIKCI";
-  const toplam = liste.reduce((t, c) => t + c.netKurus, 0);
+  const toplam = kurusToplam(liste.map((c) => c.netKurus));
   return (
     <>
       <SayfaBasligi baslik="Cari hesaplar" aciklama="Her malik, kiracı ve tedarikçinin ayrı hesabı. Bir satıra tıklayın, hesap ekstresini görün.">
-        <YazdirDugmesi />
+        <ExcelYazdir istek={{ baslik: "Cari hesaplar", dosya: `cari-${tur.toLowerCase()}`, sutunlar: [{ ad: "Ad", tur: "METIN" }, { ad: "Daire", tur: "METIN" }, { ad: "Bakiye (borç)", tur: "TUTAR", topla: true }, { ad: "Avans", tur: "TUTAR", topla: true }, { ad: "Net", tur: "TUTAR", topla: true }], satirlar: liste.map((c) => [c.ad, c.daireKod ?? "", c.bakiyeKurus, c.avansKurus, c.netKurus]) }} />
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5" aria-hidden /> Kişi adlarını yalnızca yönetici görür</span>
       </SayfaBasligi>
       <nav aria-label="Cari türü" className="mb-4 inline-flex rounded-lg bg-muted p-1">
@@ -85,6 +87,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
           </Table>
         </Card>
       )}
+      <ToplamCubugu adet={liste.length} toplamlar={[{ etiket: tedarik ? "Ödenecek" : "Bakiye", kurus: kurusToplam(liste.map((c) => c.bakiyeKurus)) }, ...(tedarik ? [] : [{ etiket: "Avans", kurus: kurusToplam(liste.map((c) => c.avansKurus)) }, { etiket: "Net", kurus: toplam }])]} />
       <Sayfalama yol="/cari" korunan={korunan} s={sayfa} />
     </>
   );

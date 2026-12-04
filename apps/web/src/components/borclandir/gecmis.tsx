@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
 import { History, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -19,17 +20,24 @@ export function Gecmis({ islemler }: { islemler: IslemOzet[] }) {
   const router = useRouter();
   const [hedef, setHedef] = React.useState<GeriAlHedef | null>(null);
   const [mesaj, setMesaj] = React.useState<string | null>(null);
+  const [durumSuz, setDurumSuz] = React.useState("");
+  const gl = useListe(React.useMemo(() => islemler.filter((i) => !durumSuz || i.durum === durumSuz), [islemler, durumSuz]), (i) => `${i.ad} ${TUR_ADI[i.tur]} ${ayBicim(i.donem)}`);
   if (islemler.length === 0) return <BosDurum ikon={History} baslik="Henüz borçlandırma yok" aciklama="Yaptığınız her borçlandırma burada listelenir; hatalı olanı tek adımda geri alabilirsiniz." />;
   return (
     <div className="grid gap-4" data-testid="gecmis">
       {mesaj && <p role="status" data-testid="gecmis-sonuc" className="rounded-lg border border-border bg-muted p-3 text-sm">{mesaj}</p>}
+      <ListeAraclari liste={gl} aramaYer="Borçlandırma adı veya dönem ara…" excel={{ baslik: "Borçlandırma geçmişi", dosya: "borclandirma-gecmisi", sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Borçlandırma", tur: "METIN" }, { ad: "Tür", tur: "METIN" }, { ad: "Dönem", tur: "METIN" }, { ad: "Toplam", tur: "TUTAR", topla: true }, { ad: "Daire", tur: "SAYI" }, { ad: "Durum", tur: "METIN" }], satirlar: gl.suzulen.map((i) => [i.olusturma.slice(0, 10), i.ad, TUR_ADI[i.tur] ?? "", ayBicim(i.donem), i.toplamKurus ?? null, i.daireSayisi ?? null, DURUM_ADI[i.durum] ?? ""]) }}>
+        <select aria-label="Duruma göre süz" value={durumSuz} onChange={(e) => setDurumSuz(e.target.value)} className="h-11 rounded-lg border border-border bg-card px-3 text-sm">
+          <option value="">Tüm durumlar</option>{Object.entries(DURUM_ADI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </ListeAraclari>
       <Card className="overflow-hidden">
         <Table>
           <THead>
             <TR className="hover:bg-transparent"><TH>Tarih</TH><TH>Borçlandırma</TH><TH>Tür</TH><TH>Dönem</TH><TH align="right">Toplam</TH><TH align="right">Daire</TH><TH>Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR>
           </THead>
           <TBody>
-            {islemler.map((i) => (
+            {gl.gorunen.map((i) => (
               <TR key={i.id} data-testid="gecmis-satir" data-durum={i.durum} data-ad={i.ad}>
                 <TD className="whitespace-nowrap">{tarihBicim(i.olusturma.slice(0, 10))}</TD>
                 <TD className="min-w-48 font-medium">{i.ad}</TD>
@@ -46,6 +54,7 @@ export function Gecmis({ islemler }: { islemler: IslemOzet[] }) {
           </TBody>
         </Table>
       </Card>
+      <ListeAltBilgi liste={gl} toplamlar={[{ etiket: "Uygulanan toplam", kurus: topla(gl.suzulen.filter((i) => i.durum === "UYGULANDI"), (i) => i.toplamKurus ?? 0) }]} />
       <GeriAlPenceresi hedef={hedef} kapat={() => setHedef(null)} bitti={(m) => { setHedef(null); setMesaj(m); router.refresh(); }} />
     </div>
   );

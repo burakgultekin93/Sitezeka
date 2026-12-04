@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Eye, Printer, Receipt, Search } from "lucide-react";
@@ -24,6 +25,8 @@ const SIFAT_ADI: Record<OdeyenSifat, string> = { MALIK: "Daire sahibi (malik)", 
 const YONTEM_ADI: Record<OdemeYontemi, string> = { NAKIT: "Nakit", HAVALE_EFT: "Havale / EFT", KART: "Kart", CEK: "Çek" };
 
 export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }: { daireler: DaireSecenek[]; kasalar: KasaSecenek[]; makbuzlar: MakbuzOzet[]; bugun: string; ilkDaire?: string }) {
+  const [durumSuzgec, setDurumSuzgec] = React.useState<"HEPSI" | "AKTIF" | "IPTAL">("HEPSI");
+  const ml = useListe(React.useMemo(() => makbuzlar.filter((m) => durumSuzgec === "HEPSI" || m.durum === durumSuzgec), [makbuzlar, durumSuzgec]), (m) => `${m.makbuzNo} ${m.daireKod} ${tarihBicim(m.tarih)}`);
   const router = useRouter();
   const ilk = ilkDaire ? daireler.find((d) => d.kod === ilkDaire) : undefined;
   const [arama, setArama] = React.useState(ilk ? ilk.kod : "");
@@ -199,11 +202,18 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
         <CardHeader><CardTitle>Son makbuzlar</CardTitle><CardDescription>Makbuz silinmez; iptal edilirse üzeri “İPTAL” damgalı kalır ve borç geri yazılır.</CardDescription></CardHeader>
         <CardContent className="px-0 pb-2">
           {iptalMesaj && <p role="status" data-testid="iptal-sonuc" className="mx-5 mb-3 rounded-lg border border-border bg-muted p-3 text-sm">{iptalMesaj}</p>}
-          {makbuzlar.length === 0 ? <p className="px-5 pb-4 text-sm text-muted-foreground">Henüz makbuz kesilmedi. İlk tahsilatı yukarıdan girebilirsiniz.</p> : (
+          {makbuzlar.length === 0 ? <p className="px-5 pb-4 text-sm text-muted-foreground">Henüz makbuz kesilmedi. İlk tahsilatı yukarıdan girebilirsiniz.</p> : (<>
+            <div className="px-5">
+              <ListeAraclari liste={ml} aramaYer="Makbuz no veya daire ara…" excel={{ baslik: "Makbuzlar", dosya: "makbuzlar", sutunlar: [{ ad: "Makbuz no", tur: "METIN" }, { ad: "Tarih", tur: "TARIH" }, { ad: "Daire", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }, { ad: "Durum", tur: "METIN" }], satirlar: ml.suzulen.map((m) => [m.makbuzNo, m.tarih, m.daireKod, m.tutarKurus, m.durum === "IPTAL" ? "İptal" : "Geçerli"]) }}>
+                <select aria-label="Durum süzgeci" value={durumSuzgec} onChange={(e) => setDurumSuzgec(e.target.value as typeof durumSuzgec)} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" data-testid="makbuz-durum">
+                  <option value="HEPSI">Tüm durumlar</option><option value="AKTIF">Geçerli</option><option value="IPTAL">İptal</option>
+                </select>
+              </ListeAraclari>
+            </div>
             <Table>
               <THead><TR className="hover:bg-transparent"><TH>Makbuz no</TH><TH>Tarih</TH><TH>Daire</TH><TH align="right">Tutar</TH><TH>Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
               <TBody>
-                {makbuzlar.map((m) => (
+                {ml.gorunen.map((m) => (
                   <TR key={m.makbuzNo} data-testid="makbuz-satir" data-no={m.makbuzNo} data-durum={m.durum} data-daire={m.daireKod}>
                     <TD><Link href={`/makbuz/${m.makbuzNo}`} className="flex min-h-11 items-center font-medium text-primary hover:underline">{m.makbuzNo}</Link></TD>
                     <TD className="whitespace-nowrap">{tarihBicim(m.tarih)}</TD>
@@ -220,7 +230,8 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
                 ))}
               </TBody>
             </Table>
-          )}
+            <div className="px-5"><ListeAltBilgi liste={ml} toplamlar={[{ etiket: "Geçerli makbuz tutarı", kurus: topla(ml.suzulen.filter((m) => m.durum === "AKTIF"), (m) => m.tutarKurus) }]} /></div>
+          </>)}
         </CardContent>
       </Card>
 

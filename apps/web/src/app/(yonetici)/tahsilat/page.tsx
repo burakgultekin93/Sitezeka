@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Sayfa({ searchParams }: { searchParams: Promise<{ daire?: string }> }) {
   const sp = await searchParams;
-  const [daireler, kasalar, makbuzlar] = await Promise.all([daireleriGetir(), kasaHesaplari(), makbuzListesi(30)]);
+  const [daireler, kasalar, makbuzlar] = await Promise.all([daireleriGetir(), kasaHesaplari(), makbuzListesi(500)]);
   const ilkDaire = daireler.some((d) => d.id === sp.daire) ? sp.daire : undefined;
   return (
     <>

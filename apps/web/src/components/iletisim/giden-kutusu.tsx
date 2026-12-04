@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
 import { Inbox, FastForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,13 +11,15 @@ import { BosDurum } from "@/components/bos-durum";
 import { tarihBicim } from "@/lib/format";
 import { iletisimIptal, iletisimZamanlanmisCalistir } from "@/lib/veri/iletisim-actions";
 import type { GidenGonderim } from "@/lib/veri/iletisim";
-import { DurumRozeti } from "./ortak";
+import { DURUM, DurumRozeti } from "./ortak";
 
 export function GidenKutusu({ gonderimler }: { gonderimler: GidenGonderim[] }) {
   const router = useRouter();
   const [acik, setAcik] = React.useState<string | null>(null);
   const [mesaj, setMesaj] = React.useState<string | null>(null);
   const [yuk, basla] = React.useTransition();
+  const [durumSuz, setDurumSuz] = React.useState("");
+  const kl = useListe(React.useMemo(() => gonderimler.filter((g) => !durumSuz || g.durum === durumSuz), [gonderimler, durumSuz]), (g) => `${g.ad} ${g.kanal === "SMS" ? "SMS" : "E-posta"} ${tarihBicim(g.tarih.slice(0, 10))}`);
   const zamanlilar = gonderimler.filter((g) => g.durum === "ZAMANLANDI");
   const enGec = zamanlilar.map((g) => g.zamanlama ?? "").sort().pop() ?? "";
   const [demoGun, setDemoGun] = React.useState(enGec);
@@ -50,8 +53,13 @@ export function GidenKutusu({ gonderimler }: { gonderimler: GidenGonderim[] }) {
           <p className="text-xs text-muted-foreground">Zamanlanmış gönderimleri bu tarihe kadar simüle eder.</p>
         </div>
       )}
+      <ListeAraclari liste={kl} aramaYer="Mesaj adı veya kanal ara…" excel={{ baslik: "Giden kutusu", dosya: "giden-kutusu", sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Mesaj", tur: "METIN" }, { ad: "Kanal", tur: "METIN" }, { ad: "Alıcı", tur: "SAYI" }, { ad: "SMS kredisi", tur: "SAYI" }, { ad: "Durum", tur: "METIN" }], satirlar: kl.suzulen.map((g) => [g.tarih.slice(0, 10), g.ad, g.kanal === "SMS" ? "SMS" : "E-posta", g.aliciSayisi, g.smsAdedi ?? 0, DURUM[g.durum]?.ad ?? g.durum]) }}>
+        <select aria-label="Duruma göre süz" value={durumSuz} onChange={(e) => setDurumSuz(e.target.value)} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" data-testid="giden-durum">
+          <option value="">Tüm durumlar</option>{[...new Set(gonderimler.map((g) => g.durum))].map((d) => <option key={d} value={d}>{DURUM[d]?.ad ?? d}</option>)}
+        </select>
+      </ListeAraclari>
       <ul className="grid gap-3" data-testid="giden-liste">
-        {gonderimler.map((g) => {
+        {kl.gorunen.map((g) => {
           const a = acik === g.id;
           return (
             <li key={g.id}>
@@ -85,6 +93,7 @@ export function GidenKutusu({ gonderimler }: { gonderimler: GidenGonderim[] }) {
           );
         })}
       </ul>
+      <ListeAltBilgi liste={kl} />
     </div>
   );
 }
