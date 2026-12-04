@@ -6,6 +6,7 @@ import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/inde
 import { icraSeed } from "./seed-hukuk";
 import { talimatSeed } from "./seed-talimat";
 import { kvkkSeed } from "./seed-kvkk";
+import { sakinSeed } from "./seed-sakin";
 import { bildirimSeed, finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
 
@@ -34,6 +35,9 @@ async function temizle() {
   const siteler = await prisma.site.findMany({ where: { ad: { in: [DEMO_AD, ESKI_DEMO_AD] } }, select: { id: true } });
   for (const { id: siteId } of siteler) {
     const w = { siteId };
+    await prisma.sakinDavet.deleteMany({ where: w }); // P1-1-B (daireden önce)
+    await prisma.siteBelgesi.deleteMany({ where: w });
+    await prisma.duyuru.deleteMany({ where: w });
     await prisma.rizaKaydi.deleteMany({ where: w }); // V3-H2b
     await prisma.aydinlatmaOkundu.deleteMany({ where: w });
     await prisma.kvkkBasvuru.deleteMany({ where: w });
@@ -279,6 +283,8 @@ async function main() {
     const u = await prisma.kullanici.upsert({ where: { telefon: k.telefon }, update: { ad: k.ad, aktif: true }, create: { telefon: k.telefon, ad: k.ad } });
     await prisma.kullaniciRol.create({ data: { kullaniciId: u.id, siteId, rol: k.rol, daireId: k.rol === "SAKIN" ? daireId["B-7"]! : null } });
   }
+  const sk = await sakinSeed(prisma, siteId, daireId);
+  console.log(`P1-1-B: ${sk.davet} sakin daveti, ${sk.belge} site belgesi, ${sk.duyuru} duyuru`);
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }
 

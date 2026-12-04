@@ -188,6 +188,9 @@ model Site {
   avukatlar        Avukat[]
   icraDosyalari    IcraDosyasi[]
   bankaTalimatlari BankaTalimati[]
+  sakinDavetleri   SakinDavet[]
+  siteBelgeleri    SiteBelgesi[]
+  duyurular        Duyuru[]
 }
 
 model SiteAyar {
@@ -249,6 +252,7 @@ model Daire {
   oylar      Oy[]
   hukukDosyalari HukukDosyasi[]
   icraDosyalari  IcraDosyasi[]
+  sakinDavetleri SakinDavet[]
 
   @@unique([siteId, blokId, no])
   @@index([siteId])
@@ -1320,4 +1324,59 @@ model KvkkBasvuru {
   yanitTarihi  DateTime?
 
   @@index([siteId, durum])
+}
+
+// ---- P1-1-B: Sakin portalı v2a (docs/spec/sakin-portali-v2.md). Gerçek SMS YOK: "gönder" = önizleme metni + GONDERILDI_DEMO kaydı.
+// SakinDavet: yönetici onayı olmadan gönderilmez (TASLAK -> ONAYLANDI -> GONDERILDI_DEMO). Jeton: düz saklanmaz (sha256), tek kullanımlık, süreli.
+// Telefon SAHTE seri (0555 000 0xxx); listede yalnız maskeli gösterilir. Kayıt silinmez.
+model SakinDavet {
+  id             String    @id @default(cuid())
+  siteId         String
+  site           Site      @relation(fields: [siteId], references: [id])
+  daireId        String
+  daire          Daire     @relation(fields: [daireId], references: [id])
+  telefon        String    // normalize 05xxxxxxxxx (sahte); arayüzde maskelenir
+  durum          String    @default("TASLAK") // TASLAK | ONAYLANDI | GONDERILDI_DEMO
+  jetonHash      String?   @unique // sha256(jeton); düz jeton yalnız gönderim yanıtında bir kez döner
+  sonGecerlilik  DateTime?
+  onayTarihi     DateTime?
+  onaylayan      String?
+  gonderimTarihi DateTime?
+  gonderimId     String?   // IletisimGonderim.id (demo kaydı)
+  metin          String?   // gönderilen önizleme metni (jeton maskeli)
+  girisTarihi    DateTime? // jeton + OTP ile ilk giriş (jeton bununla tüketilir)
+  olusturma      DateTime  @default(now())
+
+  @@index([siteId, durum])
+  @@index([siteId, daireId])
+}
+
+// SiteBelgesi: sakine açık belgeler. sakineAcik varsayılan FALSE (ONAY-21); açma/kapama DenetimIzi'ne yazılır.
+model SiteBelgesi {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id])
+  tur           String    // KARAR | BILANCO | DIGER
+  baslik        String
+  tarih         DateTime
+  dosyaYolu     String    // repo içi göreli yol (demo-dosyalar/belgeler/...)
+  sakineAcik    Boolean   @default(false)
+  acilmaTarihi  DateTime? // sakine en son ne zaman açıldı
+  acan          String?
+  olusturma     DateTime  @default(now())
+
+  @@index([siteId, sakineAcik])
+}
+
+// Duyuru: P1-3 ile uyumlu sade alanlar (çakışırsa P1-3 öncelikli). Demo seed.
+model Duyuru {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id])
+  baslik      String
+  metin       String
+  yayinTarihi DateTime
+  olusturma   DateTime @default(now())
+
+  @@index([siteId, yayinTarihi])
 }

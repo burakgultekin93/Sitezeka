@@ -168,7 +168,7 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 ### P1-1 Sakin portalı v2a (ONAY-21 ✅, 2026-12-04)
 | No | Görev | Sahip | Durum |
 |---|---|---|---|
-| P1-1-B | Tablolar SakinDavet, SiteBelgesi, Duyuru (seed) + servis/action: davet listesi (yönetici onayı, maskeli tel), ekstre verisi + PDF, belge paylaşım bayrağı | backend | 🔄 |
+| P1-1-B | Tablolar SakinDavet, SiteBelgesi, Duyuru (seed) + servis/action: davet listesi (yönetici onayı, maskeli tel), ekstre verisi + PDF, belge paylaşım bayrağı | backend | ✅ (QA bekliyor) | Migration `sakin_portali_v2a`; servisler `lib/veri/sakin-*.ts`; ekstre/belge indirme route'ları `/sakin/[daire]/ekstre/pdf`, `/sakin/[daire]/belgeler/[belgeId]/indir`; test: `pnpm --filter @sitezeka/web test` (p11b-duman.ts). "PDF" = yazdırılabilir HTML (ay-sonu yöntemi; yeni paket yok). |
 | P1-1-F | Ekranlar A1 (giriş + Okudum kapısı), A2, A3, A4, A5, A6 + PWA manifest/ikon | frontend | ⏳ (P1-1-B sonrası) |
 | P1-1-QA | e2e + 390px ekran + vay-be puanı | qa | ⏳ |
 Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar da aynı). Müdür'ün brifindeki 2.444.564,85 yanlış hatırlamaydı.
