@@ -30,13 +30,17 @@ test("P1-7 icra dosyaları: 3 dosya, avukat filtresi, kalan borç", async ({ pag
   const avukatSecenekleri = await page.getByTestId("icra-avukat-filtre").locator("option").allTextContents();
   const gercek = avukatSecenekleri.filter((a) => !["Tümü", "Atanmadı"].includes(a));
   expect(gercek.length).toBeGreaterThan(0);
-  await page.getByTestId("icra-avukat-filtre").selectOption({ label: gercek[0]! });
+  // Seed'de dosyası olmayan avukat da var; dosyası olan (ilk satırdaki) avukatı seç.
+  const ilkSatir = (await page.getByTestId("icra-satir").first().textContent()) ?? "";
+  const secilen = gercek.find((a) => ilkSatir.includes(a)) ?? gercek[0]!;
+  await page.getByTestId("icra-avukat-filtre").selectOption({ label: secilen });
   await page.getByTestId("icra-filtrele").click();
   await expect(page).toHaveURL(/avukat=/);
+  await expect(page.getByTestId("icra-satir").first()).toBeVisible(); // count() beklemez; gezinme tamamlanınca say
   const n = await page.getByTestId("icra-satir").count();
   expect(n).toBeGreaterThan(0);
   expect(n).toBeLessThanOrEqual(3);
-  await expect(page.getByTestId("icra-satir").first()).toContainText(gercek[0]!);
+  await expect(page.getByTestId("icra-satir").first()).toContainText(secilen);
   await page.getByRole("link", { name: "Temizle" }).click();
   await expect(page.getByTestId("icra-satir")).toHaveCount(3);
 });

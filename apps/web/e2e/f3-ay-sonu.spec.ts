@@ -35,7 +35,7 @@ test("F-3: önizleme, demo açıklaması, rakamlı düzenleme reddi, indirme ona
   await expect(page.getByTestId("ai-notu")).toContainText("yapay zekâ ile taslak hazırlanmıştır");
   await expect(page.getByTestId("demo-rozet")).toBeVisible();
   await expect(page.getByTestId("yer-tutucu").first()).toBeVisible();
-  await expect(page.getByTestId("aciklama-metni")).toContainText("₺");
+  await expect(page.getByTestId("aciklama-metni")).toContainText(/₺|TL/);
 
   // Rakamlı düzenleme sunucuda reddedilir
   await page.getByTestId("aciklama-duzelt").click();

@@ -8,14 +8,18 @@ test("hukuk: ihtar adayları, belgeler indirilir, icrada rozeti, dosya kapanır"
   await expect(page.getByTestId("aday-satir")).toHaveCount(4);
   for (const k of ["B-3", "B-7", "B-11", "B-14"]) await expect(page.locator(`[data-testid="aday-satir"][data-daire="${k}"]`)).toBeVisible();
 
+  // P1-7b seed'i: B-3 ve B-14 zaten icra dosyasında (onay kutusu kapalı); "Tümünü seç" yalnız B-7 ve B-11'i seçer.
+  await expect(page.getByRole("checkbox", { name: "B-3 seç" })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "B-14 seç" })).toBeDisabled();
   await page.getByRole("checkbox", { name: "Tümünü seç" }).check();
+  await expect(page.getByTestId("ihtar-hazirla")).toContainText("2 daire");
   await page.getByTestId("ihtar-hazirla").click();
   await page.getByTestId("ihtar-uret").click();
   const sonuc = page.getByTestId("ihtar-sonuc");
-  await expect(sonuc).toContainText("4 ihtar belgesi hazır");
+  await expect(sonuc).toContainText("2 ihtar belgesi hazır");
   await expect(sonuc).toContainText("Yalnız yönetici içindir");
   const linkler = await page.getByTestId("ihtar-indir").evaluateAll((a) => (a as HTMLAnchorElement[]).map((x) => x.getAttribute("href")!));
-  expect(linkler).toHaveLength(4);
+  expect(linkler).toHaveLength(2);
   for (const l of [...linkler, (await page.getByTestId("ihtar-birlesik").getAttribute("href"))!]) {
     const r = await request.get(l);
     expect(r.status(), l).toBe(200);
@@ -40,7 +44,7 @@ test("hukuk: ihtar adayları, belgeler indirilir, icrada rozeti, dosya kapanır"
   // Kapat: not zorunlu
   await page.goto("/hukuk?sekme=dosyalar");
   await page.getByRole("tab", { name: /Hukuk dosyaları/ }).click();
-  for (const k of ["B-3", "B-7", "B-11", "B-14"]) {
+  for (const k of ["B-7", "B-11"]) { // B-3 / B-14 seed icra dosyası (IcraDosyasi): bu ekrandan kapatılmaz
     const kart = page.locator(`[data-testid="dosya-kart"][data-daire="${k}"]`);
     await kart.getByTestId("dosya-kapat").click();
     await expect(page.getByTestId("durum-onayla")).toBeDisabled();
@@ -49,7 +53,7 @@ test("hukuk: ihtar adayları, belgeler indirilir, icrada rozeti, dosya kapanır"
     await expect(kart.getByTestId("asama-rozet")).toHaveText("Kapandı");
   }
   await page.goto("/daireler");
-  await expect(page.getByTestId("icrada-rozet")).toHaveCount(0);
+  await expect(page.getByTestId("icrada-rozet")).toHaveCount(3); // yalnız 3 seed icra dosyası kaldı
 });
 
 test("genel kurul: vekil satırında vekâletname indirilir", async ({ page, request }) => {

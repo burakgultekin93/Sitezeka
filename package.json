@@ -8,7 +8,7 @@
     "test": "pnpm -r --if-present test",
     "test:e2e": "pnpm --filter @sitezeka/web test:e2e",
     "test:db": "tsx scripts/test-db.ts",
-    "test:e2e:izole": "tsx scripts/test-db.ts e2e.db && DATABASE_URL=file:./e2e.db PORT=3101 NEXT_DIST_DIR=.next-e2e pnpm --filter @sitezeka/web test:e2e",
+    "test:e2e:izole": "tsx scripts/e2e-izole.ts",
     "lint": "pnpm -r --if-present lint",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
