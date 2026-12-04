@@ -3,6 +3,7 @@
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,7 @@ export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: strin
           const s = await odemeBildir(daire, tutar, tarih, not);
           if (!s.ok) { setHata(s.hata ?? "Bildirim gönderilemedi."); return; }
           setMesaj("Bildiriminiz yöneticiye iletildi; onaylanınca bakiyenize yansır.");
-          router.refresh();
+          sonraYenile(router);
         });
       }}
     >

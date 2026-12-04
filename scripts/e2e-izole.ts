@@ -2,7 +2,9 @@
 // Kök neden (V3-D3): next dev soğuk derlemesi (zaman aşımı/ECONNRESET) + veri değiştiren testlerin DB'yi bir sonraki
 // dosyaya kirli bırakması. // Ek bulgu: next start (üretim) ile router.refresh() sonrası bazı ekranlar bayat veri gösteriyor (v210 hukuk dosyaları belge sayısı);
 // bu yüzden sunucu next dev kalır. Çözüm: ısıtma + dosya başına sunucu yeniden başlatma + taze DB kopyası + uzun zaman aşımları.
-// Kullanım: pnpm test:e2e:izole [spec-dosyası-filtresi...]
+// Kullanım: pnpm test:e2e:izole [--uretim] [spec-dosyası-filtresi...]
+//   --uretim: next dev yerine `next build` + `next start` (yayın derlemesi, Render ile aynı davranış) ile koşar. Varsayılan next dev.
+// V3-D4 kök nedeni: eski router.refresh() action yanıtıyla çakışıyordu; düzeltme lib/db.ts (yazma -> revalidatePath) + istemci refresh'lerinin kaldırılması.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { copyFileSync, readdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
@@ -12,6 +14,7 @@ const WEB = resolve(KOK, "apps/web");
 const DB = resolve(KOK, "prisma", "e2e.db");
 const PORT = process.env.PORT ?? "3101";
 const DIST = process.env.NEXT_DIST_DIR ?? ".next-e2e";
+const URETIM = process.argv.includes("--uretim");
 const env = { ...process.env, DATABASE_URL: `file:${DB}`, PORT, NEXT_DIST_DIR: DIST };
 
 function senkron(cmd: string, args: string[], cwd = KOK, ek: Record<string, string> = {}) {
@@ -46,7 +49,7 @@ let ilkIsitma = true;
 async function baslat() {
   for (const ek of ["", "-journal", "-wal", "-shm"]) rmSync(DB + ek, { force: true });
   copyFileSync(SABLON, DB);
-  sunucu = spawn("pnpm", ["exec", "next", "dev", "-p", PORT], { cwd: WEB, stdio: "ignore", env, detached: true });
+  sunucu = spawn("pnpm", ["exec", "next", URETIM ? "start" : "dev", "-p", PORT], { cwd: WEB, stdio: "ignore", env, detached: true });
   await bekle(`http://localhost:${PORT}/panel`, 180000);
   // Isıtma: sık kullanılan rotalar (Prisma bağlantısı + ilk render) testlerden önce hazır olsun.
   if (ilkIsitma) { // derleme önbelleği (.next-e2e/cache) sonraki yeniden başlatmalarda korunur
@@ -66,9 +69,10 @@ async function bekle(url: string, ms: number) {
 
 async function main() {
   const t0 = Date.now();
-  const filtre = process.argv.slice(2);
+  const filtre = process.argv.slice(2).filter((a) => a !== "--uretim");
   sablonKur();
   rmSync(resolve(WEB, DIST), { recursive: true, force: true });
+  if (URETIM) senkron("pnpm", ["exec", "next", "build"], WEB);
   process.on("exit", () => { try { if (sunucu?.pid) process.kill(-sunucu.pid, "SIGKILL"); } catch { /* */ } });
   try {
     const dosyalar = readdirSync(resolve(WEB, "e2e")).filter((d) => d.endsWith(".spec.ts")).sort()

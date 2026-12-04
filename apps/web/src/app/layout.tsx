@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./globals.css";
+import { YenileTetik } from "@/components/yenile-tetik";
 
 export const metadata = {
   title: "SiteZeka demo",
@@ -9,7 +10,7 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="tr">
-      <body>{children}</body>
+      <body>{children}<YenileTetik /></body>
     </html>
   );
 }

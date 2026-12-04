@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, HandCoins, Landmark, Receipt, Search, XCircle } from "lucide-react";
 import { BosDurum } from "@/components/bos-durum";
 import { Alan } from "@/components/borclandir/ortak";
@@ -77,9 +78,9 @@ export function BildirimEkrani({ kartlar, yazabilir, hata, kasaId }: { kartlar: 
       </>)}
 
       <OnayPenceresi hedef={onayHedef} kasaId={kasaId} kapat={() => setOnayHedef(null)}
-        bitti={(k, sonuc) => { setOnayHedef(null); setBitenler((b) => [{ id: k.bildirim.id, daireKod: k.bildirim.daireKod, tur: "onay", sonuc }, ...b]); router.refresh(); }} />
+        bitti={(k, sonuc) => { setOnayHedef(null); setBitenler((b) => [{ id: k.bildirim.id, daireKod: k.bildirim.daireKod, tur: "onay", sonuc }, ...b]); sonraYenile(router); }} />
       <RedPenceresi hedef={redHedef} kapat={() => setRedHedef(null)}
-        bitti={(k) => { setRedHedef(null); setBitenler((b) => [{ id: k.bildirim.id, daireKod: k.bildirim.daireKod, tur: "red" }, ...b]); router.refresh(); }} />
+        bitti={(k) => { setRedHedef(null); setBitenler((b) => [{ id: k.bildirim.id, daireKod: k.bildirim.daireKod, tur: "red" }, ...b]); sonraYenile(router); }} />
     </div>
   );
 }

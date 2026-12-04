@@ -2,6 +2,7 @@
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Download, FileText, Gavel, Info, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +82,7 @@ function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[];
     if (!s.ok) return haber({ tur: "hata", metin: s.hata });
     setSonuc(s.sonuc);
     setSecili(new Set());
-    router.refresh();
+    sonraYenile(router);
   });
 
   if (tumAdaylar.length === 0 && !sonuc) return <BosDurum ikon={Gavel} baslik="Borçlu daire yok" aciklama="Borcu olan daire çıktığında burada listelenir; ihtar her zaman hazırlanabilir." />;
@@ -181,7 +182,7 @@ function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h:
     const s = await icraOnBilgiUret(d.id);
     if (!s.ok) return haber({ tur: "hata", metin: s.hata });
     haber({ tur: "ok", metin: `${d.daireKod} için icra ön bilgi formu hazırlandı. Dosya satırından indirebilirsiniz; avukata iletilecek taslaktır.` });
-    router.refresh();
+    sonraYenile(router);
   });
   const guncelle = () => basla(async () => {
     if (!islem) return;
@@ -189,7 +190,7 @@ function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h:
     if (!s.ok) { haber({ tur: "hata", metin: s.hata }); return setIslem(null); }
     haber({ tur: "ok", metin: islem.hedef === "ICRADA" ? `${islem.dosya.daireKod} icrada olarak işaretlendi.` : `${islem.dosya.daireKod} dosyası kapatıldı.` });
     setIslem(null); setNot(""); setAvukat("");
-    router.refresh();
+    sonraYenile(router);
   });
 
   if (dosyalar.length === 0) return <BosDurum ikon={FileText} baslik="Henüz hukuk dosyası yok" aciklama="İhtar hazırladığınızda her daire için bir dosya açılır ve burada izlenir." />;

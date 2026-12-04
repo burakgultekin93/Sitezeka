@@ -4,6 +4,7 @@ import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { Camera, CheckCircle2, ChevronRight, Plus, ReceiptText, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export function GiderEkrani({ ilkSekme, ilkListe, tedarikciler, gruplar, kasalar
     if (s.ok) setListe(s.liste);
   }, []);
   const filtre = (a: Aralik, t: string) => { setAralik(a); setTedFiltre(t); void yenile(a, t); };
-  const islemBitti = (m: string, geri?: { id: string; ozet: string }) => { setMesaj(m); setGeriAl(geri ?? null); void yenile(aralik, tedFiltre); router.refresh(); };
+  const islemBitti = (m: string, geri?: { id: string; ozet: string }) => { setMesaj(m); setGeriAl(geri ?? null); void yenile(aralik, tedFiltre); sonraYenile(router); };
 
   return (
     <div className="grid gap-5">
@@ -61,7 +62,7 @@ export function GiderEkrani({ ilkSekme, ilkListe, tedarikciler, gruplar, kasalar
       <div role="tabpanel" aria-labelledby={`tab-${sekme}`}>
         {sekme === "odenecek" && <Odenecekler liste={liste} tedarikciler={tedarikciler} aralik={aralik} tedFiltre={tedFiltre} filtre={filtre} kasalar={kasalar} bugun={bugun} bitti={islemBitti} />}
         {sekme === "kayit" && <GiderKaydi tedarikciler={tedarikciler} gruplar={gruplar} bugun={bugun} bitti={(m) => { islemBitti(m); setSekme("odenecek"); }} />}
-        {sekme === "tedarikci" && <Tedarikciler liste={tedarikciler} gruplar={gruplar} bitti={(m) => { setMesaj(m); setGeriAl(null); router.refresh(); }} />}
+        {sekme === "tedarikci" && <Tedarikciler liste={tedarikciler} gruplar={gruplar} bitti={(m) => { setMesaj(m); setGeriAl(null); sonraYenile(router); }} />}
       </div>
       <GeriAlPenceresi hedef={geriAlHedef} kapat={() => setGeriAlHedef(null)} bitti={(m) => { setGeriAlHedef(null); islemBitti(m); }} />
     </div>

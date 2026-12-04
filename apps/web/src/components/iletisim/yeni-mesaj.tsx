@@ -2,6 +2,7 @@
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CalendarClock, CheckCircle2, Info, Send, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -108,7 +109,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
       const r = zamanla ? await iletisimZamanla({ kitle, birlestir }, sablonSecimi, kanal, tarih, secenek) : await iletisimGonderSimule({ kitle, birlestir }, sablonSecimi, kanal, secenek);
       if (!r.ok) { setHata(r.hata); return; }
       setSonuc(r.sonuc);
-      router.refresh();
+      sonraYenile(router);
     });
   }
 

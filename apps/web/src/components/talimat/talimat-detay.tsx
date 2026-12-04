@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,9 +48,9 @@ export function TalimatDetayEkrani({ talimat: t }: { talimat: TalimatDetay }) {
     const r = await talimatOdendi(t.id, { onayladi: true });
     setMesgul(false);
     setOnizleme(null);
-    if (!r.ok) { setHata(r.hata); router.refresh(); return; }
+    if (!r.ok) { setHata(r.hata); sonraYenile(router); return; }
     setMesaj(`${r.sonuc.kod} ödendi olarak işlendi: ${r.sonuc.fisler.length} muhasebe kaydı, toplam ${paraBicim(r.sonuc.toplamKurus)}.`);
-    router.refresh();
+    sonraYenile(router);
   }
   async function iptalEt() {
     if (mesgul) return;
@@ -57,7 +58,7 @@ export function TalimatDetayEkrani({ talimat: t }: { talimat: TalimatDetay }) {
     const r = await talimatIptal(t.id, gerekce);
     setMesgul(false);
     if (!r.ok) { setHata(r.hata); return; }
-    setIptalAcik(false); setMesaj(`${t.kod} iptal edildi. Muhasebe kaydı oluşmadı.`); router.refresh();
+    setIptalAcik(false); setMesaj(`${t.kod} iptal edildi. Muhasebe kaydı oluşmadı.`); sonraYenile(router);
   }
 
   return (

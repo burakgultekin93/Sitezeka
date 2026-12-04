@@ -3,6 +3,7 @@ import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { Inbox, FastForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,14 +30,14 @@ export function GidenKutusu({ gonderimler }: { gonderimler: GidenGonderim[] }) {
     basla(async () => {
       const r = await iletisimIptal(id, "Yönetici iptal etti");
       setMesaj(r.ok ? `İptal edildi. Kredi iadesi: ${r.iadeKredi}. Kalan kredi: ${r.krediKalan}.` : r.hata);
-      router.refresh();
+      sonraYenile(router);
     });
   }
   function ilerlet() {
     basla(async () => {
       const r = await iletisimZamanlanmisCalistir(demoGun || undefined);
       setMesaj(r.ok ? (r.sonuclar.length ? `${r.sonuclar.length} zamanlanmış gönderim simüle edildi.` : "Zamanı gelmiş gönderim yok.") : r.hata);
-      router.refresh();
+      sonraYenile(router);
     });
   }
 

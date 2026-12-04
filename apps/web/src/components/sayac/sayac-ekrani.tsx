@@ -3,6 +3,7 @@ import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Eye, Info, Undo2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +64,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     if (!s.ok) return bildir("hata", s.hata);
     setGirdi({});
     bildir("ok", `${s.sonuc.kaydedilen} okuma kaydedildi${s.sonuc.guncellenen ? `, ${s.sonuc.guncellenen} güncellendi` : ""}${s.sonuc.uyarilar.length ? `. ${s.sonuc.uyarilar.length} dairede olağandışı tüketim var, kontrol edin.` : "."}`);
-    router.refresh();
+    sonraYenile(router);
   });
 
   const girdiYap = (): DagitimGirdisi | null => {
@@ -87,7 +88,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     if (!s.ok) return bildir("hata", s.hata);
     setOnizleme(null);
     bildir("ok", `Yakıt payı ${s.sonuc.borclandirma.tahakkukSayisi} daireye borç olarak yazıldı. İsterseniz aşağıdan geri alabilirsiniz.`);
-    router.refresh();
+    sonraYenile(router);
   });
   const geriAl = () => basla(async () => {
     if (!geriAlId) return;
@@ -95,7 +96,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     if (!s.ok) return bildir("hata", s.hata);
     setGeriAlId(null); setGerekce("");
     bildir("ok", "Dağıtım geri alındı; borçlar silindi, okumalar yeniden düzenlenebilir.");
-    router.refresh();
+    sonraYenile(router);
   });
 
   return (

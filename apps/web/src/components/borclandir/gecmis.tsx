@@ -2,6 +2,7 @@
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { History, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ export function Gecmis({ islemler }: { islemler: IslemOzet[] }) {
         </Table>
       </Card>
       <ListeAltBilgi liste={gl} toplamlar={[{ etiket: "Uygulanan toplam", kurus: topla(gl.suzulen.filter((i) => i.durum === "UYGULANDI"), (i) => i.toplamKurus ?? 0) }]} />
-      <GeriAlPenceresi hedef={hedef} kapat={() => setHedef(null)} bitti={(m) => { setHedef(null); setMesaj(m); router.refresh(); }} />
+      <GeriAlPenceresi hedef={hedef} kapat={() => setHedef(null)} bitti={(m) => { setHedef(null); setMesaj(m); sonraYenile(router); }} />
     </div>
   );
 }

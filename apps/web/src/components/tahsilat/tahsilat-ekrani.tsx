@@ -4,6 +4,7 @@ import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { CheckCircle2, Eye, Printer, Receipt, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -85,7 +86,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
       const s = await tahsilatKaydet(g);
       if (!s.ok) { setHata(s.hata); return; }
       setSonuc(s.sonuc); setOn(null); setHata(null); setTutar(""); setAciklama("");
-      router.refresh();
+      sonraYenile(router);
     });
   }
   function yeni() { setSonuc(null); setSecili(null); setArama(""); setTutar(""); setOn(null); setHata(null); }
@@ -236,7 +237,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
         </CardContent>
       </Card>
 
-      <IptalPenceresi hedef={iptalHedef} kapat={() => setIptalHedef(null)} bitti={(m) => { setIptalHedef(null); setIptalMesaj(m); router.refresh(); }} />
+      <IptalPenceresi hedef={iptalHedef} kapat={() => setIptalHedef(null)} bitti={(m) => { setIptalHedef(null); setIptalMesaj(m); sonraYenile(router); }} />
     </div>
   );
 }

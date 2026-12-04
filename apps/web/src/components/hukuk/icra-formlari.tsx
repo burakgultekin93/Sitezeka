@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, Pencil, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +46,7 @@ export function IcraDosyaFormu({ satir, avukatlar, daireler, bugun }: { satir?: 
         : await icraDosyasiEkle({ daireKod: daire, dosyaNo, acilis, takipKurus: kurus, avukatId: avukatId || null, not: not.trim() || null });
       if (!s.ok) return setHata(s.hata);
       setAcik(false);
-      router.refresh();
+      sonraYenile(router);
     });
   };
   const aktifAvukat = avukatlar.filter((a) => a.aktif || a.id === satir?.avukatId);
@@ -98,14 +99,14 @@ export function AvukatYonetimi({ avukatlar }: { avukatlar: AvukatKaydi[] }) {
       setHata(null);
       const s = await avukatEkleDuzenle({ ad, baroSicil: baro.trim() || null });
       if (!s.ok) return setHata(s.hata);
-      setAd(""); setBaro(""); router.refresh();
+      setAd(""); setBaro(""); sonraYenile(router);
     });
   };
   const aktifDegistir = (a: AvukatKaydi) => basla(async () => {
     setHata(null);
     const s = await avukatEkleDuzenle({ id: a.id, ad: a.ad, baroSicil: a.baroSicil, aktif: !a.aktif });
     if (!s.ok) return setHata(s.hata);
-    router.refresh();
+    sonraYenile(router);
   });
   return (
     <>

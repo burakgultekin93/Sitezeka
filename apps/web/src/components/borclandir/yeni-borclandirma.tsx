@@ -2,6 +2,7 @@
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { CheckCircle2, Eye, Megaphone, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -76,7 +77,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
       if (!s.ok) { setHata(s.hata); return; }
       setSonuc({ s: s.sonuc, ad: on.girdi.aciklama, daire: on.daireSayisi });
       setOn(null);
-      router.refresh();
+      sonraYenile(router);
     });
   }
 
@@ -184,7 +185,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
           </>
         )}
       </Pencere>
-      <GeriAlPenceresi hedef={geriAl} kapat={() => setGeriAl(null)} bitti={(m) => { setGeriAl(null); setSonuc(null); setGeriMesaj(m); router.refresh(); }} />
+      <GeriAlPenceresi hedef={geriAl} kapat={() => setGeriAl(null)} bitti={(m) => { setGeriAl(null); setSonuc(null); setGeriMesaj(m); sonraYenile(router); }} />
     </div>
   );
 }

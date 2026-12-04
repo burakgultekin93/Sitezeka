@@ -3,6 +3,7 @@ import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, FileSpreadsheet, FileUp, Info, PencilLine, RotateCcw, Search, Sparkles } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,7 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
         setBildirim(s.tamam
           ? { tur: "ok", mesaj: okMesaj ? okMesaj(s) : s.mesaj, ozet: s.toplamKurus !== undefined && s.sayi ? { sayi: s.sayi, toplamKurus: s.toplamKurus } : undefined }
           : { tur: "hata", mesaj: s.mesaj });
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ tur: "hata", mesaj: "İşlem tamamlanamadı. Lütfen tekrar deneyin; kaydedilmiş bir şey kaybolmadı." });
       }

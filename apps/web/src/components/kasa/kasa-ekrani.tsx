@@ -3,6 +3,7 @@ import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { ArrowLeftRight, Banknote, Landmark, Plus, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +51,7 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
     return () => { iptal = true; };
   }, [secili, baslangic, bitis, imza]);
 
-  const bitti = (m: string) => { setPen(null); setMesaj(m); router.refresh(); };
+  const bitti = (m: string) => { setPen(null); setMesaj(m); sonraYenile(router); };
   const seciliKasa = kasalar.find((k) => k.id === secili);
 
   return (

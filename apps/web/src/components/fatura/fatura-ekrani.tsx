@@ -3,6 +3,7 @@ import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, FileText, Info, RotateCcw, ScanLine, Sparkles, X } from "lucide-react";
 import type { FaturaAlani, FaturaTaslagi } from "@sitezeka/fatura";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -136,7 +137,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
         } else {
           setBildirim({ tur: "hata", mesaj: s.hatalar?.length ? `${s.mesaj} ${s.hatalar.join(" ")}` : s.mesaj });
         }
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ tur: "hata", mesaj: "Kayıt tamamlanamadı. Hiçbir şey kaydedilmedi; tekrar deneyin." });
       }
@@ -149,7 +150,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
       try {
         const s = await faturaDemoSifirla();
         setBildirim({ tur: s.tamam ? "ok" : "hata", mesaj: s.mesaj });
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ tur: "hata", mesaj: "Sıfırlanamadı. Tekrar deneyin." });
       }
