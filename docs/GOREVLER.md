@@ -131,7 +131,7 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | P0-1 | Menü 8 başlık | frontend | ✅ | | 2026-12-01 |
 | P0-1b | Menü sayı rozetleri | frontend | ✅ | | 2026-12-01 |
 | P0-8 | Elle giriş her yerde | frontend | ✅ | | 2026-12-01 |
-| V3-G0 | Render yayın hatası (3968cba sonrası) — yerel üretim derlemesi + düzeltme | backend → qa | 🔄 | pnpm build / docker build temiz | |
+| V3-G0 | Render yayın hatası (3968cba sonrası) — yerel üretim derlemesi + düzeltme | backend → qa | ⛔ | pnpm build / docker build temiz | Yerelde temiz (docker yok, pnpm adımları); Render logu bekleniyor (İŞ-11) |
 | P0-2 | Ortak liste deseni kalan ekranlara (Tahsilat, Giderler, Raporlar, diğer listeler) | frontend → qa | ⏳ | filtre/arama/sayfalama/toplam/Excel·Yazdır; e2e | Daireler, Cari, Banka tamam |
 | P0-3 | Ctrl+K komut çubuğu + genel arama (üst çubuk) | frontend → qa | ⏳ | e2e | |
 | P0-5 | Ödeme bildirimi onay ekranı; paneldeki "yakında" kartı kalkar | backend + frontend → qa | ⏳ | kuyruk → eşleşme önerisi → onay → makbuz; e2e | |
