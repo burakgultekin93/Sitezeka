@@ -252,7 +252,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
       )}
 
       <div className="lg:min-w-0 lg:flex-1">
-        <header className="sticky top-0 z-20 flex print:!hidden h-16 items-center gap-3 border-b border-border border-t-[3px] border-t-primary bg-card/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex print:!hidden h-16 items-center gap-1 border-b border-border border-t-[3px] border-t-primary bg-card/90 px-3 backdrop-blur sm:gap-3 sm:px-6">
           <button
             aria-label="Menüyü aç"
             aria-expanded={acik}
