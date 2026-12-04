@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/index";
+import { icraSeed } from "./seed-hukuk";
 import { bildirimSeed, finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
 
@@ -33,6 +34,8 @@ async function temizle() {
     const w = { siteId };
     await prisma.hukukBelgesi.deleteMany({ where: w }); // V2-10 (daireden önce)
     await prisma.hukukDosyasi.deleteMany({ where: w });
+    await prisma.icraDosyasi.deleteMany({ where: w }); // P1-7b (daireden önce)
+    await prisma.avukat.deleteMany({ where: w });
     await prisma.iletisimAlici.deleteMany({ where: w });
     await prisma.iletisimGonderim.deleteMany({ where: w });
     await prisma.iletisimSablon.deleteMany({ where: w });
@@ -252,6 +255,7 @@ async function main() {
   console.log(`Finans: ${fin.fis} fiş, ${fin.cari} cari`);
   console.log(`V3-D2: ${await makbuzSeed(prisma, siteId)} makbuz`);
   console.log(`P0-5: ${await bildirimSeed(prisma, siteId, daireId)} bekleyen ödeme bildirimi`);
+  console.log(`P1-7b: ${await icraSeed(prisma, siteId, daireId)} sahte icra dosyası`);
   const v2 = await iletisimSayacSeed(prisma, siteId);
   console.log(`V2-07/08: ${v2.sablon} şablon, ${v2.sayac} sayaç, ${v2.okuma} okuma`);
   // V2-09: demo kullanıcılar (TAMAMEN SAHTE telefon; giriş kodu DEMO'da ekranda gösterilir)

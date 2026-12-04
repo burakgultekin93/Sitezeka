@@ -15,7 +15,7 @@ export class HukukHatasi extends Error {
 }
 
 const KULLANICI = "yonetici";
-const SITE_ADRES = "Demo Mah. Örnek Sok. No:1 (sahte)";
+export const SITE_ADRES = "Demo Mah. Örnek Sok. No:1 (sahte)";
 const YONETICI_AD = "Demo Yönetici (sahte)";
 const YONETICI_UNVAN = "Site Yöneticisi";
 const ILETISIM = "yonetim@ornek.test";

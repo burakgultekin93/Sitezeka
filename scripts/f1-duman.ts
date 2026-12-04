@@ -43,9 +43,15 @@ async function main() {
   const m0 = await F.ileriTarihliMatris();
   assert.equal(m0.kesinToplamKurus, 0);
   assert.equal(m0.etkilenenDaireSayisi, 48);
-  assert.ok(m0.satirlar.every((s) => s.kaynak === "TAHMIN" && s.etiket === "Tahmin" && s.vade === "2026-12-05" && s.tazminatKurus === 0));
+  // Seed ayrıca "Asansör yenileme n/6" planı taşır (KARARLAR 2026-12-04): 5 taksit varsayılan pencerede (Ocak-Mayıs 2027), hepsi Tahmin.
+  const asansorSatir = m0.satirlar.filter((s) => s.ad?.startsWith("Asansör yenileme"));
+  assert.equal(asansorSatir.length, 5 * 48);
+  const aidatSatir = m0.satirlar.filter((s) => !s.ad?.startsWith("Asansör yenileme"));
+  assert.equal(aidatSatir.length, 48);
+  assert.ok(aidatSatir.every((s) => s.kaynak === "TAHMIN" && s.etiket === "Tahmin" && s.vade === "2026-12-05" && s.tazminatKurus === 0));
+  assert.ok(asansorSatir.every((s) => s.kaynak === "TAHMIN" && s.etiket === "Tahmin" && s.tazminatKurus === 0));
   assert.equal(m0.genelToplamKurus, m0.tahminToplamKurus);
-  assert.deepEqual(m0.aylar, ["2026-12"]);
+  assert.deepEqual(m0.aylar, ["2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05"]);
   console.log(`   tahmin toplamı ${m0.tahminToplamKurus} kuruş, ${m0.satirlar.length} satır`);
   const sy0 = await F.yaklasanOdemeler("A-1");
   assert.equal(sy0.bos, true, "tahmin sakine gösterilmez"); assert.equal(sy0.satirlar.length, 0);
@@ -96,7 +102,7 @@ async function main() {
   const mp = await F.ileriTarihliMatris({ tahminDahil: true });
   const tahminAylar = [...new Set(mp.satirlar.filter((s) => s.kaynak === "TAHMIN").map((s) => s.vade.slice(0, 7)))].sort();
   assert.deepEqual(tahminAylar, ["2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05"]);
-  assert.equal(mp.sutunToplamlari["2027-01"]!.tahminKurus, 48 * 100000);
+  assert.equal(mp.sutunToplamlari["2027-01"]!.tahminKurus, 48 * 100000 + 6_000_000, "aylık plan + asansör taksidi");
   console.log("   plan tahmini OK");
 
   await db.$disconnect();

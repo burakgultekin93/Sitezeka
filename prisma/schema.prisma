@@ -182,6 +182,8 @@ model Site {
   sayacDagitimlari SayacDagitim[]
   hukukDosyalari   HukukDosyasi[]
   hukukBelgeleri   HukukBelgesi[]
+  avukatlar        Avukat[]
+  icraDosyalari    IcraDosyasi[]
 }
 
 model SiteAyar {
@@ -242,6 +244,7 @@ model Daire {
   katilimlar Katilim[]
   oylar      Oy[]
   hukukDosyalari HukukDosyasi[]
+  icraDosyalari  IcraDosyasi[]
 
   @@unique([siteId, blokId, no])
   @@index([siteId])
@@ -1178,4 +1181,43 @@ model GirisKodu {
   olusturma     DateTime @default(now())
 
   @@index([telefon])
+}
+
+// ---- P1-7b: Avukat tanımı + İcra dosyası listesi (yalnız ekleme). Silme yok: Avukat.aktif=false, IcraDosyasi.durum=IPTAL (DenetimIzi).
+// Kalan borç TABLODA TUTULMAZ: her okumada bakiye motorundan (daireleriGetir) hesaplanır. Bilgi bankası tablo değil, docs/hukuk/bilgi-bankasi/*.md.
+model Avukat {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  ad        String   // sahte ("Av. Demo Bir")
+  baroSicil String?
+  aktif     Boolean  @default(true)
+  olusturma DateTime @default(now())
+
+  icraDosyalari IcraDosyasi[]
+
+  @@unique([siteId, ad])
+  @@index([siteId])
+}
+
+model IcraDosyasi {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  daireId    String
+  daire      Daire    @relation(fields: [daireId], references: [id])
+  avukatId   String?
+  avukat     Avukat?  @relation(fields: [avukatId], references: [id])
+  dosyaNo    String   // icra dosya no (sahte), site içinde tekil
+  acilis     DateTime
+  durum      String   @default("ACIK") // ACIK | KAPANDI | IPTAL (silme yok)
+  takipKurus Int      // takip tutarı (kuruş)
+  not        String?
+  olusturma  DateTime @default(now())
+  guncelleme DateTime @updatedAt
+
+  @@unique([siteId, dosyaNo])
+  @@index([siteId])
+  @@index([daireId])
+  @@index([avukatId])
 }
