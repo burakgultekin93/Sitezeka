@@ -12,6 +12,7 @@ export async function middleware(istek: NextRequest) {
   if (kapi) return kapi;
   const yol = istek.nextUrl.pathname;
   if (yol === "/giris" || yol.startsWith("/giris/")) return NextResponse.next();
+  if (yol.startsWith("/d/")) return NextResponse.next(); // P1-1: sakin davet bağlantısı herkese açık (oturumsuz); jeton + OTP sayfada doğrulanır
   const jeton = await jetonDogrula(istek.cookies.get(OTURUM_COOKIE)?.value);
   if (!jeton) {
     if (demoModuAcik()) return NextResponse.next();

@@ -9,7 +9,7 @@ export default async function SakinYerlesimi({ children }: { children: ReactNode
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-md md:max-w-3xl items-center gap-3 px-4 py-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Building2 className="size-5" aria-hidden />
           </span>
@@ -20,8 +20,8 @@ export default async function SakinYerlesimi({ children }: { children: ReactNode
           <Badge tone="accent">DEMO · sahte veri</Badge>
         </div>
       </header>
-      <main className="mx-auto max-w-md px-4 pb-16 pt-5">{children}</main>
-      <footer className="mx-auto max-w-md px-4 pb-10 text-sm" data-testid="sakin-altbilgi">
+      <main className="mx-auto max-w-md md:max-w-3xl px-4 pb-16 pt-5">{children}</main>
+      <footer className="mx-auto max-w-md md:max-w-3xl px-4 pb-10 text-sm" data-testid="sakin-altbilgi">
         <Link href="/giris/kvkk/aydinlatma" className="inline-flex min-h-11 items-center text-primary underline">Aydınlatma metni</Link>
         <span aria-hidden> · </span>
         <Link href="/giris/kvkk/basvuru" className="inline-flex min-h-11 items-center text-primary underline">KVKK başvurusu</Link>

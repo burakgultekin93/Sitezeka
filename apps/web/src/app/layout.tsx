@@ -4,6 +4,9 @@ import { YenileTetik } from "@/components/yenile-tetik";
 
 export const metadata = {
   title: "SiteZeka demo",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/ikon-192.png", apple: "/ikon-192.png" },
+  appleWebApp: { capable: true, title: "SiteZeka", statusBarStyle: "default" as const },
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
