@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 const EKRAN = "../../demo-ekran/g25";
 
@@ -11,9 +12,9 @@ test("bakiye B-7: kalem kartları, döküm ve mahsup satırları", async ({ page
   await expect(page.getByRole("heading", { name: "Dönem dökümü" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Mahsup satırları" }).getByText(/Ödeme \d\d\.\d\d\.\d{4}/).first()).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/bakiye-b7-kalem-masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/bakiye-b7-kalem-masaustu.png`, fullPage: true });
   await page.getByRole("tab", { name: "Birleşik" }).click();
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/bakiye-b7-birlesik-masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/bakiye-b7-birlesik-masaustu.png`, fullPage: true });
   // Görünüm tercihi yenilemede korunur
   await page.reload();
   await expect(page.getByText("Toplam güncel borç")).toBeVisible();
@@ -24,9 +25,9 @@ test("bakiye B-7 mobil ekran görüntüleri", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/bakiye/B-7");
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/bakiye-b7-kalem-mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/bakiye-b7-kalem-mobil.png`, fullPage: true });
   await page.getByRole("tab", { name: "Birleşik" }).click();
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/bakiye-b7-birlesik-mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/bakiye-b7-birlesik-mobil.png`, fullPage: true });
   await page.getByRole("tab", { name: "Kalem bazlı" }).click();
 });
 
@@ -50,7 +51,7 @@ test("ayarlar: önizleme değişir, kaydedince bakiye güncellenir, ayar geri al
   await expect(sonra).not.toHaveText(ilk!);
   const yeni = (await sonra.textContent())!;
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/ayarlar-onizleme-masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/ayarlar-onizleme-masaustu.png`, fullPage: true });
 
   // Onay kutusu olmadan kaydedilemez
   const kaydetDugme = page.getByRole("button", { name: "Ayarı kaydet" });
@@ -86,6 +87,6 @@ test("ayarlar: kalem sırası önizlemesi ve mobil ekran", async ({ page }) => {
   await page.getByRole("button", { name: "Yakıt kalemini yukarı taşı" }).click();
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(600);
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/ayarlar-onizleme-mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/ayarlar-onizleme-mobil.png`, fullPage: true });
   // kaydedilmedi: sayfadan çıkınca ayar değişmez
 });

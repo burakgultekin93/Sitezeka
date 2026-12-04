@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 // P0-6: iletişim akışı (önizle -> simüle gönder -> giden kutusu; zamanla -> iptal) + P0-2 ortak liste deseni.
 const EKRAN = "../../demo-ekran/p0";
@@ -19,7 +20,7 @@ test("P0-6 iletişim: önizle, simüle gönder, giden kutusunda görünür; zama
   await page.getByRole("button", { name: "Giden kutusunu aç" }).click();
   await expect(page.getByTestId("giden-liste")).toBeVisible();
   await expect(page.getByTestId("giden-parti").first().getByTestId("durum-rozet")).toHaveAttribute("data-durum", "SIMULE_EDILDI");
-  await page.screenshot({ path: `${EKRAN}/iletisim-giden-kutusu.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/iletisim-giden-kutusu.png`, fullPage: true });
 
   // Zamanla -> giden kutusunda "Zamanlandı" -> iptal
   await page.goto("/iletisim");
@@ -53,26 +54,26 @@ test("P0-2 ortak liste: arama, sayfalama, toplam satırı, Excel · Yazdır (Tah
     await expect(page.getByTestId("makbuz-satir")).toHaveCount(0);
     await page.getByTestId("liste-ara").fill("");
   }
-  await page.screenshot({ path: `${EKRAN}/tahsilat-liste.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/tahsilat-liste.png`, fullPage: true });
 
   await page.goto("/giderler");
   await expect(page.getByTestId("liste-cubugu")).toBeVisible();
   await expect(page.getByTestId("liste-toplam")).toContainText("₺");
   await expect(page.getByTestId("liste-eylemler")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/giderler-liste.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/giderler-liste.png`, fullPage: true });
   await page.goto("/giderler?sekme=tedarikci");
   await expect(page.getByTestId("liste-toplam")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/tedarikciler-liste.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/tedarikciler-liste.png`, fullPage: true });
 
   await page.goto("/borclandir");
   await page.getByRole("tab", { name: "İşlem geçmişi" }).click();
   await expect(page.getByTestId("liste-eylemler")).toBeVisible();
   await expect(page.getByTestId("liste-toplam")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/borclandirma-gecmisi.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/borclandirma-gecmisi.png`, fullPage: true });
 
   await page.goto("/kasa");
   await expect(page.getByTestId("liste-eylemler").first()).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/kasa-liste.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/kasa-liste.png`, fullPage: true });
 });
 
 test("P0-2 Excel uç noktası: tutarlar sayı, toplam satırı var", async ({ page }) => {
@@ -87,5 +88,5 @@ test("P0-6 gelir-gider: anlamsız yüzde yerine 'ilk dönem'", async ({ page }) 
   await expect(page.getByTestId("rapor-sayfasi")).toBeVisible();
   const metin = await page.getByTestId("rapor-tablo").innerText();
   expect(metin).not.toMatch(/%\s?\d{4,}/);
-  await page.screenshot({ path: `${EKRAN}/gelir-gider.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/gelir-gider.png`, fullPage: true });
 });

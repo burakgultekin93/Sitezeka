@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 // V2-03/04: Tahsilat + makbuz, kasa/virman, giderler/kısmi ödeme, banka adaptörü (mizan dengesi).
 // Her test demo durumunu geri alır; son test demo verisini seed'e döndürür.
@@ -34,7 +35,7 @@ test("V2-03 tahsilat: önizle, kaydet, makbuz yazıyla, iptal; B-7 borcu geri d�
   await expect(page.getByTestId("tahsilat-onizleme")).toBeVisible();
   expect(await page.getByTestId("onizleme-kirilim").count()).toBeGreaterThan(0);
   await expect(page.getByTestId("onizleme-kalan")).toHaveAttribute("data-kurus", "358978");
-  await page.screenshot({ path: `${EKRAN}/tahsilat-onizleme.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/tahsilat-onizleme.png`, fullPage: true });
 
   // Kaydet -> makbuz
   await page.getByTestId("tahsilat-kaydet").click();
@@ -48,9 +49,9 @@ test("V2-03 tahsilat: önizle, kaydet, makbuz yazıyla, iptal; B-7 borcu geri d�
   await expect(page.getByTestId("makbuz-tutar")).toHaveAttribute("data-kurus", "100000");
   await expect(page.getByTestId("makbuz-taslak")).toContainText("TASLAK");
   await expect(page.getByTestId("makbuz")).toContainText("Nakit Kasa");
-  await page.screenshot({ path: `${EKRAN}/makbuz.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/makbuz.png`, fullPage: true });
   await page.emulateMedia({ media: "print" });
-  await page.screenshot({ path: `${EKRAN}/makbuz-yazdir.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/makbuz-yazdir.png` });
   await page.emulateMedia({ media: "screen" });
 
   // B-7 borcu düştü
@@ -67,20 +68,20 @@ test("V2-03 tahsilat: önizle, kaydet, makbuz yazıyla, iptal; B-7 borcu geri d�
   await page.getByTestId("iptal-onayla").click();
   await expect(page.getByTestId("iptal-sonuc")).toContainText("iptal edildi");
   await expect(page.locator(`[data-testid="makbuz-satir"][data-no="${no}"]`)).toHaveAttribute("data-durum", "IPTAL");
-  await page.screenshot({ path: `${EKRAN}/tahsilat-iptal-sonrasi.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/tahsilat-iptal-sonrasi.png`, fullPage: true });
   expect(await daireSec(page, "B-7")).toBe(458978);
 
   // İptal damgası makbuzda
   await page.goto(`/makbuz/${no}`);
   await expect(page.getByTestId("makbuz")).toHaveAttribute("data-durum", "IPTAL");
   await expect(page.getByTestId("makbuz-iptal-bilgi")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/makbuz-iptal.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/makbuz-iptal.png`, fullPage: true });
   await mizanDengeli(page);
 
   // Tablet görünümü
   await page.setViewportSize({ width: 820, height: 1100 });
   await page.goto("/tahsilat");
-  await page.screenshot({ path: `${EKRAN}/tahsilat-tablet.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/tahsilat-tablet.png`, fullPage: true });
 });
 
 test("V2-03 kasa: virman kasa->banka, bakiyeler, ters virman; yetersiz bakiye uyarısı", async ({ page }) => {
@@ -95,7 +96,7 @@ test("V2-03 kasa: virman kasa->banka, bakiyeler, ters virman; yetersiz bakiye uy
   const b0 = await bak();
   const nakit = "Nakit Kasa", banka = "Banka-1 (aidat)";
   expect(Object.keys(b0.m)).toEqual(expect.arrayContaining([nakit, banka]));
-  await page.screenshot({ path: `${EKRAN}/kasa.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/kasa.png`, fullPage: true });
 
   const virman = async (kaynak: string, hedef: string, tutar: string) => {
     await page.getByTestId("virman-ac").click();
@@ -109,7 +110,7 @@ test("V2-03 kasa: virman kasa->banka, bakiyeler, ters virman; yetersiz bakiye uy
   // yetersiz bakiye uyarısı
   await virman(nakit, banka, "9.999.999,00");
   await expect(page.getByTestId("virman-uyari")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/virman-uyari.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/virman-uyari.png` });
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("virman-pencere")).not.toBeVisible();
 
@@ -122,7 +123,7 @@ test("V2-03 kasa: virman kasa->banka, bakiyeler, ters virman; yetersiz bakiye uy
   const b1 = await bak();
   expect(b1.m[banka]).toBe(b0.m[banka]! + 50000);
   expect(b1.toplam).toBe(b0.toplam);
-  await page.screenshot({ path: `${EKRAN}/virman-sonrasi.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/virman-sonrasi.png`, fullPage: true });
 
   // ters virman
   await virman(banka, nakit, "500,00");
@@ -143,7 +144,7 @@ test("V2-03 kasa: virman kasa->banka, bakiyeler, ters virman; yetersiz bakiye uy
   // kasa defteri: kapanış = kart bakiyesi
   await page.getByTestId("kasa-kart").filter({ hasText: banka }).click();
   await expect(page.getByTestId("defter-kapanis")).toHaveAttribute("data-kurus", String(b2.m[banka]));
-  await page.screenshot({ path: `${EKRAN}/kasa-defteri.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/kasa-defteri.png`, fullPage: true });
   await mizanDengeli(page);
 });
 
@@ -158,7 +159,7 @@ test("V2-03 giderler: Ekim asansör kısmi ödeme, kalan, geri al; tedarikçi ek
   const gider = (await satir.getAttribute("data-gider"))!;
   const kalan0 = Number(await satir.getAttribute("data-kalan"));
   expect(kalan0).toBe(480000);
-  await page.screenshot({ path: `${EKRAN}/giderler-odenecek.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/giderler-odenecek.png`, fullPage: true });
 
   await satir.getByTestId("ode").click();
   await page.getByLabel("Ödenecek tutar (₺)").fill("1.000,00");
@@ -167,7 +168,7 @@ test("V2-03 giderler: Ekim asansör kısmi ödeme, kalan, geri al; tedarikçi ek
   const yeni = page.locator(`[data-testid="odenecek-satir"][data-gider="${gider}"]`);
   await expect(yeni).toHaveAttribute("data-kalan", "380000");
   await expect(page.getByTestId("odenecek-toplam")).toHaveAttribute("data-kurus", String(toplam0 - 100000));
-  await page.screenshot({ path: `${EKRAN}/giderler-kismi-odeme.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/giderler-kismi-odeme.png`, fullPage: true });
 
   // geri al (gerekçe zorunlu)
   await page.getByTestId("odeme-geri-al").click();
@@ -189,7 +190,7 @@ test("V2-03 giderler: Ekim asansör kısmi ödeme, kalan, geri al; tedarikçi ek
   // tedarikçiler -> cari ekstre
   await page.getByRole("tab", { name: "Tedarikçiler" }).click();
   await expect(page.getByTestId("tedarikci-satir").first()).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/giderler-tedarikciler.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/giderler-tedarikciler.png`, fullPage: true });
   await page.getByTestId("tedarikci-satir").filter({ hasText: "ASANSOR" }).getByTestId("ekstre-bag").click();
   await expect(page).toHaveURL(/\/cari\/.+/);
   await expect(page.getByTestId("ekstre-kapanis")).toBeVisible();
@@ -197,7 +198,7 @@ test("V2-03 giderler: Ekim asansör kısmi ödeme, kalan, geri al; tedarikçi ek
   // gider kaydı formu görünür
   await page.goto("/giderler?sekme=kayit");
   await expect(page.getByLabel("Gider grubu")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/giderler-kayit.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/giderler-kayit.png`, fullPage: true });
   await mizanDengeli(page);
 });
 
@@ -222,7 +223,7 @@ test("V2-04 adaptörler: banka toplu onay ve fatura sonrası mizan dengeli; sıf
   await page.goto("/kasa");
   const kasa1 = Number(await page.getByTestId("kasa-toplam").getAttribute("data-kurus"));
   expect(kasa1).toBeGreaterThan(kasa0);
-  await page.screenshot({ path: `${EKRAN}/kasa-banka-onayi-sonrasi.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/kasa-banka-onayi-sonrasi.png`, fullPage: true });
 
   // sıfırla: fişler dahil temiz
   await sifirla();

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 const EKRAN = "../../demo-ekran/g24";
 test.describe.configure({ mode: "serial" });
@@ -30,7 +31,7 @@ test("banka: örnek ekstre, 131 yüksek, toplu onay, panel düşer, sıfırla ge
   await expect(serit).toContainText("6 eşleşmedi");
   await expect(page.getByTestId("toplu-onay")).toContainText("(131)");
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/sonuc-masaustu.png`, fullPage: false });
+  await ekranKaydet(page, { path: `${EKRAN}/sonuc-masaustu.png`, fullPage: false });
 
   // Neden listesi açılır
   await page.getByRole("tab", { name: /Kontrol gerekli/ }).click();
@@ -39,18 +40,18 @@ test("banka: örnek ekstre, 131 yüksek, toplu onay, panel düşer, sıfırla ge
   await ai.getByRole("button", { name: /Neden/ }).click();
   await expect(ai.getByRole("list")).toBeVisible();
   await ai.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${EKRAN}/neden-acik-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/neden-acik-masaustu.png` });
   await page.getByRole("tab", { name: /Yüksek güven/ }).click();
 
   // Toplu onay penceresi
   await page.getByTestId("toplu-onay").click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByTestId("onay-adet")).toHaveText("131");
-  await page.screenshot({ path: `${EKRAN}/onay-penceresi-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/onay-penceresi-masaustu.png` });
   await page.getByTestId("onayi-bitir").click();
   await expect(page.getByRole("status").filter({ hasText: "ödeme kaydedildi" })).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId("ozet-serit")).toContainText("69 satır");
-  await page.screenshot({ path: `${EKRAN}/onay-sonrasi-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/onay-sonrasi-masaustu.png` });
 
   // AI satırı toplu onaya girmedi: hâlâ bekliyor
   await page.getByRole("tab", { name: /Kontrol gerekli/ }).click();
@@ -79,16 +80,16 @@ test("banka mobil ekran görüntüleri", async ({ page }) => {
   await sifirla(page);
   await page.goto("/banka");
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/sonuc-mobil.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/sonuc-mobil.png` });
   await page.getByRole("tab", { name: /Kontrol gerekli/ }).click();
   const ai = page.getByTestId("banka-satiri").filter({ hasText: "AI önerisi" }).first();
   await ai.getByRole("button", { name: /Neden/ }).click();
   await ai.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${EKRAN}/neden-acik-mobil.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/neden-acik-mobil.png` });
   await page.getByRole("tab", { name: /Yüksek güven/ }).click();
   await page.getByTestId("toplu-onay").scrollIntoViewIfNeeded();
   await page.getByTestId("toplu-onay").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/onay-penceresi-mobil.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/onay-penceresi-mobil.png` });
   await page.getByRole("button", { name: "Vazgeç" }).click();
 });

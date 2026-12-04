@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { ekranKaydet } from "./yardimci/ekran";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -51,7 +52,7 @@ async function adim(no: string, ad: string, beklenen: string, fn: () => Promise<
   if (sure > 3000) not = `${not ? not + " · " : ""}YAVAŞ (${(sure / 1000).toFixed(1)} sn)`;
   satirlar.push({ no, adim: ad, beklenen, gercek, durum, sure_ms: sure, not });
   if (opts.shot) {
-    await (globalThis as unknown as { __page: Page }).__page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await (globalThis as unknown as { __page: Page }).__page.screenshot({ path: path.join(PROVA, `${opts.shot}.png`), fullPage: true }).catch(() => {});
+    await (globalThis as unknown as { __page: Page }).__page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await (globalThis as unknown as { __page: Page }).__ekranKaydet(page, { path: path.join(PROVA, `${opts.shot}.png`), fullPage: true }).catch(() => {});
   }
 }
 
@@ -151,7 +152,7 @@ test("G-35 demo provası", async ({ page }) => {
     await page.getByTestId("toplu-onay").click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByTestId("onay-adet")).toHaveText("131");
-    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: path.join(PROVA, "06-banka-toplu-onay-penceresi.png"), fullPage: true });
+    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: path.join(PROVA, "06-banka-toplu-onay-penceresi.png"), fullPage: true });
     await page.getByTestId("onayi-bitir").click();
     await expect(page.getByRole("status").filter({ hasText: "ödeme kaydedildi" })).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId("ozet-serit")).toContainText("69 satır");
@@ -308,7 +309,7 @@ test("G-35 demo provası", async ({ page }) => {
       await page.goto(yol); await sayfaTeslim(page);
       await page.waitForTimeout(300);
       const tasma = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: path.join(PROVA, `${no}-mobil-${ad}.png`), fullPage: true });
+      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: path.join(PROVA, `${no}-mobil-${ad}.png`), fullPage: true });
       await page.setViewportSize({ width: 1440, height: 900 });
       if (tasma > 0) throw new Error(`yatay taşma ${tasma}px`);
       return "taşma yok";

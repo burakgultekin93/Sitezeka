@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 const EKRAN = "../../demo-ekran/g27";
 test.describe.configure({ mode: "serial" });
@@ -25,12 +26,12 @@ test("fatura: örnek elektrik faturası okunur, dağıtılır, bakiye artar, sı
   await page.goto("/faturalar");
   await page.getByTestId("ornek-elektrik-ortak-alan").click();
   await expect(page.getByTestId("okunuyor")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/okunuyor-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/okunuyor-masaustu.png` });
   await expect(page.getByLabel("Tutar (₺)")).toHaveValue("4.872,35", { timeout: 15000 });
   await expect(page.getByLabel("Tedarikçi")).toHaveValue("Örnek Enerji A.Ş.");
   await expect(page.getByTestId("alan-tutar")).toHaveAttribute("data-dusuk", "hayir");
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/okuma-sonucu-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/okuma-sonucu-masaustu.png` });
 
   await page.getByRole("radio", { name: /Arsa payı/ }).click();
   await expect(page.getByTestId("dagitim-toplam")).toHaveText("4.872,35 ₺");
@@ -38,7 +39,7 @@ test("fatura: örnek elektrik faturası okunur, dağıtılır, bakiye artar, sı
   await expect(page.getByTestId("dagitim-toplam")).toHaveText("4.872,35 ₺");
   await page.getByRole("radio", { name: /Arsa payı/ }).click();
   await page.getByTestId("dagitim").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${EKRAN}/dagitim-onizleme-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/dagitim-onizleme-masaustu.png` });
 
   await page.getByTestId("onayla-dagit").click();
   await expect(page.getByTestId("onay-daire")).toHaveText("48");
@@ -66,7 +67,7 @@ test("fatura: asansör faturasında sarı alanlar; bilinmeyen görselde elle gir
   await expect(page.getByTestId("alan-aboneNo")).toHaveAttribute("data-dusuk", "evet");
   await expect(page.getByTestId("alan-tutar")).toHaveAttribute("data-dusuk", "hayir");
   await expect(page.getByTestId("uyarilar")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/sari-alanlar-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/sari-alanlar-masaustu.png` });
   // Düzeltince sarı kalkar
   await page.getByLabel("Abone / tesisat no").fill("AS-2026-0042 ");
   await expect(page.getByTestId("alan-aboneNo")).toHaveAttribute("data-dusuk", "hayir");
@@ -82,9 +83,9 @@ test("fatura mobil ekran görüntüleri", async ({ page }) => {
   await sifirla(page);
   await page.goto("/faturalar");
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${EKRAN}/yukleme-mobil.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/yukleme-mobil.png` });
   await page.getByTestId("ornek-su").click();
   await expect(page.getByLabel("Tutar (₺)")).toHaveValue("18.640,90", { timeout: 15000 });
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/okuma-sonucu-mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/okuma-sonucu-mobil.png`, fullPage: true });
 });

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 // UX-MENU-V3: 8 başlık, rozetler, üst çubuk, ortak liste düzeni, elle giriş
 test("menü 8 başlık; rozetler kilit demo rakamlarını gösterir; AI/İletişim üst çubukta", async ({ page }) => {
@@ -16,7 +17,7 @@ test("menü 8 başlık; rozetler kilit demo rakamlarını gösterir; AI/İletiş
   await expect(page.getByTestId("rozet-bankaBekleyen")).toHaveText("200");
   await expect(page.getByTestId("rozet-bankaBekleyen")).toHaveAttribute("title", /banka hareketi/);
 
-  await page.screenshot({ path: "../../demo-ekran/ux/menu-8-baslik-rozet.png" });
+  await ekranKaydet(page, { path: "../../demo-ekran/ux/menu-8-baslik-rozet.png" });
 
   // rozet tıklayınca liste: yalnız gecikmiş daireler
   await page.getByTestId("rozet-gecikmisDaire").click();
@@ -39,7 +40,7 @@ test("daireler: arama, sayfalama ve yazdır düğmesi", async ({ page }) => {
 test("fatura: iki eşit düğme; elle giriş formu açılır", async ({ page }) => {
   await page.goto("/faturalar");
   await expect(page.getByTestId("fatura-foto")).toBeVisible();
-  await page.screenshot({ path: "../../demo-ekran/ux/fatura-iki-dugme.png" });
+  await ekranKaydet(page, { path: "../../demo-ekran/ux/fatura-iki-dugme.png" });
   await page.getByTestId("fatura-elle").click();
   await expect(page.getByRole("heading", { name: "Fatura bilgileri" })).toBeVisible();
   await expect(page.getByTestId("onayla-dagit")).toBeDisabled();
@@ -94,7 +95,7 @@ test("mobil (375px): hamburger menü açılır, kayar, seçim/dış tık/Esc ile
   const hedef = await son.getAttribute("href");
   await expect(son).toBeInViewport();
   await page.waitForTimeout(300); // açılış animasyonu bitsin
-  await page.screenshot({ path: "../../demo-ekran/ux/mobil-menu-kaydirilmis.png" });
+  await ekranKaydet(page, { path: "../../demo-ekran/ux/mobil-menu-kaydirilmis.png" });
 
   // Madde seçilince kapanır ve sayfaya gider
   await son.click();
