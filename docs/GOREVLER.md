@@ -132,12 +132,14 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | P0-1b | Menü sayı rozetleri | frontend | ✅ | | 2026-12-01 |
 | P0-8 | Elle giriş her yerde | frontend | ✅ | | 2026-12-01 |
 | V3-G0 | Render yayın hatası (3968cba sonrası) — yerel üretim derlemesi + düzeltme | backend → qa | ⛔ | pnpm build / docker build temiz | Yerelde temiz (docker yok, pnpm adımları); Render logu bekleniyor (İŞ-11) |
-| P0-2 | Ortak liste deseni kalan ekranlara (Tahsilat, Giderler, Raporlar, diğer listeler) | frontend → qa | 🧪 | filtre/arama/sayfalama/toplam/Excel·Yazdır; e2e | Daireler, Cari, Banka tamam |
+| P0-2 | Ortak liste deseni kalan ekranlara (Tahsilat, Giderler, Raporlar, diğer listeler) | frontend → qa | ✅ | filtre/arama/sayfalama/toplam/Excel·Yazdır; e2e | Daireler, Cari, Banka tamam |
 | P0-3 | Ctrl+K komut çubuğu + genel arama (üst çubuk) | frontend → qa | ⏳ | e2e | |
 | P0-5 | Ödeme bildirimi onay ekranı; paneldeki "yakında" kartı kalkar | backend + frontend → qa | ⏳ | kuyruk → eşleşme önerisi → onay → makbuz; e2e | |
-| P0-6 | "Yakında"/yarım temizliği: iletişim e2e, gelir-gider % hatası, denetçi gizli sayfa | frontend + backend → qa | 🧪 | e2e | V2-07/V2-08 ekranları var |
+| P0-6 | "Yakında"/yarım temizliği: iletişim e2e, gelir-gider % hatası, denetçi gizli sayfa | frontend + backend → qa | ✅ | e2e | V2-07/V2-08 ekranları var |
 | P0-7 | Her sayfada "?" yardım katmanı | frontend → qa | ⏳ | e2e | video yeri Burak'ın işi |
 | V3-H1 | Onaylı hukuk varsayımlarını kodda kesinleştir + birim testleri | hukuk → backend → qa | ✅ | docs/hukuk/kesin-kurallar.md, her kurala test | ONAY-17 · QA 442/442 (docs/qa/qa-v3-h1.md); HS-41 ve HS-32a belgesi ONAY-18 kararına göre güncellenecek (hukuk); HS-38 test girdisi düzeltilecek (backend, düşük) |
 | V3-H2 | KVKK metinleri ürüne: giriş + sakin portalı bağlantısı, Ayarlar>KVKK | hukuk → frontend → qa | 🔄 | metin TASLAK başlıklı; e2e | P1-8'in ilk parçası |
 | P1-7 | Hukuk bilgi bankası + icra dosyası + adres etiketi — SPEC | hukuk | 🟡 | docs/spec/hukuk-bilgi-bankasi.md → Burak onayı | kod onaydan sonra |
 | V3-F1 | Spec: banka talimatı (P1-6), ileri tarihli borç listesi, AI ay sonu paketi | arge | 🟡 | docs/spec altında 3 spec → Burak onayı | kod onaydan sonra |
+| V3-D1 | QA P0-2/6 bulguları: tarih alanları tr-TR (YÜKSEK), 390px giderler tablosu taşıyor (ORTA), e2e ekran görüntülerini commit'li dosyaların üstüne yazmasın (ORTA) | frontend | 🔄 | e2e + ekran | docs/qa/qa-v3-p0-2-6.md |
+| V3-D2 | Seed'de makbuz yok → Tahsilat "Son makbuzlar" boş; ödemelerden makbuz üret | backend | ⏳ | kontrol.ts temiz, kilit rakamlar aynı | |
