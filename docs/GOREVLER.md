@@ -157,4 +157,5 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 - HS-38 belgesi: "açık ay 4" ile anapara 0 çelişiyor; motor tanımı (başlamış ay = kalan anapara > 0) esas — hukuk belgeyi netleştirsin
 - P1-7b notu: "icrada" rozeti eski HukukDosyasi'ndan geliyor, yeni IcraDosyasi (B-3, B-14, A-8) rozete bağlı değil → P1-7 frontend ile tek kaynağa bağlanmalı (backend küçük iş)
 | V3-D4 | ÜRETİM HATASI: `next start` ile işlem sonrası router.refresh() ekranı yenilemiyor (v210 icra ön bilgi sonrası B-7 belge sayısı 1'de kalıyor; dev'de doğru). Şüpheli: lib/db.ts sürümlü önbellek / useTransition içinde refresh. Render demosunu etkiler | backend (+frontend) → qa | 🔄 | üretim derlemesinde tüm yazma akışları ekrana yansır; e2e üretim derlemesiyle koşabilir | YÜKSEK |
-| V3-QA | Toplu QA: P0-5, F-1, F-2, P1-7, F-3, KVKK ekranları + kilit rakamlar | qa | 🔄 | rapor docs/qa/qa-v3-toplu.md | |
+| V3-QA | Toplu QA: P0-5, F-1, F-2, P1-7, F-3, KVKK ekranları + kilit rakamlar | qa | ✅ | rapor docs/qa/qa-v3-toplu.md | |
+| V3-D5 | Toplu QA bulguları (docs/qa/qa-v3-toplu.md): 390px taşma (ileri-tarihli, talimat, bildirimler), ?daire filtresi, KVKK yer tutucuları, hydration, sakin "Yaklaşan ödemeler" boş durumu, talimat toplam hücresi, TL/₺ birliği, f3 flaky | frontend → qa | 🔄 | vay-be ≥4/5, 390px'te taşma yok | vay-be 3/5 |
