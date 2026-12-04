@@ -71,7 +71,7 @@ Test eşleme: mevcut HS-01…HS-24 ve GK-01…GK-06 `test-senaryolari.md` içind
 ### KR-10 — Kuruş artığı (largest remainder)
 - Kural: Paylar kuruşa `floor`; artık kuruşlar kalan (kesir) büyükten küçüğe; beraberlikte **daire sırası (A-1 önce)**; toplam = gider tutarı. Artık, dağıtıma dahil bölümlerde kalır (yuvarlama kasası yok).
 - Varsayılan: daire sırası. Ayarla: **Hayır**.
-- Kaynak: K-06, ONAY-07, S-H08. **Çelişki notu:** `kurallar.md` K-06 ve `test-senaryolari.md` "ortak kurallar" beraberlikte "arsa payı büyük, sonra daire sırası" der; ONAY-07/ONAY-17 yalnızca "daire sırası" der. Bu dosya **onaylı metni (yalnız daire sırası)** varsayılan alır. Fark yalnız arsa payları farklı ve kalanlar eşit olduğunda görünür; **HS-25** ikisini ayırt eder. Açık soru Q-1.
+- Kaynak: K-06, ONAY-07, S-H08. Beraberlikte yalnız daire sırası onaylıdır (ONAY-07/17); K-06 ve test-senaryolari 2026-12-04'te buna göre güncellendi. Fark yalnız arsa payları farklı ve kalanlar eşit olduğunda görünür; **HS-25** ayırt eder. Q-1 KAPANDI.
 - Test: HS-17, HS-18, HS-19, **HS-25**.
 
 ### KR-11 — Muafiyet ve katılan bölümler
@@ -109,14 +109,14 @@ Test eşleme: mevcut HS-01…HS-24 ve GK-01…GK-06 `test-senaryolari.md` içind
 - Test: **HS-34**.
 
 ### KR-16 — Kiracı müteselsil sorumluluk (dönemle sınırlı)
-- Kural: Aidat borcunda malik birincil sorumludur. Kiracı **müteselsil** sorumlu, ancak **yalnız kira süresiyle kesişen aidat dönemleri** için ve bu dönemlerin kalan anaparası ile sınırlı: `kiracıSorumluTutar = Σ kalanAnapara(dönem) ; dönem takvim ayı ile [kiraBaşı, kiraSonu] kesişiyorsa`. Kiracıdan talep edilebilir tutar bu sınırı, hiçbir halde toplam alacağı aşamaz. Tazminatın kiracı sorumluluğuna dahil olup olmadığı **açık soru Q-2**; bu sürümde hesap yalnız anapara üzerinde.
+- Kural: Aidat borcunda malik birincil sorumludur. Kiracı **müteselsil** sorumlu, ancak **yalnız kira süresiyle kesişen aidat dönemleri** için ve bu dönemlerin kalan anaparası ile sınırlı: `kiracıSorumluTutar = Σ kalanAnapara(dönem) ; dönem takvim ayı ile [kiraBaşı, kiraSonu] kesişiyorsa`. Kiracıdan talep edilebilir tutar bu sınırı, hiçbir halde toplam alacağı aşamaz. Tazminat kiracı sorumluluğuna dahil değildir; hesap yalnız anapara üzerindedir (Q-2 KAPANDI, ONAY-18).
 - Varsayılan: müteselsil + dönemle sınırlı. Ayarla: **Hayır** (kiracı sorumluluğunu kapatma/genişletme ayarı yok).
 - Kaynak: K-10, K-28, ONAY-14, S-M01 (hükmün numarası m.20 son fıkra mı m.22 mi: DOĞRULANMADI).
 - Test: **HS-31**.
 
 ### KR-17 — Kiracı ödemesi malik carisine işlenir
-- Kural: Kiracının ödemesi "malik adına ödeme" olarak malik carisine; `odeyenSifat=KIRACI`; kiracı sorumluluk bakiyesi azalır; kiracı ile malik arasındaki kira mahsubu ürün dışı (makbuza not).
-- Varsayılan: sabit. Ayarla: **Hayır**.
+- Kural: Kiracının ödemesi "malik adına ödeme" olarak malik carisine; `odeyenSifat=KIRACI`; kiracı sorumluluk bakiyesi azalır; kiracı ile malik arasındaki kira mahsubu ürün dışı (makbuza not). Dönem beyanı yoksa ödeme **önce kira dönemiyle kesişen dönemlere** mahsup edilir (`kiraciOdemeMahsup=KIRA_DONEMI_ONCE`, ONAY-18).
+- Varsayılan: `KIRA_DONEMI_ONCE`. Ayarla: **Evet** (`CARI_SIRASI` = cari mahsup sırası).
 - Kaynak: K-10, K-28, ONAY-14.
 - Test: **HS-32**.
 
@@ -172,9 +172,9 @@ Test eşleme: mevcut HS-01…HS-24 ve GK-01…GK-06 `test-senaryolari.md` içind
 Nisap modeli: oy birimi = bağımsız bölüm (N); arsa payı = pay/payda (T), tam sayı; "yarıdan fazla" = `2×x > toplam`; eşitlik **sağlamaz**.
 
 ### KR-25 — Çağrı süresi
-- Kural: `toplantı − çağrı ≥ 15` takvim günü (iki tarihin farkı). Aksi halde engel değil **uyarı**. Tebliğ: imza karşılığı / taahhütlü mektup; e-posta/SMS tek başına yeterli sayılmaz uyarısı.
-- Varsayılan: `cagriMinGun=15`. Ayarla: **Evet**.
-- Kaynak: K-14, ONAY-09, S-G02 (KMK m.29; sayım yöntemi ONAY-GK-2 açık, Q-3).
+- Kural: varsayılan `TAM_GUN_HARIC`: çağrı ve toplantı günü hariç tam 15 gün → `toplantı − çağrı ≥ 16` (tarih farkı). Aksi halde engel değil **uyarı**. Tebliğ: imza karşılığı / taahhütlü mektup; e-posta/SMS tek başına yeterli sayılmaz uyarısı.
+- Varsayılan: `cagriMinGun=15`, `cagriSayim=TAM_GUN_HARIC` (eşik fark ≥16). Ayarla: **Evet** (`FARK` = fark ≥15).
+- Kaynak: K-14, ONAY-09, ONAY-18 (Q-3 KAPANDI), S-G02 (KMK m.29 DOĞRULANMADI).
 - Test: **HS-41**, GK-05.
 
 ### KR-26 — İkinci toplantı aralığı
@@ -197,8 +197,8 @@ Nisap modeli: oy birimi = bağımsız bölüm (N); arsa payı = pay/payda (T), t
 
 ### KR-29 — İkinci toplantıda nisap
 - Kural: sıra=2 ise toplantı nisabı aranmaz; karar `KATILAN` modeliyle, sayı ve pay birlikte. Nitelikli (KR-30) maddede kolaylık yok.
-- Varsayılan: katılan oy ve pay birlikte. Ayarla: **Hayır**.
-- Kaynak: K-16, S-G01 (ONAY-GK-4 açık, Q-4).
+- Varsayılan: `SAYI_VE_PAY` (katılan oy ve pay birlikte). Ayarla: **Hayır**.
+- Kaynak: K-16, S-G01, ONAY-18 (Q-4 KAPANDI).
 - Test: GK-05, **HS-46**.
 
 ### KR-30 — Nitelikli çoğunluk
@@ -263,7 +263,7 @@ Ortak: yöntem A, bölen 30, `ROUND_HALF_UP`, mahsup varsayılanı `ESKI_BORC_ON
 - Girdi: gider 0,03 ₺ (3 kuruş); A-1 arsa payı 1/6; A-2 arsa payı 5/6.
 - Adımlar: A-1 payı = 3 × 1/6 = 0,5 kuruş; A-2 = 3 × 5/6 = 2,5 kuruş. floor: 0 ve 2 = 2; artık 1; kalanlar 0,5 = 0,5 (beraberlik).
 - Beklenen (varsayılan, yalnız daire sırası): A-1 **0,01 ₺**, A-2 **0,02 ₺**; toplam **0,03 ₺**.
-- Alternatif kural ("arsa payı büyük önce", K-06 metni) olsaydı: A-1 0,00, A-2 0,03. Backend bu ikincisini **varsaymaz**; Q-1 cevabı değişirse test güncellenir.
+- Eski (reddedilen) "arsa payı büyük önce" kuralı olsaydı: A-1 0,00, A-2 0,03. Q-1 KAPANDI; bu kural uygulanmaz.
 
 ### HS-26 — Devir bakiyesine tazminat işletilmez (KR-14)
 - Girdi: açılış bakiyesi 2.000,00 ₺ (`devir=true`), vade 2026-01-01; hesap 2026-03-01.
@@ -297,9 +297,10 @@ Ortak: yöntem A, bölen 30, `ROUND_HALF_UP`, mahsup varsayılanı `ESKI_BORC_ON
 
 ### HS-32 — Kiracı kısmi ödemesi (KR-17)
 - Girdi: HS-31 durumu; kiracı 800,00 ₺ öder (`odeyenSifat=KIRACI`), mahsup `ESKI_BORC_ONCE`, tazminat yok sayılır (gün 0).
-- Yol (a), ödeme dönemi belirtilmemiş: ödeme malik carisine işlenir, `ESKI_BORC_ONCE` ile en eski dönem Ocak'a gider (Ocak 200,00 kalır). Beklenen: malik toplam kalan **2.200,00 ₺**; kiracı sorumluluğu = min(Şubat + Mart kalan 2.000, toplam kalan 2.200) = **2.000,00 ₺**.
-- Yol (b), kiracı ödemeyi Şubat dönemine yaptığını beyan etmiş (KR-08 belirleme önce çalışır): Şubat 200,00 kalır. Beklenen: malik toplam kalan **2.200,00 ₺**; kiracı sorumluluğu (Şubat 200 + Mart 1.000) **1.200,00 ₺**.
-- İkisinde de makbuzda `odeyenSifat=KIRACI`, `adinaOdenen=MALIK`. Backend iki yolu da test eder; (a)/(b) etkileşimi avukat onayı (Q-2).
+- **Varsayılan (a), beyan yok, `kiraciOdemeMahsup=KIRA_DONEMI_ONCE` (ONAY-18, Q-2 KAPANDI):** ödeme önce kira dönemiyle kesişen en eski döneme (Şubat) gider; Şubat 1.000 − 800 = 200,00 kalır. Beklenen: malik toplam kalan **2.200,00 ₺** (Ocak 1.000 + Şubat 200 + Mart 1.000); kiracı sorumluluğu (Şubat 200 + Mart 1.000) = **1.200,00 ₺** (≤ 2.200).
+- Yol (b), kiracı ödemeyi Şubat dönemine yaptığını beyan etmiş (KR-08 belirleme önce çalışır): sonuç aynı: malik **2.200,00 ₺**; kiracı **1.200,00 ₺**.
+- Eski değer (ayar `kiraciOdemeMahsup=CARI_SIRASI`, beyan yok): ödeme `ESKI_BORC_ONCE` ile Ocak'a gider (Ocak 200 kalır); malik **2.200,00 ₺**; kiracı sorumluluğu = min(Şubat + Mart 2.000, 2.200) = **2.000,00 ₺**.
+- Hepsinde makbuzda `odeyenSifat=KIRACI`, `adinaOdenen=MALIK`. Backend varsayılanı ve `CARI_SIRASI` ayarını test eder.
 
 ### HS-33 — Yakıt sorumlusu (KR-18)
 - Girdi (a): yakıt gider türü, ayar yok. Girdi (b): `KIRACI_BIRINCIL` seçildi, dayanak boş. Girdi (c): `KIRACI_BIRINCIL`, dayanak "Kurul kararı 2026/3" (sahte).
@@ -341,7 +342,9 @@ Ortak: yöntem A, bölen 30, `ROUND_HALF_UP`, mahsup varsayılanı `ESKI_BORC_ON
 
 ### HS-41 — Çağrı süresi (KR-25)
 - Girdi: toplantı 2026-12-15; `cagriMinGun=15`.
-- Beklenen: çağrı 2026-11-30 → fark 15 → **uygun**; çağrı 2026-12-01 → fark 14 → **uyarı** (engel değil).
+- Beklenen (varsayılan `cagriSayim=TAM_GUN_HARIC`, eşik fark ≥16; ONAY-18): çağrı 2026-11-29 → fark 16 → **uygun**; çağrı 2026-11-30 → fark 15 → **uyarı** (15 tam gün olmaz: arada 14 gün); çağrı 2026-12-01 → fark 14 → **uyarı** (engel değil).
+- Eski değer (ayar `cagriSayim=FARK`, eşik fark ≥15): 2026-11-30 → fark 15 → **uygun**; 2026-12-01 → fark 14 → **uyarı**.
+- Elle doğrulama: 15 Aralık − 29 Kasım = 1 (Kasım 30'a) + 15 = 16; 30 Kasım için 15; 1 Aralık için 14.
 
 ### HS-42 — İkinci toplantı aralığı (KR-26)
 - Girdi: ilk toplantı 2026-12-15; `ikinciToplantiMinGun=7`.
@@ -396,9 +399,9 @@ Ortak: yöntem A, bölen 30, `ROUND_HALF_UP`, mahsup varsayılanı `ESKI_BORC_ON
 
 ## 8. Müdür'e ONAY / açık sorular
 - **Q-1 (KR-10): KAPANDI (ONAY-07 metni: yalnız daire sırası).** Kurallar.md K-06 ve test-senaryolari ortak kuralı 2026-12-04'te buna göre güncellendi. (Eski soru:) Kuruş artığı beraberlik sırası: yalnız daire sırası (ONAY-07/17 metni; bu belgede varsayılan) mı, "arsa payı büyük önce, sonra daire sırası" (K-06 ve eski test ortak kuralı) mı? Ortak kurallar bölümü ve K-06 güncellenmeli.
-- **Q-2 (KR-16/17):** Kiracı sorumluluğuna gecikme tazminatı dahil mi; kiracının ödemeyi belirli döneme yapma beyanı yoksa mahsup sırası cari düzeyinde mi kiracı kapsamı dönemlerinde mi? HS-32 iki yolu da yazar; varsayılan seçilmeli.
-- **Q-3 (KR-25):** 15 gün sayımı: iki tarih farkı ≥ 15 (bu belge) mi, çağrı ve toplantı günü hariç tam 15 gün mü (fark ≥ 16)? (ONAY-GK-2)
-- **Q-4 (KR-29):** İkinci toplantıda ölçüt sayı ve pay birlikte mi, yalnız oy sayısı mı? (ONAY-GK-4)
-- **Q-5 (KR-20):** `ihtarEsikTutar` hesabında tazminat dahil mi (bu belge: yalnız anapara) ve "aylık aidat" dönem bazında değişiyorsa hangi tutar (güncel mi, ortalama mı)?
+- **Q-2 (KR-16/17): KAPANDI (ONAY-18, 2026-12-04).** Kiracı yalnız anaparadan sorumlu; beyan yoksa kiracı ödemesi önce kira dönemine (`KIRA_DONEMI_ONCE`). Ayar `CARI_SIRASI` eski sonucu verir (HS-32).
+- **Q-3 (KR-25): KAPANDI (ONAY-18).** `TAM_GUN_HARIC` (tarih farkı ≥16). Ayar `FARK` ≥15 (HS-41).
+- **Q-4 (KR-29): KAPANDI (ONAY-18).** İkinci toplantıda `SAYI_VE_PAY`.
+- **Q-5 (KR-20): KAPANDI (ONAY-18).** `ihtarEsikTutar` yalnız anapara; "aylık aidat" = son dönem aidatı.
 - **Q-6:** Mevzuat metinleri (KMK m.20, m.29-33, m.37-41, 7579; TBK m.100, m.147; İİK) birincil kaynaktan teyit edilmediği sürece tüm kurallar "ayar + DOĞRULANMADI" etiketli kalır.
 - Yargıtay kararı kullanılmadı; uydurma yok.
