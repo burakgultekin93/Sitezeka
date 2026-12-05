@@ -48,3 +48,4 @@ prisma/e2e.db
 
 # Pilot ortam dosyasi (gizli degerler)
 pilot.env
+prisma/log/

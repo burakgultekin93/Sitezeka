@@ -14,6 +14,7 @@ services:
       DEMO_MODE: "false"
       DATABASE_URL: "file:/data/sitezeka.db"
       YEDEK_DIZIN: "/data/yedek"
+      LOG_DIZIN: "/data/log"       # hata kaydı (JSON satır, günlük dosya, 30 gün)
       TZ: "Europe/Istanbul"
     volumes:
       - sitezeka-data:/data        # KALICI DİSK: veritabanı + yerel yedekler. Silmeyin (docker compose down -v YAPMAYIN).
@@ -44,3 +45,4 @@ volumes:
 
 # GÜNLÜK YEDEK (sunucu cron'u; compose içinde değil): crontab -e
 #   15 3 * * * cd /opt/sitezeka && docker compose -f docker-compose.pilot.yml exec -T web ./scripts/pilot.sh yedek >> /var/log/sitezeka-yedek.log 2>&1
+# ÖNERİLEN EK CRON'LAR (ayrıntı: docs/pilot/kurulum-adimlari.md, bölüm 7-8): yedek yaşı, haftalık yedek doğrulama, günlük özet.

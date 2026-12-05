@@ -1,10 +1,15 @@
 # HTTPS ters vekil: ALAN_ADI için sertifikayı otomatik alır. DNS A kaydı sunucu IP'sine işaret etmeli; 80/443 açık olmalı.
+# Content-Security-Policy burada DEĞİL: istek başına nonce gerektirir, uygulama (apps/web/src/middleware.ts) üretir. Caddy dokunmaz.
 {$ALAN_ADI} {
 	encode gzip
 	reverse_proxy web:3000
 	header {
+		# HSTS yalnız burada (pilot HTTPS). Alan adı + HTTPS doğrulandıktan sonra includeSubDomains/preload düşünülebilir.
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		Referrer-Policy same-origin
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		-Server
 	}
 }

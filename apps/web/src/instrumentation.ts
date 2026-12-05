@@ -10,3 +10,16 @@ export async function register() {
     surec.exit(1);
   }
 }
+
+// Sayfa / route handler / server action içindeki yakalanmamış hatalar: yapılandırılmış, kişisel veriden arındırılmış kayıt (lib/log.ts).
+export async function onRequestError(
+  err: unknown,
+  istek: { path: string; method: string; headers: Record<string, string | string[] | undefined> },
+  baglam: { routeType?: string; routePath?: string },
+) {
+  // Koşul BİÇİMİ önemli: Next bu kalıbı Edge paketinden ayıklar (node:fs içeren log.ts Edge'e girmesin).
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { istekHatasiKaydet } = await import("@/lib/log");
+    await istekHatasiKaydet(err, istek, baglam);
+  }
+}

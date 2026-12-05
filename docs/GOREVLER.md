@@ -197,3 +197,5 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - ✅ Push 4715996 (43 commit; e2e 37/37, kilitler aynı). PIL-A/F, KY-B/F, P1-1 v2a, H2b, menü birleşimi GitHub'da.
 - Pim 6 yazılım tarafı HAZIR (prova 27/27 düzeltme sonrası). Engel yalnız: sunucu (ONAY-35, İŞ-14), site yapısı (İŞ-13), KVKK son okuma (İŞ-15), kurulumu kim yapacak.
 - Sonraki kuyruk: KY-B2 (onaylı yıl uyarısı + taahhüt kaydı), YK-B (Borç/Yaklaşan motoru, ONAY-24/25), IT iş takibi (ONAY-23), platform paneli (ONAY-36 bekliyor), PostgreSQL/Türkiye geçişi.
+
+| PIL-S | Pilot sertleştirme: uzak yedek kopyası (scripts/pilot-uzak-kopya.sh + belge), pilot:yedek-dogrula / yedek-yas / gunluk-ozet, CSP nonce + güvenlik başlıkları, JSON hata kaydı (/data/log, 30 gün, kişisel veri maskeli) | backend | ✅ | Test: `pnpm --filter @sitezeka/web test` (pilot-duman adım 11, pilot-log-duman), `pnpm test:e2e:izole` (e2e/guvenlik-basliklari.spec.ts). Belge: docs/pilot/kurulum-adimlari.md 7a-7d |

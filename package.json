@@ -19,6 +19,9 @@
     "pilot:kod": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-kod.ts",
     "pilot:yedek": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-yedek.ts",
     "pilot:geri-yukle": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-geri-yukle.ts",
+    "pilot:yedek-dogrula": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-yedek-dogrula.ts",
+    "pilot:yedek-yas": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-yedek-yas.ts",
+    "pilot:gunluk-ozet": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-gunluk-ozet.ts",
     "pilot:duman": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-duman.ts"
   },
   "prisma": {
