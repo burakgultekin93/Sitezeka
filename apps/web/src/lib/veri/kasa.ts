@@ -1,5 +1,5 @@
 // Kasa / banka / virman / harici gelir (V2-S2; spec §6). Bakiye daima kasa defterinden (100/102 satırları) okunur; para kuruş Int.
-import { hariciGelirFisi, kasaDefteri as kasaDefteriMotoru, tersFis, virmanFisi, type Donem, type KasaDefteri } from "@sitezeka/muhasebe";
+import { acilisFisi, hariciGelirFisi, kasaDefteri as kasaDefteriMotoru, tersFis, virmanFisi, type Donem, type KasaDefteri } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { fisDonustur } from "./cari";
 import { BUGUN, siteGetir } from "./daireler";
@@ -43,6 +43,33 @@ export async function kasaHesabiEkle(g: { ad: string; tur: "KASA" | "BANKA" }): 
     return yeni;
   }, yeniTx);
   return { kasa: { id: k.id, ad: k.ad, tur: k.tur, hesapKod: k.hesapKod as "100" | "102", aktif: k.aktif, sira: k.sira, bakiyeKurus: 0 } };
+}
+
+// ---------------------------------------------------------------- açılış bakiyesi (PIL-A)
+export interface KasaAcilisGirdi { kasaId: string; tutarKurus: number; tarih: string; aciklama?: string }
+export interface KasaAcilisSonuc { fisId: string; fisNo: number; bakiyeKurus: number }
+
+/**
+ * Devralınan kasa/banka bakiyesi (eski yönetimden): ACILIS fişi = kasa/banka B, 500 Devir fonu A. Hesap başına TEK açılış kaydı;
+ * yanlışsa ters fişle düzeltilir (kayıt silinmez). İleri tarihli olamaz.
+ */
+export async function kasaAcilisBakiyesi(g: KasaAcilisGirdi, bugun: string = BUGUN): Promise<KasaAcilisSonuc> {
+  tutarDogrula(g?.tutarKurus, "Açılış bakiyesi");
+  tarihDogrulaF(g.tarih);
+  if (g.tarih > bugun) throw new FinansHatasi(`İleri tarihli açılış girilemez (en geç ${bugun}).`);
+  const site = await siteGetir();
+  const siteId = site.id;
+  const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
+  return db.$transaction(async (tx) => {
+    const kilit = await kilitGetir(tx, siteId);
+    const kasa = await kasaRef(tx, siteId, g.kasaId);
+    const var_ = await tx.yevmiyeSatir.count({ where: { siteId, kasaHesapId: kasa.kasaHesapId, fis: { tur: "ACILIS", durum: "AKTIF" } } });
+    if (var_ > 0) throw new FinansHatasi(`${kasa.ad} için açılış bakiyesi zaten girilmiş. Yanlışsa düzeltme ters fişle yapılır (kayıt silinmez); destek isteyin.`);
+    const fis = acilisFisi({ tarih: g.tarih, siteId, aciklama: `Açılış bakiyesi — ${kasa.ad}${aciklama ? `: ${aciklama}` : ""}`, kaynakTur: "KasaAcilis", kaynakId: kasa.kasaHesapId, kasalar: [{ kasaHesapId: kasa.kasaHesapId, hesapKod: kasa.hesapKod, tutarKurus: g.tutarKurus }] });
+    const y = await fisYaz(tx, siteId, fis, kilit);
+    await tx.denetimIzi.create({ data: { siteId, tablo: "YevmiyeFis", kayitId: y.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ fisNo: y.no, tur: "ACILIS", kasa: kasa.ad, tutarKurus: g.tutarKurus, tarih: g.tarih }), neden: aciklama || "Kasa/banka açılış bakiyesi" } });
+    return { fisId: y.id, fisNo: y.no, bakiyeKurus: await kasaBakiye(tx, siteId, kasa.kasaHesapId) };
+  }, yeniTx);
 }
 
 // ---------------------------------------------------------------- virman

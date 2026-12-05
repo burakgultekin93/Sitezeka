@@ -54,7 +54,7 @@ export function ElleGiris({ hedefDemo }: { hedefDemo: boolean }) {
   function form(esleme?: Record<string, number>) {
     const fd = new FormData();
     fd.set("dosya", dosya()); fd.set("tur", tur); fd.set("bicim", "SITEZEKA_SABLONU");
-    fd.set("secenek", JSON.stringify({ hataliAtla: false, mod: "GUNCELLE" }));
+    fd.set("secenek", JSON.stringify({ hataliAtla: false, mod: "GUNCELLE", kesirOku: true }));
     if (esleme) fd.set("esleme", JSON.stringify(esleme));
     return fd;
   }
