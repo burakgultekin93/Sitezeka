@@ -8,6 +8,7 @@
 import { PrismaClient } from "@prisma/client";
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
+import { resolve } from "node:path";
 import { KOK, argumanlar, dbUrl, dbYoluOku } from "./pilot-ortak";
 import { siteKurCekirdek } from "../apps/web/src/lib/veri/kurulum-cekirdek";
 import { tumunuDogrula, type KurulumGirdi } from "../apps/web/src/lib/veri/kurulum-tipler";
@@ -54,7 +55,7 @@ async function main() {
   const yol = dbYoluOku();
   if (!o["migration-atla"]) {
     console.log(`[kur] migration uygulanıyor: ${yol}`);
-    const r = spawnSync("pnpm", ["exec", "prisma", "migrate", "deploy"], { cwd: KOK, stdio: "inherit", env: { ...process.env, DATABASE_URL: dbUrl(yol) } });
+    const r = spawnSync(resolve(KOK, "node_modules/.bin/prisma"), ["migrate", "deploy"], { cwd: KOK, stdio: "inherit", env: { ...process.env, DATABASE_URL: dbUrl(yol) } });
     if (r.status !== 0) throw new Error("prisma migrate deploy başarısız.");
   }
   const str = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : undefined);

@@ -45,3 +45,6 @@ prisma/*-sablon.db
 prisma/qa-*.db
 prisma/d4.db
 prisma/e2e.db
+
+# Pilot ortam dosyasi (gizli degerler)
+pilot.env
