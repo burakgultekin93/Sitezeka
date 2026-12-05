@@ -10,6 +10,7 @@ export const metadata = { title: process.env.DEMO_MODE === "false" ? "Giriş · 
 // Demo kullanıcılar yalnız DEMO_MODE açıkken listelenir (sahte telefonlar).
 const DEMO = [
   { ad: "Yönetici", telefon: "0555 000 00 01", not: "Tüm ekranlar" },
+  { ad: "Ayşe Muhasebe (kullanıcı)", telefon: "0555 000 00 91", not: "Kayıt girer, düzeltme talep eder" },
   { ad: "Denetçi", telefon: "0555 000 00 02", not: "Yalnız görüntüler" },
   { ad: "Kurul üyesi", telefon: "0555 000 00 03", not: "Rapor ve genel kurul" },
   { ad: "Sakin (B-7)", telefon: "0555 000 00 07", not: "Kendi dairesi" },

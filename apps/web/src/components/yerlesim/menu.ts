@@ -1,14 +1,23 @@
-import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, type LucideIcon } from "lucide-react";
+import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, type LucideIcon } from "lucide-react";
 
-export type MenuRol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
+export type MenuRol = "YONETICI" | "KULLANICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
 
 /** Denetçi salt okunur: bu yazma/veri girişi menüleri ona gösterilmez (yetkiyi sunucu ayrıca denetler). */
-const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler"]);
+const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar"]);
+/** KY-F: KULLANICI menüsü: yazma sayfası yalnız ilgili izni etkinse görünür (izni olmayan madde görünmez; asıl yetki sunucuda). */
+const YAZMA_IZNI: Record<string, string> = {
+  "/borclandir": "borclandir", "/sayac": "borclandir", "/ileri-tarihli": "borclandir",
+  "/tahsilat": "tahsilat.gir", "/banka": "tahsilat.gir", "/tahsilat/bildirimler": "tahsilat.gir",
+  "/giderler": "gider.gir", "/faturalar": "gider.gir", "/talimat": "gider.onayla",
+  "/iletisim": "iletisim.gonder", "/ayarlar/davet": "iletisim.gonder",
+  "/ayarlar/tahsilat": "ayar.degistir", "/aktarim": "ayar.degistir", "/kurulum": "ayar.degistir", "/hukuk": "ayar.degistir", "/hukuk/icra-dosyalari": "ayar.degistir", "/ayarlar/kvkk": "ayar.degistir", "/ayarlar/belgeler": "ayar.degistir",
+  "/ayarlar/kullanicilar": "kullanici.yonet",
+};
 /** Kurul üyesi yalnız rapor ve genel kurul görür (middleware yolIzni ile aynı). */
 const KURUL_MENUSU = new Set(["/raporlar", "/genel-kurul"]);
 
 export interface MenuMadde { href: string; ad: string; ikon: LucideIcon; /** Madde yanında küçük bekleyen iş sayısı. */ rozet?: RozetAnahtar }
-export type RozetAnahtar = "eksikYukumluluk" | "gecikmisDaire" | "bankaBekleyen" | "eksikFatura" | "bildirimBekleyen";
+export type RozetAnahtar = "eksikYukumluluk" | "gecikmisDaire" | "bankaBekleyen" | "eksikFatura" | "bildirimBekleyen" | "duzeltmeBekleyen";
 export interface MenuGrup {
   id: string;
   ad: string;
@@ -24,7 +33,7 @@ export interface MenuGrup {
 export const MENU_GRUPLARI: MenuGrup[] = [
   {
     id: "ana", ad: "Ana Sayfa", ikon: Home, renk: "bg-sky-500",
-    maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock }, { href: "/ay-sonu", ad: "Ay sonu paketi", ikon: PackageCheck }],
+    maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock }, { href: "/ay-sonu", ad: "Ay sonu paketi", ikon: PackageCheck }, { href: "/duzeltme-talepleri", ad: "Düzeltme talepleri", ikon: ClipboardCheck, rozet: "duzeltmeBekleyen" }],
     rozet: { anahtar: "eksikYukumluluk", href: "/takvim", metin: (n) => `${n} eksik yasal yükümlülük (bu ay)` },
   },
   {
@@ -53,7 +62,7 @@ export const MENU_GRUPLARI: MenuGrup[] = [
   },
   {
     id: "ayar", ad: "Ayarlar", ikon: Settings, renk: "bg-slate-500",
-    maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/ayarlar/kvkk", ad: "KVKK", ikon: ShieldCheck }, { href: "/ayarlar/davet", ad: "Sakin davetleri", ikon: UserPlus }, { href: "/ayarlar/belgeler", ad: "Sakine açık belgeler", ikon: FolderOpen }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
+    maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/ayarlar/kvkk", ad: "KVKK", ikon: ShieldCheck }, { href: "/ayarlar/davet", ad: "Sakin davetleri", ikon: UserPlus }, { href: "/ayarlar/belgeler", ad: "Sakine açık belgeler", ikon: FolderOpen }, { href: "/ayarlar/kullanicilar", ad: "Kullanıcılar", ikon: UserCog }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
   },
 ];
 
@@ -63,22 +72,32 @@ export const UST_CUBUK: MenuMadde[] = [
   { href: "/iletisim", ad: "İletişim", ikon: MessageSquare },
 ];
 
-function izinli(rol: MenuRol, adres: string): boolean {
+/** izinler: etkin izin anahtarları (KY-F). Verilmezse yalnız YONETICI her şeyi görür; diğer roller eski davranışla çalışır. */
+function izinli(rol: MenuRol, adres: string, izinler?: readonly string[]): boolean {
   const href = adres.split("?")[0]!;
+  const var_ = (i: string) => !!izinler?.includes(i);
+  if (rol === "SAKIN") return true;
+  if (href === "/duzeltme-talepleri") return rol === "YONETICI" ? true : rol !== "KURUL_UYESI" && (var_("talep.olustur") || var_("duzeltme.karar"));
   if (rol === "KURUL_UYESI") return KURUL_MENUSU.has(href);
+  if (rol === "KULLANICI") { const gerek = YAZMA_IZNI[href]; return gerek ? var_(gerek) : true; }
   if (rol === "DENETCI") return !YAZMA_MENUSU.has(href);
   return true;
 }
 
-export function menuRoleGore(rol: MenuRol): MenuGrup[] {
-  return MENU_GRUPLARI
-    .map((g) => ({ ...g, maddeler: g.maddeler.filter((m) => izinli(rol, m.href)) }))
-    .filter((g) => g.maddeler.length > 0)
-    // Kurul/denetçi rozet bağlantısı göremediği bir sayfaya gitmesin.
-    .map((g) => (g.rozet && !izinli(rol, g.rozet.href) ? { ...g, rozet: undefined } : g));
+/** Düzeltme sayfasının menü adı: karar yetkisi yoksa "Taleplerim". */
+function menuAdi(m: MenuMadde, rol: MenuRol, izinler?: readonly string[]): MenuMadde {
+  return m.href === "/duzeltme-talepleri" && rol !== "YONETICI" && !izinler?.includes("duzeltme.karar") ? { ...m, ad: "Taleplerim", rozet: undefined } : m;
 }
 
-export function ustCubukRoleGore(rol: MenuRol): MenuMadde[] {
+export function menuRoleGore(rol: MenuRol, izinler?: readonly string[]): MenuGrup[] {
+  return MENU_GRUPLARI
+    .map((g) => ({ ...g, maddeler: g.maddeler.filter((m) => izinli(rol, m.href, izinler)).map((m) => menuAdi(m, rol, izinler)) }))
+    .filter((g) => g.maddeler.length > 0)
+    // Kurul/denetçi rozet bağlantısı göremediği bir sayfaya gitmesin.
+    .map((g) => (g.rozet && !izinli(rol, g.rozet.href, izinler) ? { ...g, rozet: undefined } : g));
+}
+
+export function ustCubukRoleGore(rol: MenuRol, izinler?: readonly string[]): MenuMadde[] {
   if (rol === "KURUL_UYESI") return [];
-  return UST_CUBUK.filter((m) => izinli(rol, m.href));
+  return UST_CUBUK.filter((m) => izinli(rol, m.href, izinler));
 }

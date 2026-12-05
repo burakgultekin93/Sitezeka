@@ -10,11 +10,13 @@ import { cikisAction } from "@/lib/oturum-actions";
 import type { KullaniciGostergesi } from "@/lib/oturum";
 import { KomutCubugu } from "./komut-cubugu";
 import { siteSec } from "@/lib/veri/kurulum-actions";
+import { YetkiSaglayici } from "@/components/duzeltme/yetki-baglami";
+import { GizlilikKapisi } from "@/components/duzeltme/gizlilik-kapisi";
 import type { SiteKisa } from "@/lib/veri/site-secim";
 
-function Gezinti({ rol, rozetler, onGit }: { rol: MenuRol; rozetler: Partial<Record<RozetAnahtar, number>>; onGit?: () => void }) {
+function Gezinti({ rol, izinler, rozetler, onGit }: { rol: MenuRol; izinler: readonly string[]; rozetler: Partial<Record<RozetAnahtar, number>>; onGit?: () => void }) {
   const yol = usePathname();
-  const gruplar = menuRoleGore(rol);
+  const gruplar = menuRoleGore(rol, izinler);
   // En uzun eşleşen madde etkin sayılır (/tahsilat/bildirimler açıkken /tahsilat vurgulanmaz).
   const tumHref = gruplar.flatMap((g) => g.maddeler.map((m) => m.href.split("?")[0]!));
   const eslesen = tumHref.filter((h) => yol === h || yol.startsWith(h + "/")).sort((a, b) => b.length - a.length)[0];
@@ -104,11 +106,11 @@ function Gezinti({ rol, rozetler, onGit }: { rol: MenuRol; rozetler: Partial<Rec
   );
 }
 
-function UstCubukKisayol({ rol }: { rol: MenuRol }) {
+function UstCubukKisayol({ rol, izinler }: { rol: MenuRol; izinler: readonly string[] }) {
   const yol = usePathname();
   return (
     <>
-      {ustCubukRoleGore(rol).map(({ href, ad, ikon: Ikon }) => {
+      {ustCubukRoleGore(rol, izinler).map(({ href, ad, ikon: Ikon }) => {
         const aktif = yol === href || yol.startsWith(href + "/");
         return (
           <Link key={href} href={href} title={ad} aria-label={ad} data-testid={`ust-${href.slice(1)}`}
@@ -216,9 +218,9 @@ function SecimUyarisi({ aktif }: { aktif: SiteKisa }) {
   );
 }
 
-export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; children: React.ReactNode }) {
+export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinler = [], children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; /** KY-F: etkin izin anahtarları (menü + düzeltme düğmesi gösterimi). */ izinler?: readonly string[]; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
-  const rol: MenuRol = kullanici.rol;
+  const rol: MenuRol = kullanici.gercekRol;
   const yol = usePathname();
   // Sayfa değişince mobil menü kapanır.
   React.useEffect(() => { setAcik(false); }, [yol]);
@@ -232,12 +234,13 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
     return () => { document.body.style.overflow = onceki; document.removeEventListener("keydown", tus); };
   }, [acik]);
   return (
+    <YetkiSaglayici deger={{ rol, izinler }}>
     <div className="min-h-screen lg:flex">
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
       <aside className="hidden print:!hidden w-72 shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 lg:block">
         <div className="sticky top-0 max-h-screen overflow-y-auto">
           <Logo />
-          <Gezinti rol={rol} rozetler={rozetler} />
+          <Gezinti rol={rol} izinler={izinler} rozetler={rozetler} />
         </div>
       </aside>
 
@@ -252,7 +255,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" data-testid="mobil-menu-kaydir">
-              <Gezinti rol={rol} rozetler={rozetler} onGit={() => setAcik(false)} />
+              <Gezinti rol={rol} izinler={izinler} rozetler={rozetler} onGit={() => setAcik(false)} />
             </div>
           </div>
         </div>
@@ -270,7 +273,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
           </button>
           <div className="min-w-0 flex-1"><SiteSecici siteler={siteler} aktif={aktif} /></div>
           {rol !== "SAKIN" && <KomutCubugu />}
-          <UstCubukKisayol rol={rol} />
+          <UstCubukKisayol rol={rol} izinler={izinler} />
           <TemaSecici />
           {kullanici.demo && (
             <span
@@ -287,6 +290,8 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
           {children}
         </main>
       </div>
+      {rol === "KULLANICI" && <GizlilikKapisi anahtar={kullanici.telefon ?? kullanici.ad} />}
     </div>
+    </YetkiSaglayici>
   );
 }

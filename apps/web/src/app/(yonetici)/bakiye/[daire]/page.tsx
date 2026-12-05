@@ -12,6 +12,9 @@ import { Tutar } from "@/components/tutar";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { cariListesi } from "@/lib/veri/cari";
+import { daireKisileri } from "@/lib/veri/kayit-iz-actions";
+import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
+import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +23,8 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
   const d = await daireBul(decodeURIComponent(id));
   if (!d) notFound();
 
+  const kisiSonuc = await daireKisileri(d.id);
+  const kisiler = kisiSonuc.ok ? kisiSonuc.kisiler : [];
   const cariler = (await cariListesi()).filter((c) => c.daireKod === d.id && (c.tur === "MALIK" || c.tur === "KIRACI"));
   const s = d.bakiye;
   const ekKalemler = Object.keys(s.kalemBakiyeleri).filter((k) => !["AIDAT", "YAKIT", "DEMIRBAS"].includes(k));
@@ -113,6 +118,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
                   <TH align="right">Ödemeyle kapanan</TH>
                   <TH align="right">Kalan</TH>
                   <TH align="right">Gecikme</TH>
+                  <TH><span className="sr-only">İşlem</span></TH>
                 </TR>
               </THead>
               <TBody>
@@ -126,6 +132,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
                     <TD align="right">
                       {r.gecikmeGunu > 0 ? <Badge tone="warning">{r.gecikmeGunu} gün</Badge> : <span className="text-muted-foreground">—</span>}
                     </TD>
+                    <TD align="right"><span className="inline-flex gap-1"><DuzeltmeDugmesi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} kompakt /><DegisiklikIzi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} /></span></TD>
                   </TR>
                 ))}
               </TBody>
@@ -133,6 +140,25 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
           </div>
         </CardContent>
       </Card>
+
+      {kisiler.length > 0 && (
+        <Card className="mt-6" data-testid="daire-kisileri">
+          <CardHeader>
+            <CardTitle>Kişi bilgileri</CardTitle>
+            <CardDescription>Bu dairede kayıtlı kişiler. Bilgi yanlışsa düzeltme talebi açabilirsiniz.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y divide-border">
+              {kisiler.map((k) => (
+                <li key={k.kisiId} className="flex flex-wrap items-center justify-between gap-2 py-2.5" data-testid="kisi-satir">
+                  <span className="text-sm"><span className="font-medium">{k.ad}</span> <span className="text-muted-foreground">· {k.rol === "KIRACI" ? "Kiracı" : k.rol === "MALIK" ? "Malik" : k.rol}</span></span>
+                  <span className="inline-flex gap-1"><DuzeltmeDugmesi tur="DAIRE_KISI" kayitId={k.kisiId} baglam={`${k.ad} kişi bilgisi`} kompakt /><DegisiklikIzi tur="DAIRE_KISI" kayitId={k.kisiId} baglam={`${k.ad} kişi bilgisi`} /></span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="mt-6">
         <CardHeader>

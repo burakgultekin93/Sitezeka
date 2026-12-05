@@ -16,6 +16,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { Tutar } from "@/components/tutar";
 import { Alan } from "@/components/borclandir/ortak";
+import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
+import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/format";
 import { giderKaydet, giderOde, giderOdemeIptal, odenecekler, tedarikciEkle } from "@/lib/veri/gider-actions";
 import type { GiderGrubuOzet, OdenecekListesi, OdenecekSatiri, TedarikciOzet } from "@/lib/veri/gider-yonetim";
@@ -116,7 +118,7 @@ function Odenecekler({ liste, tedarikciler, aralik, tedFiltre, filtre, kasalar, 
                   <TD align="right"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>
                   <TD align="right"><Tutar kurus={s.odenenKurus} tur="alacak" /></TD>
                   <TD align="right"><Tutar kurus={s.kalanKurus} tur="borc" /></TD>
-                  <TD align="right"><Button size="sm" variant="outline" className="h-11" data-testid="ode" onClick={() => setHedef(s)}><Wallet aria-hidden /> {s.odenenKurus > 0 ? "Kalanı öde" : "Öde"}</Button></TD>
+                  <TD align="right"><span className="inline-flex flex-wrap justify-end gap-1"><DuzeltmeDugmesi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} kompakt /><DegisiklikIzi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} /><Button size="sm" variant="outline" className="h-11" data-testid="ode" onClick={() => setHedef(s)}><Wallet aria-hidden /> {s.odenenKurus > 0 ? "Kalanı öde" : "Öde"}</Button></span></TD>
                 </TR>
               ))}
             </TBody>
