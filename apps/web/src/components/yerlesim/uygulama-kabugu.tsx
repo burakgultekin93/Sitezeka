@@ -272,16 +272,18 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, child
           {rol !== "SAKIN" && <KomutCubugu />}
           <UstCubukKisayol rol={rol} />
           <TemaSecici />
-          <span
-            className="inline-flex items-center rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning-text"
-            title="Bu ekrandaki tüm veriler uydurmadır"
-          >
-            DEMO · sahte veri
-          </span>
+          {kullanici.demo && (
+            <span
+              className="inline-flex items-center rounded-full border border-warning/40 bg-warning-soft px-3 py-1 text-xs font-semibold text-warning-text"
+              title="Bu ekrandaki tüm veriler uydurmadır"
+            >
+              DEMO · sahte veri
+            </span>
+          )}
           <KullaniciMenusu k={kullanici} />
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
-          <SecimUyarisi aktif={aktif} />
+          {kullanici.demo && <SecimUyarisi aktif={aktif} />}
           {children}
         </main>
       </div>

@@ -1,11 +1,12 @@
 import { Clock, ScrollText, ShieldCheck } from "lucide-react";
 import { Markdown } from "./md";
 import { YazdirDugmesi } from "./yazdir-dugmesi";
-import { kvkkDegerler, kvkkOku, okumaSuresiDk, type KvkkMetin } from "@/lib/kvkk";
+import { kvkkDegerlerGetir, kvkkOku, okumaSuresiDk, type KvkkMetin } from "@/lib/kvkk";
 
 /** Okuma görünümü: her metnin başında TASLAK şeridi görünür kalır. Yer tutucular demo site bilgileriyle doldurulur. */
-export function MetinGorunumu({ m }: { m: KvkkMetin }) {
+export async function MetinGorunumu({ m }: { m: KvkkMetin }) {
   const kaynak = kvkkOku(m);
+  const degerler = await kvkkDegerlerGetir();
   return (
     <article data-testid="kvkk-metin" className="rounded-xl border border-border bg-card p-5 sm:p-8">
       <div role="note" data-testid="kvkk-taslak" className="rounded-lg border border-warning-text/40 bg-warning-soft px-3 py-2 text-sm font-semibold text-warning-text">
@@ -25,7 +26,7 @@ export function MetinGorunumu({ m }: { m: KvkkMetin }) {
         </div>
         <YazdirDugmesi />
       </div>
-      <div className="mt-2"><Markdown kaynak={kaynak} degerler={kvkkDegerler()} /></div>
+      <div className="mt-2"><Markdown kaynak={kaynak} degerler={degerler} /></div>
     </article>
   );
 }

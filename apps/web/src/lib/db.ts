@@ -5,10 +5,17 @@ import { veriSurumunuArtir } from "@/lib/veri/surum-onbellek";
 
 const g = globalThis as unknown as { __prisma?: PrismaClient };
 
-// Demo veritabanı: <repo>/prisma/dev.db (uygulama apps/web içinden çalışır). Yalnızca sunucuda içe aktarın.
-// Test izolasyonu: DATABASE_URL=file:... verilmişse (örn. pnpm test:e2e:izole -> prisma/e2e.db) o dosya kullanılır; göreli yol prisma/ klasörüne göredir.
+// Veritabanı yolu: DATABASE_URL=file:<yol>. Mutlak yol aynen kullanılır (pilot: file:/data/sitezeka.db, kalıcı disk);
+// göreli yol prisma/ klasörüne göredir (demo/test: file:./dev.db, e2e izole DB'ler).
+// DEMO_MODE=false (pilot/gerçek): DATABASE_URL ZORUNLU; yoksa demo dev.db'ye sessizce düşülmez (gerçek veri yanlış dosyaya yazılmasın).
+// Yalnızca sunucuda içe aktarın.
 const env = process.env.DATABASE_URL;
-export const dbYolu = env?.startsWith("file:") ? path.resolve(process.cwd(), "../../prisma", env.slice(5)) : path.resolve(process.cwd(), "../../prisma/dev.db");
+export function dbYoluCoz(url: string | undefined, demo: boolean, cwd = process.cwd()): string {
+  if (url?.startsWith("file:")) return path.resolve(cwd, "../../prisma", url.slice(5).split("?")[0]!);
+  if (!demo) throw new Error("DATABASE_URL tanımlı değil (örn. file:/data/sitezeka.db). DEMO_MODE=false iken zorunlu.");
+  return path.resolve(cwd, "../../prisma/dev.db");
+}
+export const dbYolu = dbYoluCoz(env, process.env.DEMO_MODE !== "false");
 
 /**
  * V2-09: DenetimIzi'ne yazılırken oturumdaki kullanıcı (kullaniciId + kullanici adı) otomatik eklenir.

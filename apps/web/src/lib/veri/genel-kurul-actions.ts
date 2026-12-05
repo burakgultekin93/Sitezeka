@@ -1,5 +1,6 @@
 "use server";
 import { izinMesaji } from "@/lib/yetki";
+import { demoModuAcik } from "@/lib/oturum-imza";
 
 import { nisapHesapla, vekaletKontrol } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
@@ -70,6 +71,7 @@ export async function oyKaydet(girdi: { gundemId: string; daireKod: string; dege
 
 /** Demo: ilk `adet` bölüm bizzat katılır (varsayılan 32), sonrası katılmaz. Tek tık. */
 export async function hizliDemoKatilim(adet = 32): Promise<IslemSonucu> {
+  if (!demoModuAcik()) return { ok: false, hata: "Bu işlem yalnızca demo modunda kullanılabilir." };
   { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   const [t, malikler] = await Promise.all([toplantiGetir(), malikListesi()]);
@@ -93,6 +95,7 @@ export async function hizliDemoKatilim(adet = 32): Promise<IslemSonucu> {
  * Sonuçları hesaplayan nisap motorudur; burada yalnızca oy dağılımı kurulur. Katılım yoksa önce hizliDemoKatilim çalışır.
  */
 export async function hizliDemoOylama(): Promise<IslemSonucu> {
+  if (!demoModuAcik()) return { ok: false, hata: "Bu işlem yalnızca demo modunda kullanılabilir." };
   { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   let t = await toplantiGetir();
@@ -161,6 +164,7 @@ export async function kararlariOlustur(): Promise<IslemSonucu> {
 
 /** Yalnızca DEMO: genel kurul katılım/oy/karar kayıtlarını siler (demo sıfırlama; denetim izine yazılır). */
 export async function demoSifirla(): Promise<IslemSonucu> {
+  if (!demoModuAcik()) return { ok: false, hata: "Sıfırlama yalnızca demo modunda kullanılabilir." };
   { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   const t = await toplantiGetir();

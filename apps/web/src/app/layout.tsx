@@ -4,7 +4,7 @@ import { TEMA_BETIGI } from "@/components/yerlesim/tema-betigi";
 import { YenileTetik } from "@/components/yenile-tetik";
 
 export const metadata = {
-  title: "SiteZeka demo",
+  title: process.env.DEMO_MODE === "false" ? "SiteZeka" : "SiteZeka demo",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/ikon-192.png", apple: "/ikon-192.png" },
   appleWebApp: { capable: true, title: "SiteZeka", statusBarStyle: "default" as const },

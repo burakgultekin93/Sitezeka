@@ -62,6 +62,7 @@ export async function hareketElleEkle(g: { tarih: string; aciklama: string; tuta
 
 /** demo-dosyalar altındaki örnek ekstreyi yükler. */
 export async function ornekEkstreYukle(): Promise<IslemSonucu> {
+  if (!demoModuAcik()) return { tamam: false, mesaj: "Örnek ekstre yalnızca demo modunda yüklenebilir." };
   { const y = await izinMesaji("tahsilat.gir"); if (y) return { tamam: false, mesaj: y }; }
   const csv = await readFile(path.resolve(process.cwd(), "../../demo-dosyalar/demo-veri/banka-ekstresi.csv"), "utf8");
   return ekstreYukle(csv);

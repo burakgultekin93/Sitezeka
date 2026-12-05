@@ -2,7 +2,8 @@
 import "server-only";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
-import { DEMO_SITE_ADI } from "@/lib/oturum";
+import { DEMO_SITE_ADI, aktifBaglam, demoModuAcik } from "@/lib/oturum";
+import { db } from "@/lib/db";
 import { BUGUN } from "@/lib/veri/daireler";
 import { tarihBicim } from "@/lib/format";
 
@@ -56,9 +57,9 @@ export function kvkkOku(m: KvkkMetin): string {
 }
 
 /** Gösterimde doldurulan demo site bilgileri (kaynak markdown değişmez). Burada olmayan yer tutucular "[doldurulacak: alan]" görünür (md.tsx). */
-export function kvkkDegerler(): Record<string, string> {
+export function kvkkDegerler(siteAdi: string = DEMO_SITE_ADI): Record<string, string> {
   return {
-    site_adi: DEMO_SITE_ADI,
+    site_adi: siteAdi,
     surum: "0.1 (taslak)",
     yururluk_tarihi: tarihBicim(BUGUN),
     yazilim_adi: "SiteZeka",
@@ -80,4 +81,17 @@ export function kvkkDegerler(): Record<string, string> {
 export function okumaSuresiDk(metin: string): number {
   const soz = metin.replace(/<!--[\s\S]*?-->/g, "").split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(soz / 200));
+}
+
+/**
+ * PIL-A: ekranda kullanılacak değerler. DEMO_MODE açık: eskisi gibi (Kalevar + sahte iletişim bilgileri).
+ * DEMO_MODE=false: site adı gerçek siteden (oturumdaki aktif site; oturum yoksa — /giris/kvkk herkese açık — tek/ilk site);
+ * sahte adres/e-posta/KEP YAZILMAZ, bu yer tutucular "[doldurulacak: alan]" görünür (gerçek bilgiyi avukat/yönetici doldurur).
+ */
+export async function kvkkDegerlerGetir(): Promise<Record<string, string>> {
+  if (demoModuAcik()) return kvkkDegerler();
+  let siteId: string | null = null;
+  try { siteId = (await aktifBaglam()).siteId; } catch { /* oturum yok */ }
+  const site = siteId ? await db.site.findUnique({ where: { id: siteId }, select: { ad: true } }) : await db.site.findFirst({ orderBy: { olusturma: "asc" }, select: { ad: true } });
+  return { site_adi: site?.ad ?? "[site adı]", surum: "0.1 (taslak)", yururluk_tarihi: tarihBicim(BUGUN), yazilim_adi: "SiteZeka" };
 }

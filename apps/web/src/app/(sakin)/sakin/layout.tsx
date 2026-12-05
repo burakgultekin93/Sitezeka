@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { siteGetir } from "@/lib/veri/daireler";
 
 export default async function SakinYerlesimi({ children }: { children: ReactNode }) {
@@ -17,7 +18,7 @@ export default async function SakinYerlesimi({ children }: { children: ReactNode
             <p className="truncate text-base font-semibold leading-tight">{SITE_ADI}</p>
             <p className="text-xs text-muted-foreground">Sakin portalı</p>
           </div>
-          <Badge tone="accent">DEMO · sahte veri</Badge>
+          {demoModuAcik() && <Badge tone="accent">DEMO · sahte veri</Badge>}
         </div>
       </header>
       <main className="mx-auto max-w-md md:max-w-3xl px-4 pb-16 pt-5">{children}</main>

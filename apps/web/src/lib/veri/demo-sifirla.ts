@@ -9,6 +9,8 @@ import { veriSurumunuArtir } from "./surum-onbellek";
 const calistir = promisify(execFile);
 
 export async function demoVerisiniSifirla(): Promise<void> {
+  // PIL-A: derinlemesine koruma. Gerçek (DEMO_MODE=false) kurulumda seed çalıştırmak tüm veriyi siler: KESİN kapalı.
+  if (process.env.DEMO_MODE === "false") throw new Error("Demo sıfırlama DEMO_MODE=false iken kapalıdır.");
   const kok = path.resolve(process.cwd(), "../..");
   try {
     await calistir("pnpm", ["exec", "tsx", "prisma/seed.ts"], {

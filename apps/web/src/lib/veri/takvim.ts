@@ -11,7 +11,7 @@ export const SON_AY = "2027-12";
 export const TAKIP_BASI = "2026-06-01";
 
 /** Veritabanı satırlarını takvim paketinin tipine çevirir (hesap paketi yapar; burada yalnız eşleme). */
-export async function yukumlulukleriYukle(): Promise<{ siteId: string; yuk: Yukumluluk[]; kayit: Kayit[] }> {
+export async function yukumlulukleriYukle(): Promise<{ siteId: string; yuk: Yukumluluk[]; kayit: Kayit[]; takipBasi: string }> {
   const site = await siteGetir();
   const [yk, kk] = await Promise.all([
     db.yukumluluk.findMany({ where: { siteId: site.id }, orderBy: { ad: "asc" } }),
@@ -27,17 +27,19 @@ export async function yukumlulukleriYukle(): Promise<{ siteId: string; yuk: Yuku
   const kayit: Kayit[] = kk.map((k) => ({
     yukumlulukId: k.yukumlulukId, donem: k.donem, durum: k.durum, tamamlanma: k.tamamlanma ? iso(k.tamamlanma) : null,
   }));
-  return { siteId: site.id, yuk, kayit };
+  // PIL-A: demoda sabit TAKIP_BASI; pilotta site kuruluş ayının 1'i (öncesi "eksik" sayılmaz).
+  const takipBasi = demoModuAcik() ? TAKIP_BASI : `${iso(site.olusturma).slice(0, 7)}-01`;
+  return { siteId: site.id, yuk, kayit, takipBasi };
 }
 
 export async function eksikSayisi(): Promise<number> {
-  const { yuk, kayit } = await yukumlulukleriYukle();
-  return eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI }).aylikOzet.find((a) => a.donem === BUGUN.slice(0, 7))?.eksik ?? 0;
+  const { yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+  return eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi }).aylikOzet.find((a) => a.donem === BUGUN.slice(0, 7))?.eksik ?? 0;
 }
 
 export async function takvimVeri(): Promise<TakvimVeri> {
-  const { yuk, kayit } = await yukumlulukleriYukle();
-  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI, bitis: `${SON_AY}-31` });
+  const { yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi, bitis: `${SON_AY}-31` });
   const buAy = liste.aylikOzet.find((a) => a.donem === BUGUN.slice(0, 7));
   const buDonem = BUGUN.slice(0, 7);
   const eksikler = liste.eksikler.filter((o) => o.donem === buDonem);

@@ -7,7 +7,7 @@ import { bakiyeHesapla, tahsilatOrani as tahsilatOraniHesapla } from "@sitezeka/
 import { eksikListesi } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { ayarDonustur, BUGUN, daireBul, siteGetir } from "./daireler";
-import { TAKIP_BASI, yukumlulukleriYukle } from "./takvim";
+import { yukumlulukleriYukle } from "./takvim";
 
 const KALEM_AD: Record<string, string> = {
   AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer",
@@ -139,8 +139,8 @@ export async function siteSeffafligi(): Promise<SiteSeffafligi> {
     BUGUN,
   ).oran;
 
-  const { yuk, kayit } = await yukumlulukleriYukle();
-  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI });
+  const { yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi });
   const yapilanlar = liste.olaylar.filter((o) => o.donem === buDonem && o.durum === "YAPILDI").map((o) => `${o.ad} yapıldı ✓`);
   const eksikler = liste.eksikler.filter((o) => o.donem === buDonem).map((o) => `${o.ad} henüz yapılmadı`);
 

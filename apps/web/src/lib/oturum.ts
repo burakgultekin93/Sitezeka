@@ -1,5 +1,5 @@
 // V2-09: giriş (telefon + tek kullanımlık kod), imzalı httpOnly cookie oturumu, aktif site, rol yetkileri.
-// SMS YOK: DEMO_MODE açıkken kod ekranda gösterilmek üzere döner; kapalıyken "SMS sağlayıcı tanımlı değil".
+// SMS YOK: DEMO_MODE açıkken kod ekranda gösterilmek üzere döner; kapalıyken (pilot) kodu yönetici `pnpm pilot:kod` ile üretir ve elle iletir.
 // Yalnızca sunucuda içe aktarın. Oturum yoksa ve DEMO_MODE açıksa istek "demo yönetici" (Kalevar) sayılır.
 import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
@@ -42,9 +42,13 @@ export type KodGonderSonuc = { ok: true; demoKod?: string; sonGecerlilik: string
 
 /** DEMO: kod yanıtta (ekranda gösterilmek üzere) döner; gerçek SMS gönderilmez. */
 export async function kodGonder(telefon: string): Promise<KodGonderSonuc> {
-  if (!demoModuAcik()) return { ok: false, hata: "SMS sağlayıcı tanımlı değil; kod gönderilemiyor." };
   const t = telefonNormallestir(telefon);
   if (!t) return { ok: false, hata: "Telefon numarası geçersiz (örn. 0555 000 00 01)." };
+  if (!demoModuAcik()) {
+    // PIL-A pilot girişi: SMS YOK. Kod yönetici tarafından `pnpm pilot:kod <telefon>` ile üretilip elle iletilir.
+    // Numaranın kayıtlı olup olmadığı sızdırılmaz (hep aynı yanıt); kod adımında doğrulanır.
+    return { ok: true, sonGecerlilik: new Date(Date.now() + KOD_OMRU_MS).toISOString() };
+  }
   const k = await db.kullanici.findUnique({ where: { telefon: t } });
   if (!k || !k.aktif) return { ok: false, hata: "Bu telefona kayıtlı aktif bir kullanıcı yok." };
   const simdi = new Date();

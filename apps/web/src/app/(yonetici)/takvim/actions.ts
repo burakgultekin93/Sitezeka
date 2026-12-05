@@ -5,7 +5,7 @@ import { eksikListesi, VARSAYILAN_YUKUMLULUKLER } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { BUGUN } from "@/lib/veri/daireler";
 import { demoModuAcik } from "@/lib/veri/banka";
-import { yukumlulukleriYukle, SON_AY, TAKIP_BASI } from "@/lib/veri/takvim";
+import { yukumlulukleriYukle, SON_AY } from "@/lib/veri/takvim";
 import type { TakvimSonuc } from "@/lib/veri/takvim-tipler";
 
 const KULLANICI = "Demo yönetici";
@@ -28,8 +28,8 @@ export async function yapildiIsaretle(g: YapildiGirdi): Promise<TakvimSonuc> {
     if (g.tarih > BUGUN) return { tamam: false, mesaj: "Yapıldığı tarih bugünden sonra olamaz." };
     const not = g.not.trim().slice(0, 300);
     const belge = g.belge.trim().slice(0, 120);
-    const { siteId, yuk, kayit } = await yukumlulukleriYukle();
-    const olay = eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI, bitis: `${SON_AY}-31` }).olaylar.find((o) => o.yukumlulukId === g.yukumlulukId && o.donem === g.donem);
+    const { siteId, yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+    const olay = eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi, bitis: `${SON_AY}-31` }).olaylar.find((o) => o.yukumlulukId === g.yukumlulukId && o.donem === g.donem);
     if (!olay) return { tamam: false, mesaj: "Bu yükümlülük dönemi bulunamadı." };
     if (olay.durum === "YAPILDI") return { tamam: false, mesaj: "Bu madde zaten yapıldı olarak işaretli." };
     const notMetni = [not, belge ? `Belge: ${belge}` : ""].filter(Boolean).join(" · ") || null;

@@ -11,6 +11,9 @@ import { yetkiSeed } from "./seed-yetki";
 import { bildirimSeed, finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
 
+// PIL-A: pilot/gerçek kurulumda (DEMO_MODE=false) seed KESİN çalışmaz.
+if (process.env.DEMO_MODE === "false") { console.error("seed: DEMO_MODE=false iken çalışmaz (gerçek veri korunur)."); process.exit(1); }
+
 const prisma = new PrismaClient();
 const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
 const oku = <T>(f: string): T => JSON.parse(readFileSync(resolve(DIR, f), "utf8")) as T;

@@ -5,7 +5,7 @@ import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { GirisFormu } from "@/components/giris/giris-formu";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Giriş · SiteZeka demo" };
+export const metadata = { title: process.env.DEMO_MODE === "false" ? "Giriş · SiteZeka" : "Giriş · SiteZeka demo" };
 
 // Demo kullanıcılar yalnız DEMO_MODE açıkken listelenir (sahte telefonlar).
 const DEMO = [
@@ -25,14 +25,18 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
       </div>
       <div>
         <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">Giriş yapın</h1><YardimDugmesi yol="/giris" /></div>
-        <p className="mt-1 text-sm text-muted-foreground">Telefonunuza gelen tek kullanımlık kodla giriş yapın. Şifre gerekmez.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {demoModuAcik()
+            ? "Telefonunuza gelen tek kullanımlık kodla giriş yapın. Şifre gerekmez."
+            : "Telefon numaranızı yazın. Giriş kodunu site yöneticinizden alın (kod size ayrıca iletilir, SMS gönderilmez). Şifre gerekmez."}
+        </p>
       </div>
       <GirisFormu git={git} demoKullanicilar={demoModuAcik() ? DEMO : []} />
       <p className="text-center text-sm text-muted-foreground">
         Giriş yaparak kişisel verilerinizin işlenmesine ilişkin metni okuduğunuzu bildirirsiniz:{" "}
         <Link href="/giris/kvkk/aydinlatma" data-testid="giris-aydinlatma" className="font-medium text-primary underline">Kişisel verilerin işlenmesi hakkında aydınlatma metni</Link>
       </p>
-      <p className="text-center text-xs text-muted-foreground">DEMO · sahte veri. Gerçek SMS gönderilmez.</p>
+      {demoModuAcik() && <p className="text-center text-xs text-muted-foreground">DEMO · sahte veri. Gerçek SMS gönderilmez.</p>}
     </main>
   );
 }
