@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { Decimal, gunFarki } from "@sitezeka/hesap";
+import { Decimal, gunFarki, ihtarKademesi, type IhtarKademe } from "@sitezeka/hesap";
 import { belgeUretDetay, metindenDocx, sablonDoldur, TASLAK_BASLIK, type BelgeTuru, type BelgeVeri } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir, type DaireOzet } from "./daireler";
@@ -15,7 +15,7 @@ export class HukukHatasi extends Error {
 }
 
 const KULLANICI = "yonetici";
-const SITE_ADRES = "Demo Mah. Örnek Sok. No:1 (sahte)";
+export const SITE_ADRES = "Demo Mah. Örnek Sok. No:1 (sahte)";
 const YONETICI_AD = "Demo Yönetici (sahte)";
 const YONETICI_UNVAN = "Site Yöneticisi";
 const ILETISIM = "yonetim@ornek.test";
@@ -105,14 +105,23 @@ function borcAnlik(b: Baglam, d: DaireOzet): BorcAnlik {
 }
 
 // ---------------------------------------------------------------- hukuk durumu (daire listesi "icrada" işareti)
-export interface DaireHukukDurumu { dosyaId: string; asama: HukukAsamaKodu; acilis: string }
+export interface DaireHukukDurumu { dosyaId: string; asama: HukukAsamaKodu; acilis: string; /** Durumun geldiği kayıt: eski HukukDosyasi ya da P1-7b IcraDosyasi. */ kaynak?: "HUKUK" | "ICRA" }
 
-/** Kapanmamış, iptal edilmemiş dosyası olan daireler (kod -> durum). Daire listesindeki "icrada" işareti: asama === "ICRADA". */
+/**
+ * Kapanmamış, iptal edilmemiş dosyası olan daireler (kod -> durum). Daire listesindeki "icrada" işareti: asama === "ICRADA".
+ * İki kaynak birleşir: HukukDosyasi (AKTIF, KAPANDI değil) + IcraDosyasi (durum ACIK). Açık icra dosyası daireyi her zaman ICRADA yapar.
+ */
 export async function daireHukukDurumlari(): Promise<Map<string, DaireHukukDurumu>> {
   const site = await siteGetir();
   const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
   const m = new Map<string, DaireHukukDurumu>();
-  for (const d of dosyalar) m.set(`${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis) });
+  for (const d of dosyalar) m.set(`${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis), kaynak: "HUKUK" });
+  const icralar = await db.icraDosyasi.findMany({ where: { siteId: site.id, durum: "ACIK" }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
+  for (const d of icralar) {
+    const kod = `${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`;
+    if (m.get(kod)?.asama === "ICRADA") continue; // zaten icrada (hukuk dosyası); ilk kayıt kalır
+    m.set(kod, { dosyaId: d.id, asama: "ICRADA", acilis: iso(d.acilis), kaynak: "ICRA" });
+  }
   return m;
 }
 export async function icradaDaireKodlari(): Promise<Set<string>> {
@@ -124,9 +133,15 @@ export interface IhtarAdayi {
   daireKod: string; malikAd: string; enEskiVade: string; gecikmeAy: number;
   anaparaKurus: number; tazminatKurus: number; toplamKurus: number; borc: BorcAnlik;
   hukukDurumu: DaireHukukDurumu | null; icrada: boolean;
+  /** KR-19/20: öneri kademesi (aidat dönemleri üzerinden) ve eşik; "İhtar hazırla" her zaman açıktır (KR-21). */
+  kademe: IhtarKademe; ihtarEsikKurus: number;
 }
 
-/** Borçlu listesi (motor) içinden en eski ödenmemiş anaparasının gecikmesi en az `minAy` ay (başlamış ay dahil, yukarı yuvarlama) olan daireler; büyük borç önce. */
+/**
+ * Borçlu listesi (motor) içinden "başlamış ay" (vadesi geçmiş, kalan anaparası > 0 aidat dönemi; KR-20) en az `minAy` olan daireler; büyük borç önce.
+ * minAy >= 3 iken tutar eşiği de aranır: kalan anapara >= ihtarEsikTutar (varsayılan 2 x son dönem aidatı; yalnız anapara).
+ * // ONAY-18 (2026-12-04) onaylı varsayılan (Q-5)
+ */
 export async function ihtarAdaylari(secenek: { minAy?: number; minTutarKurus?: number } = {}): Promise<IhtarAdayi[]> {
   const minAy = secenek.minAy ?? 3;
   if (!Number.isInteger(minAy) || minAy < 0) throw new HukukHatasi("minAy 0 veya pozitif tam sayı olmalı.");
@@ -138,15 +153,17 @@ export async function ihtarAdaylari(secenek: { minAy?: number; minTutarKurus?: n
     const acik = borc.kalemler.filter((k) => k.kalanAnaparaKurus > 0);
     if (!acik.length) continue;
     const enEski = acik.reduce((m, k) => (k.vade < m ? k.vade : m), acik[0]!.vade);
-    // Gecikme ayı = başlamış ay dahil (yukarı yuvarlama, 30 günlük ay): 84 gün = 3 ay. Tam takvim ayı değil; yalnızca aday listesi süzgeci.
-    const ay = Math.ceil(Math.max(0, gunFarki(enEski, BUGUN)) / 30);
+    const aidat = borc.kalemler.filter((k) => k.kalem === "AIDAT").map((k) => ({ vade: k.vade, tutarKurus: k.tutarKurus, kalanAnaparaKurus: k.kalanAnaparaKurus }));
+    const kd = ihtarKademesi({ donemler: aidat, kalanTazminatKurus: borc.toplamTazminatKurus, hesapTarihi: BUGUN });
+    const ay = kd.baslamisAy;
     if (ay < minAy) continue;
+    if (minAy >= 3 && kd.toplamKalanAnaparaKurus < kd.ihtarEsikTutarKurus) continue;
     if (borc.genelToplamKurus < (secenek.minTutarKurus ?? 0)) continue;
     const hd = durum.get(d.id) ?? null;
     out.push({
       daireKod: d.id, malikAd: b.dbDaire.get(d.id)?.malikler.join("; ") || "—", enEskiVade: enEski, gecikmeAy: ay,
       anaparaKurus: borc.toplamAnaparaKurus, tazminatKurus: borc.toplamTazminatKurus, toplamKurus: borc.genelToplamKurus, borc,
-      hukukDurumu: hd, icrada: hd?.asama === "ICRADA",
+      hukukDurumu: hd, icrada: hd?.asama === "ICRADA", kademe: kd.kademe, ihtarEsikKurus: kd.ihtarEsikTutarKurus,
     });
   }
   return out.sort((x, y) => y.toplamKurus - x.toplamKurus || x.daireKod.localeCompare(y.daireKod, "tr", { numeric: true }));

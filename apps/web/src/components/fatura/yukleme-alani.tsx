@@ -1,12 +1,12 @@
 "use client";
 import * as React from "react";
-import { Camera, FileImage, FileUp, Sparkles } from "lucide-react";
+import { Camera, FileImage, PencilLine, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Sürükle-bırak + dosya seç + (mobilde) kamera + örnek fatura. */
-export function YuklemeAlani({ onDosya, onOrnek, ornekler, mesgul }: {
-  onDosya: (f: File) => void; onOrnek: (ad: string) => void; ornekler: { ad: string; baslik: string }[]; mesgul: boolean;
+export function YuklemeAlani({ onDosya, onOrnek, onElle, ornekler, mesgul }: {
+  onDosya: (f: File) => void; onElle: () => void; onOrnek: (ad: string) => void; ornekler: { ad: string; baslik: string }[]; mesgul: boolean;
 }) {
   const [uzerinde, setUzerinde] = React.useState(false);
   const dosyaRef = React.useRef<HTMLInputElement>(null);
@@ -27,18 +27,19 @@ export function YuklemeAlani({ onDosya, onOrnek, ornekler, mesgul }: {
           uzerinde ? "border-primary bg-primary-soft" : "border-border bg-card")}
       >
         <span className="grid size-14 place-items-center rounded-full bg-primary-soft text-primary"><FileImage className="size-7" aria-hidden /></span>
-        <h2 className="text-lg font-semibold">Fatura fotoğrafı yükle</h2>
-        <p className="max-w-md text-sm text-muted-foreground">Fotoğrafı buraya sürükleyin ya da seçin. Alanları sistem okur, siz kontrol edip onaylarsınız; onayınız olmadan hiçbir borç yazılmaz.</p>
+        <h2 className="text-lg font-semibold">Faturayı nasıl girmek istersiniz?</h2>
+        <p className="max-w-md text-sm text-muted-foreground">İki yol da aynı kontrolden geçer: tutar, dönem ve dağıtım doğrulanır; onayınız olmadan hiçbir borç yazılmaz. Fotoğrafta alanları sistem okur, elle girişte siz yazarsınız.</p>
         <input ref={dosyaRef} type="file" accept="image/*,application/pdf" className="sr-only" aria-label="Fatura dosyası seç" data-testid="dosya-girdisi" onChange={sec} />
         <input ref={kameraRef} type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Kamera ile fatura çek" onChange={sec} />
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button disabled={mesgul} onClick={() => dosyaRef.current?.click()}><FileUp /> Dosya seç</Button>
-          <Button variant="outline" disabled={mesgul} onClick={() => kameraRef.current?.click()}><Camera /> Fotoğraf çek</Button>
+        <div className="grid w-full max-w-lg gap-3 sm:grid-cols-2">
+          <Button className="h-14 text-base" disabled={mesgul} onClick={() => dosyaRef.current?.click()} data-testid="fatura-foto"><Camera /> Fotoğraf çek / yükle</Button>
+          <Button className="h-14 text-base" variant="outline" disabled={mesgul} onClick={onElle} data-testid="fatura-elle"><PencilLine /> Elle gir</Button>
         </div>
+        <button type="button" className="text-xs text-muted-foreground underline" onClick={() => kameraRef.current?.click()}>Telefondaysanız doğrudan kamerayı aç</button>
       </div>
       <div className="mt-4 rounded-[var(--radius-card)] border border-accent/20 bg-accent-soft p-4">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> Örnek faturayı dene</p>
-        <p className="mt-1 text-sm text-muted-foreground">Elinizde fatura yoksa sahte örneklerden birini seçin.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Elinizde fatura yoksa örneklerden birini seçin.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {ornekler.map((o) => (
             <Button key={o.ad} variant="outline" size="sm" disabled={mesgul} onClick={() => onOrnek(o.ad)} data-testid={`ornek-${o.ad.replace(".svg", "")}`}>{o.baslik}</Button>

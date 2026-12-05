@@ -67,6 +67,9 @@ describe("yardımcılar", () => {
   it("yüzde: yarım yukarı, sıfır payda null, sıfır fark", () => {
     expect(yuzdeDegisim(118, 100)).toBe(18);
     expect(yuzdeDegisim(100, 0)).toBeNull();
+    expect(yuzdeDegisim(1_100_000, 1_000)).toBeNull(); // %109.900: anlamsız, "ilk dönem"
+    expect(yuzdeDegisim(10_000, 1_000)).toBe(900);
+
     expect(yuzdeDegisim(100, 100)).toBe(0);
     expect(yuzdeDegisim(1005, 1000)).toBe(0.5);
     expect(yuzdeDegisim(50, 100)).toBe(-50);

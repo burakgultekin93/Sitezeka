@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CalendarCheck, CheckCircle2, Lightbulb, RotateCcw } from "lucide-react";
 import type { OlayDurumu } from "@sitezeka/takvim";
 import { Badge } from "@/components/ui/badge";
@@ -60,7 +61,7 @@ export function TakvimEkrani({ veri }: { veri: TakvimVeri }) {
         const s = await takvimDemoSifirla();
         setBildirim({ ok: s.tamam, mesaj: s.mesaj });
         setAcikId(null);
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ ok: false, mesaj: "Sıfırlanamadı. Tekrar deneyin." });
       }
@@ -74,7 +75,7 @@ export function TakvimEkrani({ veri }: { veri: TakvimVeri }) {
     return (
       <EksikKart key={id} o={o} bugun={veri.bugun} acik={acikId === id}
         onAc={() => setAcikId(id)} onKapat={() => setAcikId(null)}
-        onBitti={(m) => { setAcikId(null); setBildirim({ ok: true, mesaj: m }); router.refresh(); }} />
+        onBitti={(m) => { setAcikId(null); setBildirim({ ok: true, mesaj: m }); sonraYenile(router); }} />
     );
   };
 

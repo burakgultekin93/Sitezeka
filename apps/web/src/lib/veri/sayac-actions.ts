@@ -1,5 +1,6 @@
 "use server";
-import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
+import { YetkiHatasi, okumaYetkisi } from "@/lib/oturum";
+import { izinGerekli, type Izin } from "@/lib/yetki";
 
 // Sayaç/yakıt server action'ları (V2-08). Hepsi { ok, ... } döner; hata mesajı kullanıcıya gösterilebilir Türkçe metindir.
 import { HesapHatasi } from "@sitezeka/hesap";
@@ -11,9 +12,9 @@ import {
 
 export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
 
-async function sar<T extends object>(f: () => Promise<T>, yazma = false): Promise<Sonuc<T>> {
+async function sar<T extends object>(f: () => Promise<T>, yazma: Izin | false = false): Promise<Sonuc<T>> {
   try {
-    await (yazma ? yazmaYetkisi() : okumaYetkisi());
+    await (yazma ? izinGerekli(yazma) : okumaYetkisi());
     return { ok: true, ...(await f()) };
   } catch (e) {
     if (e instanceof YetkiHatasi || e instanceof SayacHatasi || e instanceof BorclandirmaHatasi || e instanceof HesapHatasi) return { ok: false, hata: e.message };
@@ -21,7 +22,7 @@ async function sar<T extends object>(f: () => Promise<T>, yazma = false): Promis
     return { ok: false, hata: "Beklenmeyen bir hata oluştu; işlem yapılmadı. " + (e instanceof Error ? e.message : "") };
   }
 }
-const sarY = <T extends object>(f: () => Promise<T>) => sar(f, true) as unknown as ReturnType<typeof sar<T>>;
+const sarY = <T extends object>(f: () => Promise<T>, izin: Izin = "borclandir") => sar(f, izin) as unknown as ReturnType<typeof sar<T>>;
 
 export async function sayacOkumalar(donem: string, tur?: SayacTuruKodu): Promise<Sonuc<{ liste: OkumaListesi }>> {
   return sar(async () => ({ liste: await okumalarCekirdek(donem, tur) }));

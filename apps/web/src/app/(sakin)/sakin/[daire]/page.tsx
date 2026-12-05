@@ -1,11 +1,21 @@
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { notFound } from "next/navigation";
-import { sakinErisimi } from "@/lib/oturum";
-import { CheckCircle2, ChevronDown, Clock, Hourglass, ArrowLeft } from "lucide-react";
+import { aktifBaglam, sakinErisimi } from "@/lib/oturum";
+import { sakinDuyurulari } from "@/lib/veri/sakin-belge";
+import { ArrowLeft, Bell, CheckCircle2, ChevronDown, ChevronRight, Clock, FileText, Hourglass, LifeBuoy, ReceiptText } from "lucide-react";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
+import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
+import { BUGUN, siteGetir } from "@/lib/veri/daireler";
+import { okunduSorgula, rizaDurumu } from "@/lib/veri/kvkk";
+import { AnaEkranaEkleIpucu } from "@/components/sakin/ana-ekrana-ekle";
+import { GizlilikKarti } from "@/components/sakin/gizlilik-karti";
 import { OdemeBildirFormu } from "@/components/sakin/odeme-bildir-formu";
-import { BUGUN } from "@/lib/veri/daireler";
+import { YaklasanOdemelerKarti } from "@/components/sakin/yaklasan-odemeler";
+import { yaklasanOdemeler } from "@/lib/veri/ileri-tarihli";
 import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
@@ -17,6 +27,12 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
   await sakinErisimi(decodeURIComponent(daire)).catch(() => notFound()); // sakin yalnız kendi dairesi (middleware + sayfa)
   const o = await sakinOzeti(decodeURIComponent(daire));
   if (!o) notFound();
+  const yaklasan = await yaklasanOdemeler(o.daire, 50); // yetki yukarıda sakinErisimi ile; borç kartına dahil edilmez
+  const siteKvkk = (await siteGetir()).id;
+  const rizaIlk = (await rizaDurumu(siteKvkk, o.daire, "R-1")).verildi;
+  const okunduIlk = (await okunduSorgula(siteKvkk, o.daire)).okundu;
+  const duyurular = await sakinDuyurulari(siteKvkk, 2);
+  const oturumluSakin = !!(await aktifBaglam().catch(() => null))?.oturum; // gerçek sakin girişinde "daire değiştir" gösterilmez
   const s = await siteSeffafligi();
   const enBuyuk = Math.max(1, ...s.giderKategorileri.map((k) => k.tutarKurus));
 
@@ -27,8 +43,10 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           <p className="text-sm text-muted-foreground">Merhaba, {o.sakin}</p>
           <p className="text-lg font-semibold">Daire {o.daire}</p>
         </div>
-        <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> Daire değiştir</LinkButton>
+        <div className="flex items-center gap-1"><YardimDugmesi yol="/sakin/[id]" />{!oturumluSakin && <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> Daire değiştir</LinkButton>}</div>
       </div>
+
+      <AnaEkranaEkleIpucu />
 
       {/* Borç kartı */}
       <Card className="p-5" data-testid="borc-karti">
@@ -76,6 +94,39 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
         </div>
       </Card>
 
+      {/* Alt gezinme: ekstre ve belgeler (büyük dokunma alanı) */}
+      <nav aria-label="Portal bölümleri" className="grid grid-cols-2 gap-3" data-testid="sakin-gezinme">
+        {[{ href: `/sakin/${o.daire}/ekstre`, ad: "Hesap ekstresi", not: "Hareketleriniz, yazdır", Ikon: ReceiptText, t: "gezinme-ekstre" }, { href: `/sakin/${o.daire}/belgeler`, ad: "Belgeler", not: "Kararlar, bilanço", Ikon: FileText, t: "gezinme-belgeler" }].map(({ href, ad, not, Ikon, t }) => (
+          <Link key={href} href={href} data-testid={t} className="flex min-h-20 items-center gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-card hover:bg-muted">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><Ikon className="size-5" aria-hidden /></span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold">{ad}</span><span className="block text-xs text-muted-foreground">{not}</span></span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
+        ))}
+      </nav>
+
+      <YaklasanOdemelerKarti veri={yaklasan} />
+
+      {/* A5: duyurular (boşsa gizlenir) + talep (yakında) */}
+      {duyurular.length > 0 && (
+        <section aria-labelledby="duyurular-b" data-testid="duyuru-karti">
+          <h2 id="duyurular-b" className="mb-2 flex items-center gap-2 text-lg font-semibold"><Bell className="size-5 text-primary" aria-hidden /> Duyurular</h2>
+          <Card className="divide-y divide-border">
+            {duyurular.map((d) => (
+              <article key={d.id} className="p-4">
+                <div className="flex items-start justify-between gap-3"><h3 className="font-medium">{d.baslik}</h3><span className="shrink-0 text-xs text-muted-foreground">{tarihBicim(d.yayinTarihi)}</span></div>
+                <p className="mt-1 text-sm text-muted-foreground">{d.metin}</p>
+              </article>
+            ))}
+          </Card>
+        </section>
+      )}
+      <Card className="flex items-center gap-3 p-4" data-testid="talep-yakinda">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><LifeBuoy className="size-5" aria-hidden /></span>
+        <div className="min-w-0 flex-1"><p className="font-medium">Arıza ve talep bildirimi</p><p className="text-sm text-muted-foreground">Asansör, aydınlatma gibi bildirimleri buradan yapabileceksiniz.</p></div>
+        <Badge tone="neutral">Yakında</Badge>
+      </Card>
+
       {/* Son ödemeler */}
       <section aria-labelledby="son-odemeler">
         <h2 id="son-odemeler" className="mb-2 text-lg font-semibold">Son ödemeleriniz</h2>
@@ -103,9 +154,12 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
       </section>
 
       {/* Paranız nereye gitti */}
-      <section aria-labelledby="nereye-gitti" data-testid="nereye-gitti">
-        <h2 id="nereye-gitti" className="text-lg font-semibold">Paranız nereye gitti?</h2>
-        <p className="mb-2 text-sm text-muted-foreground">Ortak giderlerden dairenize düşen paylar.</p>
+      <details className="group" data-testid="nereye-gitti">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg">
+          <div><h2 className="text-lg font-semibold">Paranız nereye gitti?</h2><span className="block text-sm text-muted-foreground">Ortak giderlerden dairenize düşen paylar.</span></div>
+          <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-2">
         {o.giderPaylari.length === 0 ? (
           <Card className="p-4 text-muted-foreground">Dairenize yansıyan ortak gider henüz yok.</Card>
         ) : (
@@ -121,12 +175,15 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
             ))}
           </Card>
         )}
-      </section>
+        </div>
+      </details>
 
       {/* Sitemizde bu ay */}
-      <section aria-labelledby="site-ay" data-testid="site-ozeti">
-        <h2 id="site-ay" className="text-lg font-semibold">Sitemizde bu ay</h2>
-        <p className="mb-2 text-sm text-muted-foreground">{donemAdi(s.donem)} · tüm site için genel bilgi.</p>
+      <details className="group" data-testid="site-ozeti">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg">
+          <div><h2 className="text-lg font-semibold">Sitemizde bu ay</h2><span className="block text-sm text-muted-foreground">{donemAdi(s.donem)} · tüm site için genel bilgi.</span></div>
+          <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
         <Card className="space-y-5 p-5">
           <div>
             <p className="text-sm text-muted-foreground">Toplam gider</p>
@@ -155,7 +212,8 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
             </ul>
           </div>
         </Card>
-      </section>
+      </details>
+      <GizlilikKarti daire={o.daire} rizaIlk={rizaIlk} okunduIlk={okunduIlk} demo={demoModuAcik()} />
     </div>
   );
 }

@@ -187,7 +187,7 @@ const tarihSaat = (iso: string) => {
   return `${d.toLocaleDateString("tr-TR")} ${d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}`;
 };
 
-export function AsistanEkrani({ oneriler, kayitlilar }: { oneriler: string[]; kayitlilar: TaslakKayit[] }) {
+export function AsistanEkrani({ oneriler, kayitlilar, baslangicSorusu }: { oneriler: string[]; kayitlilar: TaslakKayit[]; /** Komut çubuğundan ("AI'a sor") gelen soru: sayfa açılınca bir kez sorulur. */ baslangicSorusu?: string }) {
   const [soru, setSoru] = React.useState("");
   const [turlar, setTurlar] = React.useState<Tur[]>([]);
   const [kayit, setKayit] = React.useState<TaslakKayit[]>(kayitlilar);
@@ -196,6 +196,14 @@ export function AsistanEkrani({ oneriler, kayitlilar }: { oneriler: string[]; ka
   const mesgul = turlar.some((t) => !t.bitti && !t.hata);
 
   const guncelle = (id: number, y: Partial<Tur>) => setTurlar((l) => l.map((t) => (t.id === id ? { ...t, ...y } : t)));
+
+  const baslandi = React.useRef(false);
+  React.useEffect(() => {
+    if (!baslangicSorusu || baslandi.current) return;
+    baslandi.current = true;
+    window.history.replaceState(null, "", "/asistan"); // yenilemede aynı soru tekrar sorulmasın
+    void sor(baslangicSorusu);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function sor(metin: string) {
     const s = metin.trim();

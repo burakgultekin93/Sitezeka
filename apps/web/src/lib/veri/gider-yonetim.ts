@@ -91,11 +91,16 @@ export async function giderKaydet(g: GiderGirdi, bugun: string = BUGUN): Promise
   tutarDogrula(g?.tutarKurus);
   tarihDogrulaF(g.tarih, "Belge tarihi");
   tarihDogrulaF(g.vade, "Vade");
-  const belgeNo = (g.belgeNo ?? "").trim().slice(0, 40) || null;
-  const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => giderKaydetTx(tx, siteId, g, bugun), yeniTx);
+}
+
+/** giderKaydet çekirdeği (açık transaction). fisTarihi: tahakkuk fişinin tarihi (varsayılan belge tarihi; KY-B kilitli dönem düzeltmesinde açık dönemin ilk günü). */
+export async function giderKaydetTx(tx: Istemci, siteId: string, g: GiderGirdi, bugun: string, fisTarihi?: string): Promise<GiderSonuc> {
+  const belgeNo = (g.belgeNo ?? "").trim().slice(0, 40) || null;
+  const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
+  {
     const kilit = await kilitGetir(tx, siteId);
     const ted = await tx.tedarikci.findFirst({ where: { id: g.tedarikciId, siteId } });
     if (!ted) throw new FinansHatasi("Tedarikçi bulunamadı.");
@@ -117,14 +122,14 @@ export async function giderKaydet(g: GiderGirdi, bugun: string = BUGUN): Promise
       },
     });
     const fis = giderTahakkukFisi({
-      tarih: g.tarih, giderHesapKod: grup.hesapKod, tedarikciCariId: cari.id, tutarKurus: g.tutarKurus, personel: ted.tur === "PERSONEL",
+      tarih: fisTarihi ?? g.tarih, giderHesapKod: grup.hesapKod, tedarikciCariId: cari.id, tutarKurus: g.tutarKurus, personel: ted.tur === "PERSONEL",
       aciklama: `${ted.ad} — ${grup.ad}${aciklama ? `: ${aciklama}` : ""}`, kaynakTur: "Gider", kaynakId: gider.id, belgeNo: belgeNo ?? undefined, karsiTaraf: ted.ad, siteId,
     });
     const y = await fisYaz(tx, siteId, fis, kilit);
     await tx.gider.update({ where: { id: gider.id }, data: { fisId: y.id } });
     await tx.denetimIzi.create({ data: { siteId, tablo: "Gider", kayitId: gider.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tedarikci: ted.ad, grup: grup.ad, tutarKurus: g.tutarKurus, tarih: g.tarih, vade: g.vade, belgeNo, fisNo: y.no }), neden: aciklama || "Gider kaydı (tahakkuk fişi)" } });
     return { giderId: gider.id, fisId: y.id, fisNo: y.no, uyarilar };
-  }, yeniTx);
+  }
 }
 
 // ---------------------------------------------------------------- gider ödeme
@@ -143,7 +148,15 @@ export async function giderOde(g: GiderOdeGirdi, bugun: string = BUGUN): Promise
   if (g.tarih > bugun) throw new FinansHatasi(`İleri tarihli ödeme girilemez (en geç ${bugun}).`);
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => giderOdeTx(tx, siteId, g), yeniTx);
+}
+
+/**
+ * giderOde çekirdeği (açık transaction içinde). Ödeme talimatı (F-2) toplu "ödendi" onayını tek transaction'da yapabilsin diye ayrıldı;
+ * mantık değişmedi. ek.referans verilirse fiş açıklamasına eklenir (ör. TALIMAT-3).
+ */
+export async function giderOdeTx(tx: Istemci, siteId: string, g: GiderOdeGirdi, ek: { referans?: string } = {}): Promise<GiderOdeSonuc> {
+  {
     const kilit = await kilitGetir(tx, siteId);
     const gider = await tx.gider.findFirst({ where: { id: g.giderId, siteId } });
     if (!gider) throw new FinansHatasi("Gider bulunamadı.");
@@ -164,7 +177,7 @@ export async function giderOde(g: GiderOdeGirdi, bugun: string = BUGUN): Promise
     if (bak < g.tutarKurus) uyarilar.push(`${kasa.ad} bakiyesi (${bak} kuruş) ödeme tutarından az; hesap eksiye düşer.`);
     const fis = giderOdemeFisi({
       tarih: g.tarih, kasa, tutarKurus: g.tutarKurus, tedarikciCariId: cari.id, personel: ted.tur === "PERSONEL", giderTutarKurus: gider.tutarKurus, oncekiOdenenKurus: once,
-      aciklama: `${ted.ad} ödemesi${gider.belgeNo ? ` (${gider.belgeNo})` : ""}`, kaynakTur: "GiderOdeme", belgeNo: gider.belgeNo ?? undefined, karsiTaraf: ted.ad, siteId,
+      aciklama: `${ted.ad} ödemesi${gider.belgeNo ? ` (${gider.belgeNo})` : ""}${ek.referans ? ` — ${ek.referans}` : ""}`, kaynakTur: "GiderOdeme", belgeNo: gider.belgeNo ?? undefined, karsiTaraf: ted.ad, siteId,
     });
     const odeme = await tx.giderOdeme.create({ data: { siteId, giderId: gider.id, tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kasaHesapId: kasa.kasaHesapId, yontem } });
     fis.kaynakId = odeme.id;
@@ -172,7 +185,7 @@ export async function giderOde(g: GiderOdeGirdi, bugun: string = BUGUN): Promise
     await tx.giderOdeme.update({ where: { id: odeme.id }, data: { fisId: y.id } });
     await tx.denetimIzi.create({ data: { siteId, tablo: "GiderOdeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ giderId: gider.id, tedarikci: ted.ad, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, kalanKurus: kalan - g.tutarKurus, fisNo: y.no }), neden: "Gider ödemesi" } });
     return { giderOdemeId: odeme.id, fisId: y.id, fisNo: y.no, odenenKurus: once + g.tutarKurus, kalanKurus: kalan - g.tutarKurus, uyarilar };
-  }, yeniTx);
+  }
 }
 
 /** Gider ödemesi iptali = ters fiş; GiderOdeme IPTAL (silinmez). */

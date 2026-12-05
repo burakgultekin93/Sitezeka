@@ -9,6 +9,32 @@ import { KALEM_ADI, ayBicim, paraBicim } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { kaydet, onizle, type AyarDegerleri, type OnizlemeSonucu } from "@/app/(yonetici)/ayarlar/tahsilat/actions";
 
+/** GEÇİCİ metinler (docs/hukuk/ayar-mahsup-metinleri.md): madde metinleri özet/yorumdur, tam metin DOĞRULANMADI. Hukuk bağlamı yenisini yazınca burası güncellenir. */
+const DAYANAK = {
+  ESKI_BORC_ONCE: "KMK m.20: ortak gider ve avans payları her ay ödenir; geciken ödemeye geciktiği günler için aylık %5 gecikme tazminatı uygulanır. Kanunda ödemenin hangi aidata işleneceği ayrıca düzenlenmemiştir; en eski borca işlemek yaygın uygulamadır (TBK m.100/101 genel mahsup kuralları).",
+  KALEM_SIRASI: "Kanunda kalem sırası öngörülmez. Yönetim planı veya kurul kararı ödemelerin önce belirli bir gidere (ör. yakıt) işlenmesini düzenleyebilir; dayanağı varsa kullanın.",
+  TAZMINAT_ONCE: "TBK m.100 (özet): ödenen tutar borcun tamamını karşılamıyorsa önce giderlere, sonra faize, en son anaparaya mahsup edilir. Gecikme tazminatının bu anlamda faiz sayılıp sayılmadığı avukat teyidine tabidir.",
+  ANAPARA_ONCE: "Yönetim planında veya genel kurul kararında ödemelerin önce ana borca işleneceği yazıyorsa bu seçenek kullanılabilir. Kanun varsayılanından (önce tazminat) farklı sonuç doğurur; dayanağınız yoksa önermiyoruz.",
+} as const;
+const PLAN_UYARISI = "Yönetim planınızı da kontrol edin: burada kanun varsayılanı gösterilir, yönetim planında farklı hüküm veya kurul kararı olabilir. Planınıza uygun seçeneği işaretleyin.";
+
+function Dayanak({ metin }: { metin: string }) {
+  return (
+    <span className="mt-2 block rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground" data-testid="dayanak">
+      <Badge tone="warning" className="mb-1 mr-2">TASLAK</Badge>{metin}
+    </span>
+  );
+}
+
+function PlanUyarisi() {
+  return (
+    <div role="note" data-testid="plan-uyarisi" className="flex gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning-text">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <p>{PLAN_UYARISI} <span className="font-semibold">TASLAK — AVUKAT ONAYI BEKLİYOR.</span></p>
+    </div>
+  );
+}
+
 const ILK_KALEMLER = ["AIDAT", "YAKIT", "DEMIRBAS"];
 const kalemAd = (k: string) => KALEM_ADI[k] ?? k;
 
@@ -113,9 +139,10 @@ export function TahsilatAyarFormu({
       <div className="grid content-start gap-4">
         <Grup baslik="Ödeme hangi borçtan düşsün?" aciklama="Bir daire borcunun bir kısmını ödediğinde para önce hangi borca işlensin.">
           <Secenek ad="mahsup" deger="ESKI_BORC_ONCE" secili={ayar.mahsupSirasi === "ESKI_BORC_ONCE"} onSec={() => setAyar({ ...ayar, mahsupSirasi: "ESKI_BORC_ONCE" })}
-            baslik="En eski borç önce (önerilen)" aciklama="Vadesi en önce gelen borç kapatılır; kalem fark etmez." />
+            baslik="En eski borç önce (önerilen)" aciklama="Vadesi en önce gelen borç kapatılır; kalem fark etmez."><Dayanak metin={DAYANAK.ESKI_BORC_ONCE} /></Secenek>
           <Secenek ad="mahsup" deger="KALEM_SIRASI" secili={ayar.mahsupSirasi === "KALEM_SIRASI"} onSec={() => setAyar({ ...ayar, mahsupSirasi: "KALEM_SIRASI" })}
             baslik="Kalem sırasına göre" aciklama="Aşağıdaki kalem sırası izlenir (ör. önce yakıt, sonra aidat).">
+            <Dayanak metin={DAYANAK.KALEM_SIRASI} />
             {ayar.mahsupSirasi === "KALEM_SIRASI" && (
               <span className="mt-3 block" onClick={(e) => e.preventDefault()}>
                 <span className="mb-1 block text-xs font-medium text-muted-foreground">Kalem sırası</span>
@@ -136,13 +163,15 @@ export function TahsilatAyarFormu({
               </span>
             )}
           </Secenek>
+          <PlanUyarisi />
         </Grup>
 
-        <Grup baslik="Gecikme bedeli ile ana borç" aciklama="Ödeme bir borca ulaştığında önce hangi kısım kapansın.">
+        <Grup baslik="Önce gecikme bedeli mi, önce ana borç mu?" aciklama="Ödeme bir borca ulaştığında önce hangi kısım kapansın. İsterseniz önce faizi (gecikme bedelini) işletin, isterseniz ana borçtan düşsün.">
           <Secenek ad="tazminat" deger="TAZMINAT_ONCE" secili={ayar.tazminatSirasi === "TAZMINAT_ONCE"} onSec={() => setAyar({ ...ayar, tazminatSirasi: "TAZMINAT_ONCE" })}
-            baslik="Önce gecikme bedeli (önerilen)" aciklama="Biriken gecikme bedeli düşülür, kalan ana borca gider." />
+            baslik="Önce gecikme bedeli (önerilen)" aciklama="Biriken gecikme bedeli düşülür, kalan ana borca gider."><Dayanak metin={DAYANAK.TAZMINAT_ONCE} /></Secenek>
           <Secenek ad="tazminat" deger="ANAPARA_ONCE" secili={ayar.tazminatSirasi === "ANAPARA_ONCE"} onSec={() => setAyar({ ...ayar, tazminatSirasi: "ANAPARA_ONCE" })}
-            baslik="Önce ana borç" aciklama="Ana borç kapanır, gecikme bedeli sonra düşülür." />
+            baslik="Önce ana borç" aciklama="Ana borç kapanır, gecikme bedeli sonra düşülür."><Dayanak metin={DAYANAK.ANAPARA_ONCE} /></Secenek>
+          <PlanUyarisi />
         </Grup>
 
         <Grup baslik="Gecikme bedeli nasıl hesaplansın?" aciklama="Aylık %5 oranı kullanılır. Fark, gecikilen süreyi nasıl saydığınızdadır.">

@@ -132,6 +132,7 @@ export function aktarimOnizle(tur: HedefTur, satirlar: SatirGirdi[], esleme: Esl
     const mevcutPayda = mevcut.daireler.find((d) => d.arsaPayiPayda > 1)?.arsaPayiPayda;
     const globalPayda = secenek.arsaPayiPayda ?? mevcutPayda ?? (dosyaPayToplam > 0 ? dosyaPayToplam : undefined);
     const yeniBlokSet = new Set<string>();
+    let arsaAtlanan = 0;
     for (const p of plan) {
       const m = mevcutDaire.get(daireAnahtar(p.blok, p.no));
       if (p.arsaPayi !== undefined) p.arsaPayiPayda ??= globalPayda;
@@ -140,18 +141,19 @@ export function aktarimOnizle(tur: HedefTur, satirlar: SatirGirdi[], esleme: Esl
         if (p.blokYeni) yeniBlokSet.add(blokAnahtar(p.blok));
         continue;
       }
-      if ((secenek.mod ?? "GUNCELLE") === "ATLA") { p.islem = "ATLA"; p.kisiler = []; o.atlanan++; continue; }
+      if ((secenek.mod ?? "GUNCELLE") === "ATLA") { if (p.arsaPayi !== undefined) arsaAtlanan++; p.islem = "ATLA"; p.kisiler = []; o.atlanan++; continue; }
       const dold: string[] = [];
       const yeniKisi = p.kisiler.filter((k) => (k.rol === "MALIK" ? !m.malikVar : !m.kiraciVar));
       // aynı rolde birden çok kişi: yalnız dosyadaki ilk malik/kiracı boş role yazılır (mevcut kişiye dokunulmaz)
       p.kisiler = yeniKisi;
       if (p.m2 !== undefined && m.m2 > 0) p.m2 = undefined; else if (p.m2 !== undefined) dold.push("m²");
-      if (p.arsaPayi !== undefined && m.arsaPayi > 0) { p.arsaPayi = undefined; p.arsaPayiPayda = undefined; } else if (p.arsaPayi !== undefined) dold.push("arsa payı");
+      if (p.arsaPayi !== undefined && m.arsaPayi > 0) { p.arsaPayi = undefined; p.arsaPayiPayda = undefined; arsaAtlanan++; } else if (p.arsaPayi !== undefined) dold.push("arsa payı");
       p.kisiSayisi = undefined; // kişi sayısı varsayılanı 1 "dolu" sayılır; ezilmez
       if (yeniKisi.length) dold.push(`${yeniKisi.length} kişi`);
       p.doldurulacak = dold;
       if (dold.length) { p.islem = "GUNCELLE"; o.guncellenecek++; o.kisiEklenecek += yeniKisi.length; } else { p.islem = "ATLA"; o.atlanan++; }
     }
+    if (arsaAtlanan) o.genelUyarilar.push(`Dosyadaki ${arsaAtlanan} satırın arsa payı atlanacak: bu dairelerde arsa payı zaten dolu (kurulumda "eşit" seçildiyse hepsine 1/N atanmıştır). Gerçek payları girecekseniz Daireler ekranından düzeltin; yeni kurulumda 'sonra' seçin.`);
     // arsa payı toplamı uyarısı (yalnız tüm daireler dolu ve tek payda ise)
     const son = new Map<string, { pay: number; payda: number }>();
     for (const m of mevcut.daireler) son.set(daireAnahtar(m.blok, m.no), { pay: m.arsaPayi, payda: m.arsaPayiPayda });

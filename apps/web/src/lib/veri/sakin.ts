@@ -7,7 +7,7 @@ import { bakiyeHesapla, tahsilatOrani as tahsilatOraniHesapla } from "@sitezeka/
 import { eksikListesi } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { ayarDonustur, BUGUN, daireBul, siteGetir } from "./daireler";
-import { TAKIP_BASI, yukumlulukleriYukle } from "./takvim";
+import { yukumlulukleriYukle } from "./takvim";
 
 const KALEM_AD: Record<string, string> = {
   AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer",
@@ -89,11 +89,8 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
     return { gider: ad, donem: g.gider.donem, tutarKurus: g.tutarKurus, anahtar, metin: `${ad}: ${tl(g.tutarKurus)}, ${anahtar}` };
   });
 
-  const bildirimler = await db.denetimIzi.findMany({ where: { siteId: site.id, tablo: "OdemeBildirimi", kayitId: daireSatiri.id }, orderBy: { zaman: "desc" } });
-  const bekleyenBildirimler = bildirimler
-    .map((b) => JSON.parse(b.sonraki ?? "{}") as { tur?: string; durum?: string; daire?: string; tarih?: string; tutarKurus?: number; not?: string | null })
-    .filter((b) => b.tur === "ODEME_BILDIRIMI" && b.durum === "BEKLIYOR" && b.daire === kod)
-    .map((b) => ({ tarih: b.tarih ?? "", tutarKurus: b.tutarKurus ?? 0, not: b.not ?? null }));
+  const bildirimler = await db.odemeBildirimi.findMany({ where: { siteId: site.id, daireId: daireSatiri.id, durum: "BEKLIYOR" }, orderBy: [{ olusturma: "desc" }, { id: "desc" }] });
+  const bekleyenBildirimler = bildirimler.map((b) => ({ tarih: b.tarih.toISOString().slice(0, 10), tutarKurus: b.tutarKurus, not: b.not }));
 
   return {
     daire: kod, sakin: d.sakin, borcKurus: d.borcKurus, alacakKurus: d.bakiye.alacakBakiyesiKurus,
@@ -142,8 +139,8 @@ export async function siteSeffafligi(): Promise<SiteSeffafligi> {
     BUGUN,
   ).oran;
 
-  const { yuk, kayit } = await yukumlulukleriYukle();
-  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI });
+  const { yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi });
   const yapilanlar = liste.olaylar.filter((o) => o.donem === buDonem && o.durum === "YAPILDI").map((o) => `${o.ad} yapıldı ✓`);
   const eksikler = liste.eksikler.filter((o) => o.donem === buDonem).map((o) => `${o.ad} henüz yapılmadı`);
 

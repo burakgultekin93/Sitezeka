@@ -3,8 +3,16 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { bakiyeHesapla, giderDagit, type Borc } from "../packages/hesap/src/index";
-import { finansBackfill } from "./seed-finans";
+import { icraSeed } from "./seed-hukuk";
+import { talimatSeed } from "./seed-talimat";
+import { kvkkSeed } from "./seed-kvkk";
+import { sakinSeed } from "./seed-sakin";
+import { yetkiSeed } from "./seed-yetki";
+import { bildirimSeed, finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
+
+// PIL-A: pilot/gerçek kurulumda (DEMO_MODE=false) seed KESİN çalışmaz.
+if (process.env.DEMO_MODE === "false") { console.error("seed: DEMO_MODE=false iken çalışmaz (gerçek veri korunur)."); process.exit(1); }
 
 const prisma = new PrismaClient();
 const DIR = resolve(__dirname, "../demo-dosyalar/demo-veri");
@@ -31,8 +39,18 @@ async function temizle() {
   const siteler = await prisma.site.findMany({ where: { ad: { in: [DEMO_AD, ESKI_DEMO_AD] } }, select: { id: true } });
   for (const { id: siteId } of siteler) {
     const w = { siteId };
+    await prisma.sakinDavet.deleteMany({ where: w }); // P1-1-B (daireden önce)
+    await prisma.siteBelgesi.deleteMany({ where: w });
+    await prisma.duyuru.deleteMany({ where: w });
+    await prisma.rizaKaydi.deleteMany({ where: w }); // V3-H2b
+    await prisma.aydinlatmaOkundu.deleteMany({ where: w });
+    await prisma.kvkkBasvuru.deleteMany({ where: w });
+    await prisma.bankaTalimatSatiri.deleteMany({ where: w }); // F-2 (talimattan önce)
+    await prisma.bankaTalimati.deleteMany({ where: w });
     await prisma.hukukBelgesi.deleteMany({ where: w }); // V2-10 (daireden önce)
     await prisma.hukukDosyasi.deleteMany({ where: w });
+    await prisma.icraDosyasi.deleteMany({ where: w }); // P1-7b (daireden önce)
+    await prisma.avukat.deleteMany({ where: w });
     await prisma.iletisimAlici.deleteMany({ where: w });
     await prisma.iletisimGonderim.deleteMany({ where: w });
     await prisma.iletisimSablon.deleteMany({ where: w });
@@ -41,6 +59,7 @@ async function temizle() {
     await prisma.sayac.deleteMany({ where: w });
     await prisma.yevmiyeSatir.deleteMany({ where: w });
     await prisma.yevmiyeFis.deleteMany({ where: w });
+    await prisma.odemeBildirimi.deleteMany({ where: w }); // P0-5 (daireden önce)
     await prisma.makbuz.deleteMany({ where: w });
     await prisma.giderOdeme.deleteMany({ where: w });
     await prisma.hariciGelir.deleteMany({ where: w });
@@ -71,6 +90,8 @@ async function temizle() {
     await prisma.blok.deleteMany({ where: w });
     await prisma.kalem.deleteMany({ where: w });
     await prisma.taslakMesaj.deleteMany({ where: w });
+    await prisma.duzeltmeTalebi.deleteMany({ where: w }); // KY-B
+    await prisma.kullaniciIzin.deleteMany({ where: w });
     await prisma.kullaniciRol.deleteMany({ where: w }); // V2-09 (Kullanici kayıtları kalır; roller yeniden yazılır)
     await prisma.denetimIzi.deleteMany({ where: w });
     await prisma.siteAyar.deleteMany({ where: w });
@@ -109,7 +130,8 @@ async function main() {
 
   for (const k of kisiJ.kisiler) {
     const kisi = await prisma.kisi.create({
-      data: { siteId, ad: `${k.ad} ${k.soyad}`, telefon: k.telefon, eposta: k.eposta },
+      // P1-1 demo: "telefonsuz daire" örneği için A-9 ve A-10 kişilerinin telefonu boş (para/bakiye etkisi yok).
+      data: { siteId, ad: `${k.ad} ${k.soyad}`, telefon: ["A-9", "A-10"].includes(k.daireId) ? null : k.telefon, eposta: k.eposta },
     });
     await prisma.daireKisi.create({
       data: {
@@ -249,6 +271,12 @@ async function main() {
   }
   const fin = await finansBackfill(prisma, siteId, ayar);
   console.log(`Finans: ${fin.fis} fiş, ${fin.cari} cari`);
+  console.log(`V3-D2: ${await makbuzSeed(prisma, siteId)} makbuz`);
+  console.log(`P0-5: ${await bildirimSeed(prisma, siteId, daireId)} bekleyen ödeme bildirimi`);
+  console.log(`P1-7b: ${await icraSeed(prisma, siteId, daireId)} sahte icra dosyası`);
+  console.log(`F-2: ${await talimatSeed(prisma, siteId)} satırlı demo ödeme talimatı (TASLAK)`);
+  const kv = await kvkkSeed(prisma, siteId);
+  console.log(`V3-H2b: ${kv.riza} rıza kaydı, ${kv.okundu} okundu, ${kv.basvuru} KVKK başvurusu`);
   const v2 = await iletisimSayacSeed(prisma, siteId);
   console.log(`V2-07/08: ${v2.sablon} şablon, ${v2.sayac} sayaç, ${v2.okuma} okuma`);
   // V2-09: demo kullanıcılar (TAMAMEN SAHTE telefon; giriş kodu DEMO'da ekranda gösterilir)
@@ -262,6 +290,10 @@ async function main() {
     const u = await prisma.kullanici.upsert({ where: { telefon: k.telefon }, update: { ad: k.ad, aktif: true }, create: { telefon: k.telefon, ad: k.ad } });
     await prisma.kullaniciRol.create({ data: { kullaniciId: u.id, siteId, rol: k.rol, daireId: k.rol === "SAKIN" ? daireId["B-7"]! : null } });
   }
+  const sk = await sakinSeed(prisma, siteId, daireId);
+  console.log(`P1-1-B: ${sk.davet} sakin daveti, ${sk.belge} site belgesi, ${sk.duyuru} duyuru`);
+  const yt = await yetkiSeed(prisma, siteId);
+  console.log(`KY-B: ${yt.kullanici} KULLANICI rolü, ${yt.bekleyen} bekleyen + ${yt.gecmis} geçmiş düzeltme talebi`);
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }
 

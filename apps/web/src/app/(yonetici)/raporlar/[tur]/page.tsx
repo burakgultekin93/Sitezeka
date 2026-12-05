@@ -1,3 +1,4 @@
+import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertCircle, ArrowLeft, FileText, FileX2, Lightbulb, Sheet } from "lucide-react";
@@ -52,7 +53,7 @@ export default async function RaporSayfasi({ params, searchParams }: { params: P
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{ad}</h1>
+          <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">{ad}</h1><YardimDugmesi /></div>
           <p className="mt-1 text-sm text-muted-foreground">{donemMetni}</p>
         </div>
         {rapor && (

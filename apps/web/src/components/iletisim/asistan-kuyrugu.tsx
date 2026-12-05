@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,14 +27,14 @@ export function AsistanKuyrugu({ taslaklar, bekleyenler }: { taslaklar: TaslakKa
       if (!r.ok) { setMesaj({ tur: "hata", metin: r.hata }); return; }
       setSecili([]);
       setMesaj({ tur: "ok", metin: `${r.sonuc.aliciSayisi} alıcı onay bekliyor. ${r.sonuc.neden}` });
-      router.refresh();
+      sonraYenile(router);
     });
   }
   function onayla(id: string) {
     basla(async () => {
       const r = await iletisimKuyrukOnayla(id, gerekce.trim() || undefined);
       setMesaj(r.ok ? { tur: "ok", metin: `Simüle edildi: ${r.sonuc.aliciSayisi} alıcı. Gerçek mesaj gönderilmedi.` } : { tur: "hata", metin: r.hata });
-      router.refresh();
+      sonraYenile(router);
     });
   }
 

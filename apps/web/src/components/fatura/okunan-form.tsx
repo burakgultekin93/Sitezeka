@@ -1,4 +1,5 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { AlertTriangle } from "lucide-react";
 import type { FaturaAlani } from "@sitezeka/fatura";
@@ -61,13 +62,13 @@ export function OkunanForm({ form, guven, duzenlenen, onDegis }: {
       <div className="sm:col-span-2">
         <Alan etiket="Fatura dönemi (başlangıç - bitiş)" id="f-donem-bas" alan="donem" guven={guven} duzenlenen={duzenlenen}>
           <div className="grid grid-cols-2 gap-2">
-            <Input id="f-donem-bas" type="date" aria-label="Dönem başlangıcı" value={form.donemBaslangic} onChange={(e) => onDegis("donem", { donemBaslangic: e.target.value })} />
-            <Input type="date" aria-label="Dönem bitişi" value={form.donemBitis} onChange={(e) => onDegis("donem", { donemBitis: e.target.value })} />
+            <TarihAlani id="f-donem-bas" aria-label="Dönem başlangıcı" value={form.donemBaslangic} onChange={(e) => onDegis("donem", { donemBaslangic: e.target.value })} />
+            <TarihAlani aria-label="Dönem bitişi" value={form.donemBitis} onChange={(e) => onDegis("donem", { donemBitis: e.target.value })} />
           </div>
         </Alan>
       </div>
       <Alan etiket="Son ödeme tarihi" id="f-son" alan="sonOdemeTarihi" guven={guven} duzenlenen={duzenlenen}>
-        <Input id="f-son" type="date" value={form.sonOdemeTarihi} onChange={(e) => onDegis("sonOdemeTarihi", { sonOdemeTarihi: e.target.value })} />
+        <TarihAlani id="f-son" value={form.sonOdemeTarihi} onChange={(e) => onDegis("sonOdemeTarihi", { sonOdemeTarihi: e.target.value })} />
       </Alan>
       <Alan etiket="Abone / tesisat no" id="f-abone" alan="aboneNo" guven={guven} duzenlenen={duzenlenen}>
         <Input id="f-abone" value={form.aboneNo} onChange={(e) => onDegis("aboneNo", { aboneNo: e.target.value })} />

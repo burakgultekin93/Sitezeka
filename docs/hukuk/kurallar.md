@@ -83,8 +83,9 @@ Durum sütunu değerleri: `taslak` (öneri, onay bekler), `DOĞRULANMADI` (mevzu
 | Kaynak | KMK m.20/1 (yönetim planı aksi hüküm; DOĞRULANMADI), m.28 yönetim planı (DOĞRULANMADI). Ayrıca kat irtifakı/mülkiyeti devamında yönetim planı değişikliği oyu m.28 (DOĞRULANMADI). |
 | Kural | Yönetim planında farklı bir dağıtım ölçütü (eşit, m², kişi sayısı, sayaç) varsa o uygulanır; plan, kanunun emredici hükmüne aykırı olamaz (hangi hükümlerin emredici olduğu DOĞRULANMADI). |
 | Ürüne çevirisi | Anahtar: `ARSA_PAYI | ESIT | M2 | KISI | SAYAC | OZEL_ORAN`, kalem bazında; kayıtta "yönetim planı hükmü" metni/madde ref zorunlu (ESIT dahil, varsayılan dışındaki her anahtar için). |
-| Kuruş artığı kuralı | Yöntem: kuruşa çevir, her bölüm payını `floor`, artık kuruşları kesir (kalan) büyükten küçüğe dağıt. Beraberlikte: önce arsa payı büyük, sonra bağımsız bölüm sırası (A-1 < A-2 ...). Artık kuruş, ilgili giderin **dağıtımına dahil bölümler** arasında dağıtılır; ayrı bir "yuvarlama kasası"na yazılmaz. Toplam her zaman gider tutarına eşit. Hukuki dayanak bulunmuyor, yazılım kuralıdır; avukat onayı gerekir (ONAY maddesi önerilir). |
-| Belirsizlik | Beraberlik kırma sırası; site isterse "yönetici hesabına yuvarlama" alternatifi (hukuken tartışmalı, önerilmez). |
+| Kuruş artığı kuralı | Yöntem: kuruşa çevir, her bölüm payını `floor`, artık kuruşları kesir (kalan) büyükten küçüğe dağıt. Beraberlikte: yalnız bağımsız bölüm (daire) sırası (A-1 önce; A-1 < A-2 ...); arsa payı beraberlik ölçütü değildir (onaylı metin: ONAY-07/17). Artık kuruş, ilgili giderin **dağıtımına dahil bölümler** arasında dağıtılır; ayrı bir "yuvarlama kasası"na yazılmaz. Toplam her zaman gider tutarına eşit. Hukuki dayanak bulunmuyor, yazılım kuralıdır; avukat onayı gerekir (ONAY maddesi önerilir). |
+| Değişiklik | **Değişiklik 2026-12-04: ONAY-07/ONAY-17, KR-10** — beraberlik kuralı "arsa payı büyük, sonra daire sırası"ndan "yalnız daire sırası (A-1 önce)"na çevrildi; kod commit 4af8c22. |
+| Belirsizlik | Site isterse "yönetici hesabına yuvarlama" alternatifi (hukuken tartışmalı, önerilmez). |
 | Durum | taslak + DOĞRULANMADI |
 
 ## K-07 — Kısmi ödemede mahsup sırası

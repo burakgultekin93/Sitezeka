@@ -1,11 +1,11 @@
 "use server";
-import { yetkiMesaji } from "@/lib/oturum";
+import { izinMesaji } from "@/lib/yetki";
 import { revalidatePath } from "next/cache";
 import { eksikListesi, VARSAYILAN_YUKUMLULUKLER } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { BUGUN } from "@/lib/veri/daireler";
 import { demoModuAcik } from "@/lib/veri/banka";
-import { yukumlulukleriYukle, SON_AY, TAKIP_BASI } from "@/lib/veri/takvim";
+import { yukumlulukleriYukle, SON_AY } from "@/lib/veri/takvim";
 import type { TakvimSonuc } from "@/lib/veri/takvim-tipler";
 
 const KULLANICI = "Demo yönetici";
@@ -22,14 +22,14 @@ export interface YapildiGirdi {
 
 /** Yapıldı işareti: insan koyar, hiçbir şey sessizce yapılmaz. Değişiklik DenetimIzi'ne yazılır. */
 export async function yapildiIsaretle(g: YapildiGirdi): Promise<TakvimSonuc> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { tamam: false, mesaj: y }; }
   try {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || Number.isNaN(Date.parse(g.tarih))) return { tamam: false, mesaj: "Yapıldığı tarihi gün.ay.yıl olarak girin." };
     if (g.tarih > BUGUN) return { tamam: false, mesaj: "Yapıldığı tarih bugünden sonra olamaz." };
     const not = g.not.trim().slice(0, 300);
     const belge = g.belge.trim().slice(0, 120);
-    const { siteId, yuk, kayit } = await yukumlulukleriYukle();
-    const olay = eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI, bitis: `${SON_AY}-31` }).olaylar.find((o) => o.yukumlulukId === g.yukumlulukId && o.donem === g.donem);
+    const { siteId, yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+    const olay = eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi, bitis: `${SON_AY}-31` }).olaylar.find((o) => o.yukumlulukId === g.yukumlulukId && o.donem === g.donem);
     if (!olay) return { tamam: false, mesaj: "Bu yükümlülük dönemi bulunamadı." };
     if (olay.durum === "YAPILDI") return { tamam: false, mesaj: "Bu madde zaten yapıldı olarak işaretli." };
     const notMetni = [not, belge ? `Belge: ${belge}` : ""].filter(Boolean).join(" · ") || null;
@@ -59,7 +59,7 @@ export async function yapildiIsaretle(g: YapildiGirdi): Promise<TakvimSonuc> {
 
 /** Şablon paketinden seçilenleri ekler. Takip bir sonraki aydan başlar (geçmiş aylar sahte eksik üretmesin). */
 export async function sablonEkle(anahtarlar: string[]): Promise<TakvimSonuc> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { tamam: false, mesaj: y }; }
   try {
     const secilen = VARSAYILAN_YUKUMLULUKLER.filter((s) => anahtarlar.includes(s.anahtar));
     if (secilen.length === 0) return { tamam: false, mesaj: "Eklemek için en az bir şablon seçin." };
@@ -91,7 +91,7 @@ export async function sablonEkle(anahtarlar: string[]): Promise<TakvimSonuc> {
 
 /** Yalnız DEMO_MODE: bu ekranda yapılan işaretleri geri alır, eklenen yükümlülükleri siler. */
 export async function takvimDemoSifirla(): Promise<TakvimSonuc> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { tamam: false, mesaj: y }; }
   if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
   try {
     const { siteId } = await yukumlulukleriYukle();

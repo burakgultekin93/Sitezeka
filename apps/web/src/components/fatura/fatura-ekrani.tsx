@@ -1,7 +1,9 @@
 "use client";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, FileText, Info, RotateCcw, ScanLine, Sparkles, X } from "lucide-react";
 import type { FaturaAlani, FaturaTaslagi } from "@sitezeka/fatura";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +16,7 @@ import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/form
 import { ANAHTAR_ADI, TUR_ADI, type Anahtar, type FaturaForm, type FaturaSayfaVeri, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
 import { faturaDemoSifirla, faturaOkuAction, faturaOnayla, yenidenHesapla } from "@/app/(yonetici)/faturalar/actions";
 
+const ELLE_AD = "Elle girildi";
 type Bildirim = { tur: "ok" | "hata"; mesaj: string; ozet?: boolean } | null;
 
 function formdan(t: FaturaTaslagi): FaturaForm {
@@ -45,6 +48,7 @@ function Okunuyor() {
 
 export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
   const router = useRouter();
+  const fl = useListe(veri.giderler, (g) => `${g.tedarikci} ${TUR_ADI[g.tur] ?? g.tur} ${g.donem}`);
   const [okunuyor, setOkunuyor] = React.useState(false);
   const [bekliyor, basla] = React.useTransition();
   const [oku, setOku] = React.useState<OkumaSonucu | null>(null);
@@ -102,6 +106,13 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
   const dosyaSecildi = (f: File) => { const fd = new FormData(); fd.set("dosya", f); void oku_(fd); };
   const ornekSecildi = (ad: string) => { const fd = new FormData(); fd.set("ornek", ad); void oku_(fd); };
 
+  /** Elle giriş: boş form, aynı doğrulama ve aynı onay yolu (faturaOnayla). */
+  function elleGir() {
+    setBildirim(null);
+    const bos: FaturaTaslagi = { tedarikci: null, faturaTuru: null, donemBaslangic: null, donemBitis: null, sonOdemeTarihi: null, tutarKurus: null, aboneNo: null, alanGuven: {}, uyarilar: [] };
+    sonucuAc({ tamam: true, ad: ELLE_AD, gorsel: null, taslak: bos, onizleme: null });
+  }
+
   function iptal() { setOku(null); setForm(null); setOnizleme(null); setUyarilar([]); }
 
   function degis(alan: FaturaAlani, kismi: Partial<FaturaForm>) {
@@ -126,7 +137,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
         } else {
           setBildirim({ tur: "hata", mesaj: s.hatalar?.length ? `${s.mesaj} ${s.hatalar.join(" ")}` : s.mesaj });
         }
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ tur: "hata", mesaj: "Kayıt tamamlanamadı. Hiçbir şey kaydedilmedi; tekrar deneyin." });
       }
@@ -139,7 +150,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
       try {
         const s = await faturaDemoSifirla();
         setBildirim({ tur: s.tamam ? "ok" : "hata", mesaj: s.mesaj });
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ tur: "hata", mesaj: "Sıfırlanamadı. Tekrar deneyin." });
       }
@@ -168,7 +179,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
       <div>
         {bildirimKutusu}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">Dosya: <span className="font-medium text-foreground">{oku.ad}</span></p>
+          <p className="text-sm text-muted-foreground">{oku.ad === ELLE_AD ? "Elle giriş" : "Dosya"}: <span className="font-medium text-foreground">{oku.ad === ELLE_AD ? "bilgileri siz yazıyorsunuz" : oku.ad}</span></p>
           <Button variant="ghost" size="sm" onClick={iptal}><X /> Vazgeç, başka fatura seç</Button>
         </div>
 
@@ -189,8 +200,8 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
           </ul>
         )}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <Card className="self-start">
+        <div className={oku.ad === ELLE_AD ? "grid gap-4" : "grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"}>
+          {oku.ad !== ELLE_AD && <Card className="self-start">
             <CardHeader><CardTitle>Fatura görseli</CardTitle></CardHeader>
             <CardContent>
               {oku.gorsel ? (
@@ -200,11 +211,11 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
                 <div className="grid h-48 place-items-center rounded-lg bg-muted text-sm text-muted-foreground"><span className="flex items-center gap-2"><FileText className="size-5" aria-hidden /> Önizleme yok ({oku.ad})</span></div>
               )}
             </CardContent>
-          </Card>
+          </Card>}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">Okunan alanlar <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"><Sparkles className="size-3" aria-hidden /> AI okudu</span></CardTitle>
-              <CardDescription>Sarı çerçeveli alanlardan emin değiliz; lütfen kontrol edin. Her alan düzenlenebilir.</CardDescription>
+              <CardTitle className="flex items-center gap-2">{oku.ad === ELLE_AD ? "Fatura bilgileri" : "Okunan alanlar"} {oku.ad !== ELLE_AD && <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"><Sparkles className="size-3" aria-hidden /> AI okudu</span>}</CardTitle>
+              <CardDescription>{oku.ad === ELLE_AD ? "Faturanın üzerindeki bilgileri girin. Tutar, dönem ve dağıtım aynı kurallarla doğrulanır." : "Sarı çerçeveli alanlardan emin değiliz; lütfen kontrol edin. Her alan düzenlenebilir."}</CardDescription>
             </CardHeader>
             <CardContent>
               <OkunanForm form={form} guven={oku.taslak.alanGuven} duzenlenen={duzenlenen} onDegis={degis} />
@@ -254,21 +265,22 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
   return (
     <div>
       {bildirimKutusu}
-      <YuklemeAlani onDosya={dosyaSecildi} onOrnek={ornekSecildi} ornekler={veri.ornekler} mesgul={bekliyor} />
+      <YuklemeAlani onElle={elleGir} onDosya={dosyaSecildi} onOrnek={ornekSecildi} ornekler={veri.ornekler} mesgul={bekliyor} />
 
       <Card className="mt-6">
         <CardHeader><CardTitle>Girilen faturalar</CardTitle><CardDescription>Onaylanıp dairelere dağıtılmış faturalar.</CardDescription></CardHeader>
         <CardContent>
           {veri.giderler.length === 0 ? (
-            <BosDurum ikon={FileText} baslik="Henüz fatura girilmedi" aciklama="Yukarıdan bir fatura fotoğrafı yükleyin ya da örnek faturayı deneyin." />
+            <BosDurum ikon={FileText} baslik="Henüz fatura girilmedi" aciklama="Yukarıdan fotoğraf yükleyin, elle girin ya da örnek faturayı deneyin." />
           ) : (
             <div className="overflow-x-auto">
+              <ListeAraclari liste={fl} aramaYer="Tedarikçi veya tür ara…" excel={{ baslik: "Girilen faturalar", dosya: "faturalar", sutunlar: [{ ad: "Tedarikçi", tur: "METIN" }, { ad: "Tür", tur: "METIN" }, { ad: "Dönem", tur: "METIN" }, { ad: "Dağıtım", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }], satirlar: fl.suzulen.map((g) => [g.tedarikci, TUR_ADI[g.tur] ?? g.tur, g.donem.split("-").reverse().join("."), ANAHTAR_ADI[g.anahtar] ?? "", g.tutarKurus]) }} />
               <table data-testid="gider-tablosu" className="w-full text-sm">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr><th className="py-2 pr-3 font-medium">Tedarikçi</th><th className="py-2 pr-3 font-medium">Tür</th><th className="py-2 pr-3 font-medium">Dönem</th><th className="py-2 pr-3 font-medium">Dağıtım</th><th className="py-2 text-right font-medium">Tutar</th></tr>
                 </thead>
                 <tbody>
-                  {veri.giderler.map((g) => (
+                  {fl.gorunen.map((g) => (
                     <tr key={g.id} className="border-t border-border">
                       <td className="py-3 pr-3 font-medium">{g.tedarikci}</td>
                       <td className="py-3 pr-3">{TUR_ADI[g.tur] ?? g.tur}</td>
@@ -279,6 +291,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
                   ))}
                 </tbody>
               </table>
+              <ListeAltBilgi liste={fl} toplamlar={[{ etiket: "Tutar", kurus: topla(fl.suzulen, (g) => g.tutarKurus) }]} />
             </div>
           )}
         </CardContent>

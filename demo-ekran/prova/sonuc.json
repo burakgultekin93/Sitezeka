@@ -6,16 +6,16 @@
       "beklenen": "16 gecikmiş · tahsilat %88,7",
       "gercek": "16 gecikmiş · tahsilat %88,7",
       "durum": "GEÇTİ",
-      "sure_ms": 592,
+      "sure_ms": 831,
       "not": ""
     },
     {
       "no": "02",
       "adim": "AI Asistan: B blok 3+ ay borç",
       "beklenen": "4 daire · 32.227,79 ₺ · 4 taslak",
-      "gercek": "4 satır · 32.227,79 ₺ · 4 taslak · cevap 1.4 sn",
+      "gercek": "4 satır · 32.227,79 ₺ · 4 taslak · cevap 1.6 sn",
       "durum": "GEÇTİ",
-      "sure_ms": 1942,
+      "sure_ms": 2250,
       "not": ""
     },
     {
@@ -24,7 +24,7 @@
       "beklenen": "B-7 4.589,78 ₺",
       "gercek": "Birleşik toplam 4.589,78 ₺ · kalem sekmesi var",
       "durum": "GEÇTİ",
-      "sure_ms": 620,
+      "sure_ms": 988,
       "not": ""
     },
     {
@@ -33,7 +33,7 @@
       "beklenen": "önizleme ve 1.000,00 ₺ dağılımı",
       "gercek": "önizleme alanı görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 451,
+      "sure_ms": 2838,
       "not": ""
     },
     {
@@ -42,8 +42,8 @@
       "beklenen": "200 satır · 131 yüksek · 63 kontrol · 6 eşleşmedi",
       "gercek": "200 satır · 131/63/6 · neden açıldı · bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 6140,
-      "not": "YAVAŞ (6.1 sn)"
+      "sure_ms": 10635,
+      "not": "YAVAŞ (10.6 sn)"
     },
     {
       "no": "06",
@@ -51,8 +51,8 @@
       "beklenen": "onay penceresi 131 · bekleyen 69",
       "gercek": "onay 131 · özet 69 satır",
       "durum": "GEÇTİ",
-      "sure_ms": 2421,
-      "not": ""
+      "sure_ms": 3466,
+      "not": "YAVAŞ (3.5 sn)"
     },
     {
       "no": "07",
@@ -60,7 +60,7 @@
       "beklenen": "banka bekleyen 69",
       "gercek": "bekleyen 69",
       "durum": "GEÇTİ",
-      "sure_ms": 496,
+      "sure_ms": 760,
       "not": ""
     },
     {
@@ -69,8 +69,8 @@
       "beklenen": "200 satır · bekleyen 200",
       "gercek": "bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 3774,
-      "not": "YAVAŞ (3.8 sn)"
+      "sure_ms": 9814,
+      "not": "YAVAŞ (9.8 sn)"
     },
     {
       "no": "09",
@@ -78,8 +78,8 @@
       "beklenen": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "gercek": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "durum": "GEÇTİ",
-      "sure_ms": 6678,
-      "not": "YAVAŞ (6.7 sn)"
+      "sure_ms": 12567,
+      "not": "YAVAŞ (12.6 sn)"
     },
     {
       "no": "10",
@@ -87,7 +87,7 @@
       "beklenen": "faturaTuru ve aboneNo sarı (data-dusuk=evet)",
       "gercek": "sarı: fatura türü + abone no · AI notu görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 2277,
+      "sure_ms": 2385,
       "not": ""
     },
     {
@@ -96,8 +96,8 @@
       "beklenen": "Henüz fatura girilmedi",
       "gercek": "sıfırlandı",
       "durum": "GEÇTİ",
-      "sure_ms": 3287,
-      "not": "YAVAŞ (3.3 sn)"
+      "sure_ms": 7673,
+      "not": "YAVAŞ (7.7 sn)"
     },
     {
       "no": "12",
@@ -105,7 +105,7 @@
       "beklenen": "Kasım 2026: 4 eksik (Bakım 3, Fatura 1)",
       "gercek": "Kasım 2026: 4 eksik",
       "durum": "GEÇTİ",
-      "sure_ms": 709,
+      "sure_ms": 1782,
       "not": ""
     },
     {
@@ -114,7 +114,7 @@
       "beklenen": "DOĞRULANMADI rozeti · 48 malik",
       "gercek": "DOĞRULANMADI rozeti görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 662,
+      "sure_ms": 745,
       "not": ""
     },
     {
@@ -123,7 +123,7 @@
       "beklenen": "32/48 hazır · SAĞLANDI",
       "gercek": "Hazır: 32/48 bölüm · 8.067/12.000 arsa payı · '32/34' geçen yerler: 4 (ör: yaklaşık 5 dakikada. Hazırlık 2 Hazirun 3 Oylama 4 Belgeler 32 bölüm katıldı (demo) CANLI )",
       "durum": "GEÇTİ",
-      "sure_ms": 298,
+      "sure_ms": 465,
       "not": ""
     },
     {
@@ -132,7 +132,7 @@
       "beklenen": "madde 4 KABUL değil · sayı var/pay yok",
       "gercek": "madde 1 KABUL · madde 4 RET · uyarı var",
       "durum": "GEÇTİ",
-      "sure_ms": 928,
+      "sure_ms": 1475,
       "not": ""
     },
     {
@@ -141,7 +141,7 @@
       "beklenen": "4 link · 200 · wordprocessingml",
       "gercek": "cagri:200 hazirun:200 tutanak:200 karar-defteri:200",
       "durum": "GEÇTİ",
-      "sure_ms": 563,
+      "sure_ms": 1248,
       "not": ""
     },
     {
@@ -150,7 +150,7 @@
       "beklenen": "Hazır: 0/48",
       "gercek": "Hazır: 0/48",
       "durum": "GEÇTİ",
-      "sure_ms": 718,
+      "sure_ms": 1033,
       "not": ""
     },
     {
@@ -159,7 +159,7 @@
       "beklenen": "4.589,78 ₺ · 'Paranız nereye gitti?'",
       "gercek": "4.589,78 ₺ · site aidat oranı %88,7",
       "durum": "GEÇTİ",
-      "sure_ms": 1373,
+      "sure_ms": 2501,
       "not": ""
     },
     {
@@ -168,7 +168,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 964,
+      "sure_ms": 1388,
       "not": ""
     },
     {
@@ -177,7 +177,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 872,
+      "sure_ms": 1237,
       "not": ""
     },
     {
@@ -186,15 +186,15 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 1495,
+      "sure_ms": 1493,
       "not": ""
     }
   ],
   "konsol": [
     {
-      "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
-      "tip": "requestfailed",
-      "metin": "http://localhost:3101/ayarlar/tahsilat net::ERR_ABORTED"
+      "adim": "02 AI Asistan: B blok 3+ ay borç",
+      "tip": "pageerror",
+      "metin": "Hydration failed because the server rendered text didn't match the client. As a result this tree will be regenerated on the client. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`.\n- Variable input such as `Date.now()` or `Math.random"
     }
   ],
   "gorsel": []

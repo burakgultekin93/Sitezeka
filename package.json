@@ -8,13 +8,18 @@
     "test": "pnpm -r --if-present test",
     "test:e2e": "pnpm --filter @sitezeka/web test:e2e",
     "test:db": "tsx scripts/test-db.ts",
-    "test:e2e:izole": "tsx scripts/test-db.ts e2e.db && DATABASE_URL=file:./e2e.db PORT=3101 NEXT_DIST_DIR=.next-e2e pnpm --filter @sitezeka/web test:e2e",
+    "test:e2e:izole": "tsx scripts/e2e-izole.ts",
     "lint": "pnpm -r --if-present lint",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "demo:hazirla": "tsx scripts/demo-hazirla.ts",
     "demo": "tsx scripts/demo.ts",
-    "demo:sifirla": "tsx scripts/demo-sifirla.ts"
+    "demo:sifirla": "tsx scripts/demo-sifirla.ts",
+    "pilot:kur": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-kur.ts",
+    "pilot:kod": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-kod.ts",
+    "pilot:yedek": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-yedek.ts",
+    "pilot:geri-yukle": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-geri-yukle.ts",
+    "pilot:duman": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-duman.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

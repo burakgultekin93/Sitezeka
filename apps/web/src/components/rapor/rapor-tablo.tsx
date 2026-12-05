@@ -1,3 +1,6 @@
+"use client";
+import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import type { Rapor, RaporSutun } from "@sitezeka/muhasebe";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -5,6 +8,7 @@ import { cn } from "@/lib/utils";
 const sagaMi = (s: RaporSutun) => s.tur === "TUTAR" || s.tur === "SAYI" || s.tur === "YUZDE";
 
 function hucreMetni(s: RaporSutun, v: string | number | null | undefined): string {
+  if ((v === null || v === undefined || v === "") && s.tur === "YUZDE" && s.ad.startsWith("Değişim")) return "ilk dönem";
   if (v === null || v === undefined || v === "") return "";
   if (s.tur === "TUTAR" && typeof v === "number") return paraBicim(Math.round(v));
   if (s.tur === "TARIH" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return tarihBicim(v);
@@ -12,9 +16,17 @@ function hucreMetni(s: RaporSutun, v: string | number | null | undefined): strin
   return String(v);
 }
 
+const SAYFALAMA_ESIGI = 25;
+
 export function RaporTablo({ rapor }: { rapor: Rapor }) {
   const kalin = new Set(rapor.kalinSatirlar ?? []);
+  const indeksli = React.useMemo(() => rapor.satirlar.map((satir, i) => ({ satir, i })), [rapor.satirlar]);
+  const uzun = indeksli.length > SAYFALAMA_ESIGI;
+  const rl = useListe(indeksli, (x) => rapor.sutunlar.map((s) => hucreMetni(s, x.satir[s.anahtar])).join(" "), 100);
+  const gorunen = uzun ? rl.gorunen : indeksli;
   return (
+    <>
+    {uzun && <ListeAraclari liste={rl} aramaYer="Raporda ara…" eylemsiz />}
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border bg-card print:rounded-none print:border-0">
       <table className="w-full border-collapse text-[13px]" data-testid="rapor-tablo">
         <caption className="sr-only">{rapor.baslik}</caption>
@@ -26,7 +38,7 @@ export function RaporTablo({ rapor }: { rapor: Rapor }) {
           </tr>
         </thead>
         <tbody>
-          {rapor.satirlar.map((satir, i) => (
+          {gorunen.map(({ satir, i }) => (
             <tr key={i} data-testid="rapor-satir" className={cn("border-b border-border last:border-0 hover:bg-muted/40", kalin.has(i) && "bg-muted/40 font-semibold")}>
               {rapor.sutunlar.map((s) => (
                 <td key={s.anahtar} className={cn("min-h-11 px-3 py-2.5", sagaMi(s) ? "whitespace-nowrap text-right tabular-nums" : "text-left")}>{hucreMetni(s, satir[s.anahtar])}</td>
@@ -48,5 +60,7 @@ export function RaporTablo({ rapor }: { rapor: Rapor }) {
         )}
       </table>
     </div>
+    {uzun && <ListeAltBilgi liste={rl} />}
+    </>
   );
 }

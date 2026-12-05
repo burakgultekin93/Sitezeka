@@ -1,10 +1,20 @@
 import { cache } from "react";
-import { bakiyeHesapla, DEMO_BUGUN, type Borc } from "@sitezeka/hesap";
+import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
+import { bugun } from "@/lib/bugun";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { DEMO_SITE_ADI, aktifSiteId } from "@/lib/oturum";
 
-/** Demo hesap tarihi (sabit). */
-export const BUGUN: string = DEMO_BUGUN;
+/**
+ * Hesap tarihi. DEMO_MODE açıkken sabit demo tarihi (değişmez). DEMO_MODE=false (pilot): gerçek bugün (Europe/Istanbul);
+ * ES "canlı bağlama" (export let) olduğundan içe aktaran her dosya güncel değeri görür; süreç gece yarısını aşarsa
+ * 30 sn'lik zamanlayıcı tarihi yeniler (PIL-A ara çözümü; tam `bugun()` refaktörü sonraya).
+ */
+export let BUGUN: string = bugun();
+if (!demoModuAcik()) {
+  const t = setInterval(() => { BUGUN = bugun(); }, 30_000);
+  t.unref?.();
+}
 export const SITE_ADI = DEMO_SITE_ADI;
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);

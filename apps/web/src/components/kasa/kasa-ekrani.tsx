@@ -1,7 +1,10 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, Banknote, Landmark, Plus, Printer, Wallet } from "lucide-react";
+import { sonraYenile } from "@/lib/istemci-yenile";
+import { ArrowLeftRight, Banknote, Landmark, Plus, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +16,7 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Alan } from "@/components/borclandir/ortak";
 import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
-import { hariciGelir, hariciGelirIptal, kasaDefteri, kasaHesabiEkle, virman } from "@/lib/veri/kasa-actions";
+import { hariciGelir, hariciGelirIptal, kasaAcilisBakiyesi, kasaDefteri, kasaHesabiEkle, virman } from "@/lib/veri/kasa-actions";
 import type { HariciGelirKaydi, HariciGelirTuru, KasaOzet } from "@/lib/veri/kasa";
 
 type Defter = Extract<Awaited<ReturnType<typeof kasaDefteri>>, { ok: true }>["defter"];
@@ -31,6 +34,8 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
   const [defter, setDefter] = React.useState<Defter | null>(null);
   const [defterHata, setDefterHata] = React.useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = React.useState(false);
+  const dl = useListe(React.useMemo(() => defter?.satirlar ?? [], [defter]), (x) => `${x.aciklama} ${x.fisNo ?? ""} ${tarihBicim(x.tarih)}`, 50);
+  const gl = useListe(gelirler, (g) => `${g.tur} ${g.aciklama ?? ""} ${tarihBicim(g.tarih)}`);
   const [iptalHedef, setIptalHedef] = React.useState<HariciGelirKaydi | null>(null);
   const imza = kasalar.map((k) => `${k.id}:${k.bakiyeKurus}`).join("|");
 
@@ -46,7 +51,7 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
     return () => { iptal = true; };
   }, [secili, baslangic, bitis, imza]);
 
-  const bitti = (m: string) => { setPen(null); setMesaj(m); router.refresh(); };
+  const bitti = (m: string) => { setPen(null); setMesaj(m); sonraYenile(router); };
   const seciliKasa = kasalar.find((k) => k.id === secili);
 
   return (
@@ -75,6 +80,8 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
         </div>
       </section>
 
+      <AcilisKarti kasalar={aktifler} bugun={bugun} bitti={bitti} />
+
       <Card>
         <CardHeader className="print:hidden">
           <CardTitle>Kasa defteri{seciliKasa ? `: ${seciliKasa.ad}` : ""}</CardTitle>
@@ -83,22 +90,22 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
         <CardContent className="grid gap-4">
           <div className="hidden border-b border-black pb-2 print:block"><p className="text-lg font-bold">Kasa defteri: {seciliKasa?.ad}</p><p className="text-sm">Dönem: {baslangic ? tarihBicim(baslangic) : "başlangıç"} – {bitis ? tarihBicim(bitis) : tarihBicim(bugun)}</p></div>
           <form className="flex flex-wrap items-end gap-3 print:hidden" aria-label="Dönem filtresi" onSubmit={(e) => e.preventDefault()}>
-            <div className="grid gap-1"><label htmlFor="k-bas" className="text-sm font-medium">Başlangıç</label><Input id="k-bas" type="date" value={baslangic} onChange={(e) => setBaslangic(e.target.value)} className="w-44" /></div>
-            <div className="grid gap-1"><label htmlFor="k-bit" className="text-sm font-medium">Bitiş</label><Input id="k-bit" type="date" value={bitis} onChange={(e) => setBitis(e.target.value)} className="w-44" /></div>
+            <div className="grid gap-1"><label htmlFor="k-bas" className="text-sm font-medium">Başlangıç</label><TarihAlani id="k-bas" value={baslangic} onChange={(e) => setBaslangic(e.target.value)} className="w-44" /></div>
+            <div className="grid gap-1"><label htmlFor="k-bit" className="text-sm font-medium">Bitiş</label><TarihAlani id="k-bit" value={bitis} onChange={(e) => setBitis(e.target.value)} className="w-44" /></div>
             <Button variant="ghost" type="button" onClick={() => { setBaslangic(`${bugun.slice(0, 4)}-01-01`); setBitis(""); }}>Bu yıl</Button>
             <Button variant="ghost" type="button" onClick={() => { setBaslangic(""); setBitis(""); }}>Tümü</Button>
-            <Button variant="outline" type="button" onClick={() => window.print()} data-testid="yazdir"><Printer aria-hidden /> Yazdır</Button>
           </form>
           {defterHata && <p role="alert" className="text-sm font-medium text-danger">{defterHata}</p>}
           {yukleniyor && !defter && <div role="status" aria-label="Defter yükleniyor" className="grid gap-2">{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded bg-muted" />)}</div>}
           {defter && (defter.satirlar.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground" data-testid="defter-bos">Bu aralıkta bu hesapta hareket yok. Tarih aralığını genişletin.</p>
-          ) : (
+          ) : (<>
+            <ListeAraclari liste={dl} aramaYer="Açıklama veya fiş no ara…" excel={{ baslik: `Kasa defteri${seciliKasa ? ` - ${seciliKasa.ad}` : ""}`, dosya: "kasa-defteri", sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Fiş no", tur: "METIN" }, { ad: "Açıklama", tur: "METIN" }, { ad: "Giriş", tur: "TUTAR", topla: true }, { ad: "Çıkış", tur: "TUTAR", topla: true }, { ad: "Bakiye", tur: "TUTAR" }], satirlar: dl.suzulen.map((x) => [x.tarih, x.fisNo === null || x.fisNo === undefined ? "" : String(x.fisNo), x.aciklama, x.girisKurus, x.cikisKurus, x.bakiyeKurus]) }} />
             <Table>
               <THead><TR className="hover:bg-transparent"><TH>Tarih</TH><TH>Fiş no</TH><TH>Açıklama</TH><TH align="right">Giriş</TH><TH align="right">Çıkış</TH><TH align="right">Bakiye</TH></TR></THead>
               <TBody>
                 <TR className="bg-muted/50 hover:bg-muted/50"><TD colSpan={5} className="font-medium">Devreden bakiye</TD><TD align="right" className="font-medium">{paraBicim(defter.acilisBakiyeKurus)}</TD></TR>
-                {defter.satirlar.map((s, i) => (
+                {dl.gorunen.map((s, i) => (
                   <TR key={`${s.fisId}-${i}`} data-testid="defter-satir">
                     <TD className="whitespace-nowrap">{tarihBicim(s.tarih)}</TD><TD>{s.fisNo ?? "—"}</TD><TD className="min-w-56">{s.aciklama}</TD>
                     <TD align="right">{s.girisKurus ? <Tutar kurus={s.girisKurus} tur="alacak" /> : <span className="text-muted-foreground">—</span>}</TD>
@@ -109,18 +116,20 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
                 <TR className="bg-muted/50 font-semibold hover:bg-muted/50"><TD colSpan={3}>Toplam / kapanış</TD><TD align="right"><Tutar kurus={defter.toplamGirisKurus} tur="notr" /></TD><TD align="right"><Tutar kurus={defter.toplamCikisKurus} tur="notr" /></TD><TD align="right" data-testid="defter-kapanis" data-kurus={defter.kapanisBakiyeKurus}>{paraBicim(defter.kapanisBakiyeKurus)}</TD></TR>
               </TBody>
             </Table>
-          ))}
+            <ListeAltBilgi liste={dl} toplamlar={dl.q ? [{ etiket: "Giriş", kurus: topla(dl.suzulen, (x) => x.girisKurus) }, { etiket: "Çıkış", kurus: topla(dl.suzulen, (x) => x.cikisKurus) }] : undefined} />
+          </>))}
         </CardContent>
       </Card>
 
       <Card className="print:hidden">
         <CardHeader><CardTitle>Diğer gelirler</CardTitle><CardDescription>Aidat dışı gelirler (kira, reklam, faiz). Hatalı girileni iptal edebilirsiniz; kayıt silinmez.</CardDescription></CardHeader>
         <CardContent className="px-0 pb-2">
-          {gelirler.length === 0 ? <p className="px-5 pb-4 text-sm text-muted-foreground">Henüz diğer gelir girilmedi.</p> : (
+          {gelirler.length === 0 ? <p className="px-5 pb-4 text-sm text-muted-foreground">Henüz diğer gelir girilmedi.</p> : (<>
+            <div className="px-5"><ListeAraclari liste={gl} aramaYer="Tür veya açıklama ara…" excel={{ baslik: "Diğer gelirler", dosya: "diger-gelirler", sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Tür", tur: "METIN" }, { ad: "Açıklama", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }, { ad: "Durum", tur: "METIN" }], satirlar: gl.suzulen.map((g) => [g.tarih, g.tur, g.aciklama ?? "", g.tutarKurus, g.durum === "IPTAL" ? "İptal" : "Geçerli"]) }} /></div>
             <Table>
               <THead><TR className="hover:bg-transparent"><TH>Tarih</TH><TH>Tür</TH><TH>Hesap</TH><TH>Açıklama</TH><TH align="right">Tutar</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
               <TBody>
-                {gelirler.map((g) => (
+                {gl.gorunen.map((g) => (
                   <TR key={g.id} data-testid="gelir-satir" data-durum={g.durum}>
                     <TD className="whitespace-nowrap">{tarihBicim(g.tarih)}</TD><TD>{g.tur}</TD><TD>{kasalar.find((k) => k.id === g.kasaId)?.ad ?? "—"}</TD><TD>{g.aciklama ?? "—"}</TD>
                     <TD align="right"><Tutar kurus={g.tutarKurus} tur="alacak" className={g.durum === "IPTAL" ? "line-through" : ""} /></TD>
@@ -129,7 +138,8 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
                 ))}
               </TBody>
             </Table>
-          )}
+            <div className="px-5"><ListeAltBilgi liste={gl} toplamlar={[{ etiket: "Geçerli gelir", kurus: topla(gl.suzulen.filter((g) => g.durum === "AKTIF"), (g) => g.tutarKurus) }]} /></div>
+          </>)}
         </CardContent>
       </Card>
 
@@ -138,6 +148,56 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
       <HesapPenceresi acik={pen === "hesap"} kapat={() => setPen(null)} bitti={bitti} />
       <GelirIptalPenceresi hedef={iptalHedef} kapat={() => setIptalHedef(null)} bitti={(m) => { setIptalHedef(null); bitti(m); }} />
     </div>
+  );
+}
+
+function AcilisKarti({ kasalar, bugun, bitti }: { kasalar: KasaOzet[]; bugun: string; bitti: (m: string) => void }) {
+  const girilenler = kasalar.filter((k) => k.acilis);
+  const bekleyenler = kasalar.filter((k) => !k.acilis);
+  const [kasa, setKasa] = React.useState(bekleyenler[0]?.id ?? "");
+  const [tutar, setTutar] = React.useState("");
+  const [tarih, setTarih] = React.useState(bugun);
+  const [hata, setHata] = React.useState<string | null>(null);
+  const [bekliyor, basla] = React.useTransition();
+  const gecerliKasa = bekleyenler.some((k) => k.id === kasa) ? kasa : bekleyenler[0]?.id ?? "";
+  function gonder() {
+    const t = tutarMetniniCevir(tutar);
+    if (t === null || t <= 0) { setHata("Tutarı 12.500,00 gibi yazın. Sıfırdan büyük olmalı."); return; }
+    if (!tarih) { setHata("Tarihi seçin."); return; }
+    if (tarih > bugun) { setHata(`İleri tarihli açılış girilemez (en geç ${tarihBicim(bugun)}).`); return; }
+    basla(async () => {
+      const s = await kasaAcilisBakiyesi({ kasaId: gecerliKasa, tutarKurus: t, tarih });
+      if (!s.ok) { setHata(s.hata); return; }
+      setTutar(""); setHata(null);
+      bitti(`Açılış bakiyesi kaydedildi: ${paraBicim(t)} (fiş no ${s.sonuc.fisNo}).`);
+    });
+  }
+  if (kasalar.length === 0) return null;
+  return (
+    <Card className="print:hidden" data-testid="acilis-karti">
+      <CardHeader>
+        <CardTitle>Açılış bakiyesi</CardTitle>
+        <CardDescription>Önceki yönetimden devraldığınız kasa/banka parası. Tarih olarak parayı devraldığınız günü yazın (bugünden ileri olamaz). Her hesap için bir kez girilir; yanlışsa kayıt silinmez, düzeltme için destek isteyin.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {girilenler.length > 0 && (
+          <ul className="grid gap-1 text-sm" data-testid="acilis-liste">
+            {girilenler.map((k) => <li key={k.id} data-testid="acilis-bilgi" data-kasa={k.ad}><strong>{k.ad}</strong> · Açılış: {paraBicim(k.acilis!.tutarKurus)} ({tarihBicim(k.acilis!.tarih)})</li>)}
+          </ul>
+        )}
+        {bekleyenler.length === 0 ? (
+          <p className="text-sm text-muted-foreground" data-testid="acilis-tamam">Tüm hesapların açılış bakiyesi girilmiş.</p>
+        ) : (
+          <form noValidate className="grid gap-3 sm:grid-cols-4 sm:items-end" aria-label="Açılış bakiyesi formu" onSubmit={(e) => { e.preventDefault(); gonder(); }}>
+            <Alan etiket="Hesap" htmlFor="a-kasa"><Select id="a-kasa" value={gecerliKasa} onChange={(e) => { setKasa(e.target.value); setHata(null); }}>{bekleyenler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select></Alan>
+            <Alan etiket="Açılış tutarı (₺)" htmlFor="a-tutar"><Input id="a-tutar" inputMode="decimal" placeholder="Örn. 12.500,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
+            <Alan etiket="Açılış tarihi" htmlFor="a-tarih"><TarihAlani id="a-tarih" max={bugun} value={tarih} onChange={(e) => { setTarih(e.target.value); setHata(null); }} /></Alan>
+            <Button type="submit" variant="accent" disabled={bekliyor} data-testid="acilis-kaydet">{bekliyor ? "Kaydediliyor…" : "Açılışı kaydet"}</Button>
+          </form>
+        )}
+        <Hata m={hata} />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -187,7 +247,7 @@ function VirmanFormu({ kapat, kasalar, bugun, bitti, varsayilanKaynak }: { kapat
         <Alan etiket="Paranın gireceği hesap" htmlFor="v-hedef"><Select id="v-hedef" value={hedef} onChange={(e) => { setHedef(e.target.value); setHata(null); }}>{kasalar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select></Alan>
         <div className="grid gap-3 sm:grid-cols-2">
           <Alan etiket="Tutar (₺)" htmlFor="v-tutar"><Input id="v-tutar" inputMode="decimal" placeholder="Örn. 500,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
-          <Alan etiket="Tarih" htmlFor="v-tarih"><Input id="v-tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
+          <Alan etiket="Tarih" htmlFor="v-tarih"><TarihAlani id="v-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
         </div>
         <Alan etiket="Açıklama (isteğe bağlı)" htmlFor="v-acik"><Input id="v-acik" maxLength={200} value={aciklama} onChange={(e) => setAciklama(e.target.value)} /></Alan>
         {yetersiz && <p role="status" data-testid="virman-uyari" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-text">Dikkat: {kasaAd(kaynak)?.ad} hesabında {paraBicim(kasaAd(kaynak)?.bakiyeKurus ?? 0)} var; bu tutar yetmiyor, hesap eksiye düşer. Yine de yapabilirsiniz.</p>}
@@ -230,7 +290,7 @@ function GelirFormu({ kapat, kasalar, bugun, bitti, varsayilanKasa }: { kapat: (
         <Alan etiket="Para nereye girdi?" htmlFor="g-kasa"><Select id="g-kasa" value={kasa} onChange={(e) => setKasa(e.target.value)}>{kasalar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select></Alan>
         <div className="grid gap-3 sm:grid-cols-2">
           <Alan etiket="Tutar (₺)" htmlFor="g-tutar"><Input id="g-tutar" inputMode="decimal" placeholder="Örn. 2.500,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
-          <Alan etiket="Tarih" htmlFor="g-tarih"><Input id="g-tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
+          <Alan etiket="Tarih" htmlFor="g-tarih"><TarihAlani id="g-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
         </div>
         <Alan etiket="Açıklama (isteğe bağlı)" htmlFor="g-acik"><Input id="g-acik" maxLength={200} value={aciklama} onChange={(e) => setAciklama(e.target.value)} /></Alan>
       </div>

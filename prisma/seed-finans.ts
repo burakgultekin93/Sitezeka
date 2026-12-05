@@ -313,5 +313,64 @@ export async function finansBackfill(prisma: PrismaClient, siteId: string, ayar:
       kapsam: JSON.stringify({ tur: "TUM_SITE" }), durum: "TASLAK", uygulamaTarihi: gun("2026-12-01"),
     },
   });
+
+  // 10) F-1 demo: "Asansör yenileme" 6 taksitli borçlandırma PLANI (TASLAK = tahakkuk/yevmiye YOK; ileri tarihli listede "Tahmin").
+  // Toplam 360.000,00 TL, taksit başı 60.000,00 TL, arsa payına göre; ilk taksit Ocak 2027 (vade ayın 1'i). Bakiye/120 etkilenmez.
+  for (let i = 1; i <= 6; i++) {
+    const donem = `2027-${String(i).padStart(2, "0")}`;
+    const ad = `Asansör yenileme ${i}/6`;
+    const girdi = { tur: "DEMIRBAS", donem, vade: `${donem}-01`, yontem: "ARSA_PAYI", tutarKurus: 6_000_000, hedef: "TUMU", aciklama: ad, sorumlu: "MALIK" };
+    await prisma.borclandirmaIslem.create({
+      data: {
+        siteId, ad, kalem: "DEMIRBAS", yontem: "ARSA_PAYI", donem, toplamKurus: 6_000_000, vade: gun(`${donem}-01`), sorumluKural: "MALIK",
+        kapsam: JSON.stringify({ surum: 1, girdi }), durum: "TASLAK", uygulamaTarihi: gun(`${donem}-01`),
+      },
+    });
+  }
   return { fis: no, cari: cariSayisi };
+}
+
+/**
+ * V3-D2: seed ödemelerinin hepsine makbuz. Ödeme + fiş + mahsup DEĞİŞMEZ (yevmiye/bakiye aynı kalır); yalnız Makbuz satırı eklenir.
+ * No: yıl içinde ödeme tarihine (sonra giriş sırasına) göre 1..N; tutar/tarih/yöntem/kasa/cari ödemeyle birebir.
+ * finansBackfill'den SONRA çağrılır (ödemelerde cariId/kasaHesapId/yontem/fisId dolu olmalı).
+ */
+export async function makbuzSeed(prisma: PrismaClient, siteId: string): Promise<number> {
+  const odemeler = await prisma.odeme.findMany({ where: { siteId, durum: "AKTIF" }, orderBy: [{ tarih: "asc" }, { olusturma: "asc" }, { id: "asc" }] });
+  const sayac = new Map<number, number>();
+  for (const o of odemeler) {
+    if (!o.cariId || !o.kasaHesapId) throw new Error(`Makbuz seed: ödeme ${o.id} cari/kasa eksik (finansBackfill önce çalışmalı).`);
+    const yil = o.tarih.getUTCFullYear();
+    const no = (sayac.get(yil) ?? 0) + 1;
+    sayac.set(yil, no);
+    const m = await prisma.makbuz.create({
+      data: { siteId, no, yil, odemeId: o.id, cariId: o.cariId, tarih: o.tarih, tutarKurus: o.tutarKurus, yontem: o.yontem, kasaHesapId: o.kasaHesapId, odeyenSifat: o.odeyenSifat ?? "MALIK", adinaOdenen: o.adinaOdenen ?? "MALIK" },
+    });
+    await prisma.denetimIzi.create({
+      data: { siteId, tablo: "Makbuz", kayitId: m.id, islem: "OLUSTUR", kullanici: "seed", sonraki: JSON.stringify({ no: `${yil}-${String(no).padStart(6, "0")}`, odemeId: o.id, tutarKurus: o.tutarKurus }), neden: "Demo seed: tahsilat makbuzu" },
+    });
+  }
+  await prisma.siteAyar.update({ where: { siteId }, data: { sonMakbuzNo: odemeler.length } });
+  return odemeler.length;
+}
+
+/**
+ * P0-5: 3 bekleyen sakin ödeme bildirimi (panel rozeti = 3). Bakiye/yevmiye DEĞİŞMEZ (onaylanana dek).
+ *  A-2: 2.439,02 TL, 02.11 — banka hareketi "ODMEE A-2" (01.11, aynı tutar) ile NET eşleşir (açıklamada daire kodu; borç tutardan büyük, avans oluşmaz).
+ *  B-11: 1.050,00 TL, 26.11 — eşleşen hareket yok (yönetici bankada görüp elle onaylar ya da reddeder).
+ *  B-15: 1.111,59 TL, 26.11 — "OZLEM AKGUL AIDAT" hareketi tutar+tarihle uyar ama açıklamada daire kodu yok (net değil, doğrulama ister).
+ */
+export async function bildirimSeed(prisma: PrismaClient, siteId: string, daireId: Record<string, string>): Promise<number> {
+  const liste = [
+    { d: "A-2", kurus: 243902, tarih: "2026-11-02", not: "Havale yaptım, açıklamaya daire numarasını yazdım." },
+    { d: "B-11", kurus: 105000, tarih: "2026-11-26", not: "Kasım aidatı için EFT yaptım." },
+    { d: "B-15", kurus: 111159, tarih: "2026-11-26", not: null },
+  ];
+  for (const x of liste) {
+    const b = await prisma.odemeBildirimi.create({ data: { siteId, daireId: daireId[x.d]!, tutarKurus: x.kurus, tarih: gun(x.tarih), not: x.not, bildiren: `sakin:${x.d}` } });
+    await prisma.denetimIzi.create({
+      data: { siteId, tablo: "OdemeBildirimi", kayitId: b.id, islem: "OLUSTUR", kullanici: `sakin:${x.d}`, sonraki: JSON.stringify({ durum: "BEKLIYOR", tutarKurus: x.kurus, tarih: x.tarih }), neden: "Demo seed: sakin ödeme bildirimi; yönetici onayı bekliyor" },
+    });
+  }
+  return liste.length;
 }

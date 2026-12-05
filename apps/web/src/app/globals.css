@@ -4,7 +4,8 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-background: #fafafa;
+  /* Varsayılan tema: "Deniz" (petrol mavisi). Diğer temalar aşağıda [data-tema] ile değişkenleri değiştirir. */
+  --color-background: #f3f7f8;
   --color-foreground: #18181b;
   --color-card: #ffffff;
   --color-muted: #f4f4f5;
@@ -29,8 +30,109 @@
   --color-danger: #dc2626;
   --color-danger-soft: #fdecec;
 
+  /* Kenar menü */
+  --color-sidebar: #0b3d4a;
+  --color-sidebar-2: #0f4c5c;
+  --color-sidebar-foreground: #ffffff;
+  --color-sidebar-muted: #c7dde2;
+  --color-sidebar-hover: rgb(255 255 255 / 0.08);
+  --color-sidebar-active: #ffffff;
+  --color-sidebar-active-foreground: #0b3d4a;
+  --color-sidebar-line: rgb(255 255 255 / 0.14);
+  --color-grafik-ikincil: #cbd5d9;
+
   --radius-card: 0.875rem;
   --shadow-card: 0 1px 2px rgb(24 24 27 / 0.04), 0 1px 3px rgb(24 24 27 / 0.04);
+}
+
+/* ---- Temalar (Ayar: üst çubuktaki palet düğmesi; tarayıcıda saklanır) ---- */
+[data-tema="lacivert"] {
+  --color-background: #f2f5fb;
+  --color-ring: #1d4ed8;
+  --color-primary: #1d4ed8;
+  --color-primary-soft: #e6edfc;
+  --color-sidebar: #13254f;
+  --color-sidebar-2: #1e3a8a;
+  --color-sidebar-muted: #c9d5f2;
+  --color-sidebar-active-foreground: #13254f;
+  --color-grafik-ikincil: #c9d3e6;
+}
+[data-tema="mor"] {
+  --color-background: #f6f4fc;
+  --color-ring: #6d28d9;
+  --color-primary: #6d28d9;
+  --color-primary-soft: #efe8fd;
+  --color-sidebar: #2e1065;
+  --color-sidebar-2: #5b21b6;
+  --color-sidebar-muted: #ddd0f7;
+  --color-sidebar-active-foreground: #2e1065;
+  --color-grafik-ikincil: #d8cfee;
+}
+[data-tema="orman"] {
+  --color-background: #f2f7f3;
+  --color-ring: #15803d;
+  --color-primary: #15803d;
+  --color-primary-soft: #e3f3e8;
+  --color-sidebar: #0f3a22;
+  --color-sidebar-2: #166534;
+  --color-sidebar-muted: #c8e5d1;
+  --color-sidebar-active-foreground: #0f3a22;
+  --color-grafik-ikincil: #c9dccf;
+}
+[data-tema="gunbatimi"] {
+  --color-background: #fbf5f2;
+  --color-ring: #c2410c;
+  --color-primary: #c2410c;
+  --color-primary-soft: #fcebe1;
+  --color-sidebar: #4a1d12;
+  --color-sidebar-2: #9a3412;
+  --color-sidebar-muted: #f4d6c8;
+  --color-sidebar-active-foreground: #4a1d12;
+  --color-grafik-ikincil: #ead3c7;
+}
+/* Açık: beyaz menü, renkli ikonlar (sade sevenler için). */
+[data-tema="acik"] {
+  --color-background: #fafafa;
+  --color-sidebar: #ffffff;
+  --color-sidebar-2: #ffffff;
+  --color-sidebar-foreground: #18181b;
+  --color-sidebar-muted: #3f3f46;
+  --color-sidebar-hover: #f4f4f5;
+  --color-sidebar-active: #0f4c5c;
+  --color-sidebar-active-foreground: #ffffff;
+  --color-sidebar-line: #e4e4e7;
+  --color-grafik-ikincil: #d4d4d8;
+}
+/* Gece: koyu tema. */
+[data-tema="gece"] {
+  color-scheme: dark;
+  --color-background: #0b1120;
+  --color-foreground: #e5e7eb;
+  --color-card: #111827;
+  --color-muted: #1f2937;
+  --color-muted-foreground: #a1a8b3;
+  --color-border: #263244;
+  --color-ring: #38bdf8;
+  --color-primary: #0ea5e9;
+  --color-primary-foreground: #04131c;
+  --color-primary-soft: #0c2a3a;
+  --color-accent: #6366f1;
+  --color-accent-soft: #1e1b4b;
+  --color-success-text: #4ade80;
+  --color-success-soft: #0f2a1d;
+  --color-warning-text: #fbbf24;
+  --color-warning-soft: #2e1f07;
+  --color-danger-soft: #2d1414;
+  --color-sidebar: #070b16;
+  --color-sidebar-2: #0f172a;
+  --color-sidebar-foreground: #e5e7eb;
+  --color-sidebar-muted: #a1a8b3;
+  --color-sidebar-hover: rgb(255 255 255 / 0.06);
+  --color-sidebar-active: #0ea5e9;
+  --color-sidebar-active-foreground: #04131c;
+  --color-sidebar-line: rgb(255 255 255 / 0.08);
+  --color-grafik-ikincil: #374151;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -58,6 +160,7 @@ body {
   .rapor-yatay { page: yatay; }
   @page { size: A4; margin: 14mm; }
   body { background: #fff; color: #000; }
+  html[data-tema] { color-scheme: light; --color-background: #fff; --color-card: #fff; --color-foreground: #000; --color-muted-foreground: #3f3f46; --color-border: #d4d4d8; }
   table { font-size: 11px; }
   tr { break-inside: avoid; }
   thead { display: table-header-group; }

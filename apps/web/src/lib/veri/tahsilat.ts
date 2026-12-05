@@ -110,7 +110,7 @@ function planla(tah: TahSatiri[], odemeler: OdemeSatiri[], yeniId: string, ayar:
   return { kirilim, mahsuplar, avansKurus: r2.alacakBakiyesiKurus - r1.alacakBakiyesiKurus, motorTazminat, sonrasiBorcKurus: r2.borcBakiyesiKurus };
 }
 
-const NEDEN = "Mahsup sırası: önce en eski borç (vade), her borçta önce gecikme tazminatı sonra anapara; kalan fazla ödeme avans (340) olarak cariye alacak yazılır.";
+const NEDEN = "Mahsup sırası: önce en eski borç (vade), her borçta önce gecikme tazminatı sonra anapara; kalan fazla ödeme peşin ödeme (avans) olarak hesaba alacak yazılır.";
 
 // ---------------------------------------------------------------- bağlam (DB okuma)
 interface DaireBaglam {
@@ -121,7 +121,7 @@ interface DaireBaglam {
   cariler: { id: string; tur: string; ad: string; kisiId: string | null; aktif: boolean; kapanis: Date | null }[];
 }
 
-async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi: { daireKod?: string; cariId?: string }): Promise<DaireBaglam> {
+export async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi: { daireKod?: string; cariId?: string }): Promise<DaireBaglam> {
   let daire;
   if (girdi.cariId) {
     const cari = await c.cariHesap.findFirst({ where: { id: girdi.cariId, siteId } });
@@ -183,7 +183,7 @@ export async function tahsilatOnizle(g: TahsilatGirdi, bugun: string = BUGUN): P
   const p = planla(tah, [...od, { id: "__yeni__", tarih: g.tarih, tutarKurus: g.tutarKurus }], "__yeni__", ayarDonustur(site.ayar!));
   const uyarilar: string[] = [];
   if (tah.length === 0) uyarilar.push("Dairenin borcu yok; tutarın tamamı avans olarak yazılır.");
-  if (p.avansKurus > 0) uyarilar.push(`Tutar borcu aşıyor: ${p.avansKurus} kuruş fazla ödeme avans (340) olarak cariye alacak yazılır.`);
+  if (p.avansKurus > 0) uyarilar.push(`Tutar borcu aşıyor: fazla ${(p.avansKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺ peşin ödeme (avans) olarak hesaba alacak yazılır; sonraki borçlandırmada otomatik düşer.`);
   if (g.odeyenSifat === "KIRACI") uyarilar.push("Ödeme kiracı tarafından yapılıyor; kiracı ile malik arasındaki kira mahsubu taraflar arasındadır, site yönetimi mahsup hesaplamaz.");
   const ayniGun = od.filter((o) => o.tarih === g.tarih && o.tutarKurus === g.tutarKurus).length;
   if (ayniGun) uyarilar.push("Aynı gün aynı tutarda bir ödeme zaten kayıtlı; mükerrer giriş olmadığından emin olun.");
@@ -318,12 +318,16 @@ async function sonrakiMakbuzNo(tx: Istemci, siteId: string, yil: number): Promis
 }
 
 // ---------------------------------------------------------------- elle tahsilat
-export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): Promise<TahsilatSonuc> {
-  girdiDogrula(g, bugun);
+/** Tahsilat kaynağı seçenekleri (ödeme bildirimi onayı banka hareketini bağlayabilir). */
+export interface TahsilatSecenek { kaynak?: "MANUEL" | "BANKA"; bankaHareketId?: string; neden?: string }
+
+/**
+ * Tahsilatın tek-transaction gövdesi (Odeme + mahsup + TAHSILAT fişi + Makbuz + DenetimIzi). Çağıran transaction'ı açar:
+ * ödeme bildirimi onayı bildirim durumunu aynı transaction'da kapatır (yarım iş kalmaz).
+ */
+export async function tahsilatTx(tx: Istemci, siteId: string, g: TahsilatGirdi, bugun: string, sec: TahsilatSecenek = {}): Promise<TahsilatSonuc> {
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
-  const site = await siteGetir();
-  const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  {
     const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
     const kilit = ayarSatiri.kilitTarihi ? iso(ayarSatiri.kilitTarihi) : null;
     const b = await daireBaglami(tx, siteId, g);
@@ -338,8 +342,8 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
     const makbuzNo = await sonrakiMakbuzNo(tx, siteId, yil);
     const odeme = await tx.odeme.create({
       data: {
-        siteId, daireId: b.daireId, tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kaynak: "MANUEL", cariId: cari.id, kasaHesapId: kasa.kasaHesapId,
-        yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina,
+        siteId, daireId: b.daireId, tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kaynak: sec.kaynak ?? "MANUEL", cariId: cari.id, kasaHesapId: kasa.kasaHesapId,
+        yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, ...(sec.bankaHareketId ? { bankaHareketId: sec.bankaHareketId } : {}),
       },
     });
     const fisAciklama = `Tahsilat — ${b.daireKod}${aciklama ? `: ${aciklama}` : ""}`;
@@ -350,7 +354,7 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
     const mahsupToplam = c.kirilim.reduce((s, x) => s + x.tutarKurus, 0);
     await tx.denetimIzi.createMany({
       data: [
-        { siteId, tablo: "Odeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daire: b.daireKod, cariId: cari.id, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, fisNo: c.fisNo, avansKurus: c.avansKurus }), neden: aciklama || "Elle tahsilat" },
+        { siteId, tablo: "Odeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daire: b.daireKod, cariId: cari.id, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, fisNo: c.fisNo, avansKurus: c.avansKurus, ...(sec.bankaHareketId ? { bankaHareketId: sec.bankaHareketId } : {}) }), neden: sec.neden ?? (aciklama || "Elle tahsilat") },
         { siteId, tablo: "Makbuz", kayitId: makbuz.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ no: makbuzNoMetni(yil, makbuzNo), odemeId: odeme.id, tutarKurus: g.tutarKurus }), neden: "Tahsilat makbuzu" },
       ],
     });
@@ -359,7 +363,13 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
       odemeId: odeme.id, makbuzId: makbuz.id, makbuzNo: makbuzNoMetni(yil, makbuzNo), fisId: c.fisId, fisNo: c.fisNo, kirilim: c.kirilim,
       mahsupToplamKurus: mahsupToplam, avansKurus: c.avansKurus, kalanBorcKurus: kalan, ekFisSayisi: c.ekFis,
     };
-  }, yeniTx);
+  }
+}
+
+export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): Promise<TahsilatSonuc> {
+  girdiDogrula(g, bugun);
+  const site = await siteGetir();
+  return db.$transaction((tx) => tahsilatTx(tx, site.id, g, bugun), yeniTx);
 }
 
 // ---------------------------------------------------------------- iptal (ters fiş)
@@ -369,7 +379,16 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
   if (!gerekce || gerekce.trim().length < 3) throw new FinansHatasi("İptal gerekçesi zorunlu (en az 3 karakter).");
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => tahsilatIptalTx(tx, siteId, odemeId, gerekce, bugun), yeniTx);
+}
+
+/**
+ * tahsilatIptal gövdesi (açık transaction içinde; KY-B düzeltme talebi ters + yeni fişi tek transaction'da yazabilsin diye ayrıldı, mantık aynı).
+ * tersTarih: ters fişin tarihi (varsayılan bugun; kilitli dönem düzeltmesinde açık dönemin ilk günü).
+ */
+export async function tahsilatIptalTx(tx: Istemci, siteId: string, odemeId: string, gerekce: string, bugun: string, tersTarih: string = bugun): Promise<TahsilatIptalSonuc> {
+  {
+
     const o = await tx.odeme.findFirst({ where: { id: odemeId, siteId } });
     if (!o) throw new FinansHatasi("Ödeme bulunamadı.");
     if (o.durum === "IPTAL") throw new FinansHatasi("Bu ödeme zaten iptal edilmiş.");
@@ -382,7 +401,7 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
     if (fisRow.durum !== "AKTIF") throw new FinansHatasi(`Tahsilat fişi zaten ters edilmiş (durum: ${fisRow.durum}).`);
     const makbuz = await tx.makbuz.findUnique({ where: { odemeId } });
 
-    const ters = tersFis(fisDonustur(fisRow), gerekce, bugun, { kilitTarihi: kilit }).ters;
+    const ters = tersFis(fisDonustur(fisRow), gerekce, tersTarih, { kilitTarihi: kilit }).ters;
     ters.kaynakTur = "Odeme"; ters.kaynakId = odemeId; ters.siteId = siteId;
     const yazilan = await fisYaz(tx, siteId, ters, kilit);
     await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
@@ -399,7 +418,7 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
     await mahsupSenkronla(tx, siteId, b, ayarSatiri);
     const ek = await defterEsitle(tx, siteId, [o.daireId], bugun, odemeId, ayarSatiri, kilit, "Odeme");
     return { odemeId, makbuzNo: makbuz ? makbuzNoMetni(makbuz.yil, makbuz.no) : undefined, tersFisId: yazilan.id, tersFisNo: yazilan.no, ekFisSayisi: ek, kalanBorcKurus: await kalanBorc(tx, b, ayarSatiri, bugun) };
-  }, yeniTx);
+  }
 }
 
 // ---------------------------------------------------------------- makbuz (yazdırma)

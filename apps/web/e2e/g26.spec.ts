@@ -1,4 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 const EKRAN = "../../demo-ekran/g26";
 test.describe.configure({ mode: "serial" });
@@ -31,7 +33,7 @@ test("takvim: N eksik -> yapıldı -> N-1 (panel N-1) -> sıfırla -> N", async 
   expect(await panelSayi(page)).toBe(String(n));
   await page.goto("/takvim");
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/eksik-listesi-masaustu.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/eksik-listesi-masaustu.png`, fullPage: true });
 
   await page.getByRole("button", { name: /Yapıldı olarak işaretle: Asansör bakımı/ }).click();
   await page.getByLabel(/Belge adı/).fill("asansor-bakim-kasim.pdf");
@@ -52,7 +54,7 @@ test("takvim: ay gezinme, yükümlülükler sekmesi, şablondan ekle", async ({ 
   await sifirla(page);
   await page.getByTestId("ay-izgara").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("ay-baslik")).toHaveText("Kasım 2026");
-  await page.screenshot({ path: `${EKRAN}/ay-gorunumu-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/ay-gorunumu-masaustu.png` });
   await page.getByRole("button", { name: "Sonraki ay" }).click();
   await expect(page.getByTestId("ay-baslik")).toHaveText("Aralık 2026");
   await page.getByRole("button", { name: "Önceki ay" }).click();
@@ -67,7 +69,7 @@ test("takvim: ay gezinme, yükümlülükler sekmesi, şablondan ekle", async ({ 
   await page.getByLabel(/Yangın söndürme tüpleri/).check();
   await page.getByTestId("sablon-ekle").click();
   await expect(page.getByTestId("yukumluluk-tablosu").locator("tbody tr")).toHaveCount(once + 1);
-  await page.screenshot({ path: `${EKRAN}/yukumlulukler-masaustu.png` });
+  await ekranKaydet(page, { path: `${EKRAN}/yukumlulukler-masaustu.png` });
   await sifirla(page);
   await page.getByRole("tab", { name: "Yükümlülükler" }).click();
   await expect(page.getByTestId("yukumluluk-tablosu").locator("tbody tr")).toHaveCount(once);
@@ -77,5 +79,5 @@ test("takvim mobil ekran görüntüleri", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await sifirla(page);
   await page.waitForLoadState("networkidle");
-  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `${EKRAN}/takvim-mobil.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/takvim-mobil.png`, fullPage: true });
 });

@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 // V2-01/02: Borçlandır + Cari. Her adım demo durumunu geri alma ile eski haline getirir.
 const EKRAN = "../../demo-ekran/v201";
@@ -38,7 +40,7 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await page.getByTestId("onizle").click();
   await expect(page.getByTestId("onizleme-toplam")).toHaveAttribute("data-kurus", "4800000");
   await expect(page.getByTestId("onizleme-engel")).toHaveCount(0);
-  await page.screenshot({ path: `${EKRAN}/onizleme.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/onizleme.png`, fullPage: true });
 
   // Uygula -> onay penceresi
   await page.getByTestId("uygula").click();
@@ -52,7 +54,7 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await expect(page.getByTestId("onizleme-engel")).toContainText(/zaten|mükerrer|çift/i);
   await expect(page.locator('[data-testid="onizleme-satir"][data-mukerrer="1"]').first()).toBeVisible();
   await expect(page.getByTestId("uygula")).toBeDisabled();
-  await page.screenshot({ path: `${EKRAN}/mukerrer.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mukerrer.png`, fullPage: true });
 
   // B-7 arttı
   const net1 = await b7Net(page);
@@ -60,7 +62,7 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
 
   // Geri al (geçmişten, gerekçe zorunlu)
   await geriAlGecmisten(page, "Aralık 2026 aidatı");
-  await page.screenshot({ path: `${EKRAN}/gecmis.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/gecmis.png`, fullPage: true });
   expect(await b7Net(page)).toBe(458978);
 
   // Bekleyen taslaklar: seed taslağı varsa önizlenir (onaylanmaz; demo için korunur)
@@ -70,7 +72,7 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   if (await seed.count()) {
     await seed.getByTestId("taslak-onizle").click();
     await expect(seed.getByTestId("taslak-ne-olacak")).toContainText(/daireye toplam/);
-    await page.screenshot({ path: `${EKRAN}/taslak.png`, fullPage: true });
+    await ekranKaydet(page, { path: `${EKRAN}/taslak.png`, fullPage: true });
   }
 
   // Zamanlanmış işlem oluştur (ileri tarih) -> bekleyenlerde görünür -> onayla -> geri al
@@ -104,12 +106,12 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await expect(page.getByTestId("planlar")).toBeVisible();
   await page.getByTestId("plan-yeni").click();
   await expect(page.getByLabel("Her ayın kaçında taslak hazırlansın?")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/planlar.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/planlar.png`, fullPage: true });
 
   // Mobil
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/borclandir");
-  await page.screenshot({ path: `${EKRAN}/mobil-borclandir.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-borclandir.png`, fullPage: true });
 });
 
 test("V2-02 cari: kiracılar, borçlular, B-7 ekstresi, yazdır görünümü", async ({ page }) => {
@@ -129,7 +131,7 @@ test("V2-02 cari: kiracılar, borçlular, B-7 ekstresi, yazdır görünümü", a
   await expect(page).toHaveURL(/\/cari\/.+/);
   await expect(page.getByTestId("ekstre-kapanis")).toContainText("4.589,78 ₺");
   expect(await page.getByTestId("ekstre-satir").count()).toBeGreaterThan(0);
-  await page.screenshot({ path: `${EKRAN}/ekstre.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/ekstre.png`, fullPage: true });
 
   // Dönem filtresi: boş aralık -> boş durum
   const url = page.url().split("?")[0]!;
@@ -142,10 +144,10 @@ test("V2-02 cari: kiracılar, borçlular, B-7 ekstresi, yazdır görünümü", a
   await expect(page.getByTestId("yazdir-baslik")).toBeVisible();
   await expect(page.getByTestId("yazdir-baslik")).toContainText("Cari Hesap Ekstresi");
   await expect(page.getByRole("navigation", { name: "Ana menü" })).toBeHidden();
-  await page.screenshot({ path: `${EKRAN}/yazdir.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/yazdir.png`, fullPage: true });
   await page.emulateMedia({ media: "screen" });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url);
-  await page.screenshot({ path: `${EKRAN}/mobil-ekstre.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-ekstre.png`, fullPage: true });
 });

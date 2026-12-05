@@ -450,6 +450,8 @@ export async function borclandirmaGeriAl(islemId: string, gerekce: string, bugun
     if (!islem) throw new BorclandirmaHatasi("İşlem bulunamadı.");
     if (islem.durum === "GERI_ALINDI") throw new BorclandirmaHatasi("Bu işlem zaten geri alınmış.");
     if (islem.durum !== "UYGULANDI" || !islem.fisId) throw new BorclandirmaHatasi(`Yalnız uygulanmış işlem geri alınabilir (durum: ${islem.durum}).`);
+    // KY-B: düzeltme talebiyle tek satırı düzeltilmiş işlem toplu geri alınamaz (satırın payı kısmi ters fişle zaten çevrildi; çift ters olur).
+    if (await tx.tahakkuk.count({ where: { siteId, islemId, durum: "IPTAL" } })) throw new BorclandirmaHatasi("Bu işlemde düzeltme talebiyle iptal edilmiş borç satırı var; toplu geri alınamaz. Kalan satırları tek tek düzeltin.");
     const tah = await tx.tahakkuk.findMany({ where: { siteId, islemId, durum: "AKTIF" }, include: { daire: { include: { blok: true } } } });
     const mahsuplu = await tx.mahsup.findMany({ where: { siteId, durum: "AKTIF", tahakkukId: { in: tah.map((t) => t.id) } }, select: { tahakkukId: true } });
     if (mahsuplu.length) {

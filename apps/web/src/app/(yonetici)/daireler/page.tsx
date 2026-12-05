@@ -9,43 +9,69 @@ import { BUGUN, daireleriGetir } from "@/lib/veri/daireler";
 import { YAS_DILIMLERI, yasKodMu, yasKodu } from "@/lib/veri/panel";
 import { Badge } from "@/components/ui/badge";
 import { daireHukukDurumuGetir } from "@/lib/veri/hukuk-actions";
-import { Building2 } from "lucide-react";
+import { ListeCubugu, Sayfalama } from "@/components/liste/liste-cubugu";
+import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
+import { kurusToplam } from "@sitezeka/hesap";
+import { ara, listeDurumu, sayfala } from "@/lib/liste";
+import { Building2, Tag } from "lucide-react";
 
 const BLOKLAR = ["A", "B", "C"] as const;
 
 export const dynamic = "force-dynamic";
 
-export default async function DairelerSayfasi({ searchParams }: { searchParams: Promise<{ blok?: string; yas?: string }> }) {
-  const { blok, yas } = await searchParams;
+export default async function DairelerSayfasi({ searchParams }: { searchParams: Promise<{ blok?: string; yas?: string; durum?: string; q?: string; sayfa?: string; adet?: string }> }) {
+  const sp = await searchParams;
+  const { blok, yas } = sp;
+  const ld = listeDurumu(sp);
+  const gecikmisSecili = sp.durum === "gecikmis";
   const yasSecili = yasKodMu(yas) ? YAS_DILIMLERI.find((d) => d.kod === yas)! : undefined;
   const secili = BLOKLAR.find((b) => b === blok);
   const liste = (await daireleriGetir()).filter((d) => !secili || d.blok === secili)
-    .filter((d) => !yasSecili || d.bakiye.borclar.some((b) => b.anaparaKurus > 0 && yasKodu(b.vade, BUGUN) === yasSecili.kod));
+    .filter((d) => !yasSecili || d.bakiye.borclar.some((b) => b.anaparaKurus > 0 && yasKodu(b.vade, BUGUN) === yasSecili.kod))
+    .filter((d) => !gecikmisSecili || d.gecikmis);
+  const aranan = ara(liste, ld.q, (d) => `${d.id} ${d.sakin}`);
+  const sayfa = sayfala(aranan, ld);
+  const korunan = { blok: secili, yas: yasSecili?.kod, durum: gecikmisSecili ? "gecikmis" : undefined, q: ld.q || undefined, adet: sp.adet };
 
   const hukuk = await daireHukukDurumuGetir();
   const icrada = new Set(hukuk.ok ? Object.entries(hukuk.durumlar).filter(([, v]) => v.asama === "ICRADA").map(([k]) => k) : []);
 
-  const satirlar = liste.map((d) => {
+  const satirlar = sayfa.satirlar.map((d) => {
     const durum: OdemeDurumu = d.borcKurus === 0 ? "ODENDI" : d.gecikmis ? "GECIKMIS" : "BEKLIYOR";
     return { d, borc: d.borcKurus, durum };
   });
 
   return (
     <>
-      <SayfaBasligi baslik="Daireler" aciklama={`${liste.length} daire. Bir daireye tıklayarak kalem kalem borç durumunu görün.`} />
+      <SayfaBasligi baslik="Daireler" aciklama={`${aranan.length} daire. Bir daireye tıklayarak kalem kalem borç durumunu görün.`}>
+        {/* Toplu işlem: satırlardaki kutular bu forma bağlıdır (form="daire-secim"); seçilenler GET ile etiket ekranına gider. */}
+        <form id="daire-secim" method="get" action="/hukuk/adres-etiketi">
+          <button type="submit" data-testid="toplu-etiket" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted">
+            <Tag className="size-4" aria-hidden /> Seçilenlere adres etiketi
+          </button>
+        </form>
+      </SayfaBasligi>
       {yasSecili && (
         <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-soft px-3 py-2 text-sm" data-testid="yas-filtre">
           Filtre: <strong>{yasSecili.ad}</strong> vadeli açık borcu olan daireler.
           <LinkButton href="/daireler" variant="ghost" size="sm">Filtreyi kaldır</LinkButton>
         </p>
       )}
+      {gecikmisSecili && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-soft px-3 py-2 text-sm" data-testid="gecikmis-filtre">
+          Filtre: <strong>gecikmiş daireler</strong>.
+          <LinkButton href="/daireler" variant="ghost" size="sm">Filtreyi kaldır</LinkButton>
+        </p>
+      )}
+      <ListeCubugu yol="/daireler" q={ld.q} korunan={{ blok: secili, yas: yasSecili?.kod, durum: korunan.durum, adet: sp.adet }} aramaYer="Daire no veya sakin adı ara…"
+        excel={{ baslik: "Daireler", dosya: "daireler", sutunlar: [{ ad: "Daire", tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Güncel borç", tur: "TUTAR", topla: true }], satirlar: aranan.map((d) => [d.id, d.sakin, d.borcKurus]) }} />
       <nav aria-label="Blok filtresi" className="mb-4 flex flex-wrap gap-2">
         {[{ k: undefined, ad: "Tümü" }, ...BLOKLAR.map((b) => ({ k: b, ad: `${b} Blok` }))].map(({ k, ad }) => {
           const aktif = k === secili;
           return (
             <LinkButton
               key={ad}
-              href={`/daireler${k || yasSecili ? "?" : ""}${[k ? `blok=${k}` : "", yasSecili ? `yas=${encodeURIComponent(yasSecili.kod)}` : ""].filter(Boolean).join("&")}`}
+              href={`/daireler${k || yasSecili || gecikmisSecili || ld.q ? "?" : ""}${[k ? `blok=${k}` : "", yasSecili ? `yas=${encodeURIComponent(yasSecili.kod)}` : "", gecikmisSecili ? "durum=gecikmis" : "", ld.q ? `q=${encodeURIComponent(ld.q)}` : ""].filter(Boolean).join("&")}`}
               variant={aktif ? "default" : "outline"}
               size="sm"
               aria-current={aktif ? "true" : undefined}
@@ -57,7 +83,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
         })}
       </nav>
 
-      {satirlar.length === 0 ? (
+      {aranan.length === 0 ? (
         <BosDurum ikon={Building2} baslik="Bu blokta daire yok" aciklama="Başka bir blok seçin ya da filtreyi kaldırın." eylem={{ href: "/daireler", etiket: "Tümünü göster" }} />
       ) : (
         <Card className="overflow-hidden">
@@ -65,6 +91,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
             <caption className="sr-only">Daire listesi</caption>
             <THead>
               <TR className="hover:bg-transparent">
+                <TH className="w-12"><span className="sr-only">Etiket için seç</span></TH>
                 <TH>Daire</TH>
                 <TH className="hidden sm:table-cell">Sakin</TH>
                 <TH>Durum</TH>
@@ -75,6 +102,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
             <TBody>
               {satirlar.map(({ d, borc, durum }) => (
                 <TR key={d.id}>
+                  <TD><input type="checkbox" form="daire-secim" name="daireler" value={d.id} className="size-5" aria-label={`${d.id} dairesini adres etiketi için seç`} data-testid="daire-sec" /></TD>
                   <TD className="font-semibold whitespace-nowrap">{d.id}{icrada.has(d.id) && <Badge tone="warning" className="ml-2" data-testid="icrada-rozet">İcrada</Badge>}</TD>
                   <TD className="hidden sm:table-cell">{d.sakin}</TD>
                   <TD><DurumRozeti durum={durum} /></TD>
@@ -93,6 +121,8 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
           </Table>
         </Card>
       )}
+      <ToplamCubugu adet={aranan.length} toplamlar={[{ etiket: "Güncel borç", kurus: kurusToplam(aranan.map((d) => d.borcKurus)) }]} />
+      <Sayfalama yol="/daireler" korunan={korunan} s={sayfa} />
     </>
   );
 }

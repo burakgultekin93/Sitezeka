@@ -116,13 +116,16 @@ export function tlYaz(kurus: number): string {
   return `${kurus < 0 ? "-" : ""}${tam},${String(m % 100).padStart(2, "0")} ₺`;
 }
 
-/** (şimdi − önceki) / önceki, % cinsinden 1 ondalık, yarım yukarı (mutlak değerde). Önceki 0 ise null. */
+/** Bundan büyük değişim yüzdesi yanıltıcıdır (%1000 ve üstü); yüzde yerine "ilk dönem" gösterilir. */
+export const YUZDE_TAVAN = 1000;
+/** (şimdi − önceki) / önceki, % cinsinden 1 ondalık, yarım yukarı (mutlak değerde). Önceki 0 ya da önceki çok küçük olduğundan sonuç ≥ %1000 ise null ("ilk dönem"). */
 export function yuzdeDegisim(simdi: number, onceki: number): number | null {
   if (onceki === 0) return null;
   const fark = simdi - onceki;
   const pay = Math.abs(fark), payda = Math.abs(onceki);
   const onda = Math.floor((pay * 2000 + payda) / (2 * payda));
   const v = (fark < 0 ? -onda : onda) / 10;
+  if (Math.abs(v) >= YUZDE_TAVAN) return null;
   return v === 0 ? 0 : v;
 }
 /** 18.04 -> "%18,0" */

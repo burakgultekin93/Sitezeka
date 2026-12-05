@@ -196,6 +196,14 @@ describe("aktarimOnizle", () => {
     const a = aktarimOnizle("DAIRE_MALIK", satirlar(["A", "1", "x", 100, 85]), es, m, { mod: "ATLA" });
     expect(a.atlanan).toBe(1); expect(a.eklenecek).toBe(0); expect(a.uygulanabilir).toBe(false);
   });
+  it("arsa payı dolu (eşit 1/N) dairelerde dosyadaki arsa payı atlanır: sayılı uyarı", () => {
+    const m = mevcut(2, {});
+    m.daireler[0]!.arsaPayi = 1; m.daireler[0]!.arsaPayiPayda = 2; m.daireler[1]!.arsaPayi = 1; m.daireler[1]!.arsaPayiPayda = 2;
+    const o = aktarimOnizle("DAIRE_MALIK", satirlar(["A", "1", "x", 100, 85], ["A", "2", "y", 100, 90]), es, m, { arsaPayiPayda: 1000 });
+    expect(o.genelUyarilar.some((u) => u.includes("2 satırın arsa payı atlanacak"))).toBe(true);
+    const a = aktarimOnizle("DAIRE_MALIK", satirlar(["A", "1", "x", 100, 85]), es, m, { mod: "ATLA" });
+    expect(a.genelUyarilar.some((u) => u.includes("1 satırın arsa payı atlanacak"))).toBe(true);
+  });
   it("rol bazlı satırlar (Yönetimcell) aynı daireyi birleştirir", () => {
     const e2 = { blok: 0, daire: 1, adSoyad: 2, rol: 3 };
     const o = aktarimOnizle("DAIRE_MALIK", satirlar(["A", "1", "Ali D.", "Malik"], ["A", "1", "Veli D.", "Kiracı"], ["A", "2", "Ayşe D.", "Malik"]), e2, bos);

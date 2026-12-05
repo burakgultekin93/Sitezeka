@@ -1,3 +1,4 @@
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { SayacEkrani } from "@/components/sayac/sayac-ekrani";
 import { sayacDagitimlar, sayacOkumalar } from "@/lib/veri/sayac-actions";
@@ -16,7 +17,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <SayfaBasligi baslik="Sayaç ve yakıt" aciklama="Daire sayaç okumalarını girin, yakıt faturasını daireler arasında paylaştırın. Önce önizlersiniz; onaylamadan borç yazılmaz." />
-      <SayacEkrani key={donem} donem={donem} donemler={DONEMLER} canliDonem={CANLI_DONEM} liste={okuma.liste} dagitimlar={dagitim.dagitimlar} />
+      <SayacEkrani key={donem} donem={donem} donemler={DONEMLER} canliDonem={CANLI_DONEM} liste={okuma.liste} dagitimlar={dagitim.dagitimlar} demo={demoModuAcik()} />
     </>
   );
 }

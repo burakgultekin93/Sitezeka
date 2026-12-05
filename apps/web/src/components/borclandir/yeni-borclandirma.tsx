@@ -1,6 +1,8 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { CheckCircle2, Eye, Megaphone, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -75,7 +77,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
       if (!s.ok) { setHata(s.hata); return; }
       setSonuc({ s: s.sonuc, ad: on.girdi.aciklama, daire: on.daireSayisi });
       setOn(null);
-      router.refresh();
+      sonraYenile(router);
     });
   }
 
@@ -116,7 +118,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Alan etiket="Dönem" htmlFor="b-donem" ipucu="Borcun ait olduğu ay."><Input id="b-donem" type="month" value={f.donem} onChange={(e) => guncelle({ donem: e.target.value })} /></Alan>
-            <Alan etiket="Son ödeme tarihi (vade)" htmlFor="b-vade" ipucu="Bu tarihten sonra gecikme bedeli işlemeye başlar."><Input id="b-vade" type="date" value={f.vade} onChange={(e) => guncelle({ vade: e.target.value })} /></Alan>
+            <Alan etiket="Son ödeme tarihi (vade)" htmlFor="b-vade" ipucu="Bu tarihten sonra gecikme bedeli işlemeye başlar."><TarihAlani id="b-vade" value={f.vade} onChange={(e) => guncelle({ vade: e.target.value })} /></Alan>
             <Alan etiket="Nasıl dağıtılsın?" htmlFor="b-yontem" ipucu={YONTEM_ACIKLAMA[f.yontem]}>
               <Select id="b-yontem" value={f.yontem} onChange={(e) => guncelle({ yontem: e.target.value as BorcYontemi })}>
                 {YONTEMLER.filter((y) => y !== "AIDAT_GRUBU" || f.tur === "AIDAT").map((y) => <option key={y} value={y}>{YONTEM_ADI[y]}</option>)}
@@ -142,7 +144,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <Alan etiket="Açıklama" htmlFor="b-aciklama" ipucu="Boş bırakırsanız otomatik yazılır (ör. Aralık 2026 aidatı)."><Input id="b-aciklama" maxLength={200} value={f.aciklama} onChange={(e) => guncelle({ aciklama: e.target.value })} /></Alan>
               <Alan etiket="Genel kurul karar no" htmlFor="b-karar" ipucu={f.tur === "AIDAT" && !f.kararNo.trim() ? "Aidat tutarı genel kurul kararına dayanmalı; karar numarasını yazmanız önerilir." : undefined}><Input id="b-karar" maxLength={60} value={f.kararNo} onChange={(e) => guncelle({ kararNo: e.target.value })} /></Alan>
-              <Alan etiket="İleri tarihte uygula" htmlFor="b-ileri" ipucu="Boş bırakırsanız hemen uygulanır. Gelecek bir tarih verirseniz Zamanlandı olarak bekler."><Input id="b-ileri" type="date" value={f.uygulamaTarihi} onChange={(e) => guncelle({ uygulamaTarihi: e.target.value })} /></Alan>
+              <Alan etiket="İleri tarihte uygula" htmlFor="b-ileri" ipucu="Boş bırakırsanız hemen uygulanır. Gelecek bir tarih verirseniz Zamanlandı olarak bekler."><TarihAlani id="b-ileri" value={f.uygulamaTarihi} onChange={(e) => guncelle({ uygulamaTarihi: e.target.value })} /></Alan>
             </div>
           </details>
 
@@ -183,7 +185,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
           </>
         )}
       </Pencere>
-      <GeriAlPenceresi hedef={geriAl} kapat={() => setGeriAl(null)} bitti={(m) => { setGeriAl(null); setSonuc(null); setGeriMesaj(m); router.refresh(); }} />
+      <GeriAlPenceresi hedef={geriAl} kapat={() => setGeriAl(null)} bitti={(m) => { setGeriAl(null); setSonuc(null); setGeriMesaj(m); sonraYenile(router); }} />
     </div>
   );
 }

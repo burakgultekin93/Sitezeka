@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { ArrowLeft, ArrowRight, Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { demoSifirla } from "@/lib/veri/genel-kurul-actions";
@@ -27,7 +28,7 @@ export function Sihirbaz({ veri }: { veri: GenelKurulEkranVeri }) {
       try {
         const s = await is();
         setHaber({ ok: s.ok, mesaj: s.ok ? (s.mesaj ?? basariMesaji ?? "Kaydedildi.") : (s.hata ?? "İşlem tamamlanamadı.") });
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setHaber({ ok: false, mesaj: "İşlem tamamlanamadı. Hiçbir şey kaydedilmedi; tekrar deneyin." });
       }

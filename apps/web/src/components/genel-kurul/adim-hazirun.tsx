@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, Download, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -51,7 +52,7 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
         const s = await is();
         setHatalar((h) => { const y = { ...h }; if (s.ok) delete y[kod]; else y[kod] = s.hata ?? "Kaydedilemedi."; return y; });
         if (s.ok) { setVekilAcik(null); setHaber(null); }
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setHatalar((h) => ({ ...h, [kod]: "Kaydedilemedi. Tekrar deneyin." }));
       }

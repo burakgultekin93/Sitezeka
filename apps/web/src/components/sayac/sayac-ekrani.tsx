@@ -1,7 +1,9 @@
 "use client";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Eye, Info, Undo2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,8 +27,9 @@ const milli = (m: string) => { const [t = "0", o = ""] = m.replace(",", ".").spl
 const okumaGoster = (m: string) => m.replace(".", ",");
 const metin = (n: number) => `${Math.floor(n / 1000)},${String(n % 1000).padStart(3, "0")}`;
 
-export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: { donem: string; donemler: string[]; canliDonem: string; liste: OkumaListesi; dagitimlar: DagitimKaydi[] }) {
+export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar, demo = true }: { demo?: boolean; donem: string; donemler: string[]; canliDonem: string; liste: OkumaListesi; dagitimlar: DagitimKaydi[] }) {
   const router = useRouter();
+  const ol = useListe(liste.satirlar, (x) => `${x.daireKod} ${x.seriNo ?? ""}`, 50);
   const salt = donem !== canliDonem; // Kasım ve öncesi: salt görüntü
   const uygulanan = dagitimlar.find((d) => d.durum === "UYGULANDI") ?? null;
   const kilitli = liste.kilitli || !!uygulanan;
@@ -51,7 +54,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     const o: Record<string, string> = {};
     liste.satirlar.forEach((s, i) => { if (s.yeni === null) o[s.sayacId] = metin(milli(s.onceki) + (150 + (i % 9) * 11 + (i === 11 ? 600 : 0)) * 1000); });
     setGirdi(o);
-    bildir("ok", "Örnek okumalar dolduruldu (sahte veri). Kaydetmeden önce gözden geçirin.");
+    bildir("ok", demo ? "Örnek okumalar dolduruldu (sahte veri). Kaydetmeden önce gözden geçirin." : "Örnek okumalar dolduruldu. Kaydetmeden önce gözden geçirin.");
   };
 
   const kaydet = () => basla(async () => {
@@ -61,7 +64,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     if (!s.ok) return bildir("hata", s.hata);
     setGirdi({});
     bildir("ok", `${s.sonuc.kaydedilen} okuma kaydedildi${s.sonuc.guncellenen ? `, ${s.sonuc.guncellenen} güncellendi` : ""}${s.sonuc.uyarilar.length ? `. ${s.sonuc.uyarilar.length} dairede olağandışı tüketim var, kontrol edin.` : "."}`);
-    router.refresh();
+    sonraYenile(router);
   });
 
   const girdiYap = (): DagitimGirdisi | null => {
@@ -85,7 +88,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     if (!s.ok) return bildir("hata", s.hata);
     setOnizleme(null);
     bildir("ok", `Yakıt payı ${s.sonuc.borclandirma.tahakkukSayisi} daireye borç olarak yazıldı. İsterseniz aşağıdan geri alabilirsiniz.`);
-    router.refresh();
+    sonraYenile(router);
   });
   const geriAl = () => basla(async () => {
     if (!geriAlId) return;
@@ -93,7 +96,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     if (!s.ok) return bildir("hata", s.hata);
     setGeriAlId(null); setGerekce("");
     bildir("ok", "Dağıtım geri alındı; borçlar silindi, okumalar yeniden düzenlenebilir.");
-    router.refresh();
+    sonraYenile(router);
   });
 
   return (
@@ -136,7 +139,8 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
         {kilitli && !salt && <p className="border-b border-border bg-muted px-4 py-2 text-sm text-muted-foreground">Bu dönem borçlandırıldı; okumalar kilitli. Düzeltmek için önce aşağıdan dağıtımı geri alın.</p>}
         {liste.satirlar.length === 0 ? (
           <div className="p-4"><BosDurum ikon={Info} baslik="Henüz sayaç tanımlı değil" aciklama="Daireler için ısı sayacı eklendiğinde okumalar burada listelenir." /></div>
-        ) : (
+        ) : (<>
+          <div className="px-4 pt-3"><ListeAraclari liste={ol} aramaYer="Daire no ara…" excel={{ baslik: `Sayaç okumaları ${donemAdi(donem)}`, dosya: `sayac-okumalari-${donem}`, sutunlar: [{ ad: "Daire", tur: "METIN" }, { ad: "Önceki okuma", tur: "METIN" }, { ad: "Yeni okuma", tur: "METIN" }, { ad: "Tüketim", tur: "METIN" }], satirlar: ol.suzulen.map((x) => [x.daireKod, okumaGoster(x.onceki), x.yeni !== null ? okumaGoster(x.yeni) : "", x.tuketim !== null ? okumaGoster(x.tuketim) : ""]) }} /></div>
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full min-w-[40rem] text-sm">
               <caption className="sr-only">{donemAdi(donem)} sayaç okumaları</caption>
@@ -144,7 +148,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
                 <tr><th scope="col" className="px-4 py-2 font-medium">Daire</th><th scope="col" className="px-4 py-2 text-right font-medium">Önceki okuma</th><th scope="col" className="px-4 py-2 text-right font-medium">Yeni okuma</th><th scope="col" className="px-4 py-2 text-right font-medium">Tüketim</th><th scope="col" className="px-4 py-2 font-medium">Durum</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {liste.satirlar.map((s) => {
+                {ol.gorunen.map((s) => {
                   const giren = girdi[s.sayacId] ?? "";
                   return (
                     <tr key={s.sayacId} data-testid="okuma-satir" data-daire={s.daireKod} data-uyari={s.uyari ? s.uyari.seviye : undefined}>
@@ -165,7 +169,8 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
               </tbody>
             </table>
           </div>
-        )}
+        </>)}
+        <div className="px-4"><ListeAltBilgi liste={ol} /></div>
         <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">Uyarı işareti: tüketim son aylık ortalamanın 3 katı ve üstüyse ya da çok düşükse çıkar. Okumayı kontrol edin; kayıt yine de yapılabilir.</p>
       </section>
 

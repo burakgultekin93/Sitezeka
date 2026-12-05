@@ -1,9 +1,10 @@
 // V2-09: giriş (telefon + tek kullanımlık kod), imzalı httpOnly cookie oturumu, aktif site, rol yetkileri.
-// SMS YOK: DEMO_MODE açıkken kod ekranda gösterilmek üzere döner; kapalıyken "SMS sağlayıcı tanımlı değil".
+// SMS YOK: DEMO_MODE açıkken kod ekranda gösterilmek üzere döner; kapalıyken (pilot) kodu yönetici `pnpm pilot:kod` ile üretir ve elle iletir.
 // Yalnızca sunucuda içe aktarın. Oturum yoksa ve DEMO_MODE açıksa istek "demo yönetici" (Kalevar) sayılır.
 import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { telefonNormallestir } from "@/lib/telefon";
 import {
   OTURUM_COOKIE, OTURUM_SURESI_MS, ROL_ADI, SITE_COOKIE, aktifRolSec, demoModuAcik, hmacHex, jetonDogrula, jetonImzala,
   type Jeton, type Rol, type RolKaydi,
@@ -24,13 +25,7 @@ export interface OturumRol { siteId: string; siteAd: string; rol: Rol; daireId: 
 export interface Oturum { kullaniciId: string; ad: string; telefon: string; roller: OturumRol[] }
 export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean }
 
-/** "0555 000 00 01", "+90 555 000 00 01", "5550000001" -> "05550000001"; geçersizse null. */
-export function telefonNormallestir(t: string): string | null {
-  let d = String(t ?? "").replace(/\D/g, "");
-  if (d.startsWith("90") && d.length === 12) d = d.slice(1);
-  if (d.length === 10 && d.startsWith("5")) d = "0" + d;
-  return /^05\d{9}$/.test(d) ? d : null;
-}
+export { telefonNormallestir };
 
 async function cerezler() {
   try { return await cookies(); } catch { return null; } // istek dışı (script/test) -> çerez yok
@@ -42,9 +37,13 @@ export type KodGonderSonuc = { ok: true; demoKod?: string; sonGecerlilik: string
 
 /** DEMO: kod yanıtta (ekranda gösterilmek üzere) döner; gerçek SMS gönderilmez. */
 export async function kodGonder(telefon: string): Promise<KodGonderSonuc> {
-  if (!demoModuAcik()) return { ok: false, hata: "SMS sağlayıcı tanımlı değil; kod gönderilemiyor." };
   const t = telefonNormallestir(telefon);
   if (!t) return { ok: false, hata: "Telefon numarası geçersiz (örn. 0555 000 00 01)." };
+  if (!demoModuAcik()) {
+    // PIL-A pilot girişi: SMS YOK. Kod yönetici tarafından `pnpm pilot:kod <telefon>` ile üretilip elle iletilir.
+    // Numaranın kayıtlı olup olmadığı sızdırılmaz (hep aynı yanıt); kod adımında doğrulanır.
+    return { ok: true, sonGecerlilik: new Date(Date.now() + KOD_OMRU_MS).toISOString() };
+  }
   const k = await db.kullanici.findUnique({ where: { telefon: t } });
   if (!k || !k.aktif) return { ok: false, hata: "Bu telefona kayıtlı aktif bir kullanıcı yok." };
   const simdi = new Date();
@@ -192,13 +191,13 @@ export async function yetkiKontrol(izinli: Rol[]): Promise<AktifBaglam> {
 /** Her yazma action'ının ilk satırı: yalnız YONETICI yazabilir (denetçi/kurul/sakin reddedilir). */
 export const yazmaYetkisi = () => yetkiKontrol(["YONETICI"]);
 /** Okuma: yönetici + denetçi (kurul üyesi yalnız rapor/genel kurul, sakin yalnız kendi portalı). */
-export const okumaYetkisi = () => yetkiKontrol(["YONETICI", "DENETCI"]);
+export const okumaYetkisi = () => yetkiKontrol(["YONETICI", "DENETCI", "KULLANICI"]);
 
 /** Sakin portalı: sakin yalnız kendi dairesine; yönetici/denetçi (ve demo) her daireye bakabilir; kurul üyesi bakamaz. */
 export async function sakinErisimi(daireKod: string, yazma = false): Promise<AktifBaglam> {
-  const b = await yetkiKontrol(["YONETICI", "DENETCI", "SAKIN"]);
+  const b = await yetkiKontrol(["YONETICI", "DENETCI", "SAKIN", "KULLANICI"]);
   if (b.roller.includes("YONETICI")) return b;
-  if (b.roller.includes("DENETCI")) {
+  if (b.roller.includes("DENETCI") || b.roller.includes("KULLANICI")) { // KULLANICI: okur, yazamaz (yazma izinle action'larda)
     if (yazma) throw new YetkiHatasi(DENETCI_MESAJI);
     return b;
   }
@@ -221,12 +220,13 @@ export async function yetkiMesaji(izinli: Rol[] = ["YONETICI"]): Promise<string 
   }
 }
 
-export interface KullaniciGostergesi { giris: boolean; demo: boolean; ad: string; rol: Rol; rolAdi: string; siteId: string; siteAd: string; telefon: string | null }
+/** rol: menü rolü (MenuRol; KULLANICI için geçici olarak DENETCI menüsü — frontend KULLANICI menüsünü ekleyince gercekRol kullanılır). gercekRol: oturumdaki gerçek rol. */
+export interface KullaniciGostergesi { giris: boolean; demo: boolean; ad: string; rol: Exclude<Rol, "KULLANICI">; gercekRol: Rol; rolAdi: string; siteId: string; siteAd: string; telefon: string | null }
 
 /** Sağ üst kullanıcı/rol göstergesi için tek çağrı. Oturum yoksa (DEMO): "Demo yönetici" olarak giris=false döner. */
 export async function kullaniciGostergesi(): Promise<KullaniciGostergesi> {
   const b = await aktifBaglam();
   const site = await db.site.findUnique({ where: { id: b.siteId }, select: { ad: true } });
-  const rol = (["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN"] as Rol[]).find((r) => b.roller.includes(r)) ?? "YONETICI";
-  return { giris: !!b.oturum, demo: demoModuAcik(), ad: b.oturum?.ad ?? "Demo yönetici", rol, rolAdi: ROL_ADI[rol], siteId: b.siteId, siteAd: site?.ad ?? "", telefon: b.oturum?.telefon ?? null };
+  const rol = (["YONETICI", "KULLANICI", "KURUL_UYESI", "DENETCI", "SAKIN"] as Rol[]).find((r) => b.roller.includes(r)) ?? "YONETICI";
+  return { giris: !!b.oturum, demo: demoModuAcik(), ad: b.oturum?.ad ?? "Demo yönetici", rol: rol === "KULLANICI" ? "DENETCI" : rol, gercekRol: rol, rolAdi: ROL_ADI[rol], siteId: b.siteId, siteAd: site?.ad ?? "", telefon: b.oturum?.telefon ?? null };
 }

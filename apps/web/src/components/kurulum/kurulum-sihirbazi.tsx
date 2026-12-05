@@ -42,10 +42,10 @@ function Secenek<T extends string>({ deger, secili, onSec, baslik, aciklama, dev
 
 const sayiOku = (v: string) => (v.trim() === "" ? NaN : Number(v));
 
-export function KurulumSihirbazi() {
+export function KurulumSihirbazi({ demo = true }: { demo?: boolean }) {
   const router = useRouter();
   const [adim, setAdim] = React.useState(1);
-  const [g, setG] = React.useState<KurulumGirdi>(varsayilanGirdi);
+  const [g, setG] = React.useState<KurulumGirdi>(() => ({ ...varsayilanGirdi(), ...(demo ? {} : { arsaPayi: "sonra" as const }) }));
   const [hatalar, setHatalar] = React.useState<AdimHatalari>({});
   const [sunucuHata, setSunucuHata] = React.useState("");
   const [bekliyor, basla] = React.useTransition();
@@ -221,6 +221,11 @@ export function KurulumSihirbazi() {
                     <span className="text-muted-foreground">Site kurulduktan sonra Veri aktarımı ekranında tablonuzu yükleyin.</span>
                   </Link>
                 </div>
+                {g.arsaPayi === "esit" && (
+                  <p role="status" data-testid="arsa-esit-uyari" className="rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning-text">
+                    Arsa payları eşit (1/N) atanacak; gerçek payları girecekseniz &apos;sonra&apos; seçin. Eşit atanan dairelere sonradan Excel veya elle girilen gerçek paylar yazılmaz (atlanır).
+                  </p>
+                )}
               </fieldset>
               <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">Aidat nasıl hesaplansın?</legend>

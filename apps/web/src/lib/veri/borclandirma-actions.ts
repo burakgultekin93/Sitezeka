@@ -1,5 +1,6 @@
 "use server";
-import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
+import { YetkiHatasi, okumaYetkisi } from "@/lib/oturum";
+import { izinGerekli, type Izin } from "@/lib/yetki";
 
 // Borçlandırma server action'ları (V2-S1). Hepsi { ok, ... } döner; hata mesajı kullanıcıya gösterilebilir Türkçe metindir.
 // Not: sayfa yenilemesini (router.refresh / revalidatePath) çağıran ekran yapar.
@@ -13,9 +14,9 @@ import {
 
 export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
 
-async function sar<T>(f: () => Promise<T>, yazma = false): Promise<{ ok: true } & T | { ok: false; hata: string }> {
+async function sar<T>(f: () => Promise<T>, yazma: Izin | false = false): Promise<{ ok: true } & T | { ok: false; hata: string }> {
   try {
-    await (yazma ? yazmaYetkisi() : okumaYetkisi());
+    await (yazma ? izinGerekli(yazma) : okumaYetkisi());
     return { ok: true, ...(await f()) } as { ok: true } & T;
   } catch (e) {
     if (e instanceof YetkiHatasi || e instanceof BorclandirmaHatasi) return { ok: false, hata: e.message };
@@ -23,7 +24,7 @@ async function sar<T>(f: () => Promise<T>, yazma = false): Promise<{ ok: true } 
     return { ok: false, hata: "Beklenmeyen bir hata oluştu; işlem yapılmadı. " + (e instanceof Error ? e.message : "") };
   }
 }
-const sarY = <T>(f: () => Promise<T>) => sar(f, true);
+const sarY = <T>(f: () => Promise<T>, izin: Izin = "borclandir") => sar(f, izin);
 
 export async function borclandirmaOnizle(girdi: BorclandirmaGirdi): Promise<Sonuc<{ onizleme: Onizleme }>> {
   return sar(async () => ({ onizleme: await onizleCekirdek(girdi) }));

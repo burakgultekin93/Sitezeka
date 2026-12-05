@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { BaslarkenMadde } from "@/lib/veri/baslarken";
 
-export function BaslarkenListesi({ yuzde, maddeler }: { yuzde: number; maddeler: BaslarkenMadde[] }) {
+export function BaslarkenListesi({ yuzde, maddeler, demo = true }: { yuzde: number; maddeler: BaslarkenMadde[]; demo?: boolean }) {
   const tamam = maddeler.filter((m) => !m.yakinda && m.tamam).length;
   const toplam = maddeler.filter((m) => !m.yakinda).length;
   return (
@@ -49,7 +49,7 @@ export function BaslarkenListesi({ yuzde, maddeler }: { yuzde: number; maddeler:
         <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Excel&apos;den aktarın</span><span className="block text-sm text-muted-foreground">Daireler, malikler, devir bakiyeleri ve banka hareketlerini dosyadan tek seferde alın.</span></span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </Link>
-      <p className="text-xs text-muted-foreground">Not: Demo sürümde bu adımların ekranları şimdilik demo siteyi gösterir; yeni sitenizle çalışması bir sonraki sürümde gelir.</p>
+      {demo && <p className="text-xs text-muted-foreground">Not: Demo sürümde bu adımların ekranları şimdilik demo siteyi gösterir; yeni sitenizle çalışması bir sonraki sürümde gelir.</p>}
     </div>
   );
 }
