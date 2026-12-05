@@ -190,3 +190,5 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - PIL-B prova (qa): boş sistem → elle daire/malik girişi → aidat tahakkuku → 2 aylık avans tahsilatı → mahsup doğru mu (ONAY-25 S-7)
 - PIL-C barındırma kıyası (arge 🔄) → Burak seçer, hesabı açar
 - Diğer kuyruk (KY-F, YK-B, IT) pilottan SONRA
+- ✅ KY-B 2aa8f5f · ✅ KY-F 6c0283b (ky.spec 5/5)
+- ⏳ KY-B2 (backend, pilottan sonra): ONAY-27 onaylı yıl engelini kaldır + onaylı dönem uyarısı (duzeltme.ts onayliYillar); gizlilik taahhüdü sunucu kaydı (gizlilik-kapisi.tsx kaydet() TODO, şimdi localStorage); kayit-iz-actions.ts'i backend modülüne taşı; kullaniciGostergesi().rol sadeleştir
