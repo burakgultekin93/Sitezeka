@@ -42,10 +42,10 @@ function Secenek<T extends string>({ deger, secili, onSec, baslik, aciklama, dev
 
 const sayiOku = (v: string) => (v.trim() === "" ? NaN : Number(v));
 
-export function KurulumSihirbazi() {
+export function KurulumSihirbazi({ demo = true }: { demo?: boolean }) {
   const router = useRouter();
   const [adim, setAdim] = React.useState(1);
-  const [g, setG] = React.useState<KurulumGirdi>(varsayilanGirdi);
+  const [g, setG] = React.useState<KurulumGirdi>(() => ({ ...varsayilanGirdi(), ...(demo ? {} : { arsaPayi: "sonra" as const }) }));
   const [hatalar, setHatalar] = React.useState<AdimHatalari>({});
   const [sunucuHata, setSunucuHata] = React.useState("");
   const [bekliyor, basla] = React.useTransition();

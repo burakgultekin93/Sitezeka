@@ -1,3 +1,4 @@
+import { demoModuAcik } from "@/lib/oturum-imza";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -22,7 +23,7 @@ export default async function KvkkOkuma({ params }: { params: Promise<{ kod: str
       </div>
       <MetinGorunumu m={m} />
       {kod === "basvuru" && <BasvuruFormu />}
-      <p className="text-xs text-muted-foreground">DEMO · sahte veri. Köşeli parantezli alanlar site ayarlarından dolacaktır.</p>
+      <p className="text-xs text-muted-foreground">{demoModuAcik() ? "DEMO · sahte veri. " : ""}Köşeli parantezli alanlar site ayarlarından dolacaktır.</p>
     </main>
   );
 }

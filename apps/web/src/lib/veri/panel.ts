@@ -56,7 +56,10 @@ export interface PanelVeri {
   gecikenDaire: number;
   daireSayisi: number;
   toplamAlacakKurus: number;
-  tahsilatOrani: number; // 0-100, 1 ondalık; packages/hesap tahsilatOrani
+  /** 0-100, 1 ondalık; packages/hesap tahsilatOrani */
+  tahsilatOrani: number;
+  /** Oran paydası: pencerede vadesi gelmiş anapara. 0 ise oran anlamsız (gösterilmez). */
+  tahsilatVadesiGelenKurus: number;
   grafik: { ay: string; tahakkukKurus: number; tahsilKurus: number }[];
   bankaBekleyen: number;
   eksikYukumluluk: number;
@@ -98,11 +101,12 @@ export async function panelVeri(): Promise<PanelVeri> {
   const buAy = BUGUN.slice(0, 7);
   const buAyOdemeleri = odemeler.filter((o) => o.tarih.toISOString().slice(0, 7) === buAy);
   // Tek tanım (packages/hesap tahsilatOrani): son 6 ay, vadesi gelmiş anapara, tazminat hariç. Sakin portalıyla aynı.
-  const oran = tahsilatOrani(
+  const oranSonuc = tahsilatOrani(
     daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id, anaparaKurus: b.anaparaKurus, vade: b.vade }))),
     daireler.flatMap((d) => d.bakiye.mahsuplar),
     BUGUN,
-  ).oran;
+  );
+  const oran = oranSonuc.oran;
 
   const yas = yaslandir(daireler.map((d) => ({ id: d.id, borclar: d.bakiye.borclar })), BUGUN);
   return {
@@ -117,6 +121,7 @@ export async function panelVeri(): Promise<PanelVeri> {
     daireSayisi: daireler.length,
     toplamAlacakKurus: daireler.reduce((s, d) => s + d.borcKurus, 0),
     tahsilatOrani: oran,
+    tahsilatVadesiGelenKurus: oranSonuc.vadesiGelenKurus,
     grafik,
     bankaBekleyen,
     eksikYukumluluk,

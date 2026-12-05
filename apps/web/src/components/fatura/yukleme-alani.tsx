@@ -39,7 +39,7 @@ export function YuklemeAlani({ onDosya, onOrnek, onElle, ornekler, mesgul }: {
       </div>
       <div className="mt-4 rounded-[var(--radius-card)] border border-accent/20 bg-accent-soft p-4">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> Örnek faturayı dene</p>
-        <p className="mt-1 text-sm text-muted-foreground">Elinizde fatura yoksa sahte örneklerden birini seçin.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Elinizde fatura yoksa örneklerden birini seçin.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {ornekler.map((o) => (
             <Button key={o.ad} variant="outline" size="sm" disabled={mesgul} onClick={() => onOrnek(o.ad)} data-testid={`ornek-${o.ad.replace(".svg", "")}`}>{o.baslik}</Button>

@@ -1,3 +1,4 @@
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { redirect } from "next/navigation";
 import { aktifBaglam } from "@/lib/oturum";
 import { KeyRound } from "lucide-react";
@@ -46,7 +47,7 @@ export default async function SakinGiris({ searchParams }: { searchParams: Promi
 
       <Card className="mt-8 flex items-start gap-3 bg-muted p-4 shadow-none">
         <KeyRound className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <p className="text-sm text-muted-foreground">Demo: gerçek girişte telefonunuza tek kullanımlık kod gelir.</p>
+        <p className="text-sm text-muted-foreground">{demoModuAcik() ? "Demo: gerçek girişte telefonunuza tek kullanımlık kod gelir." : "Giriş kodunu yöneticinizden alırsınız."}</p>
       </Card>
     </>
   );

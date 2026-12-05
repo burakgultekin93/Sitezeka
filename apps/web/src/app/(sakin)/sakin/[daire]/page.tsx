@@ -1,3 +1,4 @@
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { notFound } from "next/navigation";
 import { aktifBaglam, sakinErisimi } from "@/lib/oturum";
 import { sakinDuyurulari } from "@/lib/veri/sakin-belge";
@@ -212,7 +213,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           </div>
         </Card>
       </details>
-      <GizlilikKarti daire={o.daire} rizaIlk={rizaIlk} okunduIlk={okunduIlk} />
+      <GizlilikKarti daire={o.daire} rizaIlk={rizaIlk} okunduIlk={okunduIlk} demo={demoModuAcik()} />
     </div>
   );
 }

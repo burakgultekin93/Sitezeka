@@ -210,6 +210,15 @@ async function main() {
     console.log("   A-1:", { borc: A1b.borcKurus, alacak: A1b.bakiye.alacakBakiyesiKurus }, " A-2:", { borc: A2.borcKurus });
     assert.equal(A2.borcKurus, 100_000, "avansı olmayan daire: 1.000 TL borç");
     assert.equal(A2.gecikmis, false, "vadesi gelmemiş borç gecikmiş sayılmaz (gerçek tarih)");
+    // H3: vadesi gelmiş borç yokken (vade ayın 28'i, bugün erken) panel oranı 100 ilan etmez: payda 0 -> kart "—" gösterir.
+    const PN = await import("../apps/web/src/lib/veri/panel");
+    const pv = await PN.panelVeri();
+    if (vade > bugunTr) {
+      assert.equal(pv.tahsilatVadesiGelenKurus, 0, "vadesi gelmiş anapara yok: payda 0 (panel '—' gösterir)");
+      assert.ok(pv.grafik.some((g) => g.tahakkukKurus > 0), "tahakkuk var ama vadesi gelmedi");
+    } else {
+      assert.ok(pv.tahsilatVadesiGelenKurus > 0 && pv.tahsilatOrani < 100, "vadesi gelmiş borç ödenmemiş: oran 100'ün altında");
+    }
     // 2. ay: avansın kalanı otomatik mahsup edilir (A-1 borç 0, alacak 0).
     const sonrakiAy = new Date(Date.UTC(+donem.slice(0, 4), +donem.slice(5, 7), 1)).toISOString().slice(0, 7);
     const on2 = await BO.borclandirmaOnizle({ tur: "AIDAT", donem: sonrakiAy, vade: `${sonrakiAy}-28`, yontem: "AIDAT_GRUBU", tutarKurus: 0, hedef: "TUMU", aciklama: "Aidat 2. ay", sorumlu: "MALIK" } as never);

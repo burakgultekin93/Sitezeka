@@ -27,7 +27,7 @@ const milli = (m: string) => { const [t = "0", o = ""] = m.replace(",", ".").spl
 const okumaGoster = (m: string) => m.replace(".", ",");
 const metin = (n: number) => `${Math.floor(n / 1000)},${String(n % 1000).padStart(3, "0")}`;
 
-export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: { donem: string; donemler: string[]; canliDonem: string; liste: OkumaListesi; dagitimlar: DagitimKaydi[] }) {
+export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar, demo = true }: { demo?: boolean; donem: string; donemler: string[]; canliDonem: string; liste: OkumaListesi; dagitimlar: DagitimKaydi[] }) {
   const router = useRouter();
   const ol = useListe(liste.satirlar, (x) => `${x.daireKod} ${x.seriNo ?? ""}`, 50);
   const salt = donem !== canliDonem; // Kasım ve öncesi: salt görüntü
@@ -54,7 +54,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     const o: Record<string, string> = {};
     liste.satirlar.forEach((s, i) => { if (s.yeni === null) o[s.sayacId] = metin(milli(s.onceki) + (150 + (i % 9) * 11 + (i === 11 ? 600 : 0)) * 1000); });
     setGirdi(o);
-    bildir("ok", "Örnek okumalar dolduruldu (sahte veri). Kaydetmeden önce gözden geçirin.");
+    bildir("ok", demo ? "Örnek okumalar dolduruldu (sahte veri). Kaydetmeden önce gözden geçirin." : "Örnek okumalar dolduruldu. Kaydetmeden önce gözden geçirin.");
   };
 
   const kaydet = () => basla(async () => {

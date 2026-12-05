@@ -51,6 +51,7 @@ export default async function PanelSayfasi() {
   const p = await panelVeri();
   const son = p.grafik[p.grafik.length - 1]!;
   const oran = p.tahsilatOrani;
+  const oranYok = p.tahsilatVadesiGelenKurus === 0;
   const veri = p.grafik.map((n) => ({ ay: kisaAy(n.ay), tahakkuk: n.tahakkukKurus, tahsil: n.tahsilKurus }));
 
   return (
@@ -90,9 +91,9 @@ export default async function PanelSayfasi() {
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">
         <Card className="border-t-4 border-t-primary p-5">
           <CardDescription>Son 6 ay tahsilat oranı</CardDescription>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">{p.toplamAnaparaKurus === 0 && p.grafik.every((g) => g.tahakkukKurus === 0) ? "—" : yuzdeBicim(oran)}</p>
-          {p.toplamAnaparaKurus === 0 && p.grafik.every((g) => g.tahakkukKurus === 0) ? (
-            <p className="mt-2 text-sm text-muted-foreground">Henüz borçlandırma yok; oran ilk borçlandırmadan sonra görünür.</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums">{oranYok ? "—" : yuzdeBicim(oran)}</p>
+          {oranYok ? (
+            <p className="mt-2 text-sm text-muted-foreground" data-testid="tahsilat-orani-yok">{p.grafik.every((g) => g.tahakkukKurus === 0) && p.toplamAnaparaKurus === 0 ? "Henüz borçlandırma yok; oran ilk borçlandırmadan sonra görünür." : "Vadesi gelmiş borç henüz yok; oran vade geldikten sonra görünür."}</p>
           ) : (
             <Badge tone={oran >= 85 ? "success" : "warning"} className="mt-2">
               {oran >= 85 ? "Hedefte (hedef %85)" : "Hedefin altında (hedef %85)"}

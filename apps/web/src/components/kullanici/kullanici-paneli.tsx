@@ -22,7 +22,7 @@ const ROL_NOT: Record<string, string> = {
 const ATANABILIR: Rol[] = ["KULLANICI", "DENETCI", "KURUL_UYESI"];
 const baslangic = (ad: string) => ad.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]!.toLocaleUpperCase("tr")).join("");
 
-export function KullaniciPaneli({ ilk }: { ilk: KullaniciOzet[] }) {
+export function KullaniciPaneli({ ilk, demo = true }: { ilk: KullaniciOzet[]; demo?: boolean }) {
   const [liste, setListe] = React.useState<KullaniciOzet[]>(ilk);
   const [seciliId, setSeciliId] = React.useState<string | null>(null);
   const [ekleAcik, setEkleAcik] = React.useState(false);
@@ -36,7 +36,7 @@ export function KullaniciPaneli({ ilk }: { ilk: KullaniciOzet[] }) {
     <div className="space-y-4" data-testid="kullanici-paneli">
       <Card className="flex items-start gap-3 border-accent/30 bg-accent-soft p-4 text-sm" role="note">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-        <p>Her rolün hazır bir <strong>izin paketi</strong> vardır. Bir kişi için tek tek izin açıp kapatabilirsiniz; paketten ayrılan izinler <strong>“özel”</strong> etiketiyle işaretlenir. Her değişiklik denetim izine yazılır. Demo: davetle SMS gitmez.</p>
+        <p>Her rolün hazır bir <strong>izin paketi</strong> vardır. Bir kişi için tek tek izin açıp kapatabilirsiniz; paketten ayrılan izinler <strong>“özel”</strong> etiketiyle işaretlenir. Her değişiklik denetim izine yazılır. {demo ? "Demo: davetle SMS gitmez." : "SMS gönderimi henüz yok; giriş kodunu kullanıcıya siz iletirsiniz."}</p>
       </Card>
       {bilgi && <p role="status" data-testid="kullanici-bilgi" className="flex items-start gap-2 rounded-lg bg-success-soft p-3 text-sm text-success-text"><CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />{bilgi}</p>}
       {hata && <p role="alert" data-testid="kullanici-hata" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-text"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />{hata}</p>}

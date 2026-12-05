@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { aydinlatmaOkunduKaydet, rizaGeriAl, rizaVer } from "@/lib/veri/kvkk-actions";
 
 /** Gizlilik ve verilerim: aydınlatma bağlantısı + "okudum" kaydı (rıza değildir) + açık rıza R-1 (önceden işaretsiz, geri alınabilir). Kayıtlar veritabanındadır (V3-H2b). */
-export function GizlilikKarti({ daire, rizaIlk, okunduIlk }: { daire: string; rizaIlk: boolean; okunduIlk: boolean }) {
+export function GizlilikKarti({ daire, rizaIlk, okunduIlk, demo = true }: { demo?: boolean; daire: string; rizaIlk: boolean; okunduIlk: boolean }) {
   const [r1, setR1] = React.useState(rizaIlk);
   const [okundu, setOkundu] = React.useState(okunduIlk);
   const [mesaj, setMesaj] = React.useState<string | null>(null);
@@ -38,7 +38,7 @@ export function GizlilikKarti({ daire, rizaIlk, okunduIlk }: { daire: string; ri
           onChange={(e) => { void rizaDegistir(e.target.checked); }} />
         <span>Telefon numaramın ve adımın sakinlere açık komşu rehberinde gösterilmesine açık rıza veriyorum. İstediğim zaman geri alabilirim; hizmetlerden yararlanmamı etkilemez. <Link className="text-primary underline" href="/giris/kvkk/riza">Metnin tamamı</Link></span>
       </label>
-      <p className="mt-2 text-xs text-muted-foreground" role="status">{mesaj ?? (r1 ? "Rıza verildi (yalnız demo, sahte veri)." : "Rıza verilmedi. Varsayılan budur.")}</p>
+      <p className="mt-2 text-xs text-muted-foreground" role="status">{mesaj ?? (r1 ? (demo ? "Rıza verildi (yalnız demo, sahte veri)." : "Rıza verildi.") : "Rıza verilmedi. Varsayılan budur.")}</p>
     </Card>
   );
 }

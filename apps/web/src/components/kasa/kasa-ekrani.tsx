@@ -190,7 +190,7 @@ function AcilisKarti({ kasalar, bugun, bitti }: { kasalar: KasaOzet[]; bugun: st
         ) : (
           <form noValidate className="grid gap-3 sm:grid-cols-4 sm:items-end" aria-label="Açılış bakiyesi formu" onSubmit={(e) => { e.preventDefault(); gonder(); }}>
             <Alan etiket="Hesap" htmlFor="a-kasa"><Select id="a-kasa" value={gecerliKasa} onChange={(e) => { setKasa(e.target.value); setHata(null); }}>{bekleyenler.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}</Select></Alan>
-            <Alan etiket="Tutar (₺)" htmlFor="a-tutar"><Input id="a-tutar" inputMode="decimal" placeholder="Örn. 12.500,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
+            <Alan etiket="Açılış tutarı (₺)" htmlFor="a-tutar"><Input id="a-tutar" inputMode="decimal" placeholder="Örn. 12.500,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
             <Alan etiket="Açılış tarihi" htmlFor="a-tarih"><TarihAlani id="a-tarih" max={bugun} value={tarih} onChange={(e) => { setTarih(e.target.value); setHata(null); }} /></Alan>
             <Button type="submit" variant="accent" disabled={bekliyor} data-testid="acilis-kaydet">{bekliyor ? "Kaydediliyor…" : "Açılışı kaydet"}</Button>
           </form>

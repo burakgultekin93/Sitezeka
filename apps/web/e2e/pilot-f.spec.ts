@@ -21,11 +21,11 @@ test("PIL-F kasa: açılış bakiyesi (sıfır/ileri tarih reddi, kayıt, bilgi,
   await expect(karti).toBeVisible();
   await karti.getByLabel("Hesap").selectOption({ label: HESAP });
 
-  await karti.getByLabel(/Tutar/).fill("0");
+  await karti.getByLabel("Açılış tutarı (₺)").fill("0");
   await page.getByTestId("acilis-kaydet").click();
   await expect(karti.getByTestId("pencere-hata")).toContainText("Sıfırdan büyük");
 
-  await karti.getByLabel(/Tutar/).fill("12.500,00");
+  await karti.getByLabel("Açılış tutarı (₺)").fill("12.500,00");
   await karti.getByLabel("Açılış tarihi").fill("01.01.2099");
   await page.getByTestId("acilis-kaydet").click();
   await expect(karti.getByTestId("pencere-hata")).toContainText(/İleri tarihli|ileri/i);
