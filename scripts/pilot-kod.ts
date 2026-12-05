@@ -29,7 +29,7 @@ async function main() {
   process.env.DEMO_MODE = "false"; // hmacHex demo sabit anahtarına düşmesin
   const p = new PrismaClient({ datasourceUrl: dbUrl(dbYoluOku()) });
   try {
-    const r = await pilotKodUret(p, konum[0], typeof secenek.dakika === "string" ? Number(secenek.dakika) : 15);
+    const r = await pilotKodUret(p, konum.join(" "), typeof secenek.dakika === "string" ? Number(secenek.dakika) : 15);
     const sat = r.sonGecerlilik.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
     console.log(`\nKullanıcı: ${r.ad}\nGiriş kodu: ${r.kod}\nGeçerlilik: ${sat}'e kadar (İstanbul saati), tek kullanımlık.\nBu kodu yalnızca ilgili kişiye (WhatsApp) iletin; kimseyle paylaşmayın.\n`);
   } finally { await p.$disconnect(); }
