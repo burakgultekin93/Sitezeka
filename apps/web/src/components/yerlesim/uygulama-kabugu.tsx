@@ -15,7 +15,10 @@ import type { SiteKisa } from "@/lib/veri/site-secim";
 function Gezinti({ rol, rozetler, onGit }: { rol: MenuRol; rozetler: Partial<Record<RozetAnahtar, number>>; onGit?: () => void }) {
   const yol = usePathname();
   const gruplar = menuRoleGore(rol);
-  const aktifMi = (href: string) => yol === href || yol.startsWith(href + "/");
+  // En uzun eşleşen madde etkin sayılır (/tahsilat/bildirimler açıkken /tahsilat vurgulanmaz).
+  const tumHref = gruplar.flatMap((g) => g.maddeler.map((m) => m.href.split("?")[0]!));
+  const eslesen = tumHref.filter((h) => yol === h || yol.startsWith(h + "/")).sort((a, b) => b.length - a.length)[0];
+  const aktifMi = (href: string) => href.split("?")[0] === eslesen;
   const aktifGrupId = gruplar.find((g) => g.maddeler.some((m) => aktifMi(m.href)))?.id ?? null;
   // Akordeon: aynı anda tek başlık açık; sayfa değişince bulunulan sayfanın başlığı açılır.
   const [acikGrup, setAcikGrup] = React.useState<string | null>(aktifGrupId);
@@ -71,8 +74,9 @@ function Gezinti({ rol, rozetler, onGit }: { rol: MenuRol; rozetler: Partial<Rec
             </div>
             {acik && (
               <div id={altId} className="ml-[1.375rem] mt-0.5 mb-1 flex flex-col gap-0.5 border-l border-sidebar-line pl-3 animate-in fade-in slide-in-from-top-1 duration-150">
-                {g.maddeler.map(({ href, ad }) => {
+                {g.maddeler.map(({ href, ad, rozet: mr }) => {
                   const aktif = aktifMi(href);
+                  const msayi = mr ? rozetler[mr] ?? 0 : 0;
                   return (
                     <Link
                       key={href}
@@ -80,11 +84,14 @@ function Gezinti({ rol, rozetler, onGit }: { rol: MenuRol; rozetler: Partial<Rec
                       onClick={onGit}
                       aria-current={aktif ? "page" : undefined}
                       className={cn(
-                        "flex h-10 items-center rounded-lg px-3 text-sm transition-colors",
+                        "flex h-10 items-center justify-between gap-2 rounded-lg px-3 text-sm transition-colors",
                         aktif ? "bg-sidebar-active font-semibold text-sidebar-active-foreground" : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground",
                       )}
                     >
-                      {ad}
+                      <span className="min-w-0 truncate">{ad}</span>
+                      {mr && msayi > 0 && (
+                        <span data-testid={`rozet-${mr}`} title={`${msayi} bekleyen`} className="inline-flex min-w-6 items-center justify-center rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-amber-950">{msayi}</span>
+                      )}
                     </Link>
                   );
                 })}

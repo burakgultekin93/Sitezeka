@@ -139,3 +139,28 @@ test("tema seçici: tema değişir, sayfa yenilenince hatırlanır", async ({ pa
   await page.getByTestId("tema-deniz").click();
   await expect(page.locator("html")).not.toHaveAttribute("data-tema", /.+/);
 });
+
+test("menü: yeni sayfalar doğru başlık altında; ödeme bildirimi rozeti 3", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/panel");
+  const menu = page.getByRole("navigation", { name: "Ana menü" });
+  const beklenen: Record<string, [string, string][]> = {
+    "Ana Sayfa": [["Ay sonu paketi", "/ay-sonu"]],
+    "Tahsilat ve Kasa": [["Ödeme bildirimleri", "/tahsilat/bildirimler"]],
+    "Gider ve Faturalar": [["Ödeme talimatı", "/talimat"]],
+    "Borçlandır": [["İleri tarihli borçlar", "/ileri-tarihli"]],
+    "Hukuk ve Genel Kurul": [["Bilgi bankası", "/hukuk/bilgi-bankasi"], ["İcra dosyaları", "/hukuk/icra-dosyalari"], ["Adres etiketi", "/hukuk/adres-etiketi"]],
+    "Ayarlar": [["KVKK", "/ayarlar/kvkk"], ["Sakin davetleri", "/ayarlar/davet"], ["Sakine açık belgeler", "/ayarlar/belgeler"]],
+  };
+  for (const [baslik, maddeler] of Object.entries(beklenen)) {
+    const b = menu.getByRole("button", { name: baslik });
+    if ((await b.getAttribute("aria-expanded")) !== "true") await b.click();
+    for (const [ad, href] of maddeler) await expect(menu.locator(`a[href="${href}"]`)).toContainText(ad);
+  }
+  await menu.getByRole("button", { name: "Tahsilat ve Kasa" }).click();
+  await expect(page.getByTestId("rozet-bildirimBekleyen")).toHaveText("3");
+  await menu.locator('a[href="/tahsilat/bildirimler"]').click();
+  await expect(page).toHaveURL(/\/tahsilat\/bildirimler/);
+  await expect(menu.locator('a[href="/tahsilat/bildirimler"]')).toHaveAttribute("aria-current", "page");
+  await expect(menu.locator('a[href="/tahsilat"]')).not.toHaveAttribute("aria-current", "page");
+});
