@@ -169,6 +169,11 @@ Kısıt: menü bileşeni, globals.css, tailwind ayarı, kenar menü bu dönemde 
 | No | Görev | Sahip | Durum |
 |---|---|---|---|
 | P1-1-B | Tablolar SakinDavet, SiteBelgesi, Duyuru (seed) + servis/action: davet listesi (yönetici onayı, maskeli tel), ekstre verisi + PDF, belge paylaşım bayrağı | backend | ✅ (QA bekliyor) | Migration `sakin_portali_v2a`; servisler `lib/veri/sakin-*.ts`; ekstre/belge indirme route'ları `/sakin/[daire]/ekstre/pdf`, `/sakin/[daire]/belgeler/[belgeId]/indir`; test: `pnpm --filter @sitezeka/web test` (p11b-duman.ts). "PDF" = yazdırılabilir HTML (ay-sonu yöntemi; yeni paket yok). |
-| P1-1-F | Ekranlar A1 (giriş + Okudum kapısı), A2, A3, A4, A5, A6 + PWA manifest/ikon | frontend | ⏳ (P1-1-B sonrası) |
-| P1-1-QA | e2e + 390px ekran + vay-be puanı | qa | ⏳ |
+| P1-1-F | Ekranlar A1 (giriş + Okudum kapısı), A2, A3, A4, A5, A6 + PWA manifest/ikon | frontend | ✅ c9abe77, 4786cf7 |
+| P1-1-QA | e2e + 390px ekran + vay-be puanı | qa | ✅ e2e 35/35 (qa-v3-h2b + cila) |
 Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar da aynı). Müdür'ün brifindeki 2.444.564,85 yanlış hatırlamaydı.
+
+### 2026-12-05
+- ✅ Menü dalı (uo04nf: akordeon kenar menü + 7 renk teması) birleştirildi c8e0dbd (Burak onayı); 10 yeni sayfa menüde ce9db47; e2e 35/35. Önizleme: localhost:3400.
+- ⏳ Push (Burak onayı bekliyor) · bildirim rozeti başlık kapalıyken görünmüyor (küçük, menü işi)
+- 🔄 P1-2 iş takibi/arıza-talep spec (arge) · 🔄 kesin ileri tarihli borç seed etki analizi (backend, kod yok)
