@@ -1,0 +1,83 @@
+// pnpm pilot:kur — seed'siz BOŞ DB'de ilk kurulum: migration + site + bloklar/daireler + kalemler + hesap planı + Nakit Kasa + ilk YONETICI.
+// Kişisel veri koda yazılmaz: hepsi parametre/etkileşimli. Örnek (24 daireli tek blok):
+//   DATABASE_URL=file:/data/sitezeka.db pnpm pilot:kur --site "Örnek Sitesi" --il Ankara --ilce Çankaya \
+//     --bloklar 24 --aidat 1250,00 --aidat-yontem sabit --yonetici-ad "Ad Soyad" --yonetici-tel 05xx...
+// Çok blok: --bloklar 24,18,30 (blok başına daire sayısı; A, B, C...). Diğer: --adlandirma harf|sayi, --tip apartman|site,
+//   --arsa-payi esit|sonra, --aidat-yontem sabit|arsa_payi, --migration-atla, --ek-site (DB'de site varken yeni site).
+// Eksik parametre varsa terminalde sorulur. Aynı yöneticiyle tekrar çalıştırmak güvenlidir (yalnız site yoksa kurar).
+import { PrismaClient } from "@prisma/client";
+import { spawnSync } from "node:child_process";
+import { createInterface } from "node:readline/promises";
+import { KOK, argumanlar, dbUrl, dbYoluOku } from "./pilot-ortak";
+import { siteKurCekirdek } from "../apps/web/src/lib/veri/kurulum-cekirdek";
+import { tumunuDogrula, type KurulumGirdi } from "../apps/web/src/lib/veri/kurulum-tipler";
+import { telefonNormallestir } from "../apps/web/src/lib/telefon";
+
+export interface PilotKurGirdi {
+  siteAdi: string; il: string; ilce: string; tip?: "apartman" | "site"; bloklar: number[]; adlandirma?: "harf" | "sayi";
+  arsaPayi?: "esit" | "sonra"; aidatYontem?: "sabit" | "arsa_payi"; aidatTL?: string; yoneticiAd: string; yoneticiTel: string; ekSite?: boolean;
+}
+
+export function kurulumGirdisi(g: PilotKurGirdi): KurulumGirdi {
+  return {
+    siteAdi: g.siteAdi, il: g.il, ilce: g.ilce, tip: g.tip ?? (g.bloklar.length > 1 ? "site" : "apartman"),
+    blokSayisi: g.bloklar.length, adlandirma: g.adlandirma ?? "harf", ayni: false,
+    bloklar: g.bloklar.map((n) => ({ mod: "toplam" as const, kat: 0, katDaire: 0, toplam: n })),
+    arsaPayi: g.arsaPayi ?? "sonra", aidatYontem: g.aidatYontem ?? "sabit", aidatTL: g.aidatTL ?? "",
+  };
+}
+
+/** Boş (migrate edilmiş) DB'ye siteyi ve ilk yöneticiyi yazar. Dönen: siteId, daire sayısı. */
+export async function pilotKur(p: PrismaClient, g: PilotKurGirdi): Promise<{ siteId: string; daireSayisi: number; blokSayisi: number; yoneticiId: string }> {
+  const tel = telefonNormallestir(g.yoneticiTel);
+  if (!tel) throw new Error("Yönetici telefonu geçersiz (örn. 0555 000 00 00).");
+  if (!g.yoneticiAd.trim()) throw new Error("Yönetici adı boş olamaz.");
+  const girdi = kurulumGirdisi(g);
+  const hata = Object.values(tumunuDogrula(girdi))[0];
+  if (hata) throw new Error(hata);
+  const mevcut = await p.site.count();
+  if (mevcut > 0 && !g.ekSite) throw new Error(`Bu veritabanında zaten ${mevcut} site var; pilot:kur yalnız boş DB'ye kurar (bilerek yeni site için --ek-site).`);
+  return p.$transaction(async (tx) => {
+    const y = (await tx.kullanici.findUnique({ where: { telefon: tel } })) ?? (await tx.kullanici.create({ data: { telefon: tel, ad: g.yoneticiAd.trim() } }));
+    const s = await siteKurCekirdek(tx, girdi, y.id, y.ad, "pilot:kur (bootstrap)");
+    return { ...s, yoneticiId: y.id };
+  }, { timeout: 120_000, maxWait: 10_000 });
+}
+
+async function sor(rl: ReturnType<typeof createInterface>, soru: string, varsayilan?: string): Promise<string> {
+  const c = (await rl.question(varsayilan ? `${soru} [${varsayilan}]: ` : `${soru}: `)).trim();
+  return c || varsayilan || "";
+}
+
+async function main() {
+  const { secenek: o } = argumanlar();
+  const yol = dbYoluOku();
+  if (!o["migration-atla"]) {
+    console.log(`[kur] migration uygulanıyor: ${yol}`);
+    const r = spawnSync("pnpm", ["exec", "prisma", "migrate", "deploy"], { cwd: KOK, stdio: "inherit", env: { ...process.env, DATABASE_URL: dbUrl(yol) } });
+    if (r.status !== 0) throw new Error("prisma migrate deploy başarısız.");
+  }
+  const str = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : undefined);
+  const rl = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : null;
+  const al = async (k: string, soru: string, varsayilan?: string) => str(k) ?? (rl ? await sor(rl, soru, varsayilan) : varsayilan ?? "");
+  const siteAdi = await al("site", "Site/apartman adı");
+  const il = await al("il", "İl");
+  const ilce = await al("ilce", "İlçe");
+  const bloklarMetin = await al("bloklar", "Blok başına daire sayısı (virgülle; örn. 24 ya da 24,18)", "24");
+  const aidatTL = await al("aidat", "Aylık aidat (TL, örn. 1.250,00; boşsa sonra girilir)", "");
+  const aidatYontem = (await al("aidat-yontem", "Aidat yöntemi: sabit | arsa_payi", "sabit")) as "sabit" | "arsa_payi";
+  const yoneticiAd = await al("yonetici-ad", "İlk yönetici adı soyadı");
+  const yoneticiTel = await al("yonetici-tel", "İlk yönetici telefonu");
+  rl?.close();
+  const p = new PrismaClient({ datasourceUrl: dbUrl(yol) });
+  try {
+    await p.$queryRawUnsafe("PRAGMA journal_mode=WAL"); // eşzamanlı okuma + güvenli çevrimiçi yedek
+    const r = await pilotKur(p, {
+      siteAdi, il, ilce, bloklar: bloklarMetin.split(",").map((x) => Number(x.trim())), aidatTL, aidatYontem,
+      tip: str("tip") as never, adlandirma: str("adlandirma") as never, arsaPayi: str("arsa-payi") as never, yoneticiAd, yoneticiTel, ekSite: o["ek-site"] === true,
+    });
+    console.log(`[kur] tamam: site ${r.siteId} · ${r.blokSayisi} blok · ${r.daireSayisi} daire · yönetici telefonu kayıtlı.`);
+    console.log("[kur] Sıradaki: pnpm pilot:kod <telefon>  (giriş kodu üretir)");
+  } finally { await p.$disconnect(); }
+}
+if (require.main === module) main().catch((e) => { console.error("[pilot:kur] HATA:", e instanceof Error ? e.message : e); process.exit(1); });

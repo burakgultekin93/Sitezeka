@@ -4,6 +4,7 @@
 import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { telefonNormallestir } from "@/lib/telefon";
 import {
   OTURUM_COOKIE, OTURUM_SURESI_MS, ROL_ADI, SITE_COOKIE, aktifRolSec, demoModuAcik, hmacHex, jetonDogrula, jetonImzala,
   type Jeton, type Rol, type RolKaydi,
@@ -24,13 +25,7 @@ export interface OturumRol { siteId: string; siteAd: string; rol: Rol; daireId: 
 export interface Oturum { kullaniciId: string; ad: string; telefon: string; roller: OturumRol[] }
 export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean }
 
-/** "0555 000 00 01", "+90 555 000 00 01", "5550000001" -> "05550000001"; geçersizse null. */
-export function telefonNormallestir(t: string): string | null {
-  let d = String(t ?? "").replace(/\D/g, "");
-  if (d.startsWith("90") && d.length === 12) d = d.slice(1);
-  if (d.length === 10 && d.startsWith("5")) d = "0" + d;
-  return /^05\d{9}$/.test(d) ? d : null;
-}
+export { telefonNormallestir };
 
 async function cerezler() {
   try { return await cookies(); } catch { return null; } // istek dışı (script/test) -> çerez yok

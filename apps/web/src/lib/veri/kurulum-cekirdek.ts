@@ -1,0 +1,56 @@
+// Site kurulumunun veritabanı çekirdeği: hem /kurulum sihirbazı (siteKur) hem `pnpm pilot:kur` betiği kullanır.
+// Oturum/çerez bilmez (next/headers yok): betikten de çağrılabilir. Bir transaction (tx) içinde çalıştırın.
+import type { Prisma } from "@prisma/client";
+import { VARSAYILAN_HESAP_PLANI } from "@sitezeka/muhasebe";
+import { KALEM_ADI } from "@/lib/format";
+import { blokAdi, etkinBloklar, tlKurus, toplamDaire, type KurulumGirdi } from "@/lib/veri/kurulum-tipler";
+
+export const KURULUM_KALEMLERI = ["AIDAT", "YAKIT", "DEMIRBAS", "ELEKTRIK", "SU", "DOGALGAZ", "DIGER", "EK_BUTCE", "DEVIR"] as const;
+const EK_AD: Record<string, string> = { EK_BUTCE: "Ek bütçe", DEVIR: "Devir bakiyesi" };
+
+export interface KurulumCekirdekSonuc { siteId: string; blokSayisi: number; daireSayisi: number }
+
+/**
+ * Site + ayar + kalemler + hesap planı + Nakit Kasa + (aidat grubu) + blok/daireler + daire başına "Malik bilgisi girilmedi" cari
+ * + kurucuId varsa YONETICI rolü + denetim izi. Girdi doğrulaması çağıranın işidir (tumunuDogrula).
+ */
+export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGirdi, kurucuId: string | null, kullaniciAd: string, neden: string): Promise<KurulumCekirdekSonuc> {
+  const ad = g.siteAdi.trim();
+  const bloklar = etkinBloklar(g);
+  const toplam = toplamDaire(g);
+  const arsaVar = g.arsaPayi === "esit";
+  const aidatKurus = g.aidatTL.trim() === "" ? null : tlKurus(g.aidatTL);
+
+  const site = await tx.site.create({ data: { ad } });
+  await tx.siteAyar.create({ data: { siteId: site.id } }); // varsayılanlar şemadan gelir
+  await tx.kalem.createMany({ data: KURULUM_KALEMLERI.map((kod) => ({ siteId: site.id, kod, ad: KALEM_ADI[kod] ?? EK_AD[kod] ?? kod })) });
+  await tx.hesap.createMany({ data: VARSAYILAN_HESAP_PLANI.map((h) => ({ siteId: site.id, kod: h.kod, ad: h.ad, tur: h.tur })) });
+  await tx.kasaHesap.create({ data: { siteId: site.id, ad: "Nakit Kasa", tur: "KASA", hesapKod: "100", sira: 0 } });
+  const grup = aidatKurus
+    ? await tx.aidatGrubu.create({ data: { siteId: site.id, ad: g.aidatYontem === "sabit" ? "Sabit aidat" : "Arsa payına göre aidat (aylık toplam)", tutarKurus: aidatKurus } })
+    : null;
+
+  let daireSayisi = 0;
+  for (let i = 0; i < bloklar.length; i++) {
+    const b = bloklar[i]!;
+    const n = b.mod === "kat" ? b.kat * b.katDaire : b.toplam;
+    const blok = await tx.blok.create({ data: { siteId: site.id, ad: blokAdi(i, g.adlandirma) } });
+    await tx.daire.createMany({
+      data: Array.from({ length: n }, (_, k) => ({
+        siteId: site.id, blokId: blok.id, no: String(k + 1), m2: 0, kisiSayisi: 1,
+        arsaPayi: arsaVar ? 1 : 0, arsaPayiPayda: arsaVar ? toplam : 1, // 0/1 = "henüz girilmedi"
+        aidatGrubuId: grup && g.aidatYontem === "sabit" ? grup.id : null,
+      })),
+    });
+    daireSayisi += n;
+  }
+  const daireler = await tx.daire.findMany({ where: { siteId: site.id }, select: { id: true } });
+  // "0 kayıtla başarılı" denmez: oluşan sayı beklenenle uyuşmuyorsa her şey geri alınır.
+  if (daireler.length < 1 || daireler.length !== daireSayisi) throw new Error("Daireler oluşturulamadı.");
+  await tx.cariHesap.createMany({ data: daireler.map((d) => ({ siteId: site.id, tur: "UYE_MALIK" as const, daireId: d.id, ad: "Malik bilgisi girilmedi" })) });
+  if (kurucuId) await tx.kullaniciRol.create({ data: { kullaniciId: kurucuId, siteId: site.id, rol: "YONETICI" } });
+  await tx.denetimIzi.create({
+    data: { siteId: site.id, tablo: "Site", kayitId: site.id, islem: "OLUSTUR", kullanici: kullaniciAd, sonraki: JSON.stringify({ il: g.il.trim(), ilce: g.ilce.trim(), tip: g.tip, blok: bloklar.length, daire: daireSayisi }), neden },
+  });
+  return { siteId: site.id, blokSayisi: bloklar.length, daireSayisi };
+}
