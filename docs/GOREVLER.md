@@ -179,8 +179,14 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - 🔄 P1-2 iş takibi/arıza-talep spec (arge) · 🔄 kesin ileri tarihli borç seed etki analizi (backend, kod yok)
 
 ### KUYRUK (2026-12-05, onaylar tamam; bitince PUSH — Burak onayı)
-1. 🔄 KY-B kullanıcı/yetki backend (backend) → ardından KY-B2: ONAY-27'ye göre onaylı yıl engelini kaldır, değişiklik izi + "şu tarihte şu kişi değiştirdi" + onaylı dönem uyarısı; gizlilik taahhüdü ilk giriş onayı; saklama S-15…S-17
+1. ✅ KY-B kullanıcı/yetki backend (backend; kod+test bitti, commit Müdür): rol→izin paketi `lib/yetki-paket.ts` + sunucu kontrolü `lib/yetki.ts` (`izinGerekli`), tüm yazma action'ları izne bağlı, `lib/veri/duzeltme*.ts` (ters+yeni fiş), `kullanici-*.ts`, seed `prisma/seed-yetki.ts`. Test: `cd apps/web && pnpm test` (son halka `scripts/ky-duman.ts`) → ardından KY-B2: ONAY-27'ye göre onaylı yıl engelini kaldır, değişiklik izi + "şu tarihte şu kişi değiştirdi" + onaylı dönem uyarısı; gizlilik taahhüdü ilk giriş onayı; saklama S-15…S-17
 2. ⏳ KY-F ekranlar /ayarlar/kullanicilar, /duzeltme-talepleri, "Düzeltme talep et" düğmeleri, menü maddesi + duzeltmeBekleyen rozeti (frontend)
 3. ⏳ YK-B hesap motoru: Borç (vadesi gelmiş) / Yaklaşan ayrımı, fiş vade tarihinde, HS-51…58 (ONAY-24/25) + seed C blok çatı ek bütçesi 3×30.000 (ONAY-24 3-A); kilitler korunur, "Kesin toplam" 90.000 ₺
 4. ⏳ IT-B/F iş takibi v1 (ONAY-23 A) — hukuk metinleri 🔄 docs/hukuk/is-takibi-metinleri.md
 5. ⏳ QA tam tur → push
+
+### 🚨 ÖNCELİK: PİM 6 PİLOT (Pazartesi 2026-12-07 gerçek kurulum)
+- PIL-A asgari pilot (backend, KY-B biter bitmez): bootstrap (yönetici+site, seed'siz), pilot giriş kodu (WhatsApp ile iletilir), gerçek tarih (DEMO_MODE=false), db yolu + kalıcı disk, günlük yedek + geri yükleme denemesi, kvkk site adı, demo sıfırla kapalı, ayrı kurulum (Dockerfile/render varyantı seed'siz)
+- PIL-B prova (qa): boş sistem → elle daire/malik girişi → aidat tahakkuku → 2 aylık avans tahsilatı → mahsup doğru mu (ONAY-25 S-7)
+- PIL-C barındırma kıyası (arge 🔄) → Burak seçer, hesabı açar
+- Diğer kuyruk (KY-F, YK-B, IT) pilottan SONRA
