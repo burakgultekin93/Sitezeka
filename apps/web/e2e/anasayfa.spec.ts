@@ -14,6 +14,7 @@ test("menüden gezinme", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/panel");
   const menu = page.getByRole("navigation", { name: "Ana menü" });
+  await menu.getByRole("button", { name: "Daireler ve Sakinler" }).click();
   await menu.getByRole("link", { name: "Daireler" }).click();
   await expect(page.getByRole("heading", { name: "Daireler", exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Blok filtresi" }).getByRole("link", { name: "B Blok" }).click();
@@ -24,6 +25,7 @@ test("menüden gezinme", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /B-12/ })).toBeVisible();
   await page.getByRole("tab", { name: "Birleşik" }).click();
   await expect(page.getByText("Toplam güncel borç")).toBeVisible();
+  await menu.getByRole("button", { name: "Tahsilat ve Kasa" }).click();
   await menu.getByRole("link", { name: "Banka", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Banka ekstresi" })).toBeVisible();
 });
@@ -60,6 +62,7 @@ test("mobilde menü açılır", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/panel");
   await page.getByRole("button", { name: "Menüyü aç" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Gider ve Faturalar" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Faturalar" }).click();
   await expect(page).toHaveURL(/\/faturalar$/);
 });

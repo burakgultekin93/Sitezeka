@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./globals.css";
+import { TEMA_BETIGI } from "@/components/yerlesim/tema-betigi";
 import { YenileTetik } from "@/components/yenile-tetik";
 
 export const metadata = {
@@ -12,7 +13,10 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="tr">
+    <html lang="tr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA_BETIGI }} />
+      </head>
       <body>{children}<YenileTetik /></body>
     </html>
   );
