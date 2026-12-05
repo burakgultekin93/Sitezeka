@@ -177,3 +177,10 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - ✅ Menü dalı (uo04nf: akordeon kenar menü + 7 renk teması) birleştirildi c8e0dbd (Burak onayı); 10 yeni sayfa menüde ce9db47; e2e 35/35. Önizleme: localhost:3400.
 - ⏳ Push (Burak onayı bekliyor) · bildirim rozeti başlık kapalıyken görünmüyor (küçük, menü işi)
 - 🔄 P1-2 iş takibi/arıza-talep spec (arge) · 🔄 kesin ileri tarihli borç seed etki analizi (backend, kod yok)
+
+### KUYRUK (2026-12-05, onaylar tamam; bitince PUSH — Burak onayı)
+1. 🔄 KY-B kullanıcı/yetki backend (backend) → ardından KY-B2: ONAY-27'ye göre onaylı yıl engelini kaldır, değişiklik izi + "şu tarihte şu kişi değiştirdi" + onaylı dönem uyarısı; gizlilik taahhüdü ilk giriş onayı; saklama S-15…S-17
+2. ⏳ KY-F ekranlar /ayarlar/kullanicilar, /duzeltme-talepleri, "Düzeltme talep et" düğmeleri, menü maddesi + duzeltmeBekleyen rozeti (frontend)
+3. ⏳ YK-B hesap motoru: Borç (vadesi gelmiş) / Yaklaşan ayrımı, fiş vade tarihinde, HS-51…58 (ONAY-24/25) + seed C blok çatı ek bütçesi 3×30.000 (ONAY-24 3-A); kilitler korunur, "Kesin toplam" 90.000 ₺
+4. ⏳ IT-B/F iş takibi v1 (ONAY-23 A) — hukuk metinleri 🔄 docs/hukuk/is-takibi-metinleri.md
+5. ⏳ QA tam tur → push
