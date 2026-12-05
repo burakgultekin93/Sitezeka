@@ -15,6 +15,8 @@ export interface KasaOzet {
   aktif: boolean;
   sira: number;
   bakiyeKurus: number;
+  /** Girilmiş açılış bakiyesi (yoksa null). */
+  acilis: { tutarKurus: number; tarih: string } | null;
 }
 export interface KasaListesi { hesaplar: KasaOzet[]; genelToplamKurus: number }
 
@@ -24,8 +26,14 @@ export async function kasaHesaplari(): Promise<KasaListesi> {
   const siteId = site.id;
   const kasalar = await db.kasaHesap.findMany({ where: { siteId }, orderBy: { sira: "asc" } });
   const g = await db.yevmiyeSatir.groupBy({ by: ["kasaHesapId"], where: { siteId, hesapKod: { in: ["100", "102"] }, kasaHesapId: { not: null } }, _sum: { borcKurus: true, alacakKurus: true } });
+  const acilisSatir = await db.yevmiyeSatir.findMany({ where: { siteId, kasaHesapId: { not: null }, fis: { tur: "ACILIS", durum: "AKTIF" } }, select: { kasaHesapId: true, borcKurus: true, alacakKurus: true, fis: { select: { tarih: true } } }, orderBy: { fis: { tarih: "asc" } } });
+  const acilis = new Map<string, { tutarKurus: number; tarih: string }>();
+  for (const a of acilisSatir) {
+    const o = acilis.get(a.kasaHesapId!);
+    acilis.set(a.kasaHesapId!, { tutarKurus: (o?.tutarKurus ?? 0) + a.borcKurus - a.alacakKurus, tarih: o?.tarih ?? iso(a.fis.tarih) });
+  }
   const bak = new Map(g.map((x) => [x.kasaHesapId!, (x._sum.borcKurus ?? 0) - (x._sum.alacakKurus ?? 0)]));
-  const hesaplar = kasalar.map((k): KasaOzet => ({ id: k.id, ad: k.ad, tur: k.tur, hesapKod: k.hesapKod as "100" | "102", aktif: k.aktif, sira: k.sira, bakiyeKurus: bak.get(k.id) ?? 0 }));
+  const hesaplar = kasalar.map((k): KasaOzet => ({ id: k.id, ad: k.ad, tur: k.tur, hesapKod: k.hesapKod as "100" | "102", aktif: k.aktif, sira: k.sira, bakiyeKurus: bak.get(k.id) ?? 0, acilis: acilis.get(k.id) ?? null }));
   return { hesaplar, genelToplamKurus: hesaplar.filter((h) => h.aktif).reduce((s, h) => s + h.bakiyeKurus, 0) };
 }
 
@@ -42,7 +50,7 @@ export async function kasaHesabiEkle(g: { ad: string; tur: "KASA" | "BANKA" }): 
     await tx.denetimIzi.create({ data: { siteId, tablo: "KasaHesap", kayitId: yeni.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ ad, tur: g.tur }), neden: "Kasa/banka hesabı eklendi" } });
     return yeni;
   }, yeniTx);
-  return { kasa: { id: k.id, ad: k.ad, tur: k.tur, hesapKod: k.hesapKod as "100" | "102", aktif: k.aktif, sira: k.sira, bakiyeKurus: 0 } };
+  return { kasa: { id: k.id, ad: k.ad, tur: k.tur, hesapKod: k.hesapKod as "100" | "102", aktif: k.aktif, sira: k.sira, bakiyeKurus: 0, acilis: null } };
 }
 
 // ---------------------------------------------------------------- açılış bakiyesi (PIL-A)

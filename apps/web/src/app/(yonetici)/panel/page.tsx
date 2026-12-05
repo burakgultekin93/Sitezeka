@@ -90,7 +90,7 @@ export default async function PanelSayfasi() {
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">
         <Card className="border-t-4 border-t-primary p-5">
           <CardDescription>Son 6 ay tahsilat oranı</CardDescription>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">{yuzdeBicim(oran)}</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums">{p.toplamAnaparaKurus === 0 && p.grafik.every((g) => g.tahakkukKurus === 0) ? "—" : yuzdeBicim(oran)}</p>
           {p.toplamAnaparaKurus === 0 && p.grafik.every((g) => g.tahakkukKurus === 0) ? (
             <p className="mt-2 text-sm text-muted-foreground">Henüz borçlandırma yok; oran ilk borçlandırmadan sonra görünür.</p>
           ) : (

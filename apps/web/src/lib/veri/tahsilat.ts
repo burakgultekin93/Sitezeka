@@ -110,7 +110,7 @@ function planla(tah: TahSatiri[], odemeler: OdemeSatiri[], yeniId: string, ayar:
   return { kirilim, mahsuplar, avansKurus: r2.alacakBakiyesiKurus - r1.alacakBakiyesiKurus, motorTazminat, sonrasiBorcKurus: r2.borcBakiyesiKurus };
 }
 
-const NEDEN = "Mahsup sırası: önce en eski borç (vade), her borçta önce gecikme tazminatı sonra anapara; kalan fazla ödeme avans (340) olarak cariye alacak yazılır.";
+const NEDEN = "Mahsup sırası: önce en eski borç (vade), her borçta önce gecikme tazminatı sonra anapara; kalan fazla ödeme peşin ödeme (avans) olarak hesaba alacak yazılır.";
 
 // ---------------------------------------------------------------- bağlam (DB okuma)
 interface DaireBaglam {
@@ -183,7 +183,7 @@ export async function tahsilatOnizle(g: TahsilatGirdi, bugun: string = BUGUN): P
   const p = planla(tah, [...od, { id: "__yeni__", tarih: g.tarih, tutarKurus: g.tutarKurus }], "__yeni__", ayarDonustur(site.ayar!));
   const uyarilar: string[] = [];
   if (tah.length === 0) uyarilar.push("Dairenin borcu yok; tutarın tamamı avans olarak yazılır.");
-  if (p.avansKurus > 0) uyarilar.push(`Tutar borcu aşıyor: ${p.avansKurus} kuruş fazla ödeme avans (340) olarak cariye alacak yazılır.`);
+  if (p.avansKurus > 0) uyarilar.push(`Tutar borcu aşıyor: fazla ${(p.avansKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺ peşin ödeme (avans) olarak hesaba alacak yazılır; sonraki borçlandırmada otomatik düşer.`);
   if (g.odeyenSifat === "KIRACI") uyarilar.push("Ödeme kiracı tarafından yapılıyor; kiracı ile malik arasındaki kira mahsubu taraflar arasındadır, site yönetimi mahsup hesaplamaz.");
   const ayniGun = od.filter((o) => o.tarih === g.tarih && o.tutarKurus === g.tutarKurus).length;
   if (ayniGun) uyarilar.push("Aynı gün aynı tutarda bir ödeme zaten kayıtlı; mükerrer giriş olmadığından emin olun.");

@@ -16,11 +16,11 @@ const BASLIKLAR: Record<ElleTur, string[]> = {
   DEVIR: ["Blok", "Daire No", "Devir Bakiyesi", "Yön", "Tarih"],
   BANKA: ["Tarih", "Açıklama", "Tutar"],
 };
-const ALAN_ADI: Record<ElleTur, { k: string; ad: string; ipucu?: string; tip?: string }[]> = {
+const ALAN_ADI: Record<ElleTur, { k: string; ad: string; ipucu?: string; tip?: string; demoAd?: string; demoIpucu?: string }[]> = {
   DAIRE_MALIK: [
-    { k: "Blok", ad: "Blok", ipucu: "A" }, { k: "Daire No", ad: "Daire no", ipucu: "7" }, { k: "Malik Adı", ad: "Malik adı", ipucu: "Sahte Ad Soyad" },
-    { k: "Kiracı Adı", ad: "Kiracı adı (varsa)" }, { k: "Arsa Payı", ad: "Arsa payı", ipucu: "450/12000" }, { k: "m²", ad: "Brüt m²", ipucu: "110" },
-    { k: "Kişi Sayısı", ad: "Kişi sayısı", ipucu: "3" }, { k: "Telefon", ad: "Telefon (sahte)", ipucu: "0555 000 00 00" },
+    { k: "Blok", ad: "Blok", ipucu: "A" }, { k: "Daire No", ad: "Daire no", ipucu: "7" }, { k: "Malik Adı", ad: "Malik adı", ipucu: "Ad Soyad", demoIpucu: "Sahte Ad Soyad" },
+    { k: "Kiracı Adı", ad: "Kiracı adı (varsa)" }, { k: "Arsa Payı", ad: "Arsa payı", ipucu: "ör. 450/12000" }, { k: "m²", ad: "Brüt m²", ipucu: "110" },
+    { k: "Kişi Sayısı", ad: "Kişi sayısı", ipucu: "3" }, { k: "Telefon", ad: "Telefon", ipucu: "05xx xxx xx xx", demoAd: "Telefon (sahte)", demoIpucu: "0555 000 00 00" },
   ],
   DEVIR: [
     { k: "Blok", ad: "Blok", ipucu: "A" }, { k: "Daire No", ad: "Daire no", ipucu: "7" }, { k: "Devir Bakiyesi", ad: "Devir bakiyesi (₺)", ipucu: "1.250,00" },
@@ -91,8 +91,8 @@ export function ElleGiris({ hedefDemo }: { hedefDemo: boolean }) {
         ) : (
           <form className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => { e.preventDefault(); kontrol(); }}>
             {ALAN_ADI[tur].map((a) => (
-              <label key={a.k} className="text-sm font-medium">{a.ad}
-                <Input type={a.tip ?? "text"} value={deger[a.k] ?? ""} placeholder={a.ipucu} onChange={(e) => { setDeger({ ...deger, [a.k]: e.target.value }); sifirla(); }} />
+              <label key={a.k} className="text-sm font-medium">{hedefDemo ? a.demoAd ?? a.ad : a.ad}
+                <Input type={a.tip ?? "text"} value={deger[a.k] ?? ""} placeholder={hedefDemo ? a.demoIpucu ?? a.ipucu : a.ipucu} onChange={(e) => { setDeger({ ...deger, [a.k]: e.target.value }); sifirla(); }} />
               </label>
             ))}
             <div className="flex items-end"><Button type="submit" disabled={bekliyor} data-testid="elle-kontrol">Kontrol et</Button></div>
@@ -103,6 +103,7 @@ export function ElleGiris({ hedefDemo }: { hedefDemo: boolean }) {
           <div className="mt-4 rounded-lg border border-border bg-muted/40 p-4 text-sm" data-testid="elle-onizleme">
             <p className="font-semibold">{o.ozet}</p>
             {[...o.hatalar, ...o.uyarilar].map((h, i) => <p key={i} className={o.hatalar.includes(h) ? "mt-1 text-danger" : "mt-1 text-warning-text"}>{h.mesaj}</p>)}
+            {o.genelUyarilar.map((u, i) => <p key={`g${i}`} className="mt-1 text-warning-text" data-testid="elle-genel-uyari">{u}</p>)}
             {o.engel && <p className="mt-1 text-danger">{o.engel}</p>}
             <div className="mt-3 flex gap-2">
               <Button disabled={bekliyor || !o.uygulanabilir} onClick={kaydet} data-testid="elle-kaydet">Kaydet</Button>

@@ -21,6 +21,8 @@ import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
 import { tahsilatIptal, tahsilatKaydet, tahsilatOnizle } from "@/lib/veri/tahsilat-actions";
 import type { MakbuzOzet, OdemeYontemi, OdeyenSifat, TahsilatGirdi, TahsilatOnizleme, TahsilatSonuc } from "@/lib/veri/tahsilat";
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const donemYazi = (d: string) => (/^\d{4}-\d{2}$/.test(d) ? `${AYLAR[Number(d.slice(5)) - 1]} ${d.slice(0, 4)}` : d);
 
 export interface DaireSecenek { kod: string; sakin: string; borcKurus: number }
 export interface KasaSecenek { id: string; ad: string; tur: "KASA" | "BANKA" }
@@ -181,7 +183,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
                 <TBody>
                   {on.kirilim.map((k, i) => (
                     <TR key={`${k.tahakkukId}-${k.tur}-${i}`} data-testid="onizleme-kirilim">
-                      <TD className="whitespace-nowrap">{k.donem}</TD><TD>{k.kalemAd}</TD>
+                      <TD className="whitespace-nowrap">{donemYazi(k.donem)}</TD><TD>{k.kalemAd}</TD>
                       <TD>{k.tur === "TAZMINAT" ? <Badge tone="warning">Gecikme bedeli</Badge> : <Badge tone="neutral">Ana borç</Badge>}</TD>
                       <TD className="whitespace-nowrap">{tarihBicim(k.vade)}</TD>
                       <TD align="right"><Tutar kurus={k.tutarKurus} tur="alacak" /></TD>
