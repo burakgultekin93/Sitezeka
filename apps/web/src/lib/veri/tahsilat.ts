@@ -121,7 +121,7 @@ interface DaireBaglam {
   cariler: { id: string; tur: string; ad: string; kisiId: string | null; aktif: boolean; kapanis: Date | null }[];
 }
 
-async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi: { daireKod?: string; cariId?: string }): Promise<DaireBaglam> {
+export async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi: { daireKod?: string; cariId?: string }): Promise<DaireBaglam> {
   let daire;
   if (girdi.cariId) {
     const cari = await c.cariHesap.findFirst({ where: { id: girdi.cariId, siteId } });
@@ -379,7 +379,16 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
   if (!gerekce || gerekce.trim().length < 3) throw new FinansHatasi("İptal gerekçesi zorunlu (en az 3 karakter).");
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => tahsilatIptalTx(tx, siteId, odemeId, gerekce, bugun), yeniTx);
+}
+
+/**
+ * tahsilatIptal gövdesi (açık transaction içinde; KY-B düzeltme talebi ters + yeni fişi tek transaction'da yazabilsin diye ayrıldı, mantık aynı).
+ * tersTarih: ters fişin tarihi (varsayılan bugun; kilitli dönem düzeltmesinde açık dönemin ilk günü).
+ */
+export async function tahsilatIptalTx(tx: Istemci, siteId: string, odemeId: string, gerekce: string, bugun: string, tersTarih: string = bugun): Promise<TahsilatIptalSonuc> {
+  {
+
     const o = await tx.odeme.findFirst({ where: { id: odemeId, siteId } });
     if (!o) throw new FinansHatasi("Ödeme bulunamadı.");
     if (o.durum === "IPTAL") throw new FinansHatasi("Bu ödeme zaten iptal edilmiş.");
@@ -392,7 +401,7 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
     if (fisRow.durum !== "AKTIF") throw new FinansHatasi(`Tahsilat fişi zaten ters edilmiş (durum: ${fisRow.durum}).`);
     const makbuz = await tx.makbuz.findUnique({ where: { odemeId } });
 
-    const ters = tersFis(fisDonustur(fisRow), gerekce, bugun, { kilitTarihi: kilit }).ters;
+    const ters = tersFis(fisDonustur(fisRow), gerekce, tersTarih, { kilitTarihi: kilit }).ters;
     ters.kaynakTur = "Odeme"; ters.kaynakId = odemeId; ters.siteId = siteId;
     const yazilan = await fisYaz(tx, siteId, ters, kilit);
     await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
@@ -409,7 +418,7 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
     await mahsupSenkronla(tx, siteId, b, ayarSatiri);
     const ek = await defterEsitle(tx, siteId, [o.daireId], bugun, odemeId, ayarSatiri, kilit, "Odeme");
     return { odemeId, makbuzNo: makbuz ? makbuzNoMetni(makbuz.yil, makbuz.no) : undefined, tersFisId: yazilan.id, tersFisNo: yazilan.no, ekFisSayisi: ek, kalanBorcKurus: await kalanBorc(tx, b, ayarSatiri, bugun) };
-  }, yeniTx);
+  }
 }
 
 // ---------------------------------------------------------------- makbuz (yazdırma)

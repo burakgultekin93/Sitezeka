@@ -1,5 +1,6 @@
 "use server";
-import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
+import { YetkiHatasi, okumaYetkisi } from "@/lib/oturum";
+import { izinGerekli, type Izin } from "@/lib/yetki";
 
 // İletişim merkezi server action'ları (V2-07). Hepsi { ok, ... } döner; hata mesajı kullanıcıya gösterilebilir Türkçe metindir.
 // SİMÜLASYON: gerçek SMS/e-posta yok (ONAY-12). Sayfa yenilemesini (router.refresh) çağıran ekran yapar.
@@ -14,9 +15,9 @@ import {
 
 export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
 
-async function sar<T extends object>(f: () => Promise<T>, yazma = false): Promise<Sonuc<T>> {
+async function sar<T extends object>(f: () => Promise<T>, yazma: Izin | false = false): Promise<Sonuc<T>> {
   try {
-    await (yazma ? yazmaYetkisi() : okumaYetkisi());
+    await (yazma ? izinGerekli(yazma) : okumaYetkisi());
     return { ok: true, ...(await f()) };
   } catch (e) {
     if (e instanceof YetkiHatasi || e instanceof IletisimHatasi || e instanceof BorclandirmaHatasi || e instanceof HesapHatasi) return { ok: false, hata: e.message };
@@ -24,7 +25,7 @@ async function sar<T extends object>(f: () => Promise<T>, yazma = false): Promis
     return { ok: false, hata: "Beklenmeyen bir hata oluştu; işlem yapılmadı. " + (e instanceof Error ? e.message : "") };
   }
 }
-const sarY = <T extends object>(f: () => Promise<T>) => sar(f, true) as unknown as ReturnType<typeof sar<T>>;
+const sarY = <T extends object>(f: () => Promise<T>, izin: Izin = "iletisim.gonder") => sar(f, izin) as unknown as ReturnType<typeof sar<T>>;
 
 export async function iletisimOnizle(kitle: KitleTanimi, sablon: SablonSecimi, kanal: Kanal, secenek?: IletisimSecenek): Promise<Sonuc<{ onizleme: Onizleme }>> {
   return sar(async () => ({ onizleme: await onizleCekirdek(kitle, sablon, kanal, secenek) }));

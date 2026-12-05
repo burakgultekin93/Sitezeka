@@ -1153,6 +1153,7 @@ enum Rol {
   KURUL_UYESI
   DENETCI
   SAKIN
+  KULLANICI // KY-B: personel / muhasebe yardımcısı (rol = hazır izin paketi + kişi başı VER/KALDIR)
 }
 
 model Kullanici {
@@ -1160,9 +1161,11 @@ model Kullanici {
   telefon   String   @unique // normalize: yalnız rakam (05550000001)
   ad        String
   aktif     Boolean  @default(true)
+  eposta    String?  // KY-B: SAHTE e-posta (iletişim için; giriş telefonla)
   olusturma DateTime @default(now())
 
   roller KullaniciRol[]
+  izinler KullaniciIzin[]
 }
 
 model KullaniciRol {
@@ -1379,4 +1382,43 @@ model Duyuru {
   olusturma   DateTime @default(now())
 
   @@index([siteId, yayinTarihi])
+}
+
+// ---- KY-B: kişi başı izin istisnası. Yalnız ekleme (geçmiş korunur); (kullaniciId, izin) için SON kayıt geçerlidir.
+// Etkin izin = rol paketi (kodda: lib/yetki-paket.ts) + VER - KALDIR. YONETICI kapatılamaz; kullanici.yonet/donem.kilitle/duzeltme.karar yönetici dışına verilemez.
+model KullaniciIzin {
+  id          String    @id @default(cuid())
+  siteId      String
+  kullaniciId String
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id])
+  izin        String    // kodda sabit liste (IZINLER)
+  islem       String    // VER | KALDIR
+  tarih       DateTime  @default(now())
+  veren       String    // yöneticinin adı / kullanıcı id
+
+  @@index([siteId, kullaniciId])
+}
+
+// ---- KY-B: düzeltme talebi (mevcut kayıttaki veri hatası). Para kayıtlarında onay = ters fiş + yeni fiş (silme/üzerine yazma YOK).
+// kayitTuru: ODEME | GIDER | BORC_SATIRI | DAIRE_KISI · degisiklik: JSON [{alan, once, sonra}] · durum: BEKLIYOR | ONAYLANDI | REDDEDILDI
+model DuzeltmeTalebi {
+  id                 String    @id @default(cuid())
+  siteId             String
+  kayitTuru          String
+  kayitId            String
+  degisiklik         String    // JSON
+  gerekce            String
+  durum              String    @default("BEKLIYOR")
+  talepEden          String    // Kullanici.id (oturumsuz demo: "demo")
+  talepEdenAd        String
+  talepTarihi        DateTime  @default(now())
+  kararVeren         String?
+  kararVerenAd       String?
+  kararGerekcesi     String?
+  kararTarihi        DateTime?
+  uygulananFisIdleri String?   // JSON [fisId,...] (onayda yazılan ters + yeni fişler)
+  kayitSurum         String?   // talep anındaki kayıt imzası: onayda değişmişse engellenir
+
+  @@index([siteId, durum])
+  @@index([siteId, kayitTuru, kayitId])
 }

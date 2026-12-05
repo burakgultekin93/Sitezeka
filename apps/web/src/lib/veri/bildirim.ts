@@ -6,7 +6,7 @@ import { daireKodlariBul, type DaireBilgi } from "@sitezeka/eslestirme";
 import { Decimal } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
 import { paraBicim } from "@/lib/format";
-import { yazmaYetkisi } from "@/lib/oturum";
+import { izinGerekli } from "@/lib/yetki";
 import { BUGUN, siteGetir } from "./daireler";
 import { FinansHatasi, KULLANICI, gun, iso, tutarDogrula, tarihDogrulaF, yeniTx, type Istemci } from "./finans-ortak";
 import { tahsilatTx, type TahsilatGirdi, type TahsilatSonuc } from "./tahsilat";
@@ -163,7 +163,7 @@ export async function eslesmeOnerisi(bildirimId: string): Promise<EslesmeOnerisi
  * Banka hareketi seçilirse: tutar bildirimle birebir olmalı, hareket başka ödemeye bağlı olmamalı; tahsilat tarihi = hareket tarihi.
  */
 export async function bildirimOnayla(bildirimId: string, sec: BildirimOnaySecenek = {}, bugun: string = BUGUN): Promise<BildirimOnaySonuc> {
-  await yazmaYetkisi();
+  await izinGerekli("tahsilat.gir");
   const site = await siteGetir();
   const siteId = site.id;
   return db.$transaction(async (tx) => {
@@ -212,7 +212,7 @@ export async function bildirimOnayla(bildirimId: string, sec: BildirimOnaySecene
 
 /** Red: bakiye/tahsilat değişmez; neden zorunlu (en az 3 karakter); kayıt silinmez, REDDEDILDI olur. */
 export async function bildirimReddet(bildirimId: string, neden: string): Promise<{ bildirimId: string }> {
-  await yazmaYetkisi();
+  await izinGerekli("tahsilat.gir");
   const n = (neden ?? "").trim();
   if (n.length < 3) throw new FinansHatasi("Red nedeni zorunlu (en az 3 karakter).");
   const site = await siteGetir();

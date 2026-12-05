@@ -1,5 +1,6 @@
 "use server";
-import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
+import { YetkiHatasi, okumaYetkisi } from "@/lib/oturum";
+import { izinGerekli, type Izin } from "@/lib/yetki";
 // V2-06 Excel aktarım server action'ları. Dosya FormData'dan gelir (kalıcı saklanmaz). Hepsi { ok, ... } | { ok:false, hata } döner.
 import { db } from "@/lib/db";
 import { siteSecimiGetir } from "./site-secim";
@@ -9,15 +10,17 @@ import {
   type AktarimGirdi, type AktarimOzet, type Bicim, type Esleme, type GeriAlSonuc, type HedefTur, type OnizleSecenek, type OnizleSonuc, type UygulaSonuc,
 } from "./aktarim";
 
-async function sar<T extends object>(f: () => Promise<T>, yazma = false): Promise<Sonuc<T>> {
-  try { return { ok: true, ...(await f()) }; }
+async function sar<T extends object>(f: () => Promise<T>, yazma: Izin | false = false): Promise<Sonuc<T>> {
+  try {
+    await (yazma ? izinGerekli(yazma) : okumaYetkisi()); // KY-B: önceki sürümde yetki denetimi yoktu (yalnız middleware yolu); artık sunucuda
+    return { ok: true, ...(await f()) }; }
   catch (e) {
     if (e instanceof YetkiHatasi || e instanceof FinansHatasi) return { ok: false, hata: e.message };
     console.error("[aktarim]", e);
     return { ok: false, hata: "Aktarım yapılamadı; hiçbir kayıt eklenmedi. " + (e instanceof Error ? e.message : "") };
   }
 }
-const sarY = <T extends object>(f: () => Promise<T>) => sar(f, true) as unknown as ReturnType<typeof sar<T>>;
+const sarY = <T extends object>(f: () => Promise<T>, izin: Izin = "ayar.degistir") => sar(f, izin) as unknown as ReturnType<typeof sar<T>>;
 
 const TURLER: HedefTur[] = ["DAIRE_MALIK", "DEVIR", "BANKA"];
 

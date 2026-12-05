@@ -15,7 +15,7 @@ const sid = async () => (await siteGetir()).id;
 
 /** Davet listesi oluştur (TASLAK). daireKodlari boşsa tüm daireler (telefonu olanlar). */
 export async function sakinDavetListesiOlustur(daireKodlari?: string[]): Promise<Sonuc<{ sonuc: DavetOlusturSonuc }>> {
-  return sarY("sakinDavetListesiOlustur", async () => ({ sonuc: await olusturCekirdek(await sid(), daireKodlari) }));
+  return sarY("sakinDavetListesiOlustur", async () => ({ sonuc: await olusturCekirdek(await sid(), daireKodlari) }), "iletisim.gonder");
 }
 export async function sakinDavetListele(): Promise<Sonuc<{ liste: DavetListesi }>> {
   return sar("sakinDavetListele", async () => ({ liste: await listeCekirdek(await sid()) }));
@@ -24,11 +24,11 @@ export async function sakinDavetOnizle(ids?: string[]): Promise<Sonuc<{ onizleme
   return sar("sakinDavetOnizle", async () => ({ onizleme: await onizleCekirdek(await sid(), ids) }));
 }
 export async function sakinDavetOnayla(ids: string[]): Promise<Sonuc<{ sonuc: DavetToplu }>> {
-  return sarY("sakinDavetOnayla", async () => ({ sonuc: await onaylaCekirdek(await sid(), ids) }));
+  return sarY("sakinDavetOnayla", async () => ({ sonuc: await onaylaCekirdek(await sid(), ids) }), "iletisim.gonder");
 }
 /** "Gönder (demo)": dış istek yok; yalnız ONAYLANDI davetler; yanıt gercekSmsGonderildi=false. */
 export async function sakinDavetGonderDemo(ids: string[]): Promise<Sonuc<{ sonuc: DavetGonderSonuc }>> {
-  return sarY("sakinDavetGonderDemo", async () => ({ sonuc: await gonderCekirdek(await sid(), ids) }));
+  return sarY("sakinDavetGonderDemo", async () => ({ sonuc: await gonderCekirdek(await sid(), ids) }), "iletisim.gonder");
 }
 
 // ---- herkese açık (jeton) ----

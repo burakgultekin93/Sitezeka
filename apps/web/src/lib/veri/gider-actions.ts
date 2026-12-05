@@ -16,21 +16,21 @@ export async function giderGruplari(): Promise<Sonuc<{ gruplar: GiderGrubuOzet[]
   return sar("giderGruplari", async () => ({ gruplar: await gruplarCekirdek() }));
 }
 export async function tedarikciEkle(g: { ad: string; tur: "FIRMA" | "PERSONEL"; giderGrubuId?: string; vergiNoSahte?: string; ibanSahte?: string }): Promise<Sonuc<{ tedarikci: TedarikciOzet }>> {
-  return sarY("tedarikciEkle", () => ekleCekirdek(g));
+  return sarY("tedarikciEkle", () => ekleCekirdek(g), "gider.gir");
 }
 export async function giderKaydet(g: GiderGirdi): Promise<Sonuc<{ sonuc: GiderSonuc }>> {
-  return sarY("giderKaydet", async () => ({ sonuc: await kaydetCekirdek(g) }));
+  return sarY("giderKaydet", async () => ({ sonuc: await kaydetCekirdek(g) }), "gider.gir");
 }
 export async function giderOde(g: GiderOdeGirdi): Promise<Sonuc<{ sonuc: GiderOdeSonuc }>> {
-  return sarY("giderOde", async () => ({ sonuc: await odeCekirdek(g) }));
+  return sarY("giderOde", async () => ({ sonuc: await odeCekirdek(g) }), "gider.onayla");
 }
 export async function giderOdemeIptal(giderOdemeId: string, gerekce: string): Promise<Sonuc<{ tersFisId: string; tersFisNo: number; kalanKurus: number }>> {
-  return sarY("giderOdemeIptal", () => odemeIptalCekirdek(giderOdemeId, gerekce));
+  return sarY("giderOdemeIptal", () => odemeIptalCekirdek(giderOdemeId, gerekce), "duzeltme.karar");
 }
 export async function odenecekler(f?: OdenecekFiltre): Promise<Sonuc<{ liste: OdenecekListesi }>> {
   return sar("odenecekler", async () => ({ liste: await odenecekCekirdek(f) }));
 }
 /** ADAPTÖR: fatura onayı sonrası çağrılır (bkz. gider-yonetim.ts faturaDagitimiFisle). */
 export async function faturaDagitimiFisle(giderId: string): Promise<Sonuc<{ sonuc: FaturaFisSonuc }>> {
-  return sarY("faturaDagitimiFisle", async () => ({ sonuc: await faturaCekirdek(giderId) }));
+  return sarY("faturaDagitimiFisle", async () => ({ sonuc: await faturaCekirdek(giderId) }), "gider.gir");
 }

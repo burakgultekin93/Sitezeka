@@ -192,13 +192,13 @@ export async function yetkiKontrol(izinli: Rol[]): Promise<AktifBaglam> {
 /** Her yazma action'ının ilk satırı: yalnız YONETICI yazabilir (denetçi/kurul/sakin reddedilir). */
 export const yazmaYetkisi = () => yetkiKontrol(["YONETICI"]);
 /** Okuma: yönetici + denetçi (kurul üyesi yalnız rapor/genel kurul, sakin yalnız kendi portalı). */
-export const okumaYetkisi = () => yetkiKontrol(["YONETICI", "DENETCI"]);
+export const okumaYetkisi = () => yetkiKontrol(["YONETICI", "DENETCI", "KULLANICI"]);
 
 /** Sakin portalı: sakin yalnız kendi dairesine; yönetici/denetçi (ve demo) her daireye bakabilir; kurul üyesi bakamaz. */
 export async function sakinErisimi(daireKod: string, yazma = false): Promise<AktifBaglam> {
-  const b = await yetkiKontrol(["YONETICI", "DENETCI", "SAKIN"]);
+  const b = await yetkiKontrol(["YONETICI", "DENETCI", "SAKIN", "KULLANICI"]);
   if (b.roller.includes("YONETICI")) return b;
-  if (b.roller.includes("DENETCI")) {
+  if (b.roller.includes("DENETCI") || b.roller.includes("KULLANICI")) { // KULLANICI: okur, yazamaz (yazma izinle action'larda)
     if (yazma) throw new YetkiHatasi(DENETCI_MESAJI);
     return b;
   }
@@ -221,12 +221,13 @@ export async function yetkiMesaji(izinli: Rol[] = ["YONETICI"]): Promise<string 
   }
 }
 
-export interface KullaniciGostergesi { giris: boolean; demo: boolean; ad: string; rol: Rol; rolAdi: string; siteId: string; siteAd: string; telefon: string | null }
+/** rol: menü rolü (MenuRol; KULLANICI için geçici olarak DENETCI menüsü — frontend KULLANICI menüsünü ekleyince gercekRol kullanılır). gercekRol: oturumdaki gerçek rol. */
+export interface KullaniciGostergesi { giris: boolean; demo: boolean; ad: string; rol: Exclude<Rol, "KULLANICI">; gercekRol: Rol; rolAdi: string; siteId: string; siteAd: string; telefon: string | null }
 
 /** Sağ üst kullanıcı/rol göstergesi için tek çağrı. Oturum yoksa (DEMO): "Demo yönetici" olarak giris=false döner. */
 export async function kullaniciGostergesi(): Promise<KullaniciGostergesi> {
   const b = await aktifBaglam();
   const site = await db.site.findUnique({ where: { id: b.siteId }, select: { ad: true } });
-  const rol = (["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN"] as Rol[]).find((r) => b.roller.includes(r)) ?? "YONETICI";
-  return { giris: !!b.oturum, demo: demoModuAcik(), ad: b.oturum?.ad ?? "Demo yönetici", rol, rolAdi: ROL_ADI[rol], siteId: b.siteId, siteAd: site?.ad ?? "", telefon: b.oturum?.telefon ?? null };
+  const rol = (["YONETICI", "KULLANICI", "KURUL_UYESI", "DENETCI", "SAKIN"] as Rol[]).find((r) => b.roller.includes(r)) ?? "YONETICI";
+  return { giris: !!b.oturum, demo: demoModuAcik(), ad: b.oturum?.ad ?? "Demo yönetici", rol: rol === "KULLANICI" ? "DENETCI" : rol, gercekRol: rol, rolAdi: ROL_ADI[rol], siteId: b.siteId, siteAd: site?.ad ?? "", telefon: b.oturum?.telefon ?? null };
 }

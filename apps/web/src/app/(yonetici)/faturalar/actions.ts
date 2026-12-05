@@ -1,5 +1,5 @@
 "use server";
-import { yetkiMesaji } from "@/lib/oturum";
+import { izinMesaji } from "@/lib/yetki";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
@@ -81,7 +81,7 @@ export async function yenidenHesapla(f: FaturaForm, alanGuven: FaturaTaslagi["al
 }
 
 export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, alanGuven: FaturaTaslagi["alanGuven"]): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("gider.gir"); if (y) return { tamam: false, mesaj: y }; }
   try {
     const t = formdanTaslak(f, { alanGuven });
     if (!t.tedarikci) return { tamam: false, mesaj: "Tedarikçi adı boş olamaz.", hatalar: ["Tedarikçi adı boş olamaz."] };
@@ -152,7 +152,7 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
 
 /** Yalnız DEMO_MODE: demo verisini baştan kurar (pnpm demo:sifirla ile aynı; muhasebe fişleri dahil). */
 export async function faturaDemoSifirla(): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { tamam: false, mesaj: y }; }
   if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
   try {
     await demoVerisiniSifirla();

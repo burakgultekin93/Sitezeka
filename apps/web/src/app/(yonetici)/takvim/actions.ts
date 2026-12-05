@@ -1,5 +1,5 @@
 "use server";
-import { yetkiMesaji } from "@/lib/oturum";
+import { izinMesaji } from "@/lib/yetki";
 import { revalidatePath } from "next/cache";
 import { eksikListesi, VARSAYILAN_YUKUMLULUKLER } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
@@ -22,7 +22,7 @@ export interface YapildiGirdi {
 
 /** Yapıldı işareti: insan koyar, hiçbir şey sessizce yapılmaz. Değişiklik DenetimIzi'ne yazılır. */
 export async function yapildiIsaretle(g: YapildiGirdi): Promise<TakvimSonuc> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { tamam: false, mesaj: y }; }
   try {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || Number.isNaN(Date.parse(g.tarih))) return { tamam: false, mesaj: "Yapıldığı tarihi gün.ay.yıl olarak girin." };
     if (g.tarih > BUGUN) return { tamam: false, mesaj: "Yapıldığı tarih bugünden sonra olamaz." };
@@ -59,7 +59,7 @@ export async function yapildiIsaretle(g: YapildiGirdi): Promise<TakvimSonuc> {
 
 /** Şablon paketinden seçilenleri ekler. Takip bir sonraki aydan başlar (geçmiş aylar sahte eksik üretmesin). */
 export async function sablonEkle(anahtarlar: string[]): Promise<TakvimSonuc> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { tamam: false, mesaj: y }; }
   try {
     const secilen = VARSAYILAN_YUKUMLULUKLER.filter((s) => anahtarlar.includes(s.anahtar));
     if (secilen.length === 0) return { tamam: false, mesaj: "Eklemek için en az bir şablon seçin." };
@@ -91,7 +91,7 @@ export async function sablonEkle(anahtarlar: string[]): Promise<TakvimSonuc> {
 
 /** Yalnız DEMO_MODE: bu ekranda yapılan işaretleri geri alır, eklenen yükümlülükleri siler. */
 export async function takvimDemoSifirla(): Promise<TakvimSonuc> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { tamam: false, mesaj: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { tamam: false, mesaj: y }; }
   if (!demoModuAcik()) return { tamam: false, mesaj: "Sıfırlama yalnızca demo modunda kullanılabilir." };
   try {
     const { siteId } = await yukumlulukleriYukle();

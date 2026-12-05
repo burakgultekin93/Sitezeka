@@ -7,6 +7,7 @@ import { icraSeed } from "./seed-hukuk";
 import { talimatSeed } from "./seed-talimat";
 import { kvkkSeed } from "./seed-kvkk";
 import { sakinSeed } from "./seed-sakin";
+import { yetkiSeed } from "./seed-yetki";
 import { bildirimSeed, finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
 
@@ -86,6 +87,8 @@ async function temizle() {
     await prisma.blok.deleteMany({ where: w });
     await prisma.kalem.deleteMany({ where: w });
     await prisma.taslakMesaj.deleteMany({ where: w });
+    await prisma.duzeltmeTalebi.deleteMany({ where: w }); // KY-B
+    await prisma.kullaniciIzin.deleteMany({ where: w });
     await prisma.kullaniciRol.deleteMany({ where: w }); // V2-09 (Kullanici kayıtları kalır; roller yeniden yazılır)
     await prisma.denetimIzi.deleteMany({ where: w });
     await prisma.siteAyar.deleteMany({ where: w });
@@ -286,6 +289,8 @@ async function main() {
   }
   const sk = await sakinSeed(prisma, siteId, daireId);
   console.log(`P1-1-B: ${sk.davet} sakin daveti, ${sk.belge} site belgesi, ${sk.duyuru} duyuru`);
+  const yt = await yetkiSeed(prisma, siteId);
+  console.log(`KY-B: ${yt.kullanici} KULLANICI rolü, ${yt.bekleyen} bekleyen + ${yt.gecmis} geçmiş düzeltme talebi`);
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);
 }
 

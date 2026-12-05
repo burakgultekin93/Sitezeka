@@ -13,16 +13,16 @@ export async function kasaHesaplari(): Promise<Sonuc<{ kasalar: KasaListesi }>> 
   return sar("kasaHesaplari", async () => ({ kasalar: await listeCekirdek() }));
 }
 export async function kasaHesabiEkle(g: { ad: string; tur: "KASA" | "BANKA" }): Promise<Sonuc<{ kasa: KasaOzet }>> {
-  return sarY("kasaHesabiEkle", () => ekleCekirdek(g));
+  return sarY("kasaHesabiEkle", () => ekleCekirdek(g), "ayar.degistir");
 }
 export async function virman(g: VirmanGirdi): Promise<Sonuc<{ sonuc: VirmanSonuc }>> {
-  return sarY("virman", async () => ({ sonuc: await virmanCekirdek(g) }));
+  return sarY("virman", async () => ({ sonuc: await virmanCekirdek(g) }), "gider.onayla");
 }
 export async function hariciGelir(g: HariciGelirGirdi): Promise<Sonuc<{ sonuc: HariciGelirSonuc }>> {
-  return sarY("hariciGelir", async () => ({ sonuc: await hariciCekirdek(g) }));
+  return sarY("hariciGelir", async () => ({ sonuc: await hariciCekirdek(g) }), "tahsilat.gir");
 }
 export async function hariciGelirIptal(id: string, gerekce: string): Promise<Sonuc<{ tersFisId: string; tersFisNo: number }>> {
-  return sarY("hariciGelirIptal", () => hariciIptalCekirdek(id, gerekce));
+  return sarY("hariciGelirIptal", () => hariciIptalCekirdek(id, gerekce), "duzeltme.karar");
 }
 export async function hariciGelirListesi(): Promise<Sonuc<{ gelirler: HariciGelirKaydi[] }>> {
   return sar("hariciGelirListesi", async () => ({ gelirler: await hariciListeCekirdek() }));

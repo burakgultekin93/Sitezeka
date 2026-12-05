@@ -4,9 +4,9 @@ export const OTURUM_COOKIE = "sz_oturum";
 export const SITE_COOKIE = "sz_site";
 export const OTURUM_SURESI_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type Rol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
-export const ROLLER: readonly Rol[] = ["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN"];
-export const ROL_ADI: Record<Rol, string> = { YONETICI: "Yönetici", KURUL_UYESI: "Kurul üyesi", DENETCI: "Denetçi", SAKIN: "Sakin" };
+export type Rol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN" | "KULLANICI";
+export const ROLLER: readonly Rol[] = ["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN", "KULLANICI"];
+export const ROL_ADI: Record<Rol, string> = { YONETICI: "Yönetici", KURUL_UYESI: "Kurul üyesi", DENETCI: "Denetçi", SAKIN: "Sakin", KULLANICI: "Kullanıcı (personel)" };
 
 /** Jetondaki rol kaydı (kısa anahtarlar: s=siteId, r=rol, d=sakin için daire kodu "B-7"). */
 export interface RolKaydi { s: string; r: Rol; d?: string | null }
@@ -80,9 +80,9 @@ export const ilkSayfa = (rol: Rol, daireKod?: string | null): string =>
 export function yolIzni(roller: Rol[], daireKod: string | null | undefined, yol: string): { izin: boolean; yonlendir?: string } {
   const bas = (p: string) => yol === p || yol.startsWith(p + "/");
   if (roller.includes("YONETICI")) return { izin: true };
-  if (roller.includes("DENETCI")) {
-    // salt okunur: veri girişi/kurulum ekranları kapalı (action'lar ayrıca reddeder)
-    return bas("/aktarim") || bas("/kurulum") ? { izin: false, yonlendir: "/panel" } : { izin: true };
+  if (roller.includes("DENETCI") || roller.includes("KULLANICI")) {
+    // salt okunur/sınırlı: veri aktarımı, kurulum ve kullanıcı yönetimi ekranları kapalı (action'lar ayrıca reddeder; KY-B: KULLANICI aynı okuma ekranları)
+    return bas("/aktarim") || bas("/kurulum") || bas("/ayarlar/kullanicilar") ? { izin: false, yonlendir: "/panel" } : { izin: true };
   }
   if (roller.includes("KURUL_UYESI")) {
     return bas("/raporlar") || bas("/genel-kurul") || bas("/api/rapor") ? { izin: true } : { izin: false, yonlendir: "/raporlar" };

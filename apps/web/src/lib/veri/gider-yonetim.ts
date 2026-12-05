@@ -91,11 +91,16 @@ export async function giderKaydet(g: GiderGirdi, bugun: string = BUGUN): Promise
   tutarDogrula(g?.tutarKurus);
   tarihDogrulaF(g.tarih, "Belge tarihi");
   tarihDogrulaF(g.vade, "Vade");
-  const belgeNo = (g.belgeNo ?? "").trim().slice(0, 40) || null;
-  const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => giderKaydetTx(tx, siteId, g, bugun), yeniTx);
+}
+
+/** giderKaydet çekirdeği (açık transaction). fisTarihi: tahakkuk fişinin tarihi (varsayılan belge tarihi; KY-B kilitli dönem düzeltmesinde açık dönemin ilk günü). */
+export async function giderKaydetTx(tx: Istemci, siteId: string, g: GiderGirdi, bugun: string, fisTarihi?: string): Promise<GiderSonuc> {
+  const belgeNo = (g.belgeNo ?? "").trim().slice(0, 40) || null;
+  const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
+  {
     const kilit = await kilitGetir(tx, siteId);
     const ted = await tx.tedarikci.findFirst({ where: { id: g.tedarikciId, siteId } });
     if (!ted) throw new FinansHatasi("Tedarikçi bulunamadı.");
@@ -117,14 +122,14 @@ export async function giderKaydet(g: GiderGirdi, bugun: string = BUGUN): Promise
       },
     });
     const fis = giderTahakkukFisi({
-      tarih: g.tarih, giderHesapKod: grup.hesapKod, tedarikciCariId: cari.id, tutarKurus: g.tutarKurus, personel: ted.tur === "PERSONEL",
+      tarih: fisTarihi ?? g.tarih, giderHesapKod: grup.hesapKod, tedarikciCariId: cari.id, tutarKurus: g.tutarKurus, personel: ted.tur === "PERSONEL",
       aciklama: `${ted.ad} — ${grup.ad}${aciklama ? `: ${aciklama}` : ""}`, kaynakTur: "Gider", kaynakId: gider.id, belgeNo: belgeNo ?? undefined, karsiTaraf: ted.ad, siteId,
     });
     const y = await fisYaz(tx, siteId, fis, kilit);
     await tx.gider.update({ where: { id: gider.id }, data: { fisId: y.id } });
     await tx.denetimIzi.create({ data: { siteId, tablo: "Gider", kayitId: gider.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tedarikci: ted.ad, grup: grup.ad, tutarKurus: g.tutarKurus, tarih: g.tarih, vade: g.vade, belgeNo, fisNo: y.no }), neden: aciklama || "Gider kaydı (tahakkuk fişi)" } });
     return { giderId: gider.id, fisId: y.id, fisNo: y.no, uyarilar };
-  }, yeniTx);
+  }
 }
 
 // ---------------------------------------------------------------- gider ödeme

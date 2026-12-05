@@ -9,7 +9,7 @@ export type RaporSonuc = { ok: true; rapor: Rapor } | { ok: false; hata: string 
 export async function raporuGetirAction(tur: string, secenek: RaporSecenek): Promise<RaporSonuc> {
   if (!raporTuruMu(tur)) return { ok: false, hata: `Geçersiz rapor türü: ${tur}` };
   try {
-    await yetkiKontrol(["YONETICI", "DENETCI", "KURUL_UYESI"]);
+    await yetkiKontrol(["YONETICI", "DENETCI", "KURUL_UYESI", "KULLANICI"]);
     return { ok: true, rapor: await raporGetir(tur as RaporTuru, secenek) };
   } catch (e) {
     if (e instanceof MuhasebeHatasi || e instanceof YetkiHatasi) return { ok: false, hata: e.message };

@@ -11,7 +11,7 @@ const hata = (mesaj: string, status: number) => Response.json({ hata: mesaj }, {
 
 async function uret(donem: string, onay: boolean, sablon?: string[]) {
   try {
-    await yetkiKontrol(["YONETICI", "DENETCI"]);
+    await yetkiKontrol(["YONETICI", "DENETCI", "KULLANICI"]);
     const b = await ayPaketiBelge(donem, { onay, ...(sablon ? { duzenlenmisSablon: sablon } : {}) });
     return new Response(b.html, {
       headers: { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": `inline; filename="${b.dosyaAdi}"`, "Cache-Control": "no-store" },

@@ -15,7 +15,7 @@ const temiz = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-|-$/
 
 export async function POST(istek: Request) {
   try {
-    await yetkiKontrol(["YONETICI", "DENETCI", "KURUL_UYESI"]);
+    await yetkiKontrol(["YONETICI", "DENETCI", "KURUL_UYESI", "KULLANICI"]);
     const g = (await istek.json()) as ListeExcelIstegi;
     if (!g || !Array.isArray(g.sutunlar) || !Array.isArray(g.satirlar) || g.satirlar.length > 20000) return Response.json({ hata: "Geçersiz liste." }, { status: 400 });
     const wb = new ExcelJS.Workbook();

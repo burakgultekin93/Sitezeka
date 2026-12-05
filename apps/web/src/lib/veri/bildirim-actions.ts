@@ -19,8 +19,8 @@ export async function eslesmeOnerisi(bildirimId: string): Promise<Sonuc<{ oneri:
   return sar("eslesmeOnerisi", async () => ({ oneri: await oneriCekirdek(bildirimId) }));
 }
 export async function bildirimOnayla(bildirimId: string, secenek: BildirimOnaySecenek = {}): Promise<Sonuc<{ sonuc: BildirimOnaySonuc }>> {
-  return sarY("bildirimOnayla", async () => ({ sonuc: await onayCekirdek(bildirimId, secenek) }));
+  return sarY("bildirimOnayla", async () => ({ sonuc: await onayCekirdek(bildirimId, secenek) }), "tahsilat.gir");
 }
 export async function bildirimReddet(bildirimId: string, neden: string): Promise<Sonuc<{ bildirimId: string }>> {
-  return sarY("bildirimReddet", async () => redCekirdek(bildirimId, neden));
+  return sarY("bildirimReddet", async () => redCekirdek(bildirimId, neden), "tahsilat.gir");
 }
