@@ -169,6 +169,12 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
       paylar = hedefler.map((d) => d.aidatGrubu?.tutarKurus ?? 0);
     } else if (girdi.yontem === "HAZIR_TUTAR") {
       paylar = hazirTutarPaylari(hedefler.map(kod), girdi.dairelerTutar ?? [], BorclandirmaHatasi);
+    } else if ((girdi.yontem === "ARSA_PAYI" || girdi.yontem === "M2") && hedefler.some((d) => (girdi.yontem === "ARSA_PAYI" ? d.arsaPayi : d.m2) <= 0)) {
+      // Kurulumda "arsa payı sonra" seçildiyse paylar 0'dır: eksik veriyle dağıtmak girilmiş dairelere fazla borç yazar. Engellenir.
+      const alanAd = girdi.yontem === "ARSA_PAYI" ? "Arsa payı" : "m²";
+      const eksik = hedefler.filter((d) => (girdi.yontem === "ARSA_PAYI" ? d.arsaPayi : d.m2) <= 0).map(kod);
+      engeller.push(`${alanAd} girilmemiş daire: ${eksik.slice(0, 8).join(", ")}${eksik.length > 8 ? "…" : ""} (${eksik.length}). Önce Daireler ekranında girin; sonra borçlandırın.`);
+      paylar = hedefler.map(() => 0);
     } else {
       paylar = agirlikliDagit(
         girdi.tutarKurus,

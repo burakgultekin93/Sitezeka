@@ -1,6 +1,8 @@
 # SiteZeka PILOT (ayrı kurulum; demo ile ilgisi yok). Kullanım ayrıntısı: docs/pilot/kurulum-adimlari.md
 #   cp pilot.env.example pilot.env   # ve değerleri doldurun (pilot.env repoya GİRMEZ)
-#   docker compose -f docker-compose.pilot.yml --env-file pilot.env up -d --build
+#   ./scripts/pilot.sh baslat          # (HTTPS dahil). Tüm compose komutları bu betikten geçer: -f ve --env-file'ı o ekler.
+# NEDEN: caddy servisindeki ${ALAN_ADI} compose değişken yerleştirmesidir; pilot.env'den yalnız --env-file ile okunur (env_file: yalnız konteyner ortamı).
+# Elle compose çağırırsanız HER komuta ekleyin (exec/logs/ps dahil, aksi halde ALAN_ADI hatası alırsınız): docker compose -f docker-compose.pilot.yml --env-file pilot.env ...
 services:
   web:
     build:
@@ -43,6 +45,6 @@ volumes:
   caddy-data:
   caddy-config:
 
-# GÜNLÜK YEDEK (sunucu cron'u; compose içinde değil): crontab -e
-#   15 3 * * * cd /opt/sitezeka && docker compose -f docker-compose.pilot.yml exec -T web ./scripts/pilot.sh yedek >> /var/log/sitezeka-yedek.log 2>&1
+# GÜNLÜK YEDEK (sunucu cron'u; compose içinde değil): sudo crontab -e   (root crontab: docker erişimi + /var/log yazma izni)
+#   15 3 * * * /opt/sitezeka/scripts/pilot.sh yedek >> /var/log/sitezeka-yedek.log 2>&1
 # ÖNERİLEN EK CRON'LAR (ayrıntı: docs/pilot/kurulum-adimlari.md, bölüm 7-8): yedek yaşı, haftalık yedek doğrulama, günlük özet.

@@ -1,9 +1,42 @@
 #!/bin/sh
-# Konteyner/sunucu içinde pilot komutları: ./scripts/pilot.sh kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]
-# Örn: docker compose -f docker-compose.pilot.yml exec web ./scripts/pilot.sh kod 05xxxxxxxxx
+# SiteZeka pilot: TEK giriş noktası. Sunucuda (konteyner dışı) ve konteyner içinde aynı komutlar çalışır.
+#
+# SUNUCUDA (docker + pilot.env gerekir; compose dosyası/--env-file/exec -T işini bu betik yapar):
+#   ./scripts/pilot.sh baslat           HTTPS dahil derle + başlat (DNS A kaydı sunucuya yayılmış OLMALI)
+#   ./scripts/pilot.sh baslat-http      Caddy'siz başlat (yalnız 127.0.0.1:3000; DNS hazır değilken)
+#   ./scripts/pilot.sh guncelle         git pull (yalnız ileri sarma) + baslat. ÖNCE yedek alın.
+#   ./scripts/pilot.sh log              web logunu izle (Ctrl+C çıkar; konteyner çalışmaya devam eder)
+#   ./scripts/pilot.sh durum            konteyner durumu
+#   ./scripts/pilot.sh kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]   (web konteynerinde çalışır)
+#   ./scripts/pilot.sh compose <argümanlar>   herhangi bir docker compose komutu (örn. compose stop web, compose restart caddy)
+# KONTEYNER İÇİNDE (docker exec/compose run ile çağrılır): yalnız kur|kod|yedek|... alt komutları.
+# Cron örneği (root): 15 3 * * * /opt/sitezeka/scripts/pilot.sh yedek >> /var/log/sitezeka-yedek.log 2>&1
 cd "$(dirname "$0")/.." || exit 1
-c="$1"
+c="${1:-}"
+ICERIDE=0
+{ [ -f /.dockerenv ] || [ -n "${PILOT_KONTEYNER:-}" ]; } && ICERIDE=1
+
+if [ "$ICERIDE" = 1 ]; then
+  case "$c" in
+    kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet) shift; exec node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json "scripts/pilot-$c.ts" "$@" ;;
+    *) echo "Kullanım (konteyner içi): $0 kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]" >&2; exit 1 ;;
+  esac
+fi
+
+# ---- sunucu (konteyner dışı)
+command -v docker >/dev/null 2>&1 || { echo "[pilot] docker bulunamadı. Docker kurulu mu, kullanıcı docker grubunda mı (çıkıp girin)?" >&2; exit 1; }
+[ -f pilot.env ] || { echo "[pilot] pilot.env yok. Önce: cp pilot.env.example pilot.env ve değerleri doldurun." >&2; exit 1; }
+dc() { docker compose -f docker-compose.pilot.yml --env-file pilot.env "$@"; }
 case "$c" in
-  kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet) shift; exec node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json "scripts/pilot-$c.ts" "$@" ;;
-  *) echo "Kullanım: $0 kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]" >&2; exit 1 ;;
+  baslat) dc --profile https up -d --build ;;
+  baslat-http) dc up -d --build ;;
+  guncelle) git pull --ff-only && dc --profile https up -d --build ;;
+  log) dc logs -f --tail=100 web ;;
+  durum) dc --profile https ps ;;
+  compose) shift; dc --profile https "$@" ;;
+  kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet)
+    shift
+    t=""; [ -t 0 ] || t="-T"   # cron/ssh komutu gibi terminalsiz çağrıda TTY istenmez; etkileşimli kur için terminal gerekir
+    dc exec $t web ./scripts/pilot.sh "$c" "$@" ;;
+  *) echo "Kullanım: $0 baslat|baslat-http|guncelle|log|durum|compose ...|kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]" >&2; exit 1 ;;
 esac

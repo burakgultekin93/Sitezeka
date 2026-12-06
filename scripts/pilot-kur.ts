@@ -3,8 +3,10 @@
 //   DATABASE_URL=file:/data/sitezeka.db pnpm pilot:kur --site "Örnek Sitesi" --il Ankara --ilce Çankaya \
 //     --bloklar 24 --aidat 1250,00 --aidat-yontem sabit --yonetici-ad "Ad Soyad" --yonetici-tel 05xx...
 // Çok blok: --bloklar 24,18,30 (blok başına daire sayısı; A, B, C...). Diğer: --adlandirma harf|sayi, --tip apartman|site,
-//   --arsa-payi esit|sonra, --aidat-yontem sabit|arsa_payi, --migration-atla, --ek-site (DB'de site varken yeni site).
-// Eksik parametre varsa terminalde sorulur. Aynı yöneticiyle tekrar çalıştırmak güvenlidir (yalnız site yoksa kurar).
+//   --arsa-payi esit|sonra, --aidat-yontem sabit|arsa_payi, --migration-atla, --ek-site (YALNIZ bilerek ikinci site; pilotta kullanılmaz).
+// Eksik parametre varsa terminalde sorulur. TEKRAR ÇALIŞTIRMA: veritabanında zaten site varsa REDDEDER ('--zorla' yok; hiçbir şey yazılmaz). Kurulum tek transaction'dır: yarım kalmaz.
+// Aidat: tutar '1.250,00' ya da '1250,00' (Türk biçimi). Arsa payına göre aidat isteniyorsa: --aidat vermeyin, --arsa-payi sonra; payları Daireler ekranından girip
+//   Borçlandır'da 'Arsa payı' yöntemini seçin (paylar girilmeden borçlandırma ENGELLENİR). '--aidat-yontem arsa_payi' yalnız '--arsa-payi esit' ile kabul edilir.
 import { PrismaClient } from "@prisma/client";
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
@@ -34,6 +36,9 @@ export async function pilotKur(p: PrismaClient, g: PilotKurGirdi): Promise<{ sit
   if (!tel) throw new Error("Yönetici telefonu geçersiz (örn. 0555 000 00 00).");
   if (!g.yoneticiAd.trim()) throw new Error("Yönetici adı boş olamaz.");
   const girdi = kurulumGirdisi(g);
+  if (girdi.aidatYontem === "arsa_payi" && girdi.arsaPayi !== "esit") {
+    throw new Error("--aidat-yontem arsa_payi için --arsa-payi esit gerekir. Gerçek arsa payları sonra girilecekse: --aidat-yontem sabit ve --arsa-payi sonra kullanın (aidat tutarını boş bırakıp Borçlandır ekranında 'Arsa payı' yöntemini seçin).");
+  }
   const hata = Object.values(tumunuDogrula(girdi))[0];
   if (hata) throw new Error(hata);
   const mevcut = await p.site.count();

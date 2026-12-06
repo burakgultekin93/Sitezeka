@@ -73,8 +73,12 @@ async function main() {
 
     adim("3. pilot:kur — boş DB'ye site + YONETICI");
     await assert.rejects(() => pilotKur(ham, { siteAdi: "X Sitesi", il: "Ankara", ilce: "Çankaya", bloklar: [3], yoneticiAd: "Test", yoneticiTel: "123" }), /telefon/i);
+    await assert.rejects(() => pilotKur(ham, { siteAdi: "X Sitesi", il: "Ankara", ilce: "Çankaya", bloklar: [3], aidatYontem: "arsa_payi", arsaPayi: "sonra", yoneticiAd: "Test", yoneticiTel: "0555 000 99 01" }), /arsa-payi esit/);
+    assert.equal(await ham.site.count(), 0, "reddedilen kurulum hiçbir şey yazmadı");
     const k = await pilotKur(ham, { siteAdi: "Deneme Pilot Sitesi", il: "Ankara", ilce: "Çankaya", bloklar: [3, 2], aidatTL: "1.000,00", aidatYontem: "sabit", yoneticiAd: "Test Yönetici", yoneticiTel: "0555 000 99 01" });
     assert.equal(k.daireSayisi, 5);
+    await assert.rejects(() => pilotKur(ham, { siteAdi: "Deneme Pilot Sitesi", il: "Ankara", ilce: "Çankaya", bloklar: [3, 2], aidatTL: "1250,00", aidatYontem: "sabit", yoneticiAd: "Test Yönetici", yoneticiTel: "0555 000 99 01" }), /zaten 1 site var/, "aynı parametrelerle tekrar çalıştırma REDDEDİLİR (idempotent değil, güvenli)");
+    assert.equal(await ham.site.count(), 1); assert.equal(await ham.daire.count(), 5, "tekrar denemesi veri eklemedi");
     assert.equal(k.blokSayisi, 2);
     await assert.rejects(() => pilotKur(ham, { siteAdi: "Baska", il: "Ankara", ilce: "Çankaya", bloklar: [1], yoneticiAd: "Test", yoneticiTel: TEL }), /zaten 1 site var/);
     assert.equal(await ham.kalem.count({ where: { siteId: k.siteId } }), 9);
@@ -230,6 +234,16 @@ async function main() {
     assert.equal(A1c.bakiye.alacakBakiyesiKurus, 0);
     assert.equal((await DR.daireleriGetir()).find((x) => x.id === "A-2")!.borcKurus, 200_000, "avanssız daire 2 aylık borçlu");
     // Arsa payına göre: YAKIT toplam 10.000,00 TL, paylar 300/200/200/200/100 (+C-1 yok -> 5 daire)
+    // Arsa payı girilmemişken (kurulumda "sonra") ARSA_PAYI/M2 borçlandırma ENGELLENİR; kısmi girişte girilenlere fazla yazılmaz.
+    const paylarOrj = await ham.daire.findMany({ select: { id: true, arsaPayi: true } });
+    const arsaIstek = { tur: "YAKIT", donem, vade, yontem: "ARSA_PAYI", tutarKurus: 1_000_000, hedef: "TUMU", aciklama: "Yakıt", sorumlu: "MALIK" } as never;
+    await ham.daire.updateMany({ data: { arsaPayi: 0 } });
+    const hepsiBos = await BO.borclandirmaOnizle(arsaIstek);
+    assert.ok(hepsiBos.ok && !hepsiBos.onizleme.uygulanabilir && hepsiBos.onizleme.engeller.some((e) => /Arsa payı girilmemiş daire/.test(e)), "hiç arsa payı yok: engel");
+    await ham.daire.update({ where: { id: paylarOrj[0]!.id }, data: { arsaPayi: 300 } });
+    const kismi = await BO.borclandirmaOnizle(arsaIstek);
+    assert.ok(kismi.ok && !kismi.onizleme.uygulanabilir && kismi.onizleme.engeller.some((e) => /Arsa payı girilmemiş daire/.test(e)), "kısmi giriş: engel (girilenlere fazla borç yazılmaz)");
+    for (const x of paylarOrj) await ham.daire.update({ where: { id: x.id }, data: { arsaPayi: x.arsaPayi } });
     const yak = await BO.borclandirmaOnizle({ tur: "YAKIT", donem, vade, yontem: "ARSA_PAYI", tutarKurus: 1_000_000, hedef: "TUMU", aciklama: "Yakıt", sorumlu: "MALIK" } as never);
     assert.ok(yak.ok, JSON.stringify(yak));
     const pay = Object.fromEntries(yak.onizleme.satirlar.map((s) => [s.daireKod, s.tutarKurus]));
@@ -295,6 +309,14 @@ async function main() {
     const oz2 = ozetMetni({ logDizin: logD, yedekDizin: yedekDizin, diskYolu: dizin, simdi: new Date(t0.getTime() + 60_000) });
     assert.ok(/Hata sayısı: 3/.test(oz2.metin) && /\[2x\] Boom 12/.test(oz2.metin), oz2.metin);
     console.log(oz2.metin.split("\n").map((x) => "   " + x).join("\n"));
+    adim("12. scripts/pilot.sh: konteyner içi yönlendirme (docker'sız yerel karşılık)");
+    const sh = (...a: string[]) => spawnSync("sh", ["scripts/pilot.sh", ...a], { cwd: KOK, env: { ...process.env, PILOT_KONTEYNER: "1" }, encoding: "utf8" });
+    const bil = sh("bilinmeyen");
+    assert.equal(bil.status, 1, "bilinmeyen alt komut reddedilir"); assert.ok(/Kullanım/.test(bil.stderr));
+    const bsl = sh("baslat");
+    assert.equal(bsl.status, 1, "baslat konteyner içinde yok"); assert.ok(/Kullanım/.test(bsl.stderr));
+    const ky = sh("yedek-yas");
+    assert.ok(ky.status === 0 || ky.status === 1, "yedek-yas pilot-yedek-yas.ts'e ulaşır (hata değil, uyarı çıkışı)"); assert.ok(/yedek/i.test(ky.stdout + ky.stderr), ky.stdout + ky.stderr);
     await ham.$disconnect();
     console.log("\npilot-duman: TAMAM");
   } finally {
