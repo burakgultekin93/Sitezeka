@@ -61,7 +61,7 @@ export interface RaporBaglam {
 }
 
 export const RAPOR_TASLAK_NOTU =
-  "Bu rapor bilgilendirme/taslak niteliğindedir; resmî veya noter onaylı defter yerine geçmez (docs/hukuk/defter-rapor.md).";
+  "Bu rapor bilgilendirme niteliğindedir; resmî veya noter onaylı defter yerine geçmez (docs/hukuk/defter-rapor.md).";
 
 // ---------------------------------------------------------------- tarih
 const ayrisir = (t: Tarih) => ({ y: +t.slice(0, 4), m: +t.slice(5, 7), g: +t.slice(8, 10) });

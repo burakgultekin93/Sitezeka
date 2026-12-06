@@ -60,7 +60,7 @@ export function kvkkOku(m: KvkkMetin): string {
 export function kvkkDegerler(siteAdi: string = DEMO_SITE_ADI): Record<string, string> {
   return {
     site_adi: siteAdi,
-    surum: "0.1 (taslak)",
+    surum: "0.1",
     yururluk_tarihi: tarihBicim(BUGUN),
     yazilim_adi: "Doku Yönetim",
     sitezeka_unvan: "Doku Yönetim (demo)",
@@ -93,5 +93,5 @@ export async function kvkkDegerlerGetir(): Promise<Record<string, string>> {
   let siteId: string | null = null;
   try { siteId = (await aktifBaglam()).siteId; } catch { /* oturum yok */ }
   const site = siteId ? await db.site.findUnique({ where: { id: siteId }, select: { ad: true } }) : await db.site.findFirst({ orderBy: { olusturma: "asc" }, select: { ad: true } });
-  return { site_adi: site?.ad ?? "[site adı]", surum: "0.1 (taslak)", yururluk_tarihi: tarihBicim(BUGUN), yazilim_adi: "Doku Yönetim" };
+  return { site_adi: site?.ad ?? "[site adı]", surum: "0.1", yururluk_tarihi: tarihBicim(BUGUN), yazilim_adi: "Doku Yönetim" };
 }

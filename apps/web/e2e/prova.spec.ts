@@ -266,7 +266,7 @@ test("G-35 demo provası", async ({ page }) => {
 
   await adim("16", "Genel kurul: 4 belge .docx 200", "4 link · 200 · wordprocessingml", async () => {
     await page.getByTestId("adim-4").click();
-    await expect(page.getByTestId("taslak-uyari")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+    await expect(page.getByTestId("taslak-uyari")).toContainText("şablondan hazırlanır");
     await page.getByTestId("kararlari-olustur").click();
     await expect(page.getByTestId("belge-kartlari")).toBeVisible();
     const durumlar: string[] = [];

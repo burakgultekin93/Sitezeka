@@ -7,7 +7,7 @@ test("V3-H2 giriş: aydınlatma bağlantısı metni açar", async ({ page }) => 
   await page.goto("/giris");
   await ekranKaydet(page, { path: `${EKRAN}/giris.png` });
   await page.getByTestId("giris-aydinlatma").click();
-  await expect(page.getByTestId("kvkk-taslak")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+  await expect(page.getByTestId("kvkk-taslak")).toContainText("genel bilgilendirme amaçlıdır");
   await expect(page.getByRole("heading", { name: /Aydınlatma Metni/i }).first()).toBeVisible();
   await ekranKaydet(page, { path: `${EKRAN}/aydinlatma.png`, fullPage: true });
   await page.getByTestId("yardim-ac").click();
@@ -30,7 +30,7 @@ test("V3-H2 Ayarlar > KVKK: metin listesi ve TASLAK başlığı", async ({ page 
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/ayarlar/kvkk");
   await expect(page.getByTestId("kvkk-liste").getByRole("link")).toHaveCount(7);
-  await expect(page.getByTestId("kvkk-taslak")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+  await expect(page.getByTestId("kvkk-taslak")).toContainText("genel bilgilendirme amaçlıdır");
   await page.getByTestId("kvkk-liste").getByRole("link", { name: /başvuru bilgilendirmesi/i }).click();
   await expect(page.getByTestId("kvkk-metin").getByText("KVKK Başvurusu").first()).toBeVisible();
   await expect(page.getByTestId("kvkk-yazdir")).toBeVisible();

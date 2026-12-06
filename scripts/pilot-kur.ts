@@ -16,6 +16,8 @@ import { siteKurCekirdek } from "../apps/web/src/lib/veri/kurulum-cekirdek";
 import { tumunuDogrula, type KurulumGirdi } from "../apps/web/src/lib/veri/kurulum-tipler";
 import { telefonNormallestir } from "../apps/web/src/lib/telefon";
 
+export const AIDAT_YONTEMLERI: string[] = ["sabit", "arsa_payi"];
+
 export interface PilotKurGirdi {
   siteAdi: string; il: string; ilce: string; tip?: "apartman" | "site"; bloklar: number[]; adlandirma?: "harf" | "sayi";
   arsaPayi?: "esit" | "sonra"; aidatYontem?: "sabit" | "arsa_payi"; aidatTL?: string; yoneticiAd: string; yoneticiTel: string; ekSite?: boolean;
@@ -45,7 +47,7 @@ export async function pilotKur(p: PrismaClient, g: PilotKurGirdi): Promise<{ sit
   if (mevcut > 0 && !g.ekSite) throw new Error(`Bu veritabanında zaten ${mevcut} site var; pilot:kur yalnız boş DB'ye kurar (bilerek yeni site için --ek-site).`);
   return p.$transaction(async (tx) => {
     const y = (await tx.kullanici.findUnique({ where: { telefon: tel } })) ?? (await tx.kullanici.create({ data: { telefon: tel, ad: g.yoneticiAd.trim() } }));
-    const s = await siteKurCekirdek(tx, girdi, y.id, y.ad, "pilot:kur (bootstrap)");
+    const s = await siteKurCekirdek(tx, girdi, y.id, y.ad, "pilot:kur (bootstrap)", { abonelik: "PILOT" }); // B1: Site.pilot=true + Abonelik(PILOT)
     return { ...s, yoneticiId: y.id };
   }, { timeout: 120_000, maxWait: 10_000 });
 }
@@ -71,7 +73,13 @@ async function main() {
   const ilce = await al("ilce", "İlçe");
   const bloklarMetin = await al("bloklar", "Blok başına daire sayısı (virgülle; örn. 24 ya da 24,18)", "24");
   const aidatTL = await al("aidat", "Aylık aidat (TL, örn. 1.250,00; boşsa sonra girilir)", "");
-  const aidatYontem = (await al("aidat-yontem", "Aidat yöntemi: sabit | arsa_payi", "sabit")) as "sabit" | "arsa_payi";
+  // KUR-FIX: yöntem doğrulanır. Terminalde geçersizse yeniden sorulur; parametre (--aidat-yontem) ya da terminalsiz geçersizse hata verip HİÇBİR ŞEY yazmadan çıkılır.
+  let aidatYontem = await al("aidat-yontem", "Aidat yöntemi: sabit | arsa_payi", "sabit");
+  while (!AIDAT_YONTEMLERI.includes(aidatYontem)) {
+    if (!rl || str("aidat-yontem") !== undefined) throw new Error(`Geçersiz --aidat-yontem "${aidatYontem}": yalnız sabit | arsa_payi.`);
+    console.log(`Geçersiz yöntem "${aidatYontem}". Yalnız: sabit | arsa_payi`);
+    aidatYontem = await sor(rl, "Aidat yöntemi: sabit | arsa_payi", "sabit");
+  }
   const yoneticiAd = await al("yonetici-ad", "İlk yönetici adı soyadı");
   const yoneticiTel = await al("yonetici-tel", "İlk yönetici telefonu");
   rl?.close();
@@ -79,7 +87,7 @@ async function main() {
   try {
     await p.$queryRawUnsafe("PRAGMA journal_mode=WAL"); // eşzamanlı okuma + güvenli çevrimiçi yedek
     const r = await pilotKur(p, {
-      siteAdi, il, ilce, bloklar: bloklarMetin.split(",").map((x) => Number(x.trim())), aidatTL, aidatYontem,
+      siteAdi, il, ilce, bloklar: bloklarMetin.split(",").map((x) => Number(x.trim())), aidatTL, aidatYontem: aidatYontem as "sabit" | "arsa_payi",
       tip: str("tip") as never, adlandirma: str("adlandirma") as never, arsaPayi: str("arsa-payi") as never, yoneticiAd, yoneticiTel, ekSite: o["ek-site"] === true,
     });
     console.log(`[kur] tamam: site ${r.siteId} · ${r.blokSayisi} blok · ${r.daireSayisi} daire · yönetici telefonu kayıtlı.`);

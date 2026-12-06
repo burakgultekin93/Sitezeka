@@ -195,7 +195,7 @@ async function main() {
   await assert.rejects(E.ekstreHazirla("B-3", { baslangic: "2026-12-01", bitis: "2026-01-01" }), /bitişten sonra/);
   await assert.rejects(E.ekstreHazirla("B-3", { baslangic: "2026-02-30" }), /Geçersiz tarih/);
   await assert.rejects(E.ekstreHazirla("B-3", { kalemler: ["XYZ"] }), /Kalem kodu/);
-  assert.ok(b7.altNot.includes("bilgi amaçlıdır") && b7.altNot.includes("borç ikrarı") && b7.tasdik.startsWith("TASLAK"));
+  assert.ok(b7.altNot.includes("bilgi amaçlıdır") && b7.altNot.includes("borç ikrarı") && b7.tasdik.startsWith("Bu metin genel bilgilendirme"));
   const pdf = await PA.sakinEkstreIndir("B-7"); assert.ok(pdf.ok && pdf.belge.html.includes("Hesap ekstresi: B-7") && !pdf.belge.html.includes("B-3"), "PDF'te başka daire yok");
   assert.ok(pdf.ok && /^ekstre-B-7-/.test(pdf.belge.dosyaAdi));
   assert.ok(await db.denetimIzi.count({ where: { siteId, tablo: "SakinEkstre", kayitId: "B-7" } }) >= 1, "ekstre indirme denetim izinde");

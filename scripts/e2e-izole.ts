@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 
 const KOK = resolve(__dirname, "..");
 const WEB = resolve(KOK, "apps/web");
-const DB = resolve(KOK, "prisma", "e2e.db");
+const DB = resolve(KOK, "prisma", process.env.E2E_DB ?? "e2e.db"); // E2E_DB: paralel koşular (başka ajan) aynı DB dosyasını ezmesin
 const PORT = process.env.PORT ?? "3101";
 const DIST = process.env.NEXT_DIST_DIR ?? ".next-e2e";
 const URETIM = process.argv.includes("--uretim");

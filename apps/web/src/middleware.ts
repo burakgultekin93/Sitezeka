@@ -4,6 +4,7 @@
 //  - Oturum var                                 -> rol/yol kuralı (oturum-imza.ts yolIzni): sakin yalnız kendi dairesi, kurul yalnız rapor+genel kurul...
 import { NextResponse, type NextRequest } from "next/server";
 import { erisimKapisi } from "@/lib/erisim";
+import { acikKayit, erisimKapisiUygulanir, sitesizYolu, ziyaretciYolu } from "@/lib/yol-kapi";
 import { cspUret, nonceUret } from "@/lib/csp";
 import { OTURUM_COOKIE, SITE_COOKIE, aktifRolSec, demoModuAcik, jetonDogrula, yolIzni } from "@/lib/oturum-imza";
 
@@ -21,14 +22,17 @@ export async function middleware(istek: NextRequest) {
 }
 
 async function kapiIslem(istek: NextRequest, devam: () => NextResponse): Promise<NextResponse> {
-  // İnternet yayını: önce erişim şifresi (ERISIM_SIFRE yoksa etkisiz).
-  const kapi = await erisimKapisi(istek);
+  // İnternet yayını: önce erişim şifresi (ERISIM_SIFRE yoksa etkisiz). ACIK_KAYIT=true iken kapı HİÇ uygulanmaz: uygulama ekranlarını oturum korur,
+  // oturumsuz yalnız ZIYARETCI_YOLLARI açıktır (lib/yol-kapi.ts = tek yol listesi).
+  const kapi = erisimKapisiUygulanir() ? await erisimKapisi(istek) : null;
   if (kapi) return kapi;
   const yol = istek.nextUrl.pathname;
   if (yol === "/giris" || yol.startsWith("/giris/")) return devam();
   if (yol.startsWith("/d/")) return devam(); // P1-1: sakin davet bağlantısı herkese açık (oturumsuz); jeton + OTP sayfada doğrulanır
   const jeton = await jetonDogrula(istek.cookies.get(OTURUM_COOKIE)?.value);
   if (!jeton) {
+    const oturumsuzIzin = acikKayit() ? ziyaretciYolu(yol) : yol === "/api/giris" || yol === "/api/kayit"; // kayıt kapalıyken yalnız kimlik API'leri (kayıt zaten 403 döner)
+    if (oturumsuzIzin) return devam();
     if (demoModuAcik()) return devam();
     if (yol.startsWith("/api/")) return NextResponse.json({ hata: "Giriş yapmanız gerekiyor." }, { status: 401 });
     const url = istek.nextUrl.clone();
@@ -37,7 +41,15 @@ async function kapiIslem(istek: NextRequest, devam: () => NextResponse): Promise
     return NextResponse.redirect(url);
   }
   const sec = aktifRolSec(jeton.r, istek.cookies.get(SITE_COOKIE)?.value);
-  if (!sec) return NextResponse.redirect(new URL("/giris", istek.url));
+  if (!sec) {
+    // Ticari sürüm: e-posta ile yeni kayıt olan kullanıcının henüz sitesi yok -> yalnız kurulum + kimlik yolları; diğerleri /kurulum'a.
+    if (jeton.r.length === 0) {
+      if (sitesizYolu(yol)) return devam();
+      if (yol.startsWith("/api/")) return NextResponse.json({ hata: "Önce site kurulumunu tamamlayın." }, { status: 403 });
+      return NextResponse.redirect(new URL("/kurulum", istek.url));
+    }
+    return NextResponse.redirect(new URL("/giris", istek.url));
+  }
   const roller = sec.roller.map((r) => r.r);
   const izin = yolIzni(roller, sec.roller.find((r) => r.r === "SAKIN")?.d, decodeURIComponent(yol));
   if (!izin.izin) {

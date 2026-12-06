@@ -78,7 +78,7 @@ function ozetCikar(govde: string): string {
 
 /** Kullanıcıya görünen metinde "DOĞRULANMADI" yerine "kaynağı kontrol edin" gösterilir (kaynak markdown değişmez). */
 function yumusat(t: string): string {
-  return t.replace(/DOĞRULANMADI/g, "kaynağı kontrol edin").replace(/avukat onayından geçmeden kullanılmaz/g, "hukuki destek almadan kullanılmamalıdır");
+  return t.replace(/^\s*TASLAK — AVUKAT ONAYI BEKLİYOR\s*$/gm, "").replace(/SiteZeka/g, "Doku Yönetim").replace(/DOĞRULANMADI/g, "kaynağı kontrol edin").replace(/avukat onayından geçmeden kullanılmaz/g, "hukuki destek almadan kullanılmamalıdır").replace(/, avukat onayı bekliyor\)/g, ")");
 }
 
 function maddeOku(dosya: string, slug: string): BilgiMaddesi | null {

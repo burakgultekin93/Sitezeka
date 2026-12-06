@@ -1,5 +1,5 @@
 // KVKK ortak sabitler ve saf yardımcılar (istemci + sunucu; DB yok).
-export const AYDINLATMA_SURUM = "0.1"; // kvkkDegerler().surum "0.1 (taslak)" ile aynı; "Sakinlere yayınla" sürümü artırır
+export const AYDINLATMA_SURUM = "0.1"; // kvkkDegerler().surum "0.1" ile aynı; "Sakinlere yayınla" sürümü artırır
 export const RIZA_KODLARI = ["R-1", "R-2", "R-3"] as const;
 export type RizaKodu = (typeof RIZA_KODLARI)[number];
 export const TALEP_TURLERI = [

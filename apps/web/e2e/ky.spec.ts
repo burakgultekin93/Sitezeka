@@ -26,7 +26,7 @@ async function gizlilikKabul(page: Page) {
   const kapi = page.getByTestId("gizlilik-kapisi");
   await expect(kapi).toBeVisible();
   await expect(kapi.getByTestId("gizlilik-metin")).toContainText("gizliliği sürdüreceğimi");
-  await expect(kapi).toContainText("TASLAK");
+  await expect(kapi).toContainText("Gizlilik taahhüdü");
   await expect(kapi.getByTestId("gizlilik-kabul")).toBeDisabled();
   await kapi.getByTestId("gizlilik-onay").check();
   await kapi.getByTestId("gizlilik-kabul").click();

@@ -188,6 +188,8 @@ openssl rand -hex 24
 | `YEDEK_UZAK_KOMUT` | Konteyner içi kanca (isteğe bağlı) | Boş bırakın (bkz. 10c) |
 | `YEDEK_SAKLA_GUN` | Yerel yedek saklama süresi | `30` |
 
+**Ticari sürüm (isteğe bağlı, Pim 6 pilotu için DOKUNMAYIN):** `ACIK_KAYIT`, `DENEME_GUN`, `GUNLUK_KAYIT_TAVANI`. `ACIK_KAYIT` boşken (pilot) kayıt kapalıdır ve `ERISIM_SIFRE` kapısı eskisi gibi tüm yollarda çalışır. `ACIK_KAYIT=true` yapılırsa herkese açık kayıt açılır ve **kapı uygulama ekranlarına artık uygulanmaz: oturum yeterlidir** (`ERISIM_SIFRE` yok sayılır, zorunlu da olmaz); oturumsuz yalnız karşılama, giriş, kayıt, fiyat ve yasal sayfalar açık kalır. Bunu yalnız Burak kararıyla (ONAY-40) ve lansman günü açın. Telefon+kod girişi her iki durumda çalışır.
+
 `DEMO_MODE`, `DATABASE_URL`, `YEDEK_DIZIN`, `LOG_DIZIN` (`/data/log`), `TZ` `docker-compose.pilot.yml` içinde sabittir; `pilot.env`'e eklemeyin. `ANTHROPIC_API_KEY` **eklemeyin** (AI kapalı, veri dışarı gitmez).
 
 ✅ `ls -l pilot.env` çıktısı `-rw-------` ile başlar; `OTURUM_GIZLI`, `ERISIM_SIFRE`, `YEDEK_PAROLA`, `ALAN_ADI` boş değildir.

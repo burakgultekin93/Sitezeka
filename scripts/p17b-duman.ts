@@ -68,7 +68,7 @@ async function main() {
   assert.equal(B.bilgiBankasiListele({ arama: "zzzyokboyle" }).length, 0);
   const madde = B.bilgiMaddesiGetir("devirde-eski-borc-ve-ipotek")!;
   assert.equal(madde.danismaSeviyesi, "AVUKAT_ZORUNLU");
-  assert.ok(madde.metin.includes("TASLAK — AVUKAT ONAYI BEKLİYOR"));
+  assert.ok(!madde.metin.includes("TASLAK — AVUKAT ONAYI BEKLİYOR"));
   assert.equal(B.bilgiMaddesiGetir("../../../etc/passwd"), null);
   assert.equal(B.bilgiMaddesiGetir("index"), null);
   assert.equal(B.bilgiMaddesiGetir("olmayan-madde"), null);

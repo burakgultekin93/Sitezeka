@@ -1,12 +1,12 @@
 import { expect, test } from "./yardimci/test";
 
 // P1-7 Hukuk tamamlayıcıları. Demo verisi: icra dosyaları B-3, B-14, A-8.
-test("P1-7 bilgi bankası: arama 'gecikme' -> madde, TASLAK şeridi ve danışın kutusu", async ({ page }) => {
+test("P1-7 bilgi bankası: arama 'gecikme' -> madde, hukuk notu ve danışın kutusu", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto("/hukuk");
   await page.getByTestId("hukuk-kart-bilgi").click();
   await expect(page).toHaveURL(/\/hukuk\/bilgi-bankasi$/);
-  await expect(page.getByTestId("bilgi-taslak")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+  await expect(page.getByTestId("bilgi-taslak")).toContainText("genel bilgilendirme amaçlıdır");
   await page.getByTestId("bilgi-ara").fill("gecikme");
   await page.getByTestId("bilgi-ara-dugme").click();
   await expect(page.getByTestId("bilgi-kart").first()).toBeVisible();

@@ -81,7 +81,7 @@ test("V3-D5c KVKK: yer tutucu kalmaz, TASLAK şeridi ve okuma süresi var", asyn
   await page.goto("/ayarlar/kvkk");
   const metin = page.getByTestId("kvkk-metin");
   await expect(metin).toBeVisible();
-  await expect(page.getByTestId("kvkk-taslak")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+  await expect(page.getByTestId("kvkk-taslak")).toContainText("genel bilgilendirme amaçlıdır");
   await expect(page.getByTestId("kvkk-sure")).toContainText("dk");
   const t = await metin.innerText();
   expect(t).not.toMatch(/\{\{|\[site adi\]|\[surum\]|\[yururluk/);

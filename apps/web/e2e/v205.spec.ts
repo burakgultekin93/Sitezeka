@@ -24,7 +24,7 @@ for (const tur of TURLER) {
     await expect(page.getByTestId("rapor-hata")).toHaveCount(0);
     await expect(page.getByTestId("kanit-rozeti")).toHaveAttribute("data-durum", "tamam");
     if (tur === "denetim" || tur === "faaliyet") {
-      await expect(page.getByTestId("taslak-uyari")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+      await expect(page.getByTestId("taslak-uyari")).toContainText("Bu belge resmî değildir");
       const href = (await page.getByTestId("word-indir").getAttribute("href"))!;
       const r = await page.request.get(href);
       expect(r.status()).toBe(200);

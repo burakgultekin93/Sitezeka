@@ -2,7 +2,6 @@
 import * as React from "react";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowRight, Check, Scale } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
 import { KALEM_ADI, ayBicim, paraBicim } from "@/lib/format";
@@ -21,7 +20,7 @@ const PLAN_UYARISI = "Yönetim planınızı da kontrol edin: burada kanun varsay
 function Dayanak({ metin }: { metin: string }) {
   return (
     <span className="mt-2 block rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground" data-testid="dayanak">
-      <Badge tone="warning" className="mb-1 mr-2">TASLAK</Badge>{metin}
+      {metin}
     </span>
   );
 }

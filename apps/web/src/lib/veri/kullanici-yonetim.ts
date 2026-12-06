@@ -34,11 +34,11 @@ async function siteKullanicisi(siteId: string, kullaniciId: string) {
   return k;
 }
 
-async function ozetle(siteId: string, k: { id: string; ad: string; telefon: string; eposta: string | null; aktif: boolean; olusturma: Date; roller: { rol: string }[] }, aktorId: string): Promise<KullaniciOzet> {
+async function ozetle(siteId: string, k: { id: string; ad: string; telefon: string | null; eposta: string | null; aktif: boolean; olusturma: Date; roller: { rol: string }[] }, aktorId: string): Promise<KullaniciOzet> {
   const roller = k.roller.map((r) => r.rol as Rol);
   const kayitlar = await db.kullaniciIzin.findMany({ where: { siteId, kullaniciId: k.id }, select: { id: true, izin: true, islem: true, tarih: true } });
   return {
-    id: k.id, ad: k.ad, telefonMaskeli: telefonMaskeleDavet(k.telefon), eposta: epostaMaske(k.eposta), roller, aktif: k.aktif, olusturma: k.olusturma.toISOString(), kendisi: k.id === aktorId,
+    id: k.id, ad: k.ad, telefonMaskeli: k.telefon ? telefonMaskeleDavet(k.telefon) : "—", eposta: epostaMaske(k.eposta), roller, aktif: k.aktif, olusturma: k.olusturma.toISOString(), kendisi: k.id === aktorId,
     ozelIzinler: paketSapmasi(roller, kayitlar), etkinIzinler: [...etkinIzinler(roller, kayitlar)],
   };
 }

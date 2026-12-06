@@ -185,6 +185,23 @@ async function main() {
     const yetim = fisler.flatMap((f) => f.satirlar).filter((x) => x.cariId && !cariIds.has(x.cariId)).length;
     kontrol("Satır cariId yetim değil", yetim === 0);
   }
+  // K-H (ticari sürüm B1): abonelik/plan bütünlüğü + kimlik alanları
+  {
+    const kontrolH = (ad: string, ok: boolean, ayrinti = "") => { console.log(`${ok ? "OK  " : "HATA"} ${ad}${ayrinti ? " — " + ayrinti : ""}`); if (!ok) hata = true; };
+    const siteler = await prisma.site.findMany({ select: { id: true } });
+    const abonelikler = await prisma.abonelik.findMany();
+    const abSiz = siteler.filter((s) => !abonelikler.some((a) => a.siteId === s.id)).length;
+    kontrolH("K-H her sitenin tam 1 aboneliği var", abSiz === 0 && abonelikler.length === new Set(abonelikler.map((a) => a.siteId)).size, `aboneliksiz ${abSiz}`);
+    const denemeBitissiz = abonelikler.filter((a) => a.durum === "DENEME" && !a.denemeBitis).length;
+    const pilotBitisli = abonelikler.filter((a) => a.durum === "PILOT" && (a.denemeBitis || a.donemBitis)).length;
+    kontrolH("K-H DENEME aboneliğinde bitiş var, PILOT'ta bitiş yok", denemeBitissiz === 0 && pilotBitisli === 0, `${denemeBitissiz}/${pilotBitisli}`);
+    const planYok = (await prisma.plan.count({ where: { kod: { in: abonelikler.map((a) => a.planKodu) } } })) === new Set(abonelikler.map((a) => a.planKodu)).size;
+    kontrolH("K-H aboneliklerin planı var (PILOT dahil)", planYok);
+    const sifreYarim = await prisma.kullanici.count({ where: { OR: [{ sifreOzeti: { not: null }, sifreTuzu: null }, { sifreOzeti: null, sifreTuzu: { not: null } }, { sifreOzeti: { not: null }, girisEposta: null }] } });
+    kontrolH("K-H şifreli kullanıcıda özet+tuz+e-posta üçlüsü tam", sifreYarim === 0, `${sifreYarim}`);
+    const kotuVkn = (await prisma.site.findMany({ where: { vkn: { not: null } }, select: { vkn: true } })).filter((s) => !/^\d{10}$/.test(s.vkn ?? "")).length;
+    kontrolH("K-H site VKN biçimi (10 hane)", kotuVkn === 0, `${kotuVkn}`);
+  }
   borclular.sort((x, y) => x.no - y.no);
   const satirlar = borclular.map((b) => `| B-${b.no} | ${b.ay} | ${tl(b.anapara)} | ${tl(b.tazminat)} | ${tl(b.toplam)} |`);
   const md = [

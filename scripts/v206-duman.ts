@@ -46,7 +46,7 @@ async function main() {
   kontrol("başlangıç");
 
   async function siteSil(siteId: string) {
-    for (const t of ["yevmiyeSatir", "yevmiyeFis", "bankaHareket", "denetimIzi", "daireKisi", "kisi", "cariHesap", "daire", "aidatGrubu", "blok", "kasaHesap", "kalem", "siteAyar"] as const)
+    for (const t of ["yevmiyeSatir", "yevmiyeFis", "bankaHareket", "denetimIzi", "daireKisi", "kisi", "cariHesap", "daire", "aidatGrubu", "blok", "kasaHesap", "kalem", "siteAyar", "abonelik"] as const)
       await (db[t] as unknown as { deleteMany(a: unknown): Promise<unknown> }).deleteMany({ where: { siteId } });
     await db.site.delete({ where: { id: siteId } });
   }

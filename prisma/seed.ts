@@ -10,6 +10,7 @@ import { sakinSeed } from "./seed-sakin";
 import { yetkiSeed } from "./seed-yetki";
 import { bildirimSeed, finansBackfill, makbuzSeed } from "./seed-finans";
 import { iletisimSayacSeed } from "./seed-v2";
+import { planlariTohumla } from "../apps/web/src/lib/veri/ticari-tohum";
 
 // PIL-A: pilot/gerçek kurulumda (DEMO_MODE=false) seed KESİN çalışmaz.
 if (process.env.DEMO_MODE === "false") { console.error("seed: DEMO_MODE=false iken çalışmaz (gerçek veri korunur)."); process.exit(1); }
@@ -94,6 +95,9 @@ async function temizle() {
     await prisma.kullaniciIzin.deleteMany({ where: w });
     await prisma.kullaniciRol.deleteMany({ where: w }); // V2-09 (Kullanici kayıtları kalır; roller yeniden yazılır)
     await prisma.denetimIzi.deleteMany({ where: w });
+    await prisma.odemeKaydi.deleteMany({ where: w }); // ticari sürüm B1
+    await prisma.faturaBilgisi.deleteMany({ where: w });
+    await prisma.abonelik.deleteMany({ where: w });
     await prisma.siteAyar.deleteMany({ where: w });
     await prisma.site.delete({ where: { id: siteId } });
   }
@@ -111,6 +115,9 @@ async function main() {
   await temizle();
   const site = await prisma.site.create({ data: { ad: siteJ.ad, ayar: { create: {} } } });
   const siteId = site.id;
+  // Ticari sürüm B1: platform planları + demo site aboneliği (sistem planı PILOT: ücretsiz, bitişsiz). Plan/PlanFiyat siteId'siz platform tablolarıdır; temizle() onlara dokunmaz.
+  await planlariTohumla(prisma);
+  await prisma.abonelik.create({ data: { siteId, planKodu: "PILOT", durum: "PILOT" } });
 
   const blokId: Record<string, string> = {};
   for (const b of siteJ.bloklar) blokId[b.kod] = (await prisma.blok.create({ data: { siteId, ad: b.ad } })).id;

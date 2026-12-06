@@ -64,7 +64,7 @@ test("genel kurul: hızlı katılım -> nisap -> hızlı oylama -> 4 belge -> s�
 
   // Adım 4: belgeler
   await page.getByTestId("adim-4").click();
-  await expect(page.getByTestId("taslak-uyari")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+  await expect(page.getByTestId("taslak-uyari")).toContainText("şablondan hazırlanır");
   await page.getByTestId("kararlari-olustur").click();
   await expect(page.getByTestId("belge-kartlari")).toBeVisible();
   await expect(page.getByText("5 karar oluşturuldu")).toBeVisible();

@@ -48,7 +48,7 @@ test("V2-03 tahsilat: önizle, kaydet, makbuz yazıyla, iptal; B-7 borcu geri d�
   await expect(page).toHaveURL(new RegExp(`/makbuz/${no}`));
   await expect(page.getByTestId("makbuz-yazi")).toContainText("Bin Türk Lirası");
   await expect(page.getByTestId("makbuz-tutar")).toHaveAttribute("data-kurus", "100000");
-  await expect(page.getByTestId("makbuz-taslak")).toContainText("TASLAK");
+  await expect(page.getByTestId("makbuz-taslak")).toContainText("Site içi tahsilat makbuzudur");
   await expect(page.getByTestId("makbuz")).toContainText("Nakit Kasa");
   await ekranKaydet(page, { path: `${EKRAN}/makbuz.png`, fullPage: true });
   await page.emulateMedia({ media: "print" });

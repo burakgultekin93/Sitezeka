@@ -4,7 +4,7 @@ import { test, expect } from "./yardimci/test";
 test("hukuk: ihtar adayları, belgeler indirilir, icrada rozeti, dosya kapanır", async ({ page, request }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/hukuk");
-  await expect(page.getByTestId("taslak-uyari")).toHaveText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+  await expect(page.getByTestId("taslak-uyari")).toHaveCount(0);
   await expect(page.getByTestId("aday-satir")).toHaveCount(4);
   for (const k of ["B-3", "B-7", "B-11", "B-14"]) await expect(page.locator(`[data-testid="aday-satir"][data-daire="${k}"]`)).toBeVisible();
 

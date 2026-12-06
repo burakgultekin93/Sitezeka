@@ -47,7 +47,7 @@ test("ayarlar: önizleme değişir, kaydedince bakiye güncellenir, ayar geri al
   // Gecikme yöntemi TAM_AY: uyarı + önizleme değişir
   await page.getByLabel(/Tam ay/).check();
   await expect(page.getByRole("alert").getByText("Yalnızca yönetim planı veya kurul kararı dayanağı varsa kullanın.")).toBeVisible();
-  await expect(page.getByText("TASLAK — avukat onayı bekliyor")).toBeVisible();
+  await expect(page.getByText(/Madde numaralarını kaynağından kontrol edin/)).toBeVisible();
   await expect(sonra).not.toHaveText(ilk!);
   const yeni = (await sonra.textContent())!;
   await page.waitForLoadState("networkidle");

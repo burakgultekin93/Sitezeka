@@ -22,7 +22,7 @@ export class YetkiHatasi extends Error {}
 export class OturumHatasi extends Error {}
 
 export interface OturumRol { siteId: string; siteAd: string; rol: Rol; daireId: string | null; daireKod: string | null }
-export interface Oturum { kullaniciId: string; ad: string; telefon: string; roller: OturumRol[] }
+export interface Oturum { kullaniciId: string; ad: string; telefon: string | null; roller: OturumRol[] }
 export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean }
 
 export { telefonNormallestir };
@@ -99,6 +99,19 @@ export async function kodDogrula(telefon: string, kod: string): Promise<KodDogru
   const ilk = j.jeton.r[0];
   const { ilkSayfa } = await import("@/lib/oturum-imza");
   return { ok: true, kullanici: { id: k.id, ad: k.ad }, yonlendir: ilk ? ilkSayfa(ilk.r, ilk.d) : "/panel" };
+}
+
+/**
+ * Ticari sürüm B2: kimliği (e-posta+şifre) doğrulanmış kullanıcı için oturum çerezini yazar (kayit/giris route'ları çağırır).
+ * Sitesi yoksa (yeni kayıt) yonlendir = "/kurulum" (siteVar=false); varsa ilk rolün ilk sayfası.
+ */
+export async function oturumAc(kullaniciId: string): Promise<{ yonlendir: string; siteVar: boolean } | null> {
+  const j = await jetonUret(kullaniciId);
+  if (!j) return null;
+  await cerezYaz(j.jeton);
+  const { ilkSayfa } = await import("@/lib/oturum-imza");
+  const ilk = j.jeton.r[0];
+  return ilk ? { yonlendir: ilkSayfa(ilk.r, ilk.d), siteVar: true } : { yonlendir: "/kurulum", siteVar: false };
 }
 
 /** Rol/site değişince (örn. yeni site kurulumu) çerezdeki rol listesini tazeler. */
