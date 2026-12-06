@@ -32,7 +32,7 @@ const hucreFormati = (s: RaporSutun): string | undefined =>
 
 export async function raporuXlsx(r: Rapor): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "SiteZeka (demo)";
+  wb.creator = "Doku Yönetim (demo)";
   wb.created = new Date(`${r.uretimTarihi ?? "2026-11-28"}T00:00:00.000Z`);
   const ws = wb.addWorksheet(sayfaAdi(r.baslik), { views: [{ showGridLines: true }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
   const n = Math.max(1, r.sutunlar.length);

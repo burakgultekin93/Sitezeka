@@ -53,3 +53,4 @@
 | 2026-12-05 | İş takibi hukuk metinleri (docs/hukuk/is-takibi-metinleri.md, TASLAK) önerileriyle uygulanır: S-18 talep kapanış+2 yıl anonim, S-19 foto kapanış+90 gün sil, S-20 olay geçmişi 5 yıl maskeli, S-21 gider bağı 10 yıl; S-14 ile birleştirme v2; tedarikçiye telefon varsayılan gitmez; foto bilgilendirme kutusu isteğe bağlı | Burak'ın "saklama sürelerinde önerileri kullan" talimatı | Müdür (Burak talimatıyla) |
 | 2026-12-06 | Pilot sunucusu Radore Disk-Advance (2C/4GB/200GB NVMe, $17/ay, İstanbul, ISO 27001/27017/27018). Veri Türkiye'de; rakipler (Yönetimcell, Apsiyon) de TR'de barındırıyor | KVKK + satış argümanı | Burak |
 | 2026-12-06 | Radore sunucusu sipariş edildi (Disk-Advance, KDV dahil 20,40 $/ay), hostname YonetimKulesi | Pilot sunucusu | Burak |
+| 2026-12-06 | Ürün/alan adı: **dokuyonetim.com** (Burak aldı; ONAY-28/29; iyiyonetim.com.tr vazgeçildi). Pilot adresi app.dokuyonetim.com. TÜRKPATENT sorgusu Burak'ta. | Burak'ın seçimi | Burak |

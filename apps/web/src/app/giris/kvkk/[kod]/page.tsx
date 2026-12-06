@@ -8,7 +8,7 @@ import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { KVKK_HERKESE_ACIK, kvkkBul } from "@/lib/kvkk";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Aydınlatma metni · SiteZeka demo" };
+export const metadata = { title: "Aydınlatma metni · Doku Yönetim demo" };
 
 // Giriş yapmadan da okunabilen KVKK metinleri (aydınlatma, başvuru, rıza metinleri).
 export default async function KvkkOkuma({ params }: { params: Promise<{ kod: string }> }) {

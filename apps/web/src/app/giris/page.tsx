@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { Home } from "lucide-react";
 import { demoModuAcik } from "@/lib/oturum-imza";
 import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { GirisFormu } from "@/components/giris/giris-formu";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: process.env.DEMO_MODE === "false" ? "Giriş · SiteZeka" : "Giriş · SiteZeka demo" };
+export const metadata = { title: process.env.DEMO_MODE === "false" ? "Giriş · Doku Yönetim" : "Giriş · Doku Yönetim demo" };
 
 // Demo kullanıcılar yalnız DEMO_MODE açıkken listelenir (sahte telefonlar).
 const DEMO = [
@@ -20,10 +19,8 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
   const { git } = await searchParams;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
-      <div className="flex items-center gap-2.5 text-base font-semibold tracking-tight">
-        <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground"><Home className="size-5" aria-hidden /></span>
-        SiteZeka
-      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/marka/logo-yatay.png" alt="Doku Yönetim" width={1200} height={275} className="h-auto w-56 max-w-full" />
       <div>
         <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">Giriş yapın</h1><YardimDugmesi yol="/giris" /></div>
         <p className="mt-1 text-sm text-muted-foreground">

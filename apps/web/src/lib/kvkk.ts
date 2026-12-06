@@ -19,12 +19,12 @@ export interface KvkkMetin {
 
 export const KVKK_METINLER: KvkkMetin[] = [
   { kod: "aydinlatma", no: "KV-1", baslik: "Kişisel verilerin işlenmesi hakkında aydınlatma metni (sakin)", kim: "Sakin, yönetici", dosya: "aydinlatma-metni.md" },
-  { kod: "yonetici-aydinlatma", no: "KV-2", baslik: "SiteZeka kullanıcı (yönetici) aydınlatma metni", kim: "Yönetici", dosya: "yerlesim.md", bolum: "## 3. " },
+  { kod: "yonetici-aydinlatma", no: "KV-2", baslik: "Doku Yönetim kullanıcı (yönetici) aydınlatma metni", kim: "Yönetici", dosya: "yerlesim.md", bolum: "## 3. " },
   { kod: "riza", no: "KV-3/4/5", baslik: "Açık rıza metinleri (komşu rehberi, ticari ileti, özel nitelikli veri)", kim: "Sakin", dosya: "acik-riza.md", bolum: "## 3. " },
   { kod: "basvuru", no: "KV-6", baslik: "KVKK başvuru bilgilendirmesi ve form metni", kim: "Sakin", dosya: "yerlesim.md", bolum: "## 4. " },
   { kod: "basvuru-yanit", no: "KV-7", baslik: "Başvuru yanıt şablonları", kim: "Yönetici", dosya: "basvuru-yanit.md" },
   { kod: "saklama-imha", no: "KV-8", baslik: "Saklama ve imha politikası", kim: "Yönetici", dosya: "saklama-imha.md" },
-  { kod: "veri-isleme", no: "KV-9", baslik: "Veri işleme sözleşmesi (yönetim ve SiteZeka)", kim: "Yönetici", dosya: "veri-isleyen-sozlesmesi.md" },
+  { kod: "veri-isleme", no: "KV-9", baslik: "Veri işleme sözleşmesi (yönetim ve Doku Yönetim)", kim: "Yönetici", dosya: "veri-isleyen-sozlesmesi.md" },
 ];
 
 export const KVKK_HERKESE_ACIK = ["aydinlatma", "yonetici-aydinlatma", "basvuru", "riza"];
@@ -62,8 +62,8 @@ export function kvkkDegerler(siteAdi: string = DEMO_SITE_ADI): Record<string, st
     site_adi: siteAdi,
     surum: "0.1 (taslak)",
     yururluk_tarihi: tarihBicim(BUGUN),
-    yazilim_adi: "SiteZeka",
-    sitezeka_unvan: "SiteZeka (demo)",
+    yazilim_adi: "Doku Yönetim",
+    sitezeka_unvan: "Doku Yönetim (demo)",
     // Sahte demo değerleri (Siteye adres/e-posta alanı yok; pilotta site kaydından gelecek).
     site_adres: "Örnek Mah. Demo Sk. No: 1, Örnekşehir (sahte adres)",
     basvuru_eposta: "kvkk@ornek-site.test",
@@ -93,5 +93,5 @@ export async function kvkkDegerlerGetir(): Promise<Record<string, string>> {
   let siteId: string | null = null;
   try { siteId = (await aktifBaglam()).siteId; } catch { /* oturum yok */ }
   const site = siteId ? await db.site.findUnique({ where: { id: siteId }, select: { ad: true } }) : await db.site.findFirst({ orderBy: { olusturma: "asc" }, select: { ad: true } });
-  return { site_adi: site?.ad ?? "[site adı]", surum: "0.1 (taslak)", yururluk_tarihi: tarihBicim(BUGUN), yazilim_adi: "SiteZeka" };
+  return { site_adi: site?.ad ?? "[site adı]", surum: "0.1 (taslak)", yururluk_tarihi: tarihBicim(BUGUN), yazilim_adi: "Doku Yönetim" };
 }

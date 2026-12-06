@@ -4,7 +4,7 @@ import { BelgeAnahtarlari } from "@/components/sakin/belge-anahtarlari";
 import { yoneticiBelgeleri } from "@/lib/veri/sakin-portal-actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sakine açık belgeler · SiteZeka demo" };
+export const metadata = { title: "Sakine açık belgeler · Doku Yönetim demo" };
 
 export default async function BelgelerAyarSayfasi() {
   const r = await yoneticiBelgeleri();

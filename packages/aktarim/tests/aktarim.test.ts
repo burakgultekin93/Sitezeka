@@ -58,7 +58,7 @@ describe("tarihAyristir / arsa payı / telefon", () => {
 });
 
 describe("sutunTahmin", () => {
-  it("SiteZeka şablonu başlıkları %100", () => {
+  it("Doku Yönetim şablonu başlıkları %100", () => {
     const t = sutunTahmin(["Blok", "Daire No", "Malik Adı", "Kiracı Adı", "Arsa Payı", "m²", "Kişi Sayısı", "Telefon"], "DAIRE_MALIK", "SITEZEKA_SABLONU");
     const e = eslemeSozlugu(t);
     expect(e).toEqual({ blok: 0, daire: 1, malikAdi: 2, kiraciAdi: 3, arsaPayi: 4, m2: 5, kisiSayisi: 6, telefon: 7 });

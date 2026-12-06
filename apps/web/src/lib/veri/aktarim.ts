@@ -386,11 +386,11 @@ const ACIKLAMA: Record<string, string> = {
   tarih: "gg.aa.yyyy. Devirde açılış fişi tarihi; bankada işlem tarihi.", aciklama: "Banka açıklaması (zorunlu).", tutar: "Gelen para +, giden para -.",
 };
 
-/** SiteZeka şablonu: veri sayfası (başlık + 2 örnek satır, açılır listeli hücreler) + Açıklama sayfası. Örnek satırları silin. */
+/** Doku Yönetim şablonu: veri sayfası (başlık + 2 örnek satır, açılır listeli hücreler) + Açıklama sayfası. Örnek satırları silin. */
 export async function sablonUret(tur: HedefTur): Promise<Buffer> {
   const basliklar = BICIMLER.SITEZEKA_SABLONU.basliklar[tur]!;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "SiteZeka"; wb.created = new Date();
+  wb.creator = "Doku Yönetim"; wb.created = new Date();
   const ws = wb.addWorksheet("Veri");
   ws.addRow(basliklar).font = { bold: true };
   ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EEF7" } };

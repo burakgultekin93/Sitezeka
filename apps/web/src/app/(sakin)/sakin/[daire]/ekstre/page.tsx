@@ -10,7 +10,7 @@ import { kalemAdi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Hesap ekstresi · SiteZeka demo" };
+export const metadata = { title: "Hesap ekstresi · Doku Yönetim demo" };
 
 const DONEMLER = [{ k: "3", ad: "Son 3 ay" }, { k: "6", ad: "Son 6 ay" }, { k: "12", ad: "Son 12 ay" }, { k: "yil", ad: "Bu yıl" }] as const;
 /** Yalnız tarih metni kaydırma (para hesabı yok). */

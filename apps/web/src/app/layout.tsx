@@ -5,10 +5,10 @@ import { TEMA_BETIGI } from "@/components/yerlesim/tema-betigi";
 import { YenileTetik } from "@/components/yenile-tetik";
 
 export const metadata = {
-  title: process.env.DEMO_MODE === "false" ? "SiteZeka" : "SiteZeka demo",
+  title: process.env.DEMO_MODE === "false" ? "Doku Yönetim" : "Doku Yönetim demo",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/ikon-192.png", apple: "/ikon-192.png" },
-  appleWebApp: { capable: true, title: "SiteZeka", statusBarStyle: "default" as const },
+  applicationName: "Doku Yönetim",
+  appleWebApp: { capable: true, title: "Doku Yönetim", statusBarStyle: "default" as const },
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 

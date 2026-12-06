@@ -107,7 +107,7 @@ function TurGorunumu({ tur, kayitliAnahtarlar, onKaydet, onTon, oneriSec }: {
       </div>
       <Card className="border-accent/30 bg-accent-soft/50 p-4 sm:p-5" data-testid="asistan-cevap-karti">
         <div className="flex items-center gap-2 text-sm font-semibold text-accent">
-          <Sparkles className="size-4" aria-hidden /> SiteZeka Asistan
+          <Sparkles className="size-4" aria-hidden /> Doku Yönetim Asistan
           <Badge tone="accent" className="ml-1">Öneri — siz onaylarsınız</Badge>
         </div>
 

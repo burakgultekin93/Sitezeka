@@ -108,7 +108,7 @@ export async function belgeUretDetay(tur: BelgeTuru, veri: BelgeVeri, secenek: B
   const { metin, uyarilar } = sablonDoldur(sablon, veri);
   const yatay = tur === "HAZIRUN";
   const doc = new Document({
-    creator: "SiteZeka (demo)", title: `${tur} — ${TASLAK_BASLIK}`,
+    creator: "Doku Yönetim (demo)", title: `${tur} — ${TASLAK_BASLIK}`,
     sections: [{
       properties: yatay ? { page: { size: { orientation: PageOrientation.LANDSCAPE } } } : {},
       children: paragraflar(metin),
@@ -126,7 +126,7 @@ export async function metindenDocx(metinler: string[], baslik: string): Promise<
     if (i > 0 && p[0] instanceof Paragraph) p[0] = new Paragraph({ pageBreakBefore: true, children: [new TextRun({ text: TASLAK_BASLIK, bold: true, color: "C00000" })], spacing: { after: 200 } });
     children.push(...p);
   });
-  const doc = new Document({ creator: "SiteZeka (demo)", title: `${baslik} — ${TASLAK_BASLIK}`, sections: [{ children }] });
+  const doc = new Document({ creator: "Doku Yönetim (demo)", title: `${baslik} — ${TASLAK_BASLIK}`, sections: [{ children }] });
   return Buffer.from(await Packer.toBuffer(doc));
 }
 

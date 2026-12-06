@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Home, ChevronDown, Check, PlusCircle, LogOut, LogIn, UserRound } from "lucide-react";
+import { Menu, X, ChevronDown, Check, PlusCircle, LogOut, LogIn, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { menuRoleGore, ustCubukRoleGore, type MenuRol, type RozetAnahtar } from "./menu";
 import { TemaSecici } from "./tema";
@@ -152,10 +152,9 @@ function KullaniciMenusu({ k }: { k: KullaniciGostergesi }) {
 function Logo() {
   return (
     <Link href="/panel" className="flex h-16 items-center gap-2.5 px-5 text-base font-semibold tracking-tight text-sidebar-foreground">
-      <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-sky-400 to-emerald-400 text-white shadow">
-        <Home className="size-4" aria-hidden />
-      </span>
-      SiteZeka
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/marka/logo-ikon.png" alt="" width={32} height={32} className="size-8 rounded-lg bg-white p-0.5 shadow" />
+      Doku Yönetim
     </Link>
   );
 }

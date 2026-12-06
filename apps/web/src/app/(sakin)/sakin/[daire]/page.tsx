@@ -20,7 +20,7 @@ import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sakin portalı · SiteZeka demo" };
+export const metadata = { title: "Sakin portalı · Doku Yönetim demo" };
 
 export default async function SakinSayfasi({ params }: { params: Promise<{ daire: string }> }) {
   const { daire } = await params;
@@ -38,6 +38,8 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
 
   return (
     <div className="space-y-5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/marka/logo-yatay.png" alt="Doku Yönetim" width={1200} height={275} className="h-auto w-36" />
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">Merhaba, {o.sakin}</p>

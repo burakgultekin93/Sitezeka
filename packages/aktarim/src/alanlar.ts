@@ -60,7 +60,7 @@ export interface BicimTanim {
 
 export const BICIMLER: Record<Exclude<Bicim, "DIGER">, BicimTanim> = {
   SITEZEKA_SABLONU: {
-    ad: "SiteZeka şablonu",
+    ad: "Doku Yönetim şablonu",
     dogrulandi: true,
     basliklar: {
       DAIRE_MALIK: ["Blok", "Daire No", "Malik Adı", "Kiracı Adı", "Arsa Payı", "m²", "Kişi Sayısı", "Telefon"],

@@ -5,7 +5,7 @@ import { DavetGirisi } from "@/components/sakin/davet-girisi";
 import { sakinDavetJetonBilgi } from "@/lib/veri/sakin-davet-actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sakin portalı daveti · SiteZeka demo" };
+export const metadata = { title: "Sakin portalı daveti · Doku Yönetim demo" };
 
 /** Herkese açık davet bağlantısı (P1-1 A1). Daire kodu gösterilmez; yalnız maskeli telefon + site adı. */
 export default async function DavetSayfasi({ params }: { params: Promise<{ jeton: string }> }) {

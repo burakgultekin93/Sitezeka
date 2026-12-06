@@ -1,6 +1,6 @@
 {
-  "name": "SiteZeka Sakin Portalı (demo)",
-  "short_name": "SiteZeka",
+  "name": "Doku Yönetim Sakin Portalı (demo)",
+  "short_name": "Doku",
   "description": "Borç, ekstre ve belgeleriniz. Demo, sahte veri.",
   "lang": "tr",
   "start_url": "/sakin",
@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fafafa",
-  "theme_color": "#0f4c5c",
+  "theme_color": "#0B2149",
   "icons": [
     { "src": "/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

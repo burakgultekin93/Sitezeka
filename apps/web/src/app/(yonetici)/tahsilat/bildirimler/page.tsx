@@ -5,7 +5,7 @@ import { bildirimKuyrugu, eslesmeOnerisi } from "@/lib/veri/bildirim-actions";
 import { aktifBaglam } from "@/lib/oturum";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Ödeme bildirimleri · SiteZeka demo" };
+export const metadata = { title: "Ödeme bildirimleri · Doku Yönetim demo" };
 
 export default async function Sayfa() {
   const [k, kasalar, b] = await Promise.all([bildirimKuyrugu(), kasaHesaplari(), aktifBaglam()]);
