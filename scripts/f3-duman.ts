@@ -182,7 +182,7 @@ async function main() {
   assert.equal(izOnce, 0);
   const belge = await B.ayPaketiBelge("2026-11", { onay: true });
   assert.ok(belge.html.startsWith("<!doctype html>"));
-  for (const parca of ["Ay Sonu Paketi: Kasım 2026", "1. Kapanış kontrol listesi", "2. Mizan", "3. Gelir-gider", "4. Borçlu listesi", "5. Yönetim kurulu açıklaması", "Σ Borç = Σ Alacak ✓", B.AI_NOTU, "TASLAK", "Demo metni", "Eşleşmeyen banka hareketi", "B-7"]) assert.ok(belge.html.includes(parca), parca);
+  for (const parca of ["Ay Sonu Paketi: Kasım 2026", "1. Kapanış kontrol listesi", "2. Mizan", "3. Gelir-gider", "4. Borçlu listesi", "5. Yönetim kurulu açıklaması", "Σ Borç = Σ Alacak ✓", B.AI_NOTU, "TASLAK", "Hazır metin", "Eşleşmeyen banka hareketi", "B-7"]) assert.ok(belge.html.includes(parca), parca);
   assert.ok(!belge.html.includes("{{"));
   assert.equal(B.esc(`<script>"x"&'y'</script>`), "&lt;script&gt;&quot;x&quot;&amp;&#39;y&#39;&lt;/script&gt;");
   assert.equal(belge.dosyaAdi, "kalevar-ay-sonu-paketi-2026-11.html");

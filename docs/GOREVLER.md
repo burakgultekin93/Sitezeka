@@ -202,3 +202,10 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 | PIL-T | Pilot kurulum tutarlılığı: tek komut yolu `./scripts/pilot.sh baslat/kur/yedek/...` (--env-file ve exec -T sarmalı), root cron, Docker resmi apt adımları, arsa payı girilmeden ARSA_PAYI/M2 borçlandırma engeli, pilot:kur tekrar çalıştırma reddi + arsa_payi/sonra hata mesajı, Türk biçimi tutar testleri | backend | ✅ | Test: `pnpm --filter @sitezeka/web test` (pilot-duman adım 3/9/12, v211-kurulum). Belge: docs/pilot/radore-kurulum-rehberi.md + kurulum-adimlari.md |
 
 - [ ] **KUR-FIX (backend, küçük)**: pilot-kur.ts etkileşimli girdide `aidat-yontem` doğrulanmıyor (Pim 6 kurulumunda "sabir" yazıldı → AidatGrubu "Arsa payına göre…" adıyla 1.000 TL açıldı, dairelere bağlanmadı; zararsız, Borçlandır→SABIT kullanılıyor). Yapılacak: girdiyi doğrula/yeniden sor; pilot DB için grup adını "Sabit aidat" yapan + daireleri bağlayan tek seferlik onarım (Müdür onayıyla).
+
+## TİCARİ SÜRÜM KUYRUĞU (2026-12-07, spec docs/spec/ticari-surum.md, ONAY-40..46 ✅)
+- [~] Görünüm temizliği (frontend) — çalışıyor
+- [~] B1+B2 veri modeli + kimlik (backend) — çalışıyor
+- [ ] WEB-1 Tanıtım sitesi metni (pazarlama): docs/pazarlama/tanitim-sitesi.md güncelle → Doku Yönetim, plan kartları (Profesyonel 18/15 ₺; panelden değişir), 30 gün ücretsiz, rakip adı YOK (ONAY-31), "1 saat" iddiası yumuşak (ONAY-32)
+- [ ] WEB-2 Tanıtım sitesi (frontend): dokuyonetim.com kökünde herkese açık, yaratıcı karşılama; fiyat bölümü PlanFiyat'tan; "30 gün ücretsiz başla" → app.dokuyonetim.com/kayit?plan=…; www → kök yönlendirme; Caddyfile.pilot'a kök+www bloğu (ALAN_ADI_KOK env)
+- [ ] B3 abonelik motoru · B4 fiyat+havale ödeme · B5 sihirbaz bağlama · F1 kayıt/giriş ekranları · F2 üst bar/bant/salt-okunur · B6 platform girişi+TOTP · F3 platform ekranları · Q1

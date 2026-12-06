@@ -137,6 +137,23 @@ model Site {
   ad        String
   olusturma DateTime @default(now())
 
+  // ---- Ticari sürüm B1: site profili (hepsi opsiyonel; mevcut siteler bozulmaz). VKN/IBAN doğrulaması uygulama katmanında (lib/dogrulama.ts).
+  durum           SiteDurumu @default(AKTIF)
+  pilot           Boolean    @default(false) // Pim 6 gibi ücretsiz pilot; abonelik planKodu=PILOT, salt-okunura düşmez
+  il              String?
+  ilce            String?
+  unvan           String?    // fatura/resmi unvan (yönetim kurulu/site yönetimi tüzel adı)
+  vkn             String?    // 10 hane, kontrol algoritmasıyla doğrulanır
+  vergiDairesi    String?
+  adres           String?
+  logoYol         String?
+  // ONAY-42 BEKLİYOR: tüzel site IBAN'ı tam saklama kararı Burak'ta. Alan şemada; YAZMA işlemi henüz yok (kişisel IBAN kuralı değişmedi: yalnız maske).
+  siteIban        String?
+  siteIbanSahibi  String?    // hesap sahibi unvanı (site/yönetim kuruluna ait olmalı)
+  abonelik        Abonelik?
+  odemeKayitlari  OdemeKaydi[]
+  faturaBilgisi   FaturaBilgisi?
+
   kullaniciRolleri KullaniciRol[]
 
   ayar          SiteAyar?
@@ -1158,11 +1175,23 @@ enum Rol {
 
 model Kullanici {
   id        String   @id @default(cuid())
-  telefon   String   @unique // normalize: yalnız rakam (05550000001)
+  telefon   String?  @unique // normalize: yalnız rakam (05550000001). DOĞRULANMIŞ giriş telefonu (kod ile giriş); e-posta+şifre ile kayıt olanlarda null (B1: opsiyonel yapıldı)
   ad        String
   aktif     Boolean  @default(true)
-  eposta    String?  // KY-B: SAHTE e-posta (iletişim için; giriş telefonla)
+  eposta    String?  // KY-B: iletişim e-postası (giriş için KULLANILMAZ)
   olusturma DateTime @default(now())
+
+  // ---- Ticari sürüm B1/B2: e-posta + şifre kimliği. Hepsi opsiyonel: pilot kullanıcıları yalnız telefon+kodla girer.
+  girisEposta      String?   @unique // küçük harf, kırpılmış; giriş kimliği
+  epostaDogrulandi Boolean   @default(false) // F2'ye kadar e-posta doğrulama servisi yok: kayıtta false kalır, hesap yine aktiftir
+  sifreOzeti       String?   // scrypt çıktısı (hex); düz şifre asla saklanmaz
+  sifreTuzu        String?   // kullanıcıya özgü rastgele tuz (hex)
+  iletisimTelefon  String?   // kayıtta beyan edilen, DOĞRULANMAMIŞ telefon (telefon alanına yazılmaz: kod ile giriş kimliği çalınmasın)
+  sonGiris         DateTime?
+  kvkkOnayTarihi   DateTime? // aydınlatma metni onayı (kayıt anı)
+  kosulOnayTarihi  DateTime? // kullanım koşulları onayı
+  kosulSurumu      String?
+  platformYonetici PlatformYonetici?
 
   roller KullaniciRol[]
   izinler KullaniciIzin[]
@@ -1421,4 +1450,177 @@ model DuzeltmeTalebi {
 
   @@index([siteId, durum])
   @@index([siteId, kayitTuru, kayitId])
+}
+
+
+// =====================================================================================================================
+// TİCARİ SÜRÜM B1 (ONAY-40..46; fiyat/deneme değerleri henüz KESİN DEĞİL: fiyatlar verideki PlanFiyat'ta, deneme süresi ayardan).
+//
+// MULTI-TENANT İSTİSNASI (açık): aşağıdaki tablolar siteId TAŞIMAZ çünkü site'ye ait değil, platforma/ziyaretçiye aittir:
+//   Plan, PlanFiyat, PlatformYonetici, PlatformIzi, KayitDenemesi.
+// Site sorgularından (lib/veri/*) bunlara erişilmez; yalnız lib/platform/ (B6) ve kimlik katmanı (lib/kimlik.ts) okur/yazar.
+// Abonelik, OdemeKaydi, FaturaBilgisi siteId TAŞIR ve site filtresiyle sorgulanır.
+// =====================================================================================================================
+
+enum SiteDurumu {
+  KURULUYOR
+  AKTIF
+  ASKIDA
+}
+
+enum AbonelikDurumu {
+  DENEME
+  AKTIF
+  SURESI_DOLDU
+  ASKIDA
+  IPTAL
+  PILOT
+}
+
+enum AbonelikDonemi {
+  AYLIK
+  YILLIK
+}
+
+enum AbonelikOdemeYontemi {
+  HAVALE
+  KART_F2
+}
+
+enum OdemeKaydiDurumu {
+  BEKLIYOR
+  ONAYLANDI
+  REDDEDILDI
+}
+
+enum KayitDenemeTuru {
+  KAYIT
+  GIRIS
+}
+
+enum KayitDenemeSonucu {
+  BASARILI
+  BASARISIZ
+  ENGELLENDI // hız sınırı / kilit nedeniyle reddedildi (kilidi uzatmaz)
+  HONEYPOT
+}
+
+/// Platform tablosu (siteId'siz, bilinçli istisna). Fiyat KODDA değil burada: kod = TEMEL | PROFESYONEL | PILOT.
+model Plan {
+  kod         String   @id
+  ad          String
+  aktif       Boolean  @default(true)
+  ozellikJson String?
+  olusturma   DateTime @default(now())
+
+  fiyatlar    PlanFiyat[]
+  abonelikler Abonelik[]
+}
+
+/// Platform tablosu (siteId'siz). Fiyat değişimi = yeni satır (gecerlilikBaslangic); eski abonelik fiyatKilidiJson ile kendi fiyatını korur. Para kuruş Int.
+model PlanFiyat {
+  id                 String         @id @default(cuid())
+  planKodu           String
+  plan               Plan           @relation(fields: [planKodu], references: [kod])
+  donem              AbonelikDonemi
+  daireBasiKurus     Int
+  tabanKurus         Int
+  kademeJson         String         @default("[]") // [{ustDaire, indirimYuzde}]
+  gecerlilikBaslangic DateTime      @default(now())
+
+  @@index([planKodu, donem, gecerlilikBaslangic])
+}
+
+model Abonelik {
+  id                   String         @id @default(cuid())
+  siteId               String         @unique
+  site                 Site           @relation(fields: [siteId], references: [id])
+  planKodu             String
+  plan                 Plan           @relation(fields: [planKodu], references: [kod])
+  donem                AbonelikDonemi @default(AYLIK)
+  durum                AbonelikDurumu
+  baslangic            DateTime       @default(now())
+  denemeBitis          DateTime?      // DENEME'de zorunlu (süre ayardan: DENEME_GUN, varsayılan 30); PILOT/AKTIF'te null
+  donemBaslangic       DateTime?
+  donemBitis           DateTime?
+  daireSayisiFiyatlanan Int?
+  fiyatKilidiJson      String?
+  notPlatform          String?
+  olusturma            DateTime       @default(now())
+  guncelleme           DateTime       @updatedAt
+
+  odemeKayitlari OdemeKaydi[]
+
+  @@index([durum, denemeBitis])
+}
+
+/// Platformun müşteriden havale/EFT ile aldığı abonelik ödemesi. (Sakin tahsilatı OdemeBildirimi ile KARIŞTIRMA.)
+model OdemeKaydi {
+  id             String            @id @default(cuid())
+  siteId         String
+  site           Site              @relation(fields: [siteId], references: [id])
+  abonelikId     String
+  abonelik       Abonelik          @relation(fields: [abonelikId], references: [id])
+  tutarKurus     Int
+  kdvKurus       Int               @default(0)
+  yontem         AbonelikOdemeYontemi     @default(HAVALE)
+  bildirimTarihi DateTime          @default(now())
+  havaleTarihi   DateTime?
+  aciklamaKodu   String?
+  dekontNo       String?
+  faturaNo       String?
+  durum          OdemeKaydiDurumu  @default(BEKLIYOR)
+  onaylayan      String?
+  onayTarihi     DateTime?
+  redNedeni      String?
+
+  @@index([siteId, durum])
+}
+
+model FaturaBilgisi {
+  id           String @id @default(cuid())
+  siteId       String @unique
+  site         Site   @relation(fields: [siteId], references: [id])
+  unvan        String
+  vkn          String
+  vergiDairesi String
+  adres        String
+  eposta       String?
+}
+
+/// Platform tablosu (siteId'siz). Tek kişi; site izni VERMEZ. TOTP sırrı şifreli saklanır (B6).
+model PlatformYonetici {
+  id          String    @id @default(cuid())
+  kullaniciId String    @unique
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id])
+  aktif       Boolean   @default(true)
+  totpSir     String?
+  olusturma   DateTime  @default(now())
+}
+
+/// Platform tablosu (siteId'siz): platform yöneticisi eylemleri; site DenetimIzi'nden AYRI. Append-only (silinmez).
+model PlatformIzi {
+  id                 String   @id @default(cuid())
+  zaman              DateTime @default(now())
+  platformKullaniciId String
+  eylem              String
+  hedefSiteId        String?
+  neden              String?
+
+  @@index([zaman])
+}
+
+/// Platform/ziyaretçi tablosu (siteId'siz: kayıt anında site yok). Hız sınırı + kilit sayacı; DB'de (yeniden başlatmada sıfırlanmaz).
+/// Ham e-posta/IP SAKLANMAZ: HMAC özetleri (OTURUM_GIZLI anahtarlı).
+model KayitDenemesi {
+  id          String            @id @default(cuid())
+  tur         KayitDenemeTuru
+  epostaOzeti String
+  ipOzeti     String
+  zaman       DateTime          @default(now())
+  sonuc       KayitDenemeSonucu
+
+  @@index([tur, epostaOzeti, zaman])
+  @@index([tur, ipOzeti, zaman])
+  @@index([zaman])
 }

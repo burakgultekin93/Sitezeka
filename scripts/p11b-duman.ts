@@ -156,7 +156,7 @@ async function main() {
   const k404 = await PA.sakinBelgeGor("B-3", kapali.id); assert.ok(!k404.ok && k404.durum === 404);
   const dg0 = await db.denetimIzi.count({ where: { siteId, tablo: "SiteBelgesiAcma" } });
   const a1 = await PA.sakinBelgeGor("B-3", acik.id);
-  assert.ok(a1.ok && a1.icerik.html.includes("Genel Kurul") && a1.icerik.html.includes("bilgi amacıyla açılmıştır") && a1.icerik.html.includes("TASLAK"));
+  assert.ok(a1.ok && a1.icerik.html.includes("Genel Kurul") && a1.icerik.html.includes("bilgi amacıyla açılmıştır") && !a1.icerik.html.includes("TASLAK"));
   assert.equal(await db.denetimIzi.count({ where: { siteId, tablo: "SiteBelgesiAcma" } }), dg0 + 1);
   const baskaDaireBelge = await PA.sakinBelgeGor("B-7", acik.id); assert.ok(!baskaDaireBelge.ok && baskaDaireBelge.durum === 404);
   const dy = await PA.sakinDuyurular("B-3"); assert.ok(dy.ok && dy.duyurular.length === 2 && dy.duyurular[0]!.yayinTarihi >= dy.duyurular[1]!.yayinTarihi);
