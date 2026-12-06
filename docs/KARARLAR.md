@@ -54,3 +54,5 @@
 | 2026-12-06 | Pilot sunucusu Radore Disk-Advance (2C/4GB/200GB NVMe, $17/ay, İstanbul, ISO 27001/27017/27018). Veri Türkiye'de; rakipler (Yönetimcell, Apsiyon) de TR'de barındırıyor | KVKK + satış argümanı | Burak |
 | 2026-12-06 | Radore sunucusu sipariş edildi (Disk-Advance, KDV dahil 20,40 $/ay), hostname YonetimKulesi | Pilot sunucusu | Burak |
 | 2026-12-06 | Ürün/alan adı: **dokuyonetim.com** (Burak aldı; ONAY-28/29; iyiyonetim.com.tr vazgeçildi). Pilot adresi app.dokuyonetim.com. TÜRKPATENT sorgusu Burak'ta. | Burak'ın seçimi | Burak |
+| 2026-12-07 | Arayüzde "TASLAK — AVUKAT ONAYI BEKLİYOR" ibareleri kaldırılır; gerekli yerlerde nötr "genel bilgilendirme; somut durum için hukuki destek alın" notu kalır. docs/ altındaki metinler TASLAK başlığını korur. | Burak hukuk incelemesini üstlendi, ürün pazarlanabilir olmalı | Burak |
+| 2026-12-07 | Ürün ticari sürüme geçiyor: kayıt + 30 gün ücretsiz deneme + ücretli plan + platform paneli (spec: docs/spec/ticari-surum.md) | Burak talimatı | Burak |
