@@ -5,7 +5,7 @@ import {
   type Olcut, type Oy, type ToplantiBilgisi, type ToplantiNisabi,
 } from "./tipler.js";
 
-const DOGRULANMADI = "Kurallar K-15 taslağı, DOĞRULANMADI (avukat onayı bekliyor).";
+const DOGRULANMADI = "Kuralların kaynağını kontrol edin (K-15).";
 
 /** 2*x > taban */
 const yarıdanFazla = (x: number, taban: number) => 2 * x > taban;
@@ -133,13 +133,13 @@ function gundemSonucu(
     pay = olcut(t.kabulPay, T, Math.floor((4 * T + 4) / 5), 5 * t.kabulPay >= 4 * T);
     model = "NITELIKLI";
     metin = `Nitelikli çoğunluk (beşte dört, toplam üzerinden${ikinci ? "; ikinci toplantı kolaylığı yok" : ""})`;
-    uyarilar.push("Nisap türü avukat onayına tabidir (K-17).");
+    uyarilar.push("Nisap türü için kaynağı kontrol edin (K-17).");
   } else if (g.nisapTuru === "OYBIRLIGI") {
     sayi = olcut(t.kabulOy, N, N, t.kabulOy === N);
     pay = olcut(t.kabulPay, T, T, t.kabulPay === T);
     model = "OYBIRLIGI";
     metin = "Oybirliği (tüm bölümler ve tüm arsa payı)";
-    uyarilar.push("Nisap türü avukat onayına tabidir (K-17).");
+    uyarilar.push("Nisap türü için kaynağı kontrol edin (K-17).");
   } else {
     const toplam = (): [Olcut, Olcut] => [
       olcut(t.kabulOy, N, asgariYarıdanFazla(N), yarıdanFazla(t.kabulOy, N)),
@@ -161,7 +161,7 @@ function gundemSonucu(
     [sayi, pay] = model === "KATILAN" ? [ko, kp] : [to, tp];
     metin = model === "KATILAN" ? "Hazır bulunanların sayı ve arsa payı çoğunluğu" : "Toplam üzerinden sayı ve arsa payı çoğunluğu";
     if (tGecti !== kGecti) {
-      uyarilar.push("TOPLAM ve KATILAN karar modelleri farklı sonuç veriyor: karar modeli avukat onayına tabidir (ONAY-GK-3).");
+      uyarilar.push("TOPLAM ve KATILAN karar modelleri farklı sonuç veriyor: karar modeli için kaynağı kontrol edin (ONAY-GK-3).");
     }
   }
 

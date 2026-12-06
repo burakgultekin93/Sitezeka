@@ -31,7 +31,7 @@ export const jetonUret = (): string => Array.from({ length: 12 }, () => JETON_AL
 const daireKodu = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
 const kodNormal = (k: string) => String(k ?? "").trim().toUpperCase();
 
-const ETIKET: Record<DavetDurumu, string> = { TASLAK: "Onay bekliyor", ONAYLANDI: "Onaylandı", GONDERILDI_DEMO: "Gönderildi (demo)" };
+const ETIKET: Record<DavetDurumu, string> = { TASLAK: "Onay bekliyor", ONAYLANDI: "Onaylandı", GONDERILDI_DEMO: "Bağlantı hazırlandı" };
 
 const yaz = (siteId: string, kayitId: string, kullanici: string, sonraki: unknown, neden: string, onceki?: unknown) =>
   db.denetimIzi.create({ data: { siteId, tablo: "SakinDavet", kayitId, islem: "DUZELT", kullanici, onceki: onceki === undefined ? undefined : JSON.stringify(onceki), sonraki: JSON.stringify(sonraki), neden } });

@@ -84,7 +84,7 @@ async function main() {
   const p = await F.odemePlaniDaire("A-1", { tahminDahil: false });
   assert.equal(p.satirlar.length, 6); assert.equal(p.toplamKurus, 300000); assert.ok(p.not.includes("bilgi amaçlı") || p.not.includes("Bilgi amaçlıdır"));
   const px = await F.odemePlaniExcelVerisi("A-1", { tahminDahil: false });
-  assert.equal(px.satirlar.length, 6); assert.ok(px.notlar!.some((n) => n.includes("TASLAK")));
+  assert.equal(px.satirlar.length, 6); assert.ok(px.notlar!.some((n) => n.includes("Bilgi amaçlıdır")));
   assert.equal(px.satirlar.reduce((t, r) => t + (r[6] as number), 0), 300000);
   const lx = await F.ileriTarihliExcelVerisi();
   assert.equal(lx.satirlar.length, tum.satirlar.length);

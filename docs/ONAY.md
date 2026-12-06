@@ -43,10 +43,10 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 | ONAY-38 | Uzak yedek kopyası (rehber adım 10c) | A) ilk hafta her gün elle Mac'e indirme, 2. hafta TR'de ikinci firmada otomatik kopya / B) hemen ikinci sunucu | A: ilk hafta elle indirme yeterli (veri küçük); 2. haftada ucuz TR depolama seçeneği kıyaslanıp ayrı onaya gelir | 2. haftadan itibaren küçük aylık ücret | 2026-12-14 | ⏳ BURAK |
 
 ## Ticari sürüm (spec: docs/spec/ticari-surum.md) — 2026-12-07
-[ONAY-40] Herkese açık kayıt ve giriş kapısı | A) Kapı kalkar, açık kayıt · B) Davet kodlu kayıt (kodu Burak verir) · C) Kapı kalır | Öneri B: ilk haftalarda kötüye kullanım ve SQLite yükü kontrol altında; A'ya bir ayarla geçilir | Pazarlama hızı | ⏳ BURAK
-[ONAY-41] Deneme süresi | A) Herkese 30 gün; pilot/erken kullanıcıya platform panelinden elle uzatma · B) İlk 3 ay ücretsiz (ONAY-13 önerisi) | Öneri A (Burak 30 gün dedi) | Gelir başlangıcı | ⏳ BURAK
-[ONAY-42] Site/yönetim IBAN'ı | A) Tüzel/ortak hesap IBAN'ı tam saklanır ve sakine gösterilir; kişisel IBAN maskeli kalır · B) Hiç tam IBAN yok | Öneri A: sakinin ödeme yapması için gerekli | KVKK kuralı istisnası | ⏳ BURAK
-[ONAY-43] Abonelik ödemesi F1 | A) Havale/EFT + "ödedim" bildirimi + Burak elle aktive eder · B) Hemen kartla ödeme (iyzico/PayTR başvurusu, komisyon ~%2-3) | Öneri A şimdi, B başvurusu paralel (Burak) | Para/sözleşme | ⏳ BURAK
-[ONAY-44] Ek site | A) İkinci site denemesiz, ödeme şart · B) Her site 30 gün deneme | Öneri A | Kötüye kullanım | ⏳ BURAK
-[ONAY-45] Deneme bitince veri | A) Salt-okunur + dışa aktarım açık; 90 gün sonra silme uyarısı (süre hukuk teyidiyle) · B) Hemen kapat | Öneri A | KVKK/müşteri güveni | ⏳ BURAK
-[ONAY-46] Fiyatlar (ONAY-13) | Temel 12/10 · Profesyonel 18/15 · Firma 15/12,5 ₺/daire/ay (aylık/yıllık, KDV hariç), taban 250/600/1.500 ₺ | Öneri: başlangıçta yalnız Profesyonel; rakamlar panelden değiştirilebilir | Gelir | ⏳ BURAK
+[ONAY-40] Herkese açık kayıt ve giriş kapısı | A) Kapı kalkar, açık kayıt · B) Davet kodlu kayıt (kodu Burak verir) · C) Kapı kalır | Öneri B: ilk haftalarda kötüye kullanım ve SQLite yükü kontrol altında; A'ya bir ayarla geçilir | Pazarlama hızı | ✅ A (Burak 2026-12-07: herkese açık kayıt)
+[ONAY-41] Deneme süresi | A) Herkese 30 gün; pilot/erken kullanıcıya platform panelinden elle uzatma · B) İlk 3 ay ücretsiz (ONAY-13 önerisi) | Öneri A (Burak 30 gün dedi) | Gelir başlangıcı | ✅ Öneri (Burak 2026-12-07)
+[ONAY-42] Site/yönetim IBAN'ı | A) Tüzel/ortak hesap IBAN'ı tam saklanır ve sakine gösterilir; kişisel IBAN maskeli kalır · B) Hiç tam IBAN yok | Öneri A: sakinin ödeme yapması için gerekli | KVKK kuralı istisnası | ✅ Öneri (Burak 2026-12-07)
+[ONAY-43] Abonelik ödemesi F1 | A) Havale/EFT + "ödedim" bildirimi + Burak elle aktive eder · B) Hemen kartla ödeme (iyzico/PayTR başvurusu, komisyon ~%2-3) | Öneri A şimdi, B başvurusu paralel (Burak) | Para/sözleşme | ✅ Öneri (Burak 2026-12-07)
+[ONAY-44] Ek site | A) İkinci site denemesiz, ödeme şart · B) Her site 30 gün deneme | Öneri A | Kötüye kullanım | ✅ Öneri (Burak 2026-12-07)
+[ONAY-45] Deneme bitince veri | A) Salt-okunur + dışa aktarım açık; 90 gün sonra silme uyarısı (süre hukuk teyidiyle) · B) Hemen kapat | Öneri A | KVKK/müşteri güveni | ✅ Öneri (Burak 2026-12-07)
+[ONAY-46] Fiyatlar (ONAY-13) | Temel 12/10 · Profesyonel 18/15 · Firma 15/12,5 ₺/daire/ay (aylık/yıllık, KDV hariç), taban 250/600/1.500 ₺ | Öneri: başlangıçta yalnız Profesyonel; rakamlar panelden değiştirilebilir | Gelir | ✅ Öneri (Burak 2026-12-07)

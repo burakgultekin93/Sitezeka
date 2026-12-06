@@ -115,7 +115,7 @@ table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #c
 <h2>Hareketler</h2>
 ${e.bosDonem ? "<p>Bu dönemde hareket yok.</p>" : `<table><thead><tr><th>Tarih</th><th>Açıklama</th><th class="sag">Borç</th><th class="sag">Alacak</th><th class="sag">Bakiye</th></tr></thead><tbody>${satir}</tbody></table>`}
 <p>Güncel borç bakiyesi: <strong>${tl(e.guncelBorcKurus)}</strong>${e.avansKurus ? ` · Fazla ödeme (alacak): ${tl(e.avansKurus)}` : ""}</p>
-<p class="not">${esc(e.altNot)}<br>Metin durumu: ${esc(e.tasdik)}</p>
+<p class="not">${esc(e.altNot)}<br>${esc(e.tasdik)}</p>
 </body></html>`;
 }
 

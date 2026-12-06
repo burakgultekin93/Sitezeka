@@ -1,18 +1,16 @@
 import { Clock, ScrollText, ShieldCheck } from "lucide-react";
 import { Markdown } from "./md";
 import { YazdirDugmesi } from "./yazdir-dugmesi";
+import { HUKUK_NOTU } from "@/lib/hukuk-not";
 import { kvkkDegerlerGetir, kvkkOku, okumaSuresiDk, type KvkkMetin } from "@/lib/kvkk";
 
-/** Okuma görünümü: her metnin başında TASLAK şeridi görünür kalır. Yer tutucular demo site bilgileriyle doldurulur. */
+/** Okuma görünümü: metnin altında nötr hukuk notu görünür. */
 export async function MetinGorunumu({ m }: { m: KvkkMetin }) {
   const kaynak = kvkkOku(m);
   const degerler = await kvkkDegerlerGetir();
   return (
     <article data-testid="kvkk-metin" className="rounded-xl border border-border bg-card p-5 sm:p-8">
-      <div role="note" data-testid="kvkk-taslak" className="rounded-lg border border-warning-text/40 bg-warning-soft px-3 py-2 text-sm font-semibold text-warning-text">
-        TASLAK — AVUKAT ONAYI BEKLİYOR
-      </div>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><ScrollText className="size-5" aria-hidden /></span>
           <div className="min-w-0">
@@ -27,6 +25,7 @@ export async function MetinGorunumu({ m }: { m: KvkkMetin }) {
         <YazdirDugmesi />
       </div>
       <div className="mt-2"><Markdown kaynak={kaynak} degerler={degerler} /></div>
+      <p role="note" data-testid="kvkk-taslak" className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">{HUKUK_NOTU}</p>
     </article>
   );
 }

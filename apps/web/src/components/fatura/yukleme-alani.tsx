@@ -37,6 +37,7 @@ export function YuklemeAlani({ onDosya, onOrnek, onElle, ornekler, mesgul }: {
         </div>
         <button type="button" className="text-xs text-muted-foreground underline" onClick={() => kameraRef.current?.click()}>Telefondaysanız doğrudan kamerayı aç</button>
       </div>
+      {ornekler.length > 0 && (
       <div className="mt-4 rounded-[var(--radius-card)] border border-accent/20 bg-accent-soft p-4">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> Örnek faturayı dene</p>
         <p className="mt-1 text-sm text-muted-foreground">Elinizde fatura yoksa örneklerden birini seçin.</p>
@@ -46,6 +47,7 @@ export function YuklemeAlani({ onDosya, onOrnek, onElle, ornekler, mesgul }: {
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }

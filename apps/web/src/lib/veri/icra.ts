@@ -114,7 +114,7 @@ export async function icraDosyalariListele(filtre: IcraFiltre = {}): Promise<Icr
         .sort((a, b) => a.avukatAd.localeCompare(b.avukatAd, "tr")),
       durumBazli,
     },
-    notu: "Kalan borç, hesap tarihine göredir (bakiye motoru; ödeme tarihine göre değişir). TASLAK — AVUKAT ONAYI BEKLİYOR.",
+    notu: "Kalan borç, hesap tarihine göredir (bakiye motoru; ödeme tarihine göre değişir).",
   };
 }
 

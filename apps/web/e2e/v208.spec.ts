@@ -24,7 +24,7 @@ test("sayaç: okuma, önizleme (oran boşsa uyarı), uygula, geri al; Kasım sal
 
   // Oran boş: uyarı + uygulanamaz
   await page.getByTestId("dagitim-onizle").click();
-  await expect(page.getByTestId("mevzuat-uyari")).toContainText("mevzuat doğrulanmadı");
+  await expect(page.getByTestId("mevzuat-uyari")).toContainText("mevzuat kaynağını kontrol edin");
   await expect(page.getByTestId("dagitim-uygula")).toBeDisabled();
 
   // Oran 20: uygulanabilir

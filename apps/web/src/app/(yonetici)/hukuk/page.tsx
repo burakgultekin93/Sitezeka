@@ -22,7 +22,6 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <SayfaBasligi baslik="Hukuk işlemleri" aciklama="Geciken borçlar için ihtarname hazırlayın, dosyaları izleyin, antetli yazı üretin. Hiçbir belge sizin onayınız olmadan dışarı çıkmaz." />
-      <p role="note" data-testid="taslak-uyari" className="mb-5 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm font-semibold text-warning-text">TASLAK — AVUKAT ONAYI BEKLİYOR</p>
       <section aria-label="Hukuk araçları" className="mb-6 grid gap-3 md:grid-cols-3" data-testid="hukuk-kartlar">
         {KARTLAR.map(({ href, ikon: Ikon, baslik, metin, id }) => (
           <Card key={href} className="p-4">

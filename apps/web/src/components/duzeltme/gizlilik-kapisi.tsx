@@ -32,7 +32,6 @@ export function GizlilikKapisi({ anahtar }: { anahtar: string }) {
         <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary" aria-hidden><LockKeyhole className="size-6" /></span>
         <div>
           <h2 id="gizlilik-baslik" className="text-xl font-semibold tracking-tight">Gizlilik taahhüdü</h2>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-warning-text">TASLAK — AVUKAT ONAYI BEKLİYOR</p>
         </div>
         <p className="text-sm leading-relaxed" data-testid="gizlilik-metin">
           Site yönetimi adına eriştiğim malik/kiracı verilerini yalnız görevim için kullanacağımı, üçüncü kişilerle paylaşmayacağımı, görevim sona erse de gizliliği sürdüreceğimi ve işlemlerimin denetim izinde kaydedildiğini kabul ederim.

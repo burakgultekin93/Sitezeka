@@ -63,7 +63,7 @@ test("takvim: ay gezinme, yükümlülükler sekmesi, şablondan ekle", async ({ 
 
   await page.getByRole("tab", { name: "Yükümlülükler" }).click();
   await expect(page.getByTestId("yukumluluk-tablosu")).toContainText("Asansör bakımı");
-  await expect(page.getByTestId("yukumluluk-tablosu").getByText("mevzuat doğrulanmadı").first()).toBeVisible();
+  await expect(page.getByTestId("yukumluluk-tablosu").getByText("mevzuat kaynağını kontrol edin").first()).toBeVisible();
   const once = await page.getByTestId("yukumluluk-tablosu").locator("tbody tr").count();
   await page.getByTestId("sablon-ac").click();
   await page.getByLabel(/Yangın söndürme tüpleri/).check();

@@ -379,7 +379,7 @@ const ORNEK: Record<HedefTur, unknown[][]> = {
 };
 const ACIKLAMA: Record<string, string> = {
   blok: "Blok adı (örn. A Blok). Tek bloklu sitede boş bırakılabilir.", daire: "Daire/bağımsız bölüm numarası (zorunlu). 'A-3' yazımı da okunur.",
-  malikAdi: "Malikin adı soyadı (sahte/gerçek, yalnız ad; TC kimlik numarası YAZMAYIN).", kiraciAdi: "Varsa kiracının adı soyadı.",
+  malikAdi: "Malikin adı soyadı (yalnız ad soyad; TC kimlik numarası YAZMAYIN).", kiraciAdi: "Varsa kiracının adı soyadı.",
   arsaPayi: "Arsa payı: tam sayı (pay). Kesir ('1/48') yazarsanız satır hata verir; paydayı sihirbazda belirleyin.", m2: "Brüt alan, metrekare (sayı; 'm2' yazmayın).",
   kisiSayisi: "Dairede yaşayan kişi sayısı (1-99).", telefon: "10 haneli cep telefonu (5xx xxx xx xx).",
   bakiye: "Devir tutarı. '1.250,50' ya da 1250,5; negatif tutar alacak sayılır.", yon: "B = üye borçlu, A = üye alacaklı. Boşsa tutar işaretine/ (B)(A) ekine bakılır; yoksa B.",
@@ -413,7 +413,7 @@ export async function sablonUret(tur: HedefTur): Promise<Buffer> {
     ac.addRow([b, a?.zorunlu ? "Evet" : "Hayır", (a && ACIKLAMA[a.alan]) ?? ""]);
   });
   ac.addRow([]);
-  ac.addRow(["Not", "", "Veri sayfasındaki 2 örnek satır SAHTEDİR; yüklemeden önce silin. TC kimlik numarası sütunu eklemeyin: eklenirse yok sayılır. Dosya en çok 5 MB ve 5.000 satır olabilir."]);
+  ac.addRow(["Not", "", "Veri sayfasındaki 2 örnek satırı yüklemeden önce silin. TC kimlik numarası sütunu eklemeyin: eklenirse yok sayılır. Dosya en çok 5 MB ve 5.000 satır olabilir."]);
   ac.columns = [{ width: 22 }, { width: 10 }, { width: 100 }];
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

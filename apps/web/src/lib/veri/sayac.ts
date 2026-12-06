@@ -225,7 +225,7 @@ export async function dagitimOnizle(g: DagitimGirdisi, bugun: string = BUGUN): P
   if (!DESTEKLENEN_DAGITIM.includes(tur)) engeller.push(`${tur} sayaçlarının borçlandırması henüz desteklenmiyor (şimdilik yalnız ısı/yakıt).`);
 
   const ortakYuzde = (g.ortakYuzde ?? site.ayar!.sayacOrtakYuzde ?? "").toString().trim().replace(",", ".");
-  if (ortakYuzde === "") engeller.push("Ortak alan oranı belirlenmemiş: kalorimetre/ısı pay ölçer oranı varsayılansızdır (ayarlardan girin ya da oranı belirtin; mevzuat DOĞRULANMADI, yönetim planı/genel kurul kararı geçerlidir).");
+  if (ortakYuzde === "") engeller.push("Ortak alan oranı belirlenmemiş: kalorimetre/ısı pay ölçer oranı varsayılansızdır (ayarlardan girin ya da oranı belirtin; mevzuat kaynağını kontrol edin; yönetim planı/genel kurul kararı geçerlidir).");
   else if (!/^\d+(\.\d+)?$/.test(ortakYuzde) || Number(ortakYuzde) > 100) engeller.push("Ortak alan oranı 0-100 arasında bir sayı olmalı.");
   const ortakAnahtar = g.ortakAnahtar ?? "ARSA_PAYI";
 

@@ -30,7 +30,7 @@ function PlanUyarisi() {
   return (
     <div role="note" data-testid="plan-uyarisi" className="flex gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning-text">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <p>{PLAN_UYARISI} <span className="font-semibold">TASLAK — AVUKAT ONAYI BEKLİYOR.</span></p>
+      <p>{PLAN_UYARISI}</p>
     </div>
   );
 }
@@ -188,8 +188,7 @@ export function TahsilatAyarFormu({
           <div className="mt-1 flex gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
             <Scale className="mt-0.5 size-4 shrink-0" aria-hidden />
             <div>
-              <Badge tone="warning" className="mb-1">TASLAK — avukat onayı bekliyor</Badge>
-              <p>Kat Mülkiyeti Kanunu m.20, gecikilen günler için aylık %5 öngörür; gün bazlı okuma bu ifadeye dayanır. Ödemelerin sırası için Borçlar Kanunu m.100 esas alınmıştır. İkisi de henüz avukat tarafından doğrulanmadı.</p>
+              <p>Kat Mülkiyeti Kanunu m.20, gecikilen günler için aylık %5 öngörür; gün bazlı okuma bu ifadeye dayanır. Ödemelerin sırası için Borçlar Kanunu m.100 esas alınmıştır. Madde numaralarını kaynağından kontrol edin.</p>
             </div>
           </div>
         </Grup>

@@ -84,5 +84,5 @@ export async function faturaSayfaVeri(): Promise<FaturaSayfaVeri> {
     id: g.id, tarih: g.olusturma.toISOString().slice(0, 10), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,
     tutarKurus: g.tutarKurus, anahtar: g.dagitimAnahtari,
   }));
-  return { giderler: liste, demoMode: demoModuAcik(), ornekler: ORNEKLER, eksikSayisi: await eksikFaturaSayisi() };
+  return { giderler: liste, demoMode: demoModuAcik(), ornekler: demoModuAcik() ? ORNEKLER : [], eksikSayisi: await eksikFaturaSayisi() };
 }

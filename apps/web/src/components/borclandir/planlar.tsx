@@ -60,7 +60,7 @@ export function Planlar({ planlar, daireler }: { planlar: PlanKaydi[]; daireler:
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted-foreground">Plan, her ay belirlediğiniz günde bir <strong>taslak</strong> hazırlar. Siz onaylamadan kimseye borç yazılmaz.</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={calistir} disabled={bekliyor || planlar.length === 0} data-testid="plan-calistir"><Play className="size-4" aria-hidden /> Şimdi çalıştır (demo)</Button>
+          <Button variant="outline" onClick={calistir} disabled={bekliyor || planlar.length === 0} data-testid="plan-calistir"><Play className="size-4" aria-hidden /> Şimdi çalıştır</Button>
           <Button onClick={() => setYeni((y) => !y)} data-testid="plan-yeni"><Plus className="size-4" aria-hidden /> Yeni plan</Button>
         </div>
       </div>

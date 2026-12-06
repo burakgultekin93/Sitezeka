@@ -39,7 +39,7 @@ describe("GK-01 ilk toplantı, kabul", () => {
     expect(g.sonuc).toBe("KABUL"); expect(g.sayi!.saglandi).toBe(true); expect(g.pay!.saglandi).toBe(true);
     expect(g.modeller).toEqual({ TOPLAM: true, KATILAN: true });
     expect(g.uyarilar).toHaveLength(0);
-    expect(g.aciklama).toContain("DOĞRULANMADI");
+    expect(g.aciklama).toContain("kaynağını kontrol edin");
   });
   it("KATILAN: 26 > 15, 6600 > 3900", () => {
     const g = nisapHesapla(s.daireler, s.katilimlar, s.oylar, { kararNisabiTabani: "KATILAN" }, g1()).gundem[0]!;

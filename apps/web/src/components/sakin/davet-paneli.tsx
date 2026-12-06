@@ -1,5 +1,5 @@
 "use client";
-// A6: yönetici "Sakin davetleri". Akış: liste oluştur -> telefonları kontrol et + onayla -> SMS önizle -> Gönder (demo). Gerçek SMS HİÇ gönderilmez.
+// A6: yönetici "Sakin davetleri". Akış: liste oluştur -> telefonları kontrol et + onayla -> SMS önizle -> Bağlantı hazırla. Gerçek SMS HİÇ gönderilmez.
 import * as React from "react";
 import { AlertCircle, CheckCircle2, ExternalLink, MessageSquareText, PhoneOff, Send, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +49,7 @@ export function DavetPaneli({ ilk }: { ilk: Liste }) {
     if (!r.ok) return setMesaj({ tur: "hata", metin: r.hata });
     setAtlanan(r.sonuc.atlanan);
     await yenile();
-    setMesaj({ tur: "bilgi", metin: `${r.sonuc.islenen.length} davet onaylandı. Artık "Gönder (demo)" yapabilirsiniz.` });
+    setMesaj({ tur: "bilgi", metin: `${r.sonuc.islenen.length} davet onaylandı. Artık "Bağlantı hazırla" yapabilirsiniz.` });
   });
   const onizle = () => basla(async () => {
     setMesaj(null);
@@ -69,11 +69,11 @@ export function DavetPaneli({ ilk }: { ilk: Liste }) {
     <div className="space-y-5" data-testid="davet-paneli">
       <Card className="flex items-start gap-3 border-accent/30 bg-accent-soft p-4 text-sm" role="note">
         <MessageSquareText className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
-        <p><strong>Demo:</strong> Bu ekranda gerçek SMS gönderilmez. &quot;Gönder (demo)&quot; yalnızca mesajın nasıl görüneceğini ve sakinin giriş bağlantısını üretir. Sakin şifre kullanmaz; telefonuna gelen kodla girer. Gönderimden önce telefon listesini siz onaylarsınız.</p>
+        <p><strong>Bilgi:</strong> Bu ekranda SMS gönderilmez. &quot;Bağlantı hazırla&quot; mesajın nasıl görüneceğini ve sakinin giriş bağlantısını üretir. Sakin şifre kullanmaz; telefonuna gelen kodla girer. Gönderimden önce telefon listesini siz onaylarsınız.</p>
       </Card>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="davet-sayilar">
-        {([["Toplam", liste.sayilar.toplam], ["Onay bekleyen", liste.sayilar.taslak], ["Onaylandı", liste.sayilar.onaylandi], ["Gönderildi (demo)", liste.sayilar.gonderildi], ["Giriş yaptı", liste.sayilar.girisYapti]] as const).map(([ad, n]) => (
+        {([["Toplam", liste.sayilar.toplam], ["Onay bekleyen", liste.sayilar.taslak], ["Onaylandı", liste.sayilar.onaylandi], ["Bağlantı hazırlandı", liste.sayilar.gonderildi], ["Giriş yaptı", liste.sayilar.girisYapti]] as const).map(([ad, n]) => (
           <Card key={ad} className="p-3"><p className="text-xs text-muted-foreground">{ad}</p><p className="text-2xl font-semibold tabular-nums">{n}</p></Card>
         ))}
       </div>
@@ -89,7 +89,7 @@ export function DavetPaneli({ ilk }: { ilk: Liste }) {
           <Button variant="outline" onClick={olustur} disabled={mesgul} data-testid="davet-olustur"><UserPlus /> Davet listesi oluştur</Button>
           <Button onClick={onayla} disabled={mesgul || onaylanabilir.length === 0} data-testid="davet-onayla">Seçilenlerin telefonlarını onayla ({onaylanabilir.length})</Button>
           <Button variant="outline" onClick={onizle} disabled={mesgul || liste.davetler.length === 0} data-testid="davet-onizle"><MessageSquareText /> SMS önizle</Button>
-          <Button variant="accent" onClick={gonder} disabled={mesgul || gonderilebilir.length === 0} data-testid="davet-gonder"><Send /> Gönder (demo) ({gonderilebilir.length})</Button>
+          <Button variant="accent" onClick={gonder} disabled={mesgul || gonderilebilir.length === 0} data-testid="davet-gonder"><Send /> Bağlantı hazırla ({gonderilebilir.length})</Button>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">Sıra: listeyi oluşturun, satırları seçip telefonları kontrol ederek onaylayın, önizleyin, gönderin.</p>
       </Card>
@@ -146,20 +146,20 @@ export function DavetPaneli({ ilk }: { ilk: Liste }) {
           <h2 className="text-base font-semibold">SMS önizleme</h2>
           <p className="rounded-lg bg-muted p-3 font-mono text-sm break-words" data-testid="sms-metin">{onizleme.metin}</p>
           <p className="text-sm text-muted-foreground"><span data-testid="sms-karakter">{onizleme.karakter}</span> karakter (hedef en çok 160) · {onizleme.kisiSayisi} kişiye gidecek{onizleme.daireler.length > 0 && <>: {onizleme.daireler.join(", ")}</>}</p>
-          <p className="text-xs text-muted-foreground">Bağlantı kısmı (yıldızlar) gönderimde kişiye özel üretilir. Metinde tutar, borç veya isim yoktur. Metin taslaktır; avukat onayı bekliyor.</p>
+          <p className="text-xs text-muted-foreground">Bağlantı kısmı (yıldızlar) gönderimde kişiye özel üretilir. Metinde tutar, borç veya isim yoktur.</p>
           {onizleme.uyari && <p role="alert" className="text-sm text-warning-text">{onizleme.uyari}</p>}
         </Card>
       )}
 
       {gonderim && (
         <Card className="space-y-3 border-success/30 p-5" data-testid="davet-sonuc">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-success-text"><CheckCircle2 className="size-5" aria-hidden /> {gonderim.mesajlar.length} davet hazırlandı (demo)</h2>
-          <p className="text-sm" data-testid="gercek-sms-yok"><strong>Gerçek SMS gönderilmedi.</strong> Aşağıdaki bağlantılar demoda sakin telefonuna giden bağlantıyı temsil eder; tıklayarak sakin girişini deneyebilirsiniz.</p>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-success-text"><CheckCircle2 className="size-5" aria-hidden /> {gonderim.mesajlar.length} davet hazırlandı</h2>
+          <p className="text-sm" data-testid="gercek-sms-yok"><strong>Gerçek SMS gönderilmedi.</strong> Aşağıdaki bağlantılar sakine iletilecek bağlantıyı temsil eder; tıklayarak sakin girişini deneyebilirsiniz.</p>
           <ul className="divide-y divide-border rounded-lg border border-border">
             {gonderim.mesajlar.map((m) => (
               <li key={m.daireKod} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm" data-testid="demo-baglanti">
                 <span><strong>{m.daireKod}</strong> · {m.telefonMaskeli}</span>
-                <a href={`/d/${m.demoJeton}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-primary underline">Demo bağlantısını aç <ExternalLink className="size-4" aria-hidden /></a>
+                <a href={`/d/${m.demoJeton}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-primary underline">Bağlantıyı aç <ExternalLink className="size-4" aria-hidden /></a>
               </li>
             ))}
           </ul>

@@ -227,13 +227,13 @@ test("G-35 demo provası", async ({ page }) => {
   }, { shot: "12-takvim-eksik" });
 
   // 7. Genel kurul
-  await adim("13", "Genel kurul: hazırlık ve çağrı kontrolü", "DOĞRULANMADI rozeti · 48 malik", async () => {
+  await adim("13", "Genel kurul: hazırlık ve çağrı kontrolü", "kaynak kontrol rozeti · 48 malik", async () => {
     await page.goto("/genel-kurul"); await sayfaTeslim(page);
     await sifirlaTikla(page);
     await expect(page.getByRole("status").filter({ hasText: "sıfırlandı" })).toBeVisible();
-    await expect(page.getByTestId("cagri-kontrol")).toContainText("DOĞRULANMADI");
+    await expect(page.getByTestId("cagri-kontrol")).toContainText("kontrol edin");
     await gorselKontrol(page, "13");
-    return "DOĞRULANMADI rozeti görüldü";
+    return "kaynak kontrol rozeti görüldü";
   }, { shot: "13-genel-kurul-hazirlik" });
 
   await adim("14", "Genel kurul: hızlı katılım, nisap", "32/48 hazır · SAĞLANDI", async () => {

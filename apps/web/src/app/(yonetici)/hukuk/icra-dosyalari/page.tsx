@@ -33,7 +33,6 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
           {r.ok && yazabilir && <IcraDosyaFormu avukatlar={r.avukatlar} daireler={(await daireleriGetir()).map((d) => d.id)} bugun={BUGUN} />}
         </div>
       </SayfaBasligi>
-      <p role="note" data-testid="taslak-uyari" className="mb-5 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm font-semibold text-warning-text">TASLAK — AVUKAT ONAYI BEKLİYOR</p>
       {!r.ok ? (
         <p role="alert" data-testid="icra-hata" className="rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm text-warning-text">{r.hata}</p>
       ) : (

@@ -54,7 +54,7 @@ table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #c
 </style></head><body>
 <h1>Ay Sonu Paketi: ${esc(v.ad)}</h1>
 <div>${esc(v.siteAdi)} · Dönem ${tarihTR(v.baslangic)} – ${tarihTR(v.bitis)} · Hesap tarihi ${tarihTR(v.hesapTarihi)}</div>
-<div style="margin-top:4px"><span class="rozet">TASLAK</span>${a.demoModu ? '<span class="rozet">Demo metni</span>' : ""}<span class="rozet">${esc(a.etiket)}</span></div>
+<div style="margin-top:4px"><span class="rozet">TASLAK</span>${a.demoModu ? '<span class="rozet">Hazır metin</span>' : ""}<span class="rozet">${esc(a.etiket)}</span></div>
 <p>${esc(TASLAK_UYARISI)}</p>${uyariBlok}
 <h2>1. Kapanış kontrol listesi</h2>${kontrol}${k.donemKilidi.kilitli ? `<p>Dönem kilitli (kilit tarihi ${tarihTR(k.donemKilidi.kilitTarihi!)}).</p>` : "<p>Dönem kilitli değil.</p>"}
 <h2>2. Mizan (R5)</h2>${raporTablosu(v.mizan)}<p>${v.mizanDengeli ? "Σ Borç = Σ Alacak ✓" : "UYARI: Σ Borç ≠ Σ Alacak"}</p>

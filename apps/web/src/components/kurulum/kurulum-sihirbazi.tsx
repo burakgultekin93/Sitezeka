@@ -255,7 +255,7 @@ export function KurulumSihirbazi({ demo = true }: { demo?: boolean }) {
                   <div key={k} className="flex flex-col gap-0.5 p-3 sm:flex-row sm:gap-4"><dt className="w-28 shrink-0 text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>
                 ))}
               </dl>
-              <p className="text-sm text-muted-foreground">Malik ve kiracı adlarını sonra girersiniz; o zamana kadar her daire “Malik bilgisi girilmedi” görünür. Demo siteye hiçbir şey olmaz.</p>
+              <p className="text-sm text-muted-foreground">Malik ve kiracı adlarını sonra girersiniz; o zamana kadar her daire “Malik bilgisi girilmedi” görünür.{demo ? " Demo siteye hiçbir şey olmaz." : ""}</p>
               {sunucuHata && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm font-medium text-danger">{sunucuHata}</p>}
             </div>
           )}

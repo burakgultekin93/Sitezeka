@@ -16,7 +16,7 @@ const AY_AD = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
 
 /** Demo sabiti; gerçek IBAN yok. */
 export const ODEME_YOLU_METNI =
-  "Ödemenizi site yönetiminin banka hesabına havale/EFT ile yapabilirsiniz. Açıklama alanına daire kodunuzu yazın. (Demo: IBAN bu ekranda gösterilmez.) Ödeme yaptıktan sonra \"Ödedim\" bildirimi gönderebilirsiniz; bakiyeniz yönetici onayından sonra güncellenir.";
+  "Ödemenizi site yönetiminin banka hesabına havale/EFT ile yapabilirsiniz. Açıklama alanına daire kodunuzu yazın. (IBAN bilgisi için site yönetimine sorun.) Ödeme yaptıktan sonra \"Ödedim\" bildirimi gönderebilirsiniz; bakiyeniz yönetici onayından sonra güncellenir.";
 
 export const kalemAdi = (k: string) => KALEM_AD[k] ?? k;
 export const donemAdi = (d: string) => `${AY_AD[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)} ${d.slice(0, 4)}`;

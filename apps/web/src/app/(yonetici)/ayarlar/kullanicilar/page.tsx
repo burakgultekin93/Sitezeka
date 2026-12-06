@@ -5,7 +5,7 @@ import { demoModuAcik } from "@/lib/oturum-imza";
 import { kullaniciListele } from "@/lib/veri/kullanici-actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Kullanıcılar · Doku Yönetim demo" };
+export const metadata = { title: "Kullanıcılar · Doku Yönetim" };
 
 export default async function KullanicilarSayfasi() {
   const r = await kullaniciListele();

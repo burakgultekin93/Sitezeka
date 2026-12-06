@@ -39,7 +39,7 @@ export interface RaporSecenek {
   faaliyet?: FaaliyetGirdi;
 }
 
-export const HAZIRLAYAN = "Demo Yönetici (sahte)";
+export const HAZIRLAYAN = process.env.DEMO_MODE !== "false" ? "Demo Yönetici (sahte)" : "";
 export const YONETICI_UNVAN = "Site Yöneticisi";
 
 const dairKodu = (blok: string, no: string) => `${blok.replace(" Blok", "")}-${no}`;

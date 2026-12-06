@@ -48,7 +48,6 @@ export default async function RaporSayfasi({ params, searchParams }: { params: P
         <p className="text-sm">{rapor?.siteAdi ?? "Site"}</p>
         <h1 className="text-xl font-bold">{ad}</h1>
         <p className="text-sm">Dönem: {donemMetni} · Hazırlanma tarihi: {tarihBicim(rapor?.uretimTarihi ?? BUGUN)}</p>
-        {belgeli && <p className="mt-1 text-sm font-bold">TASLAK — AVUKAT ONAYI BEKLİYOR</p>}
       </header>
 
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3 print:hidden">
@@ -59,7 +58,7 @@ export default async function RaporSayfasi({ params, searchParams }: { params: P
         {rapor && (
           <div className="flex flex-wrap gap-2">
             {belgeli ? (
-              <a href={`/api/rapor/${tur}?${q}&bicim=docx`} data-testid="word-indir" className={buttonVariants({ variant: "default" })}><FileText aria-hidden /> Word taslağını indir</a>
+              <a href={`/api/rapor/${tur}?${q}&bicim=docx`} data-testid="word-indir" className={buttonVariants({ variant: "default" })}><FileText aria-hidden /> Word olarak indir</a>
             ) : (
               <a href={`/api/rapor/${tur}?${q}&bicim=xlsx`} data-testid="excel-indir" className={buttonVariants({ variant: "default" })}><Sheet aria-hidden /> Excel indir</a>
             )}
@@ -82,8 +81,7 @@ export default async function RaporSayfasi({ params, searchParams }: { params: P
 
           {belgeli && (
             <div role="note" data-testid="taslak-uyari" className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
-              <p className="font-bold">TASLAK — AVUKAT ONAYI BEKLİYOR</p>
-              <p className="mt-1">Bu belge resmî değildir. Word dosyasındaki rakamlar defterden dolar; boş kalan alanları siz tamamlarsınız.</p>
+              <p>Bu belge resmî değildir. Word dosyasındaki rakamlar defterden dolar; boş kalan alanları siz tamamlarsınız.</p>
               {eksik.length > 0 && <p className="mt-1" data-testid="eksik-alanlar">Sizin dolduracağınız alanlar: {eksik.join(", ")}.</p>}
             </div>
           )}

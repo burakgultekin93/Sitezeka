@@ -39,7 +39,7 @@ export async function katilimKaydet(girdi: {
   const liste = [...t.katilimlar.filter((k) => k.daireKod !== girdi.daireKod), yeni];
   const v = vekaletKontrol(motorKatilimlari(liste), motorDaireleri(malikler).length);
   if (vekilMi && v.dusenDaireler.includes(girdi.daireKod)) {
-    return { ok: false, hata: `Vekil sınırı aşıldı: bir vekil en fazla ${v.sinir} bölümü temsil edebilir (K-19, DOĞRULANMADI). Kayıt yapılmadı.` };
+    return { ok: false, hata: `Vekil sınırı aşıldı: bir vekil en fazla ${v.sinir} bölümü temsil edebilir (K-19, kaynağı kontrol edin). Kayıt yapılmadı.` };
   }
   const vekaletVeren = vekilMi && girdi.vekaletVerenAd
     ? (await db.kisi.findFirst({ where: { siteId: site.id, ad: girdi.vekaletVerenAd } }))?.id ?? null

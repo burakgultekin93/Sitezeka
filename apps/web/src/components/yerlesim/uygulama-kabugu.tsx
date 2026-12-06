@@ -132,7 +132,7 @@ function KullaniciMenusu({ k }: { k: KullaniciGostergesi }) {
       <div className="hidden items-center gap-2 sm:flex">
         <span className="grid size-9 place-items-center rounded-full bg-primary-soft text-primary" aria-hidden><UserRound className="size-4" /></span>
         <div className="leading-tight">
-          <p className="text-sm font-medium" data-testid="kullanici-ad">{k.giris ? k.ad : "Demo yönetici"}</p>
+          <p className="text-sm font-medium" data-testid="kullanici-ad">{k.giris ? k.ad : k.demo ? "Demo yönetici" : "Yönetici"}</p>
           <p className="text-xs text-muted-foreground" data-testid="kullanici-rol">{k.rolAdi}</p>
         </div>
       </div>
@@ -149,12 +149,19 @@ function KullaniciMenusu({ k }: { k: KullaniciGostergesi }) {
   );
 }
 
-function Logo() {
+function Logo({ siteAd }: { siteAd?: string | null }) {
   return (
-    <Link href="/panel" className="flex h-16 items-center gap-2.5 px-5 text-base font-semibold tracking-tight text-sidebar-foreground">
+    <Link href="/panel" title={siteAd ? `${siteAd} · Doku Yönetim` : "Doku Yönetim"} className="flex h-16 min-w-0 items-center gap-2.5 px-5 text-sidebar-foreground">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/marka/logo-ikon.png" alt="" width={32} height={32} className="size-8 rounded-lg bg-white p-0.5 shadow" />
-      Doku Yönetim
+      <img src="/marka/logo-ikon.png" alt="" width={32} height={32} className="size-8 shrink-0 rounded-lg bg-white p-0.5 shadow" />
+      {siteAd ? (
+        <span className="min-w-0 leading-tight" data-testid="menu-site-adi">
+          <span className="block truncate text-base font-semibold tracking-tight" title={siteAd}>{siteAd}</span>
+          <span className="block text-[11px] font-medium text-sidebar-muted">Doku Yönetim</span>
+        </span>
+      ) : (
+        <span className="text-base font-semibold tracking-tight">Doku Yönetim</span>
+      )}
     </Link>
   );
 }
@@ -238,7 +245,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
       <aside className="hidden print:!hidden w-72 shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 lg:block">
         <div className="sticky top-0 max-h-screen overflow-y-auto">
-          <Logo />
+          <Logo siteAd={kullanici.giris ? aktif.ad : null} />
           <Gezinti rol={rol} izinler={izinler} rozetler={rozetler} />
         </div>
       </aside>
@@ -248,7 +255,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
           <button aria-label="Menüyü kapat" className="absolute inset-0 bg-black/40" onClick={() => setAcik(false)} />
           <div data-testid="mobil-menu" className="absolute inset-y-0 left-0 flex w-80 max-w-[88%] flex-col bg-gradient-to-b from-sidebar to-sidebar-2 shadow-xl animate-in slide-in-from-left duration-200">
             <div className="flex shrink-0 items-center justify-between border-b border-sidebar-line pr-2">
-              <Logo />
+              <Logo siteAd={kullanici.giris ? aktif.ad : null} />
               <button aria-label="Menüyü kapat" className="grid size-11 place-items-center rounded-lg text-sidebar-foreground hover:bg-sidebar-hover" onClick={() => setAcik(false)}>
                 <X className="size-5" />
               </button>

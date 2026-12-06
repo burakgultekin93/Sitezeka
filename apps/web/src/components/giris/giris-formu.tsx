@@ -62,7 +62,7 @@ export function GirisFormu({ git, demoKullanicilar }: { git?: string; demoKullan
           </>
         ) : (
           <>
-            {demoKod && <p className="rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm" data-testid="demo-kod">DEMO: SMS gönderilmedi. Kodunuz <strong className="tracking-widest">{demoKod}</strong></p>}
+            {demoKod && <p className="rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm" data-testid="demo-kod">SMS gönderilmedi. Kodunuz <strong className="tracking-widest">{demoKod}</strong></p>}
             <div className="grid gap-1.5">
               <label className="text-sm font-medium" htmlFor="kod">6 haneli kod</label>
               <Input id="kod" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={kod} onChange={(e) => setKod(e.target.value.replace(/\D/g, ""))} className="h-12 text-center text-xl tracking-[0.5em]" autoFocus />

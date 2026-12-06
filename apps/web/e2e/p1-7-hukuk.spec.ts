@@ -11,7 +11,7 @@ test("P1-7 bilgi bankası: arama 'gecikme' -> madde, TASLAK şeridi ve danışı
   await page.getByTestId("bilgi-ara-dugme").click();
   await expect(page.getByTestId("bilgi-kart").first()).toBeVisible();
   await expect(page.locator('[data-testid="bilgi-kart"][data-slug="gecikme-tazminati"]')).toBeVisible();
-  await expect(page.getByTestId("bilgi-durum").first()).toHaveText("DOĞRULANMADI");
+  await expect(page.getByTestId("bilgi-durum").first()).toHaveText("Kaynağı kontrol edin");
   await page.locator('[data-testid="bilgi-kart"][data-slug="gecikme-tazminati"]').getByTestId("bilgi-madde-baglanti").click();
   await expect(page).toHaveURL(/\/hukuk\/bilgi-bankasi\/gecikme-tazminati$/);
   await expect(page.getByTestId("bilgi-taslak")).toBeVisible();

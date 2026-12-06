@@ -1,7 +1,10 @@
 import { nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { siteGetir } from "./daireler";
 
+const D = demoModuAcik();
+const BOS = "________________";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const trTarih = (d: Date) => iso(d).split("-").reverse().join(".");
 const kodOf = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
@@ -106,25 +109,25 @@ export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: Top
     const alinmaz = kararAlinmazMi(gd.baslik);
     const sonuc = alinmaz ? "KARAR ALINMAZ" : g.sonuc === "KABUL" ? "KABUL" : g.sonuc === "RET" ? "RET" : "NİSAP SAĞLANMADI";
     return {
-      sira: String(gd.sira), metin: gd.baslik, gorusme_ozeti: "Madde görüşüldü (demo taslak özet).",
+      sira: String(gd.sira), metin: gd.baslik, gorusme_ozeti: D ? "Madde görüşüldü (demo taslak özet)." : "Madde görüşüldü.",
       kabul_oy: String(g.kabulOy), ret_oy: String(g.retOy), cekimser_oy: String(g.cekimserOy),
       kabul_pay: String(g.kabulPay), ret_pay: String(g.retPay), cekimser_pay: String(g.cekimserPay),
       nisap_turu_aciklama: "Toplam üzerinden sayı ve arsa payı çoğunluğu", sonuc,
-      karar_metni: alinmaz ? "Bu maddede karar alınmaz; dilek ve temenniler tutanağa geçirilmiştir (demo taslak)." : (k?.metin ?? kararMetni(gd.sira, g.sonuc)), karar_no: `${yil}/${gd.sira}`, muhalifler: [],
+      karar_metni: alinmaz ? "Bu maddede karar alınmaz; dilek ve temenniler tutanağa geçirilmiştir" + (D ? " (demo taslak)." : ".") : (k?.metin ?? kararMetni(gd.sira, g.sonuc)), karar_no: `${yil}/${gd.sira}`, muhalifler: [],
     };
   });
   const ikinci = t.ikinciTarih;
   const veri: BelgeVeri = {
-    site_adi: t.siteAd, site_adres: "Demo Mah. Örnek Sok. No:1 (sahte)",
-    yonetici_ad: "Demo Yönetici", yonetici_unvan: "Site Yöneticisi", malik_hitap: "Kat Maliki",
+    site_adi: t.siteAd, site_adres: D ? "Demo Mah. Örnek Sok. No:1 (sahte)" : BOS,
+    yonetici_ad: D ? "Demo Yönetici" : BOS, yonetici_unvan: "Site Yöneticisi", malik_hitap: "Kat Maliki",
     toplanti_turu: t.tur === "OLAGAN" ? "Olağan" : "Olağanüstü", toplanti_sirasi: "1",
     toplanti_tarihi: trTarih(new Date(t.birinciTarih)), toplanti_saati: t.saat, toplanti_yeri: t.yer,
     cagri_tarihi: trTarih(new Date(Date.parse(t.birinciTarih) - 18 * 86400000)), cagri_yontemi: "imza karşılığı çağrı",
     ikinci_toplanti: !!ikinci,
     ...(ikinci ? { ikinci_toplanti_tarihi: trTarih(new Date(ikinci)), ikinci_toplanti_saati: t.saat, ikinci_toplanti_yeri: t.yer } : {}),
     gundem: t.gundem.map((g) => ({ sira: String(g.sira), metin: g.baslik })),
-    acilis_saati: "19:10", kapanis_saati: "21:00", acilis_yapan: "Demo Yönetici",
-    divan_baskan: "Demo Malik 1", divan_yazman: "Demo Malik 2", divan_oy_toplayici: "Demo Malik 3", divan_oylama_sonucu: "Oybirliğiyle kabul edildi",
+    acilis_saati: "19:10", kapanis_saati: "21:00", acilis_yapan: D ? "Demo Yönetici" : BOS,
+    divan_baskan: D ? "Demo Malik 1" : BOS, divan_yazman: D ? "Demo Malik 2" : BOS, divan_oy_toplayici: D ? "Demo Malik 3" : BOS, divan_oylama_sonucu: "Oybirliğiyle kabul edildi",
     sayfa_sayisi: "3", nusha_sayisi: "2", hazirun_sayfa: "2", iptal_sure_hatirlatma: "karar tarihinden itibaren 1 ay (bilgi)",
     ...nisapAlanlari(r),
     malikler, maddeler, kararlar: maddeler.filter((m) => m.sonuc !== "KARAR ALINMAZ"),
@@ -137,5 +140,5 @@ export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: Top
 export const kararAlinmazMi = (baslik: string) => /dilek/i.test(baslik);
 
 export function kararMetni(sira: number, sonuc: string): string {
-  return `Gündemin ${sira}. maddesi (demo taslak): ${sonuc === "KABUL" ? "kabul edilmiştir" : sonuc === "RET" ? "kabul edilmemiştir" : "toplantı/karar nisabı sağlanamadığından karar alınamamıştır"}.`;
+  return `Gündemin ${sira}. maddesi${D ? " (demo taslak)" : ""}: ${sonuc === "KABUL" ? "kabul edilmiştir" : sonuc === "RET" ? "kabul edilmemiştir" : "toplantı/karar nisabı sağlanamadığından karar alınamamıştır"}.`;
 }

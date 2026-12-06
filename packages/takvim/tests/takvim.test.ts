@@ -148,7 +148,7 @@ describe("varsayılan şablonlar", () => {
   it("yasal periyotlar doğrulanmadı işaretli; şablondan yükümlülük üretilir", () => {
     const yasal = VARSAYILAN_YUKUMLULUKLER.filter((s) => s.kategori === "YASAL");
     expect(yasal.length).toBeGreaterThan(0);
-    expect(yasal.every((s) => !s.dogrulandi && s.not.includes("DOĞRULANMADI"))).toBe(true);
+    expect(yasal.every((s) => !s.dogrulandi && s.not.includes("kaynağını kontrol edin"))).toBe(true);
     expect(dogrulanmamisSablonlar().length).toBeGreaterThanOrEqual(yasal.length);
     const k = sablondanOlustur("kazan-bakim", "K1", "2026-06-01");
     expect(vadeler(k, "2026-01-01", "2026-12-31")).toEqual(["2026-06-15", "2026-11-15"]);

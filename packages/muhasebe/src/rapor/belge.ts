@@ -116,8 +116,8 @@ export function denetimRaporuVerisi(b: RaporBaglam, donem: RaporDonem, g: Deneti
     gonderim_yontemi: el(g.gonderimYontemi, "gönderim yöntemi"), gonderim_tarihi: el(g.gonderimTarihi, "gönderim tarihi"),
   };
   if (!b.hazirlayanYonetici) eksikler.push("yönetici adı");
-  const r = bosRapor("Denetim Raporu (TASLAK — AVUKAT ONAYI BEKLİYOR)", b, d, BELGE_SUTUN, [
-    "TASLAK — AVUKAT ONAYI BEKLİYOR. Denetçi görevi, sıklığı ve gönderim yöntemi DOĞRULANMADI; hüküm cümlesini denetçi seçer/yazar.",
+  const r = bosRapor("Denetim Raporu", b, d, BELGE_SUTUN, [
+    "Denetçi görevi, sıklığı ve gönderim yöntemi için kaynağı kontrol edin; hüküm cümlesini denetçi seçer/yazar.",
   ]);
   r.satirlar = [
     { alan: "Dönem tahakkuku", deger: tlYaz(m.tahakkuk) }, { alan: "Dönem tahsilatı", deger: tlYaz(m.tahsilat) },
@@ -188,8 +188,8 @@ export function faaliyetRaporuVerisi(b: RaporBaglam, donem: RaporDonem, g: Faali
   };
   if (!b.hazirlayanYonetici) eksikler.push("yönetici adı");
   if (!b.yoneticiUnvan) eksikler.push("yönetici unvanı");
-  const r = bosRapor("Yönetim Faaliyet Raporu (TASLAK — AVUKAT ONAYI BEKLİYOR)", b, d, BELGE_SUTUN, [
-    "TASLAK — AVUKAT ONAYI BEKLİYOR. KMK'da faaliyet raporu biçimi tarif edilmiş görünmüyor (DOĞRULANMADI); işletme projesi akışı (7579 sonrası) DOĞRULANMADI.",
+  const r = bosRapor("Yönetim Faaliyet Raporu", b, d, BELGE_SUTUN, [
+    "KMK'da faaliyet raporu biçimi tarif edilmiş görünmüyor; işletme projesi akışı (7579 sonrası) için kaynağı kontrol edin.",
     ...butce.dipnotlar.filter((x) => /tahmin|Bütçe/i.test(x)).slice(0, 1),
   ]);
   r.satirlar = [

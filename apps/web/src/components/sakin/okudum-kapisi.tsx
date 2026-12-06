@@ -35,7 +35,7 @@ export function OkudumKapisi({ daire }: { daire: string }) {
           <a href="/giris/kvkk/aydinlatma" target="_blank" rel="noreferrer" data-testid="kapi-metin" className="inline-flex min-h-12 items-center gap-1.5 font-medium text-primary underline">
             Metnin tamamı <ExternalLink className="size-4" aria-hidden /><span className="sr-only">(yeni sekmede açılır)</span>
           </a>
-          <p className="text-xs text-muted-foreground">Metin taslaktır; avukat onayından sonra kesinleşir. &quot;Okudum&quot; bir onay veya rıza değildir; yalnızca okuduğunuzun kaydıdır.</p>
+          <p className="text-xs text-muted-foreground">&quot;Okudum&quot; bir onay veya rıza değildir; yalnızca okuduğunuzun kaydıdır.</p>
         </Card>
         <Button type="button" className="h-14 w-full text-base" disabled={mesgul} onClick={okudum} data-testid="kapi-okudum">Okudum, devam et</Button>
         {hata && <p role="alert" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-text"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />{hata}</p>}

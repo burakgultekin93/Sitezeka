@@ -1,5 +1,5 @@
 // Onaylı hukuk kuralları (docs/hukuk/kesin-kurallar.md, ONAY-17). Saf fonksiyonlar; para = tamsayı kuruş.
-// Tüm eşikler ayar; mevzuat atıfları DOĞRULANMADI (TASLAK — AVUKAT ONAYI BEKLİYOR).
+// Tüm eşikler ayar; mevzuat atıflarının kaynağını kontrol edin.
 import { HesapHatasi, tamsayiKurus } from "./hata";
 import { ayEkle, gunFarki, tarihAyristir, type Tarih } from "./tarih";
 import type { GecikmeYontemi } from "./gecikme";

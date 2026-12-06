@@ -10,7 +10,7 @@ import { kalemAdi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Hesap ekstresi · Doku Yönetim demo" };
+export const metadata = { title: "Hesap ekstresi · Doku Yönetim" };
 
 const DONEMLER = [{ k: "3", ad: "Son 3 ay" }, { k: "6", ad: "Son 6 ay" }, { k: "12", ad: "Son 12 ay" }, { k: "yil", ad: "Bu yıl" }] as const;
 /** Yalnız tarih metni kaydırma (para hesabı yok). */
@@ -126,7 +126,7 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
           <Printer className="size-4" aria-hidden /> Yazdır / PDF olarak kaydet<span className="sr-only"> (yeni sekmede açılır)</span>
         </a>
         <p className="text-xs text-muted-foreground" data-testid="ekstre-alt-not">{e.altNot}</p>
-        <p className="text-xs text-muted-foreground">Metin durumu: {e.tasdik}</p>
+        <p className="text-xs text-muted-foreground">{e.tasdik}</p>
         <Link href={`/sakin/${e.daireKod}`} className="inline-flex min-h-11 items-center text-sm text-primary underline">Ana ekrana dön</Link>
       </div>
     </div>

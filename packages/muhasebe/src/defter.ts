@@ -6,8 +6,8 @@ const oncesi = (t: Tarih, d: Donem) => !!d.baslangic && t < d.baslangic;
 const siraliFisler = (fisler: Fis[]) =>
   fisler.map((f, i) => ({ f, i })).sort((a, b) => (a.f.tarih < b.f.tarih ? -1 : a.f.tarih > b.f.tarih ? 1 : (a.f.no ?? 0) - (b.f.no ?? 0) || a.i - b.i)).map((x) => x.f);
 
-export const TASLAK_UYARISI = "TASLAK — AVUKAT ONAYI BEKLİYOR. Bu çıktı resmî/noter onaylı defterin yerine geçmez; yönetici imzası ve gerekirse noter tasdiki ayrıca gerekir.";
-export const MEVZUAT_NOTU = "Mevzuat dayanakları DOĞRULANMADI; avukat onayı beklenir (docs/hukuk/defter-rapor.md).";
+export const TASLAK_UYARISI = "Bu çıktı resmî/noter onaylı defterin yerine geçmez; yönetici imzası ve gerekirse noter tasdiki ayrıca gerekir.";
+export const MEVZUAT_NOTU = "Mevzuat dayanaklarının kaynağını kontrol edin.";
 
 // ---------- Mizan ----------
 export interface MizanSatiri {

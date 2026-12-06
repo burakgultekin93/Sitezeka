@@ -529,7 +529,7 @@ export async function makbuzGetir(no: string): Promise<MakbuzBilgi> {
     bankaRef: odeme.bankaHareket?.aciklama ?? null, tutarKurus: mk.tutarKurus, tutarYazi: tutarYaziyla(mk.tutarKurus), dagilim,
     fazlaOdemeKurus: fazla > 0 ? fazla : 0, fazlaOdemeIslemi: fazla > 0 ? "alınan avans (340) olarak cari hesaba alacak yazıldı" : null,
     kalanBorcKurus: kalan, kiraciOdemesi: sifat === "KIRACI", aciklama: fis?.aciklama ?? null, tahsilEden: "Site yönetimi", fisNo: fis?.no ?? null,
-    taslakUyarisi: "TASLAK — AVUKAT ONAYI BEKLİYOR. Site içi tahsilat makbuzudur; resmî vergi belgesi yerine geçtiği iddia edilmez.",
+    taslakUyarisi: "Site içi tahsilat makbuzudur; resmî vergi belgesi yerine geçtiği iddia edilmez.",
   };
   if (mk.durum === "IPTAL") {
     const iz = await db.denetimIzi.findFirst({ where: { siteId, tablo: "Makbuz", kayitId: mk.id, islem: "IPTAL" }, orderBy: { zaman: "desc" } });

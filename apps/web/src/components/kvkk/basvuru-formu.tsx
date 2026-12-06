@@ -19,7 +19,7 @@ export function BasvuruFormu() {
       basla(async () => {
         const r = await kvkkBasvuruOlustur({ basvuran: ad, daireKod: daire, iletisim, talepTuru: tur, aciklama });
         if (!r.ok) { setHata(r.hata); return; }
-        setTamam(`Başvurunuz alındı. Talebiniz kural olarak en geç ${YASAL_SURE_GUN} gün içinde yanıtlanır; tahmini tarih ${r.basvuru.sonTarih.split("-").reverse().join(".")} (taslak bilgi, avukat onayı bekliyor).`);
+        setTamam(`Başvurunuz alındı. Talebiniz kural olarak en geç ${YASAL_SURE_GUN} gün içinde yanıtlanır; tahmini tarih ${r.basvuru.sonTarih.split("-").reverse().join(".")}.`);
       });
     }}>
       <h2 className="text-base font-semibold">Başvuru formu</h2>

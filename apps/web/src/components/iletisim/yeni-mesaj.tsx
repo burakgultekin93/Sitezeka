@@ -120,7 +120,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
         <p className="flex items-center gap-2 font-semibold text-success-text"><CheckCircle2 className="size-5" aria-hidden />
           {zam ? `Zamanlandı: ${sonuc.aliciSayisi} alıcı, ${tarihBicim(sonuc.zamanlama ?? tarih)} tarihinde simüle edilecek.` : `Simüle edildi: ${sonuc.aliciSayisi} alıcı.`}
         </p>
-        <p className="mt-1 text-sm">Mesajlar gerçekten gönderilmedi; demo simülasyonudur. {zam ? "Kredi, simülasyon günü düşer." : <>Düşen kredi: <strong data-testid="kredi-dusen">{sonuc.krediDusen}</strong>. Kalan SMS kredisi: <strong data-testid="kredi-kalan">{sonuc.krediKalan}</strong>.</>}
+        <p className="mt-1 text-sm">Mesajlar gerçekten gönderilmedi; simülasyondur. {zam ? "Kredi, simülasyon günü düşer." : <>Düşen kredi: <strong data-testid="kredi-dusen">{sonuc.krediDusen}</strong>. Kalan SMS kredisi: <strong data-testid="kredi-kalan">{sonuc.krediKalan}</strong>.</>}
           {sonuc.atlananSayisi > 0 && ` ${sonuc.atlananSayisi} kişi atlandı (telefon/e-posta yok ya da iletişim izni yok).`}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={gidenKutusunaGit}>Giden kutusunu aç</Button>
@@ -150,7 +150,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
                 <option value={SERBEST}>Serbest metin (boş başla)</option>
               </Select>
             </label>
-            {secili?.hukuki && <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-text"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />TASLAK — AVUKAT ONAYI BEKLİYOR: bu şablonun metni avukat onayından geçmedi.</p>}
+            {secili?.hukuki && <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-text"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />Hukuki içerikli şablon: gönderimden önce metni gözden geçirin. Bu metin genel bilgilendirme amaçlıdır; somut durumunuz için hukuki destek alın.</p>}
             {kanal === "EPOSTA" && <label className="grid gap-1.5 text-sm font-medium">Konu<Input value={konu} onChange={(e) => setKonu(e.target.value)} /></label>}
             <div>
               <label htmlFor="mesaj-metni" className="mb-1.5 block text-sm font-medium">Mesaj metni</label>

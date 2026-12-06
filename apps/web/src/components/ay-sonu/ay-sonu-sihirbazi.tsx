@@ -218,7 +218,7 @@ export function AySonuSihirbazi({ paket, aciklama: ilkAciklama, donemler, taslak
             <div className="flex flex-wrap items-center gap-2">
               <span className="grid size-8 place-items-center rounded-full bg-accent text-white"><Sparkles className="size-4" aria-hidden /></span>
               <p className="font-semibold" data-testid="ai-notu">Bu açıklama yapay zekâ ile taslak hazırlanmıştır</p>
-              {aciklama.demoModu && <Badge tone="accent" data-testid="demo-rozet">Demo metni</Badge>}
+              {aciklama.demoModu && <Badge tone="accent" data-testid="demo-rozet">Hazır metin</Badge>}
               {duzenlendi && <Badge tone="primary" data-testid="duzenlendi-rozet">Sizin düzeltmeniz</Badge>}
             </div>
             <p className="mt-2 text-sm text-muted-foreground">Rakamların hepsi muhasebe kayıtlarından gelir; yapay zekâ rakam yazmaz. Okuyun, uygunsa Onayla deyin; değilse Düzelt ile değiştirin. Siz onaylamadan hiçbir şey kullanılmaz.</p>

@@ -46,7 +46,7 @@ export function DavetGirisi({ jeton, telefonMaskeli }: { jeton: string; telefonM
           <Button type="submit" className="h-14 w-full text-base" disabled={mesgul} data-testid="kod-gonder">Kod gönder</Button>
         ) : (
           <>
-            {demoKod && <p className="rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm" data-testid="demo-kod">Demo kodu: <strong className="text-base tracking-widest">{demoKod}</strong><span className="block text-xs text-muted-foreground">Demoda gerçek SMS gönderilmez; kod burada görünür.</span></p>}
+            {demoKod && <p className="rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm" data-testid="demo-kod">Kodunuz: <strong className="text-base tracking-widest">{demoKod}</strong><span className="block text-xs text-muted-foreground">SMS gönderilmez; kod burada görünür.</span></p>}
             <div className="grid gap-1.5">
               <label className="text-sm font-medium" htmlFor="daire-kod">Daire kodunuz</label>
               <Input id="daire-kod" placeholder="Örn. B-7" autoComplete="off" autoCapitalize="characters" value={daire} onChange={(e) => setDaire(e.target.value)} className="h-12 text-base" data-testid="daire-kod" />

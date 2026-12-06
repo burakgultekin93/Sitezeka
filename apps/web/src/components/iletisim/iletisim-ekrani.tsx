@@ -16,7 +16,7 @@ export function IletisimEkrani({ kutu, sablonlar, asistanTaslaklari, ilk }: {
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" data-testid="demo-bandi" className="rounded-lg bg-warning-soft px-3 py-2 text-sm font-medium text-warning-text">DEMO: mesajlar gönderilmez, simüle edilir</p>
+        <p role="status" data-testid="demo-bandi" className="rounded-lg bg-warning-soft px-3 py-2 text-sm font-medium text-warning-text">Mesajlar şimdilik gönderilmez, simüle edilir</p>
         <p className="rounded-lg border border-border bg-card px-3 py-2 text-sm" data-testid="sms-kredisi">SMS kredisi: <strong className="tabular-nums">{kutu.krediKalan}</strong></p>
       </div>
       <Tabs label="İletişim bölümleri" value={sekme} onChange={setSekme} className="self-start max-w-full overflow-x-auto"

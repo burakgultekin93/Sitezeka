@@ -381,7 +381,7 @@ describe("R12/R13 belge verisi", () => {
     expect(String(v.denetci_ad)).toBe("[eksik: denetçi adı]");
     expect(String(v.sonuc_cumlesi)).toMatch(/^\[eksik:/);
     expect((r.ek!.eksikAlanlar as string[]).length).toBeGreaterThan(5);
-    expect(r.baslik).toMatch(/TASLAK — AVUKAT ONAYI BEKLİYOR/);
+    expect(r.baslik).toMatch(/Raporu$/);
     const kasa = r.ozet.kasa!, banka = r.ozet.banka!;
     expect(r.ozet.kapanis).toBe(kasa + banka);
     expect((v.gider_kalemleri as unknown[]).length).toBe(2);

@@ -131,7 +131,7 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
           <CardContent className="flex flex-wrap items-center gap-3">
             <input ref={dosyaRef} type="file" accept=".csv,.txt,text/csv" className="sr-only" aria-label="Ekstre dosyası seç" onChange={dosyaSecildi} />
             <Button disabled={bekliyor} onClick={() => dosyaRef.current?.click()}><FileUp /> CSV dosyası seç</Button>
-            <Button variant="accent" disabled={bekliyor} onClick={() => calistir(ornekEkstreYukle)}><FileSpreadsheet /> Örnek ekstreyi kullan</Button>
+            {veri.demoMode && <Button variant="accent" disabled={bekliyor} onClick={() => calistir(ornekEkstreYukle)}><FileSpreadsheet /> Örnek ekstreyi kullan</Button>}
             <Button variant="outline" disabled={bekliyor} onClick={() => setElleAcik((a) => !a)} data-testid="banka-elle"><PencilLine /> Elle hareket ekle</Button>
             {bekliyor && <span className="text-sm text-muted-foreground" role="status">Satırlar okunuyor ve eşleştiriliyor…</span>}
           </CardContent>

@@ -18,7 +18,7 @@ export interface CagriKontrolSonucu {
   uyarilar: string[];
 }
 
-/** Çağrı süresi (K-14, ≥ cagriGunu; sayım: tarih farkı, DOĞRULANMADI) ve ikinci toplantı aralığı (≥ toplantiArasiGun). */
+/** Çağrı süresi (K-14, ≥ cagriGunu; sayım: tarih farkı, kaynağı kontrol edin) ve ikinci toplantı aralığı (≥ toplantiArasiGun). */
 export function cagriKontrol(
   cagriTarihi: string, birinciTarih: string, ikinciTarih: string | null, ayar: Partial<Ayar> = {},
 ): CagriKontrolSonucu {
@@ -28,13 +28,13 @@ export function cagriKontrol(
   // ONAY-18 (2026-12-04) onaylı varsayılan (Q-3): TAM_GUN_HARIC => çağrı ve toplantı günü hariç tam cagriGunu gün => fark >= cagriGunu + 1.
   const gerekenFark = a.cagriSayim === "FARK" ? a.cagriGunu : a.cagriGunu + 1;
   const cagriSaglandi = cagriGun >= gerekenFark;
-  if (!cagriSaglandi) uyarilar.push(`Çağrı süresi ${cagriGun} gün (tarih farkı); en az ${gerekenFark} gün fark gerekir (K-14, DOĞRULANMADI).`);
+  if (!cagriSaglandi) uyarilar.push(`Çağrı süresi ${cagriGun} gün (tarih farkı); en az ${gerekenFark} gün fark gerekir (K-14, kaynağı kontrol edin).`);
   let ikinciAralikGun: number | null = null;
   let ikinciSaglandi: boolean | null = null;
   if (ikinciTarih) {
     ikinciAralikGun = gunFarki(birinciTarih, ikinciTarih);
     ikinciSaglandi = ikinciAralikGun >= a.toplantiArasiGun;
-    if (!ikinciSaglandi) uyarilar.push(`İkinci toplantı ${ikinciAralikGun} gün sonra; en az ${a.toplantiArasiGun} gün gerekir (K-14, DOĞRULANMADI).`);
+    if (!ikinciSaglandi) uyarilar.push(`İkinci toplantı ${ikinciAralikGun} gün sonra; en az ${a.toplantiArasiGun} gün gerekir (K-14, kaynağı kontrol edin).`);
   } else {
     uyarilar.push("İkinci toplantı tarihi çağrıda belirtilmelidir (K-14).");
   }
@@ -47,7 +47,7 @@ export interface OlaganToplantiSonucu { uygun: boolean; uyarilar: string[] }
 export function olaganToplantiKontrol(toplantiTarihi: string, olaganToplantiAyi = 1): OlaganToplantiSonucu {
   const ay = Number(toplantiTarihi.slice(5, 7));
   const uygun = ay === olaganToplantiAyi;
-  return { uygun, uyarilar: uygun ? [] : [`Olağan toplantı yönetim planındaki zamanda / ${olaganToplantiAyi}. ayda yapılmalıdır (K-13, DOĞRULANMADI).`] };
+  return { uygun, uyarilar: uygun ? [] : [`Olağan toplantı yönetim planındaki zamanda / ${olaganToplantiAyi}. ayda yapılmalıdır (K-13, kaynağı kontrol edin).`] };
 }
 
 // ---------------------------------------------------------------- KR-35 iptal davası süresi (yalnız hatırlatma)

@@ -4,7 +4,7 @@ import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { GirisFormu } from "@/components/giris/giris-formu";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: process.env.DEMO_MODE === "false" ? "Giriş · Doku Yönetim" : "Giriş · Doku Yönetim demo" };
+export const metadata = { title: process.env.DEMO_MODE === "false" ? "Giriş · Doku Yönetim" : "Giriş · Doku Yönetim" };
 
 // Demo kullanıcılar yalnız DEMO_MODE açıkken listelenir (sahte telefonlar).
 const DEMO = [

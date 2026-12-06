@@ -17,7 +17,7 @@ test("genel kurul: hızlı katılım -> nisap -> hızlı oylama -> 4 belge -> s�
 
   // Adım 1: hazırlık
   await expect(page.getByTestId("malik-ozet")).toContainText("48");
-  await expect(page.getByTestId("cagri-kontrol")).toContainText("DOĞRULANMADI");
+  await expect(page.getByTestId("cagri-kontrol")).toContainText("kontrol edin");
   await expect(page.getByTestId("cagri-kontrol")).toContainText("48");
   await expect(page.getByTestId("malik-ozet")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `${EKRAN}/1-hazirlik-masaustu.png`, fullPage: true });

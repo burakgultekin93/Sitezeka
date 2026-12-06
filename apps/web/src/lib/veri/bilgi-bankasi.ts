@@ -10,8 +10,8 @@ import path from "node:path";
 export type DanismaSeviyesi = "BILGI" | "DANIS" | "AVUKAT_ZORUNLU";
 export type BilgiDurumu = "DOGRULANMADI" | "AVUKAT_ONAYLI";
 
-export const BILGI_TASLAK_BASLIK = "TASLAK — AVUKAT ONAYI BEKLİYOR";
-export const BILGI_UYARI = "Bu içerik hukuki görüş değildir; kararınızdan önce avukata danışın.";
+export const BILGI_TASLAK_BASLIK = "";
+export const BILGI_UYARI = "Bu metin genel bilgilendirme amaçlıdır; somut durumunuz için hukuki destek alın.";
 
 export interface BilgiOzeti {
   slug: string;
@@ -76,6 +76,11 @@ function ozetCikar(govde: string): string {
   return "";
 }
 
+/** Kullanıcıya görünen metinde "DOĞRULANMADI" yerine "kaynağı kontrol edin" gösterilir (kaynak markdown değişmez). */
+function yumusat(t: string): string {
+  return t.replace(/DOĞRULANMADI/g, "kaynağı kontrol edin").replace(/avukat onayından geçmeden kullanılmaz/g, "hukuki destek almadan kullanılmamalıdır");
+}
+
 function maddeOku(dosya: string, slug: string): BilgiMaddesi | null {
   const f = frontMatterAyir(readFileSync(dosya, "utf8"));
   if (!f) return null;
@@ -92,7 +97,7 @@ function maddeOku(dosya: string, slug: string): BilgiMaddesi | null {
     slug, baslik, kategori, etiketler: Array.isArray(meta.etiketler) ? meta.etiketler : [],
     avukataDanisinEsigi: typeof meta.avukataDanisinEsigi === "string" && meta.avukataDanisinEsigi ? meta.avukataDanisinEsigi : "Bu konuda işlem yapmadan önce avukata danışın.",
     danismaSeviyesi: seviye, durum, guncelleme: typeof meta.guncelleme === "string" ? meta.guncelleme : null,
-    ozet: ozetCikar(f.govde), metin: f.govde.trim(),
+    ozet: ozetCikar(yumusat(f.govde)), metin: yumusat(f.govde).trim(),
   };
 }
 

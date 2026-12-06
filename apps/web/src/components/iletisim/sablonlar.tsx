@@ -16,7 +16,7 @@ export function Sablonlar({ sablonlar }: { sablonlar: SablonKaydi[] }) {
               <span className="flex gap-1.5">{s.ton && <Badge tone="neutral">{s.ton === "NAZIK" ? "Nazik" : "Resmî"}</Badge>}{s.sistem && <Badge tone="primary">Hazır şablon</Badge>}</span>
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">
-              {s.hukuki && <p className="flex items-start gap-2 text-xs text-warning-text"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />TASLAK — AVUKAT ONAYI BEKLİYOR</p>}
+              {s.hukuki && <p className="flex items-start gap-2 text-xs text-warning-text"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />Hukuki içerikli şablon: gönderimden önce metni gözden geçirin.</p>}
               <div><p className="text-xs font-medium text-muted-foreground">SMS</p><p className="whitespace-pre-wrap">{s.sms}</p></div>
               {s.epostaGovde && <div><p className="text-xs font-medium text-muted-foreground">E-posta: {s.epostaKonu}</p><p className="line-clamp-4 whitespace-pre-wrap">{s.epostaGovde}</p></div>}
               <div className="flex flex-wrap items-center justify-between gap-2">

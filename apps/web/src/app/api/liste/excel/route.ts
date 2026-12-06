@@ -19,7 +19,7 @@ export async function POST(istek: Request) {
     const g = (await istek.json()) as ListeExcelIstegi;
     if (!g || !Array.isArray(g.sutunlar) || !Array.isArray(g.satirlar) || g.satirlar.length > 20000) return Response.json({ hata: "Geçersiz liste." }, { status: 400 });
     const wb = new ExcelJS.Workbook();
-    wb.creator = "Doku Yönetim (demo)";
+    wb.creator = "Doku Yönetim";
     const ws = wb.addWorksheet(String(g.baslik ?? "Liste").replace(/[:\\/?*[\]]/g, "-").slice(0, 31) || "Liste");
     const b = ws.addRow([String(g.baslik ?? "Liste")]);
     b.font = { bold: true, size: 14 };

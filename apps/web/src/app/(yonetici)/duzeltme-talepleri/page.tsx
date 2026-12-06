@@ -6,7 +6,7 @@ import { aktifBaglam } from "@/lib/oturum";
 import { izinKontrol } from "@/lib/yetki";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Düzeltme talepleri · Doku Yönetim demo" };
+export const metadata = { title: "Düzeltme talepleri · Doku Yönetim" };
 
 export default async function DuzeltmeTalepleriSayfasi() {
   const [r, karar] = await Promise.all([duzeltmeTalepleri(), aktifBaglam().then((b) => izinKontrol(b, "duzeltme.karar"))]);

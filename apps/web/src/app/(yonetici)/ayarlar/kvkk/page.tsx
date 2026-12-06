@@ -10,7 +10,7 @@ import { KVKK_METINLER, kvkkBul, kvkkOku, okumaSuresiDk } from "@/lib/kvkk";
 const IKON: Record<string, LucideIcon> = { aydinlatma: ShieldCheck, "yonetici-aydinlatma": UserCheck, riza: FileSignature, basvuru: HelpCircle, "basvuru-yanit": Mail, "saklama-imha": Archive, "veri-isleme": FileText };
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "KVKK · Doku Yönetim demo" };
+export const metadata = { title: "KVKK · Doku Yönetim" };
 
 export default async function KvkkAyarSayfasi({ searchParams }: { searchParams: Promise<{ metin?: string }> }) {
   const { metin } = await searchParams;
@@ -19,7 +19,7 @@ export default async function KvkkAyarSayfasi({ searchParams }: { searchParams: 
   const [basvurular, istatistik] = [await basvuruListele(siteId), await rizaIstatistigi(siteId)];
   return (
     <>
-      <SayfaBasligi baslik="KVKK" aciklama="Kişisel verilerin korunmasıyla ilgili metinler. Hepsi taslaktır; avukat onayından sonra sakinlere yayınlanır." />
+      <SayfaBasligi baslik="KVKK" aciklama="Kişisel verilerin korunmasıyla ilgili metinler." />
       <div className="grid gap-5 lg:grid-cols-[21rem_minmax(0,1fr)]">
         <nav aria-label="KVKK metinleri" className="space-y-2 print:hidden" data-testid="kvkk-liste">
           {KVKK_METINLER.map((m) => (

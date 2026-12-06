@@ -129,8 +129,8 @@ function ortakVeriKur(siteAd: string, bugun: string) {
   return {
     site: siteAd, site_ad: siteAd, tarih: trTarih(bugun), son_odeme: trTarih(gunEkle(bugun, 10)),
     portal_linki: "portal.ornek.test/b", // demo; gerçek bağlantı yok
-    iletisim: "yonetim@ornek.test", odeme_yolu: "site yönetiminin banka hesabına havale/EFT (demo: IBAN gösterilmez)", aydinlatma_linki: "ornek.test/kvkk",
-    toplanti_tarihi: "15.01.2027", saat: "19:00", yer: "Site toplantı salonu (demo)", gundem_ozet: "Divan seçimi, faaliyet raporu, işletme projesi", cagri_linki: "portal.ornek.test/cagri",
+    iletisim: "yonetim@ornek.test", odeme_yolu: "site yönetiminin banka hesabına havale/EFT (IBAN için site yönetimine sorun)", aydinlatma_linki: "ornek.test/kvkk",
+    toplanti_tarihi: "15.01.2027", saat: "19:00", yer: "Site toplantı salonu", gundem_ozet: "Divan seçimi, faaliyet raporu, işletme projesi", cagri_linki: "portal.ornek.test/cagri",
   };
 }
 

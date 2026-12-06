@@ -363,7 +363,7 @@ describe("işletme defteri (defter-rapor.md §5.2)", () => {
     expect(d.tahsilatToplamKurus).toBe(150000);
     expect(d.giderSatirlari[0]).toMatchObject({ belgeNo: "F-1", firma: "Sahte Enerji", odemeSekli: "BANKA", kalem: expect.stringContaining("Satıcılar") });
     expect(d.gelirSatirlari.map((g) => g.kalem)).toContain("AIDAT");
-    expect(d.baslik.taslakUyarisi).toMatch(/^TASLAK — AVUKAT ONAYI BEKLİYOR/);
+    expect(d.baslik.taslakUyarisi).toMatch(/^Bu çıktı resmî/);
     expect(d.baslik).toMatchObject({ siteAdi: "Sahte Site", donemBaslangic: "2026-01-02", donemBitis: "2026-01-31" });
   });
   it("ters fiş negatif gelir satırı üretir; kapanış bakiyesi kasa defteriyle tutar", () => {

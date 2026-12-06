@@ -197,7 +197,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar, de
               {!yuzde.trim() && (
                 <p role="note" data-testid="mevzuat-uyari" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>Ortak alan yüzdesi boş. Bu oranı yönetim planınız veya genel kurul kararınız belirler; <strong>mevzuat doğrulanmadı</strong>, bir oran yazmadan borçlandırma yapılamaz.</span>
+                  <span>Ortak alan yüzdesi boş. Bu oranı yönetim planınız veya genel kurul kararınız belirler; <strong>mevzuat kaynağını kontrol edin</strong>, bir oran yazmadan borçlandırma yapılamaz.</span>
                 </p>
               )}
               {onizleme.engeller.map((e) => <p key={e} role="alert" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{e}</p>)}

@@ -256,7 +256,7 @@ function GiderKaydi({ tedarikciler, gruplar, bugun, bitti }: { tedarikciler: Ted
               {tedarikciler.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}<option value="__yeni">+ Yeni tedarikçi ekle…</option>
             </Select>
           </Alan>
-          {yeni ? <Alan etiket="Yeni tedarikçi adı" htmlFor="g-yeni"><Input id="g-yeni" maxLength={100} value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} placeholder="Örn. Demo Bahçe Hizmetleri" /></Alan> : <div />}
+          {yeni ? <Alan etiket="Yeni tedarikçi adı" htmlFor="g-yeni"><Input id="g-yeni" maxLength={100} value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} placeholder="Örn. Bahçe bakım firması" /></Alan> : <div />}
           <Alan etiket="Gider grubu" htmlFor="g-grup"><Select id="g-grup" value={grupId} onChange={(e) => setGrupId(e.target.value)}>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}</Select></Alan>
           <Alan etiket="Tutar (₺)" htmlFor="g-tutar"><Input id="g-tutar" inputMode="decimal" placeholder="Örn. 1.250,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
           <Alan etiket="Fatura tarihi" htmlFor="g-tarih"><TarihAlani id="g-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>

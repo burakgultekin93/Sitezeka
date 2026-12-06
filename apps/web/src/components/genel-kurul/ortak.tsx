@@ -11,9 +11,9 @@ export const NISAP_TON: Record<"BASIT" | "NITELIKLI" | "OYBIRLIGI", "neutral" | 
   BASIT: "neutral", NITELIKLI: "primary", OYBIRLIGI: "accent",
 };
 
-export function DogrulanmadiRozeti({ metin = "DOĞRULANMADI" }: { metin?: string }) {
+export function DogrulanmadiRozeti({ metin = "Kaynağı kontrol edin" }: { metin?: string }) {
   return (
-    <Badge tone="warning" title="Bu kural avukat tarafından henüz doğrulanmadı">
+    <Badge tone="warning" title="Bu kuralın kaynağını kontrol edin">
       <ShieldAlert className="size-3.5" aria-hidden /> {metin}
     </Badge>
   );

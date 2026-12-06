@@ -16,7 +16,7 @@ export interface SablonYukumluluk {
   not: string;
 }
 
-const N = "DOĞRULANMADI — mevzuat/hukuk doğrulaması yapılmadı; makul varsayılan.";
+const N = "Mevzuat kaynağını kontrol edin; makul varsayılan.";
 
 export const VARSAYILAN_YUKUMLULUKLER: readonly SablonYukumluluk[] = [
   { anahtar: "asansor-bakim", ad: "Asansör aylık bakımı", kategori: "BAKIM", periyot: "AYLIK", vadeGunu: 15, dogrulandi: false, not: `${N} Aylık bakım yaygın uygulamadır.` },

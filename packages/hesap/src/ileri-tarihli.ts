@@ -89,7 +89,7 @@ export interface IleriTarihliSonuc {
 
 export const ILERI_BOS_MESAJ = "Önümüzdeki dönemde vadesi gelmemiş borç yok";
 export const ILERI_TAZMINAT_NOTU = "Vadesi gelince gecikme, vade ertesi günden başlar. Vadeden önce gecikme tazminatı işlemez.";
-export const ILERI_BILGI_NOTU = "Bilgi amaçlıdır; plan metni hukuki bağlayıcılık taşımaz. TASLAK — AVUKAT ONAYI BEKLİYOR.";
+export const ILERI_BILGI_NOTU = "Bilgi amaçlıdır; plan metni hukuki bağlayıcılık taşımaz.";
 
 const donemAyi = (t: Tarih) => t.slice(0, 7);
 

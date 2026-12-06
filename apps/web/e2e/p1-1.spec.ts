@@ -141,7 +141,7 @@ test("A6 yönetici: davet listesi, onay, SMS önizleme, Gönder (demo) gerçek S
   await page.getByTestId("davet-gonder").click();
   await expect(page.getByTestId("gercek-sms-yok")).toContainText("Gerçek SMS gönderilmedi");
   await expect(page.getByTestId("demo-baglanti")).toHaveCount(2);
-  await expect(page.locator('[data-testid="davet-satir"][data-daire="B-9"]')).toContainText("Gönderildi (demo)");
+  await expect(page.locator('[data-testid="davet-satir"][data-daire="B-9"]')).toContainText("Bağlantı hazırlandı");
   await ekranKaydet(page, { path: `${EKRAN}/masaustu-davet-gonderildi.png`, fullPage: true });
   const demoYol = (await page.getByTestId("demo-baglanti").filter({ hasText: "B-11" }).getByRole("link").getAttribute("href"))!;
   expect(demoYol).toMatch(/^\/d\/[A-Z2-9]{12}$/);

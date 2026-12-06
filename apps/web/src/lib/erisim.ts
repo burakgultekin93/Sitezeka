@@ -63,10 +63,10 @@ export async function erisimKapisi(istek: NextRequest): Promise<NextResponse | n
     return null;
   }
 
-  return new NextResponse("Bu demo şifre korumalıdır.", {
+  return new NextResponse("Bu site şifre korumalıdır.", {
     status: 401,
     headers: {
-      "WWW-Authenticate": 'Basic realm="Doku Yönetim demo", charset="UTF-8"',
+      "WWW-Authenticate": 'Basic realm="Doku Yönetim", charset="UTF-8"',
       "Content-Type": "text/plain; charset=utf-8",
       "X-Robots-Tag": "noindex, nofollow, noarchive",
     },

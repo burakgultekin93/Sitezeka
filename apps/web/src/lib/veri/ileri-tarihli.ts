@@ -114,7 +114,7 @@ export async function odemePlaniDaire(daireKod: string, filtre: IleriFiltre = {}
   return { ...planUret(sonuc, daireKod.toUpperCase()), siteAdi: site.ad, uretimTarihi: BUGUN };
 }
 
-const NOT_SATIRLARI = ["Bilgi amaçlıdır; TASLAK — AVUKAT ONAYI BEKLİYOR.", "Vadesi gelince gecikme, vade ertesi günden başlar; vadeden önce gecikme tazminatı işlemez."];
+const NOT_SATIRLARI = ["Bilgi amaçlıdır.", "Vadesi gelince gecikme, vade ertesi günden başlar; vadeden önce gecikme tazminatı işlemez."];
 
 /** /api/liste/excel isteği (POST gövdesi): tüm satırlar, vadeye göre. Tutarlar kuruş; toplam satırı Excel rotasında decimal ile alınır. */
 export async function ileriTarihliExcelVerisi(filtre: IleriFiltre = {}): Promise<ListeExcelIstegi> {

@@ -118,8 +118,8 @@ export const YARDIM: Record<string, YardimIcerik> = {
   },
   "/hukuk/bilgi-bankasi/[slug]": {
     baslik: "Bilgi bankası maddesi",
-    neIseYarar: "Seçtiğiniz konunun sade anlatımı. Başındaki TASLAK şeridi, metnin avukat onayını beklediğini gösterir; DOĞRULANMADI rozeti kaynağın henüz teyit edilmediği anlamına gelir.",
-    adimlar: ["Metni okuyun.", "En alttaki Avukata danışın kutusuna bakın.", "Emin değilseniz kararı avukatınızla verin."],
+    neIseYarar: "Seçtiğiniz konunun sade anlatımı. “Kaynağı kontrol edin” rozeti, madde numaralarını resmî kaynaktan doğrulamanız gerektiğini gösterir.",
+    adimlar: ["Metni okuyun.", "En alttaki hukuki destek notuna bakın.", "Emin değilseniz hukuki destek alın."],
   },
   "/hukuk/icra-dosyalari": {
     baslik: "İcra dosyaları",
@@ -163,7 +163,7 @@ export const YARDIM: Record<string, YardimIcerik> = {
   },
   "/ayarlar/kvkk": {
     baslik: "KVKK",
-    neIseYarar: "Kişisel verilerin korunması için hazırlanan tüm metinleri okur, yazdırır ya da PDF olarak kaydedersiniz. Metinler taslaktır; avukat onayından sonra yayınlanır.",
+    neIseYarar: "Kişisel verilerin korunması için hazırlanan tüm metinleri okur, yazdırır ya da PDF olarak kaydedersiniz. ",
     adimlar: ["Soldaki listeden bir metin seçin.", "Metni sağda okuyun; boş alanlar site bilgilerinizle dolacaktır.", "\"Yazdır\" düğmesiyle çıktı alın veya PDF kaydedin."],
   },
   "/giris/kvkk": {

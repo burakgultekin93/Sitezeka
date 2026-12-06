@@ -20,7 +20,7 @@ import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sakin portalı · Doku Yönetim demo" };
+export const metadata = { title: "Sakin portalı · Doku Yönetim" };
 
 export default async function SakinSayfasi({ params }: { params: Promise<{ daire: string }> }) {
   const { daire } = await params;

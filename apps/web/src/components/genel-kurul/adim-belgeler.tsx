@@ -22,8 +22,7 @@ export function AdimBelgeler({ veri, bekliyor, calistir }: AdimProps) {
       <div role="note" data-testid="taslak-uyari" className="flex items-start gap-3 rounded-[var(--radius-card)] border-2 border-warning/60 bg-warning-soft p-5">
         <ShieldAlert className="mt-1 size-7 shrink-0 text-warning-text" aria-hidden />
         <div>
-          <p className="text-xl font-bold tracking-tight text-warning-text sm:text-2xl">TASLAK — AVUKAT ONAYI BEKLİYOR</p>
-          <p className="mt-1 text-sm text-warning-text">Aşağıdaki dört belge taslaktır. Sayılar nisap motorundan gelir; metinleri imzalamadan veya dağıtmadan önce avukatınıza onaylatın.</p>
+          <p className="text-sm text-warning-text">Aşağıdaki dört belge şablondan hazırlanır. Sayılar nisap motorundan gelir; belgeleri imzalamadan veya dağıtmadan önce gözden geçirin. Bu metin genel bilgilendirme amaçlıdır; somut durumunuz için hukuki destek alın.</p>
         </div>
       </div>
 

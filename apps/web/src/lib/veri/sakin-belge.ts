@@ -51,7 +51,7 @@ export async function sakinBelgeAc(siteId: string, daireKod: string, belgeId: st
   try { ham = await readFile(dosya, "utf8"); } catch { throw new BulunamadiHatasi(); }
   const govde = soruMaskele(ham, { daireler: [] });
   const not = BELGE_NOTU.map((m) => `<li>${esc(yerTutucuDoldur(m, { tarih: tarihTR(b.acilmaTarihi ? iso(b.acilmaTarihi) : BUGUN), aydinlatma_baglanti: `${davetTaban()}/kvkk` }))}</li>`).join("");
-  const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(b.baslik)}</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;font-size:14px;line-height:1.5}.not{color:#555;font-size:12px;border-top:1px solid #ccc;margin-top:24px;padding-top:8px}</style></head><body><h1>${esc(b.baslik)}</h1>${govde}<div class="not"><ol>${not}</ol><p>Metin durumu: ${esc(HUKUK_TASLAK_ETIKETI)}</p></div></body></html>`;
+  const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(b.baslik)}</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:24px auto;padding:0 16px;font-size:14px;line-height:1.5}.not{color:#555;font-size:12px;border-top:1px solid #ccc;margin-top:24px;padding-top:8px}</style></head><body><h1>${esc(b.baslik)}</h1>${govde}<div class="not"><ol>${not}</ol><p>${esc(HUKUK_TASLAK_ETIKETI)}</p></div></body></html>`;
   await db.denetimIzi.create({ data: { siteId, tablo: "SiteBelgesiAcma", kayitId: b.id, islem: "OLUSTUR", kullanici: `sakin:${daireKod.toUpperCase()}`, sonraki: JSON.stringify({ belge: b.baslik, daire: daireKod.toUpperCase() }), neden: "Sakin belgeyi açtı" } });
   return { belge: ozetle(b), html, dosyaAdi: `belge-${b.id}.html` };
 }

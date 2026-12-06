@@ -5,7 +5,7 @@ import { TEMA_BETIGI } from "@/components/yerlesim/tema-betigi";
 import { YenileTetik } from "@/components/yenile-tetik";
 
 export const metadata = {
-  title: process.env.DEMO_MODE === "false" ? "Doku Yönetim" : "Doku Yönetim demo",
+  title: process.env.DEMO_MODE === "false" ? "Doku Yönetim" : "Doku Yönetim",
   manifest: "/manifest.webmanifest",
   applicationName: "Doku Yönetim",
   appleWebApp: { capable: true, title: "Doku Yönetim", statusBarStyle: "default" as const },

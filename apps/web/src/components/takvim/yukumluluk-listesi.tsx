@@ -12,8 +12,8 @@ import { KATEGORI_ADI, periyotMetni, vadeMetni } from "./durum";
 
 export function DogrulanmadiRozeti() {
   return (
-    <Badge tone="warning" title="Bu periyot mevzuata göre henüz doğrulanmadı; kendi sözleşmenize ve mevzuata bakın.">
-      <ShieldQuestion className="size-3.5" aria-hidden /> mevzuat doğrulanmadı
+    <Badge tone="warning" title="Bu periyodu mevzuattan ve kendi sözleşmenizden kontrol edin.">
+      <ShieldQuestion className="size-3.5" aria-hidden /> mevzuat kaynağını kontrol edin
     </Badge>
   );
 }

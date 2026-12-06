@@ -56,3 +56,4 @@
 | 2026-12-06 | Ürün/alan adı: **dokuyonetim.com** (Burak aldı; ONAY-28/29; iyiyonetim.com.tr vazgeçildi). Pilot adresi app.dokuyonetim.com. TÜRKPATENT sorgusu Burak'ta. | Burak'ın seçimi | Burak |
 | 2026-12-07 | Arayüzde "TASLAK — AVUKAT ONAYI BEKLİYOR" ibareleri kaldırılır; gerekli yerlerde nötr "genel bilgilendirme; somut durum için hukuki destek alın" notu kalır. docs/ altındaki metinler TASLAK başlığını korur. | Burak hukuk incelemesini üstlendi, ürün pazarlanabilir olmalı | Burak |
 | 2026-12-07 | Ürün ticari sürüme geçiyor: kayıt + 30 gün ücretsiz deneme + ücretli plan + platform paneli (spec: docs/spec/ticari-surum.md) | Burak talimatı | Burak |
+| 2026-12-07 | ONAY-41..46 öneriler gibi: 30 gün deneme herkese (elle uzatma), site IBAN tam/kişisel maskeli, ödeme F1 havale/EFT + elle aktivasyon, ek site ödemeli, deneme sonrası salt-okunur + dışa aktarım, başlangıçta yalnız Profesyonel (18/15 ₺ daire/ay KDV hariç, panelden değişir) | Satışa hazır sürüm | Burak |

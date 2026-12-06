@@ -2,10 +2,11 @@ import { Building2, LinkIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DavetGirisi } from "@/components/sakin/davet-girisi";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { sakinDavetJetonBilgi } from "@/lib/veri/sakin-davet-actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sakin portalı daveti · Doku Yönetim demo" };
+export const metadata = { title: "Sakin portalı daveti · Doku Yönetim" };
 
 /** Herkese açık davet bağlantısı (P1-1 A1). Daire kodu gösterilmez; yalnız maskeli telefon + site adı. */
 export default async function DavetSayfasi({ params }: { params: Promise<{ jeton: string }> }) {
@@ -20,7 +21,7 @@ export default async function DavetSayfasi({ params }: { params: Promise<{ jeton
             <p className="truncate text-lg font-semibold leading-tight" data-testid="davet-site">{bilgi.gecerli ? bilgi.siteAd : "Sakin portalı"}</p>
             <p className="text-sm text-muted-foreground">Sakin portalı</p>
           </div>
-          <Badge tone="accent">DEMO</Badge>
+          {demoModuAcik() && <Badge tone="accent">DEMO</Badge>}
         </div>
         {bilgi.gecerli ? (
           <>

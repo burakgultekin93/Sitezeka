@@ -23,7 +23,7 @@ function VekilFormu({ m, onKaydet, onIptal, bekliyor }: { m: MalikSatiri; onKayd
     <form className="mt-3 grid gap-3 rounded-lg bg-muted p-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); onKaydet(ad, belge); }}>
       <p className="text-sm sm:col-span-3">Vekâlet veren: <strong>{m.malikler[0] ?? "—"}</strong></p>
       <label className="grid gap-1 text-sm font-medium" htmlFor={`${id}-ad`}>Vekilin adı soyadı
-        <Input id={`${id}-ad`} value={ad} onChange={(e) => setAd(e.target.value)} placeholder="Örn. Demo Vekil" required />
+        <Input id={`${id}-ad`} value={ad} onChange={(e) => setAd(e.target.value)} placeholder="Vekilin adı soyadı" required />
       </label>
       <label className="grid gap-1 text-sm font-medium" htmlFor={`${id}-belge`}>Vekâletname belge no
         <Input id={`${id}-belge`} value={belge} onChange={(e) => setBelge(e.target.value)} placeholder="Örn. VK-101" required />
@@ -82,7 +82,7 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
       </Card>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={mesul} onClick={() => calistir(() => hizliDemoKatilim(32))} data-testid="hizli-katilim"><Users /> Demo: 32 katılımcı ekle</Button>
+        {veri.demoMode && <Button disabled={mesul} onClick={() => calistir(() => hizliDemoKatilim(32))} data-testid="hizli-katilim"><Users /> Demo: 32 katılımcı ekle</Button>}
         <LinkButton variant="outline" href="/api/genel-kurul/belge/hazirun" download data-testid="hazirun-indir"><Download /> Hazirun cetvelini indir (.docx)</LinkButton>
         <p className="text-sm text-muted-foreground">Vekâlet: bir kişi en fazla {nisap.vekalet.sinir} bölümü temsil edebilir <DogrulanmadiRozeti /></p>
       </div>

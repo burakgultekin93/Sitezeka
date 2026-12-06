@@ -7,7 +7,7 @@ import { sakinBelgeleri } from "@/lib/veri/sakin-portal-actions";
 import { tarihBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Belgeler · Doku Yönetim demo" };
+export const metadata = { title: "Belgeler · Doku Yönetim" };
 
 export default async function BelgelerSayfasi({ params }: { params: Promise<{ daire: string }> }) {
   const { daire } = await params;

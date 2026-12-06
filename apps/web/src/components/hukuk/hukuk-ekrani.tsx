@@ -229,7 +229,7 @@ function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h:
       <Pencere acik={islem !== null} kapat={() => setIslem(null)} baslik={islem?.hedef === "KAPANDI" ? `${islem.dosya.daireKod} dosyası kapatılsın mı?` : `${islem?.dosya.daireKod} icrada olarak işaretlensin mi?`} testid="durum-pencere">
         <p className="mt-2 text-sm text-muted-foreground">{islem?.hedef === "KAPANDI" ? "Kapanan dosya yeniden açılmaz. Kapatma nedenini yazın (örn. borç ödendi)." : "Bu yalnızca kayıttır; icra takibini avukatınız başlatır."}</p>
         <label className="mt-3 grid gap-1 text-sm font-medium">{islem?.hedef === "KAPANDI" ? "Neden (zorunlu)" : "Not (isteğe bağlı)"}<Input value={not} onChange={(e) => setNot(e.target.value)} data-testid="durum-not" /></label>
-        {islem?.hedef === "ICRADA" && <label className="mt-3 grid gap-1 text-sm font-medium">Avukat (isteğe bağlı)<Input value={avukat} onChange={(e) => setAvukat(e.target.value)} placeholder="örn. Av. Demo Avukat" /></label>}
+        {islem?.hedef === "ICRADA" && <label className="mt-3 grid gap-1 text-sm font-medium">Avukat (isteğe bağlı)<Input value={avukat} onChange={(e) => setAvukat(e.target.value)} placeholder="Avukatın adı soyadı" /></label>}
         <div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setIslem(null)}>Vazgeç</Button><Button onClick={guncelle} disabled={bekliyor || (islem?.hedef === "KAPANDI" && not.trim().length < 3)} data-testid="durum-onayla">{islem?.hedef === "KAPANDI" ? "Dosyayı kapat" : "İcrada olarak işaretle"}</Button></div>
       </Pencere>
     </>

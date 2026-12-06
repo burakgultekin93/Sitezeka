@@ -1,7 +1,7 @@
 {
-  "name": "Doku Yönetim Sakin Portalı (demo)",
+  "name": "Doku Yönetim Sakin Portalı",
   "short_name": "Doku",
-  "description": "Borç, ekstre ve belgeleriniz. Demo, sahte veri.",
+  "description": "Borç, ekstre ve belgeleriniz.",
   "lang": "tr",
   "start_url": "/sakin",
   "scope": "/",

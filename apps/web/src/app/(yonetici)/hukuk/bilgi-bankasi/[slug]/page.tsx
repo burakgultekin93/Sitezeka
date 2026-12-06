@@ -28,7 +28,7 @@ export default async function Sayfa({ params }: { params: Promise<{ slug: string
       </SayfaBasligi>
       <TaslakSeridi />
       <div className="mb-4 flex flex-wrap items-center gap-2"><DurumRozeti durum={m.durum} /><SeviyeEtiketi seviye={m.danismaSeviyesi} />
-        {m.durum === "DOGRULANMADI" && <span className="text-sm text-muted-foreground">Kaynak atıfları henüz avukat tarafından doğrulanmadı.</span>}
+        {m.durum === "DOGRULANMADI" && <span className="text-sm text-muted-foreground">Madde numaralarını resmî kaynaktan kontrol edin.</span>}
       </div>
       <Card className="max-w-3xl p-5 sm:p-7" data-testid="madde" data-slug={m.slug}>
         <Markdown metin={govde} />

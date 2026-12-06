@@ -5,20 +5,17 @@ import { BILGI_UYARI, type BilgiDurumu, type DanismaSeviyesi } from "@/lib/veri/
 
 export function TaslakSeridi() {
   return (
-    <div role="note" data-testid="bilgi-taslak" className="mb-5 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
-      <p className="font-semibold">TASLAK — AVUKAT ONAYI BEKLİYOR</p>
-      <p>{BILGI_UYARI}</p>
-    </div>
+    <p role="note" data-testid="bilgi-taslak" className="mb-5 text-sm text-muted-foreground">{BILGI_UYARI}</p>
   );
 }
 
 export function DurumRozeti({ durum }: { durum: BilgiDurumu }) {
   return durum === "AVUKAT_ONAYLI"
-    ? <Badge tone="success" data-testid="bilgi-durum" data-durum={durum}>AVUKAT ONAYLI</Badge>
-    : <Badge tone="warning" data-testid="bilgi-durum" data-durum={durum}>DOĞRULANMADI</Badge>;
+    ? <Badge tone="success" data-testid="bilgi-durum" data-durum={durum}>Kaynağı kontrol edildi</Badge>
+    : <Badge tone="warning" data-testid="bilgi-durum" data-durum={durum}>Kaynağı kontrol edin</Badge>;
 }
 
-const SEVIYE_AD: Record<DanismaSeviyesi, string> = { BILGI: "Genel bilgi", DANIS: "Avukata danışın", AVUKAT_ZORUNLU: "Avukat görüşü şart" };
+const SEVIYE_AD: Record<DanismaSeviyesi, string> = { BILGI: "Genel bilgi", DANIS: "Hukuki destek alın", AVUKAT_ZORUNLU: "Hukuki destek önerilir" };
 export function SeviyeEtiketi({ seviye }: { seviye: DanismaSeviyesi }) {
   return <Badge tone={seviye === "AVUKAT_ZORUNLU" ? "warning" : seviye === "DANIS" ? "accent" : "neutral"} data-testid="bilgi-seviye" data-seviye={seviye}>{SEVIYE_AD[seviye]}</Badge>;
 }

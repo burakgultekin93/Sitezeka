@@ -4,7 +4,7 @@ import { DavetPaneli } from "@/components/sakin/davet-paneli";
 import { sakinDavetListele } from "@/lib/veri/sakin-davet-actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Sakin davetleri · Doku Yönetim demo" };
+export const metadata = { title: "Sakin davetleri · Doku Yönetim" };
 
 export default async function DavetSayfasi() {
   const r = await sakinDavetListele();

@@ -45,7 +45,7 @@ export function BasvurularPaneli({ basvurular, istatistik }: { basvurular: Basvu
               {acik === b.id && (
                 <div className="mt-2 space-y-2">
                   <Select aria-label="Yanıt şablonu" value={sablon} onChange={(e) => setSablon(e.target.value)}>{YANIT_SABLONLARI.map((y) => <option key={y} value={y}>{y}</option>)}</Select>
-                  <textarea aria-label="Yanıt metni" value={metin} onChange={(e) => setMetin(e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-card p-3 text-sm" placeholder="Şablondan uyarlanmış yanıt (avukat onaylı metin kullanın)" />
+                  <textarea aria-label="Yanıt metni" value={metin} onChange={(e) => setMetin(e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-card p-3 text-sm" placeholder="Şablondan uyarlanmış yanıt" />
                   {hata && <p role="alert" className="text-sm text-warning-text">{hata}</p>}
                   <Button size="sm" disabled={bekliyor} onClick={() => basla(async () => { const r = await kvkkBasvuruYanitla(b.id, sablon, metin); if (!r.ok) { setHata(r.hata); return; } setAcik(null); setMetin(""); router.refresh(); })}>Yanıtı kaydet</Button>
                 </div>
