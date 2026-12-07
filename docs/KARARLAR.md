@@ -60,3 +60,6 @@
 | 2026-12-07 | İletişim: genel info@dokuyonetim.com, destek support@dokuyonetim.com. Tanıtım sitesinde fatura/unvan bilgisi şimdilik yazılmaz. | Burak | Burak |
 | 2026-12-07 | Yıllık plan iadesi: istenildiği an iptal + iade; kullanılan aylar AYLIK fiyattan hesaplanıp (yıllık indirim geri alınır) kalan iade edilir. Hukuk metnine (kullanım koşulları/abonelik) işlenecek; tüketici cayma hakkı ayrıca hukukça değerlendirilecek. | Burak | Burak |
 | 2026-12-08 | Yasal metinler yayına alınacak (şirket bilgileri gelince YASAL_YAYIN=true); uzak yedek Burak'ın harici diskine (sonra); SMS+e-posta NetGSM görüşmesinden sonra; P6-B (2. yönetici, m² aidat, işletme avansı, GK periyot/nisap ayarı) ve P6-F (işyeri etiketleri aşama 2, mobil) başladı | Pim 6 canlı kullanım | Burak |
+| 2026-12-08 | Avansa gecikme tazminatı varsayılan İŞLEMEZ (avansTazminat=false) | Burak onayı | Burak |
+| 2026-12-08 | Mobil 44px global düğme büyütme şimdilik yapılmayacak | Burak | Burak |
+| 2026-12-08 | Pim 6'da sayaç var (sayacKullan açık kalır); banka ekstresi ilk ödemeler gelince (BK-1 o zaman) | Burak | Burak |
