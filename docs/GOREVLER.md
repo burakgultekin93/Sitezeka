@@ -278,3 +278,9 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - ⏳ RP-1 gelir-gider raporu: tahakkuk + tahsil edilen + kalan; gider: fatura + ödenen + borç; grup/alt grup dökümü
 - Canlı yükleme: hepsi bitince tek paket (onay: Burak "hepsini bitirince")
 - Açık: avans tazminat varsayılanı (öneri: işlemez), mobil 44px düğme (global button.tsx), davet-paneli SMS metni, sayaç Pim 6'da gerekli mi
+
+## KALDIĞIMIZ YER (2026-12-08 gece)
+- Canlı: 5dc6960 (yedek + 4 migration). Yerelde canlıya alınmamış: 31c32e5 (sayaç Excel kodNorm, test düzeltmeleri) — acil değil, sonraki yüklemeyle.
+- Push yapılmadı (Burak onayı gerekir); çok sayıda commit yerelde.
+- Burak: Ömür Palavar'ı Yönetici ekle (geçici şifre + WhatsApp kartı), eski "pim6" askıya al, yönetim planı kaydet, sayaçları ekle, İŞ-19 yasal bilgiler, İŞ-20 NetGSM, İŞ-21 Lexar yedek, ilk ödemeler gelince banka ekstresi (BK-1).
+- Sıradaki: BK-1 banka aktarımı sağlamlaştırma (gerçek ekstreyle), YP Aşama 2 AI (ONAY-50, anahtar), dosyadan kurulum ürünleşmesi, kalan `replace(" Blok","")` yerleri (borclandirma/daireler/hukuk/genel-kurul görünen adlar), gece tarih görüntüsü (fatura/iletisim/ay-sonu), davet-paneli SMS metni, dosya yükleme e2e hidrasyon yarışı taraması, sırları yenile (OTURUM_GIZLI/YEDEK_PAROLA).
