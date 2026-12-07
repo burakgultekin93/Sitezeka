@@ -253,3 +253,11 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - Kurulum: `pilot:kur --tip is_merkezi` (ya da `--bolum-turu isyeri`). Aktarım: Excel "Tür" sütunu; CLI `./scripts/pilot.sh aktar --site <id|ad> --tur daireler|kisiler --dosya <yol> [--uygula]` (varsayılan kuru çalışma, kişisel veri basılmaz). Platform: birim adı değiştir + toplu bölüm türü (neden zorunlu, iz).
 - Test: `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/bolum-turu-duman.ts` (apps/web `pnpm test` içinde) · `packages/aktarim` vitest (BT-1 blokları) · e2e `pnpm test:e2e:izole --uretim bt1 anasayfa`.
 - Aşama 2: etiket henüz diğer ekranlarda "daire" diyor (spec'te liste).
+
+## Pim 6 canlı kurulum (2026-12-07, Müdür — ONAY-52 A)
+- ✅ Canlı güncelleme 8146282 (yedek alındı, migration bolum_turu uygulandı).
+- ✅ Site "Prestij İş Merkezi (Pim 6)" --ek-site --tip is_merkezi: 31 İŞYERİ, yönetici = eski pim6 yöneticisi.
+- ✅ CLI aktarım: 31 bölüm (m² 38.040 = arsa payı toplamı), 51 kişi, kişisiz bölüm 0; geçici dosyalar silindi.
+- ⏳ Burak: eski "pim6" (125 daire, işlem yok) platformdan askıya al; Ömür Palavar + YK kullanıcıları; yönetim planı alanları.
+- 🐞 HATA-KUR1: konteyner içinde `pilot.sh kur` migrate deploy adımı başarısız (geçici çözüm --migration-atla). Backend'e.
+- 🐞 BT-1 aşama 2 ekran etiketleri + /daireler blok filtresi dinamik.
