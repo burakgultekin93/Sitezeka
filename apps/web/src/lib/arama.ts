@@ -32,7 +32,7 @@ export const ISLEMLER: Islem[] = [
   { baslik: "Hukuk bilgi bankası", href: "/hukuk/bilgi-bankasi", anahtar: "hukuk bilgi bankasi madde gecikme tazminat kmk avukata danis kvkk" },
   { baslik: "İcra dosyaları", href: "/hukuk/icra-dosyalari", anahtar: "icra dosya avukat takip kalan borc" },
   { baslik: "Adres etiketi yazdır", href: "/hukuk/adres-etiketi", anahtar: "adres etiket yazdir mektup zarf a4 posta" },
-  { baslik: "Veri aktar (Excel)", href: "/aktarim", anahtar: "aktar excel yonetimcell ice aktar tasi" },
+  { baslik: "Veri aktar (Excel)", href: "/aktarim", anahtar: "aktar excel yonetimcell ice aktar tasi program degistir gecis" },
   { baslik: "Yeni site kur", href: "/kurulum", anahtar: "yeni site kur kurulum ekle" },
   { baslik: "Rapor: Mizan", href: "/raporlar/mizan", anahtar: "rapor mizan" },
   { baslik: "Rapor: Gelir-gider tablosu", href: "/raporlar/gelir-gider", anahtar: "rapor gelir gider tablo" },

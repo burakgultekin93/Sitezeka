@@ -48,9 +48,9 @@ test("V2-06 Excel aktarım: şablon -> yükle -> eşleştir -> hata -> atla -> u
   const yanit = await request.get("/api/aktarim/sablon?tur=DAIRE_MALIK");
   expect(yanit.status()).toBe(200);
   expect(yanit.headers()["content-type"]).toContain("spreadsheetml");
-  await page.getByTestId("yonetimcell").check();
+  await page.getByTestId("gecis-evet").check();
   await expect(page.getByText("sütunlar doğrulanmadı")).toBeVisible();
-  await page.getByTestId("yonetimcell").uncheck();
+  await page.getByTestId("gecis-hayir").check();
   await ekranKaydet(page, { path: `${EKRAN}/adim1.png` });
   await page.getByTestId("adim1-devam").click();
 

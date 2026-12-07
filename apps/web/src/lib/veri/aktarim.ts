@@ -148,7 +148,7 @@ async function hazirla(c: Istemci | typeof db, g: AktarimGirdi): Promise<OnizleS
   const onizleme = aktarimOnizle(g.tur, dolu, esleme, mevcut, { ...g.secenek, basliklar, dosyaBayt: okunan.bayt });
   const uyarilar = [...tahmin.uyarilar];
   if (tahmin.eksikZorunlu.length) uyarilar.push(`Eşleşmeyen zorunlu alan: ${tahmin.eksikZorunlu.join(", ")}. Sütunları elle eşleştirin.`);
-  if (tahmin.bicimEtiketi) uyarilar.push(`Yönetimcell sütun adları tahminidir (${tahmin.bicimEtiketi}); gerçek dışa aktarım dosyasıyla doğrulanacak.`);
+  if (tahmin.bicimEtiketi) uyarilar.push(`Önceki programın sütun adları tahminidir (${tahmin.bicimEtiketi}); gerçek dışa aktarım dosyasıyla doğrulanacak.`);
   const onceki = await c.denetimIzi.findMany({ where: { siteId: g.siteId, tablo: "Aktarim", islem: "OLUSTUR" } });
   const geriAlinan = new Set((await c.denetimIzi.findMany({ where: { siteId: g.siteId, tablo: "Aktarim", islem: "IPTAL" }, select: { kayitId: true } })).map((x) => x.kayitId));
   for (const x of onceki) {
