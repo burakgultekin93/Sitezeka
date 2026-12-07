@@ -3,9 +3,11 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LinkButton } from "@/components/ui/button";
 import type { SablonKaydi } from "@/lib/veri/iletisim";
-import { KITLE_ADI } from "./ortak";
+import { kitleAdlari } from "./ortak";
+import { useBirim } from "@/components/birim-baglam";
 
 export function Sablonlar({ sablonlar }: { sablonlar: SablonKaydi[] }) {
+  const KITLE_ADI = kitleAdlari(useBirim());
   return (
     <ul className="grid gap-4 md:grid-cols-2" data-testid="sablon-listesi">
       {sablonlar.map((s) => (

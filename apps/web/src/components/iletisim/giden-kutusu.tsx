@@ -1,4 +1,5 @@
 "use client";
+import { useBirim } from "@/components/birim-baglam";
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
@@ -16,6 +17,7 @@ import type { GidenGonderim } from "@/lib/veri/iletisim";
 import { DURUM, DurumRozeti } from "./ortak";
 
 export function GidenKutusu({ gonderimler }: { gonderimler: GidenGonderim[] }) {
+  const b = useBirim();
   const router = useRouter();
   const [acik, setAcik] = React.useState<string | null>(null);
   const [mesaj, setMesaj] = React.useState<string | null>(null);
@@ -78,7 +80,7 @@ export function GidenKutusu({ gonderimler }: { gonderimler: GidenGonderim[] }) {
                 {a && (
                   <Table>
                     <caption className="sr-only">{g.ad} alıcıları</caption>
-                    <THead><TR className="hover:bg-transparent"><TH>Daire</TH><TH>Alıcı</TH><TH className="hidden md:table-cell">Hedef</TH><TH>Durum</TH><TH align="right">Kredi</TH><TH className="hidden lg:table-cell">Mesaj</TH></TR></THead>
+                    <THead><TR className="hover:bg-transparent"><TH>{b.tekil}</TH><TH>Alıcı</TH><TH className="hidden md:table-cell">Hedef</TH><TH>Durum</TH><TH align="right">Kredi</TH><TH className="hidden lg:table-cell">Mesaj</TH></TR></THead>
                     <TBody>
                       {g.alicilar.map((x) => (
                         <TR key={x.id}>

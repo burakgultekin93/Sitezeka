@@ -50,6 +50,7 @@ enum KalemKodu {
   DIGER
   EK_BUTCE
   DEVIR
+  ISLETME_AVANSI // P6-B: tek seferlik işletme avansı (aidattan ayrı kalem; hesap 341)
 }
 
 /// BT-1: bağımsız bölüm türü (Daire.tur). Site.birimAdi arayüz etiketidir ("Daire" | "İşyeri" | "Bölüm").
@@ -95,6 +96,7 @@ enum Periyot {
   UC_AYLIK
   ALTI_AYLIK
   YILLIK
+  IKI_YILLIK // P6-B: 2 yılda bir (olağan genel kurul ayarı)
   MEVSIMLIK // eski YAZ_KIS; aylar alanında vade ayları (ör. [6,11])
 }
 
@@ -241,6 +243,12 @@ model SiteAyar {
   sorumluKurallari    String         @default("{\"AIDAT\":\"MALIK\",\"YAKIT\":\"MALIK\",\"DEMIRBAS\":\"MALIK\",\"EK_BUTCE\":\"MALIK\",\"ELEKTRIK\":\"MALIK\",\"SU\":\"MALIK\",\"DOGALGAZ\":\"MALIK\",\"DIGER\":\"MALIK\",\"DEVIR\":\"MALIK\"}") // ONAY-14 demo varsayılanı
   devirTazminat       Boolean        @default(false) // ONAY-15: devir bakiyesine tazminat işlemez
   smsKredi            Int            @default(500)   // V2-07 / ONAY-16: demo SMS kredisi (simülasyon; gerçek gönderim yok)
+  // ---- P6-B
+  avansTazminat       Boolean        @default(false) // Burak onayı bekliyor: işletme avansına gecikme tazminatı işlemez (varsayılan)
+  genelKurulPeriyot   String         @default("YILLIK")  // YILLIK | IKI_YILLIK (olağan toplantı)
+  nisapModu           String         @default("KANUNI")  // KANUNI | SABIT_SAYI | OZEL_ORAN (toplantı nisabı)
+  nisapSabitSayi      Int?           // SABIT_SAYI: en az kaç bağımsız bölüm
+  nisapOzelYuzde      Int?           // OZEL_ORAN: en az % kaç (1-100)
   sayacOrtakYuzde     String?        // V2-08 / ONAY-16: ısı sayacı ortak alan payı % — VARSAYILANSIZ (null = ayarlanmadı; DOĞRULANMADI, İŞ-07)
   guncelleme          DateTime       @updatedAt
 }
@@ -715,6 +723,7 @@ enum DagitimYontemi {
   ARSA_PAYI
   KISI_BASI
   ESIT
+  M2_BIRIM // P6-B: m² başına birim tutar (oran × m²)
   HAZIR_TUTAR // ONAY-16: daire başı hazır tutar (SQLite'ta enum DB kısıtı yok; migration SQL'i gerekmez)
 }
 

@@ -22,7 +22,7 @@ export function ExcelDugmesi({ istek }: { istek: ListeExcelIstegi }) {
   }
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className="print:hidden" onClick={indir} disabled={yuk} data-testid="liste-excel"><FileSpreadsheet aria-hidden />{yuk ? "Hazırlanıyor…" : "Excel"}</Button>
+      <Button type="button" variant="outline" size="sm" className="print:hidden max-sm:h-11" onClick={indir} disabled={yuk} data-testid="liste-excel"><FileSpreadsheet aria-hidden />{yuk ? "Hazırlanıyor…" : "Excel"}</Button>
       {hata && <span role="alert" className="text-xs text-warning-text">{hata}</span>}
     </>
   );
@@ -33,7 +33,7 @@ export function ExcelYazdir({ istek }: { istek?: ListeExcelIstegi }) {
   return (
     <div className="ml-auto flex items-center gap-2 print:hidden" data-testid="liste-eylemler">
       {istek && <ExcelDugmesi istek={istek} />}
-      <Button type="button" variant="outline" size="sm" onClick={() => window.print()} data-testid="liste-yazdir"><Printer aria-hidden />Yazdır</Button>
+      <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={() => window.print()} data-testid="liste-yazdir"><Printer aria-hidden />Yazdır</Button>
     </div>
   );
 }

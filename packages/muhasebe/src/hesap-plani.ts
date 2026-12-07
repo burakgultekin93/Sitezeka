@@ -10,6 +10,7 @@ export const VARSAYILAN_HESAP_PLANI: readonly Hesap[] = [
   { kod: "320", ad: "Satıcılar (firma/tedarikçi cari)", tur: "PASIF" },
   { kod: "335", ad: "Personele borçlar", tur: "PASIF" },
   { kod: "340", ad: "Alınan avanslar (üye fazla ödeme/avans)", tur: "PASIF" },
+  { kod: "341", ad: "İşletme avansı (üyelerden tahsil edilen, aidattan ayrı)", tur: "PASIF" },
   { kod: "360", ad: "Ödenecek vergi ve SGK", tur: "PASIF" },
   { kod: "500", ad: "Devir fonu (açılış karşılığı)", tur: "FON" },
   { kod: "590", ad: "Dönem gelir fazlası/açığı", tur: "FON" },
@@ -60,6 +61,8 @@ export function kalemHesabi(kalem: string): string {
       return "603";
     case "DIGER":
       return "602";
+    case "ISLETME_AVANSI": // P6-B: gelir değil, üyelerden alınan işletme avansı (pasif 341)
+      return "341";
     default:
       throw new MuhasebeHatasi(`Kalem için gelir hesabı yok: ${kalem}`);
   }

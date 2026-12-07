@@ -36,8 +36,8 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
             <Satir e="Yönetici e-posta" d={x.yoneticiEposta.join(", ") || "—"} />
             <Satir e="Kayıt / üyelik" d={`${tarihTR(x.site.kayitTarihi)} · ${x.site.uyeGun} gündür üye${x.site.pilot ? " · pilot" : ""}`} />
             <Satir e="Birim adı · bölüm türleri" d={`${x.site.birimAdi} · ${Object.entries(x.bolumTurleri).map(([t, n]) => `${t} ${n}`).join(", ") || "—"}`} id="birim-bilgi" />
-            <Satir e="Daire sayısı · tahakkuk adedi" d={`${x.metrik.daireSayisi} · ${x.metrik.tahakkukAdedi}`} />
-            <Satir e="Gerçek / faturalanan daire" d={`${x.fatura.gercekDaire} / ${x.fatura.faturaDaire}${x.fatura.gecersizKilindi ? " (elle)" : ""}`} id="fatura-daire" />
+            <Satir e="Bölüm sayısı · tahakkuk adedi" d={`${x.metrik.daireSayisi} · ${x.metrik.tahakkukAdedi}`} />
+            <Satir e="Gerçek / faturalanan bölüm" d={`${x.fatura.gercekDaire} / ${x.fatura.faturaDaire}${x.fatura.gecersizKilindi ? " (elle)" : ""}`} id="fatura-daire" />
             {x.fiyatKilidi && <Satir e="Fiyat kilidi" d={`${(x.fiyatKilidi.daireBasiKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺/daire (${x.fiyatKilidi.donem === "YILLIK" ? "yıllık" : "aylık"}${x.fiyatKilidi.tarih ? `, ${tarihTR(x.fiyatKilidi.tarih)}` : ""})`} id="detay-fiyat-kilidi" />}
             {x.fatura.indirim && <Satir e="Aktif indirim" d={x.fatura.indirim.aciklama} id="detay-indirim" />}
             <Satir e="Yönetici son giriş" d={tarihSaatTR(x.metrik.sonGiris)} />

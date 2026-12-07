@@ -27,7 +27,7 @@ export function ExcelGetirDugmesi({ getir, etiket = "Excel", testid = "liste-exc
   }
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className="print:hidden" onClick={indir} disabled={yuk || disabled} data-testid={testid}><FileSpreadsheet aria-hidden />{yuk ? "Hazırlanıyor…" : etiket}</Button>
+      <Button type="button" variant="outline" size="sm" className="print:hidden max-sm:h-11" onClick={indir} disabled={yuk || disabled} data-testid={testid}><FileSpreadsheet aria-hidden />{yuk ? "Hazırlanıyor…" : etiket}</Button>
       {hata && <span role="alert" className="text-xs text-warning-text print:hidden">{hata}</span>}
     </>
   );

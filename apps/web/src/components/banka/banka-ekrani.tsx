@@ -1,4 +1,6 @@
 "use client";
+import { useBirim } from "@/components/birim-baglam";
+import { ilkBuyuk } from "@/lib/birim";
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import Link from "next/link";
@@ -40,6 +42,7 @@ function ElleHareketFormu({ mesgul, onEkle }: { mesgul: boolean; onEkle: (g: { t
 const SEKME_ADI: Record<Sekme, string> = { yuksek: "Yüksek güven", kontrol: "Kontrol gerekli", eslesmedi: "Eşleşmedi", gider: "Giderler" };
 
 export function BankaEkrani({ veri }: { veri: BankaVeri }) {
+  const b = useBirim();
   const router = useRouter();
   const [sekme, setSekme] = React.useState<Sekme>("yuksek");
   const [bekliyor, basla] = React.useTransition();
@@ -106,11 +109,11 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
       {bildirim.tur === "ok" ? <CheckCircle2 className="size-5 shrink-0" aria-hidden /> : <AlertCircle className="size-5 shrink-0" aria-hidden />}
       <span className="font-medium">
         {bildirim.mesaj}
-        {bildirim.ozet && <> Toplam {paraBicim(bildirim.ozet.toplamKurus)}. Daire borçları güncellendi.</>}
+        {bildirim.ozet && <> Toplam {paraBicim(bildirim.ozet.toplamKurus)}. {b.tekil} borçları güncellendi.</>}
       </span>
       {bildirim.ozet && (
         <span className="ml-auto flex gap-2">
-          <Link href="/daireler" className="font-semibold underline">Daireleri gör</Link>
+          <Link href="/daireler" className="font-semibold underline">{ilkBuyuk(b.cogulBelirtme)} gör</Link>
           <Link href="/panel" className="font-semibold underline">Panoya dön</Link>
         </span>
       )}
@@ -125,7 +128,7 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
           <CardHeader>
             <CardTitle>Banka ekstresini yükleyin</CardTitle>
             <CardDescription>
-              Ekstredeki her satırı sistem dairelerle eşleştirir, nedenini gösterir. Siz gözden geçirip onaylarsınız; onayınız olmadan hiçbir ödeme kaydedilmez.
+              Ekstredeki her satırı sistem {b.kucukCogul} ile eşleştirir, nedenini gösterir. Siz gözden geçirip onaylarsınız; onayınız olmadan hiçbir ödeme kaydedilmez.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-3">
@@ -181,19 +184,19 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
       </div>
 
       {sekme === "yuksek" && (
-        <p className="mb-3 flex items-start gap-2 text-sm text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Bu satırlarda ad, daire no ve tutar birbirini doğruluyor. Yine de &quot;Neden?&quot; ile gerekçeye bakabilir, &quot;Düzelt&quot; ile daireyi değiştirebilirsiniz.</p>
+        <p className="mb-3 flex items-start gap-2 text-sm text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Bu satırlarda ad, {b.kucukTekil} no ve tutar birbirini doğruluyor. Yine de &quot;Neden?&quot; ile gerekçeye bakabilir, &quot;Düzelt&quot; ile {b.belirtme} değiştirebilirsiniz.</p>
       )}
       {sekme === "kontrol" && (
-        <p className="mb-3 flex items-start gap-2 text-sm text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Bu satırlar için öneri var ama emin değiliz. Daireyi kontrol edip onaylayın ya da değiştirin.</p>
+        <p className="mb-3 flex items-start gap-2 text-sm text-muted-foreground"><Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Bu satırlar için öneri var ama emin değiliz. {b.tekil} bilgisini kontrol edip onaylayın ya da değiştirin.</p>
       )}
 
       <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden" data-testid="liste-cubugu">
         <label className="relative min-w-56 flex-1">
           <span className="sr-only">Hareketlerde ara</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Açıklama, daire veya sakin ara…" className="pl-9" data-testid="liste-ara" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Açıklama, ${b.kucukTekil} veya sakin ara…`} className="pl-9" data-testid="liste-ara" />
         </label>
-        <ExcelYazdir istek={{ baslik: `Banka hareketleri - ${SEKME_ADI[sekme]}`, dosya: `banka-${sekme}`, sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Açıklama", tur: "METIN" }, { ad: "Daire", tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }], satirlar: aranan.map((s) => [s.tarih, s.aciklama, s.daire ?? "", s.sakin ?? "", s.tutarKurus]) }} />
+        <ExcelYazdir istek={{ baslik: `Banka hareketleri - ${SEKME_ADI[sekme]}`, dosya: `banka-${sekme}`, sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Açıklama", tur: "METIN" }, { ad: b.tekil, tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }], satirlar: aranan.map((s) => [s.tarih, s.aciklama, s.daire ?? "", s.sakin ?? "", s.tutarKurus]) }} />
       </div>
       {liste.length === 0 ? (
         <BosDurum ikon={CheckCircle2} baslik="Bu sekmede satır yok" aciklama="Diğer sekmelere bakabilirsiniz." />
@@ -229,11 +232,11 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
           <h2 id="onay-baslik" className="text-lg font-semibold">Toplu onayı doğrulayın</h2>
           <dl className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted p-4 text-sm">
             <dt className="text-muted-foreground">Satır sayısı</dt><dd className="text-right text-lg font-semibold tabular-nums" data-testid="onay-adet">{toplu.length}</dd>
-            <dt className="text-muted-foreground">Daire ödemesi</dt><dd className="text-right tabular-nums">{topluOdemeler.length} ödeme</dd>
+            <dt className="text-muted-foreground">{b.tekil} ödemesi</dt><dd className="text-right tabular-nums">{topluOdemeler.length} ödeme</dd>
             <dt className="text-muted-foreground">Toplam tahsilat</dt><dd className="text-right text-lg font-semibold tabular-nums text-success-text" data-testid="onay-tutar">{paraBicim(topluTutar)}</dd>
           </dl>
           <p className="mt-4 text-sm text-muted-foreground">
-            Tahsilat satırları önerilen daireye ödeme olarak kaydedilir ve daire borçları buna göre azalır.{topluDiger > 0 && ` Diğer ${topluDiger} gider/faiz satırı yalnızca "onaylandı" olarak işaretlenir.`} AI önerileri ve kontrol gerektiren satırlar dahil değildir.
+            Tahsilat satırları önerilen {b.yonelme} ödeme olarak kaydedilir ve {b.kucukTekil} borçları buna göre azalır.{topluDiger > 0 && ` Diğer ${topluDiger} gider/faiz satırı yalnızca "onaylandı" olarak işaretlenir.`} AI önerileri ve kontrol gerektiren satırlar dahil değildir.
             Kayıtlar denetim izine yazılır.
           </p>
           <div className="mt-6 flex flex-wrap justify-end gap-2">

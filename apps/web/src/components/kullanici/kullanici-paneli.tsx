@@ -15,11 +15,12 @@ import type { Rol } from "@/lib/oturum-imza";
 
 const ROL_ADI: Record<string, string> = { YONETICI: "Yönetici", KULLANICI: "Kullanıcı (personel)", DENETCI: "Denetçi", KURUL_UYESI: "Kurul üyesi", SAKIN: "Sakin" };
 const ROL_NOT: Record<string, string> = {
+  YONETICI: "Tüm izinlere sahiptir; ayarları, kullanıcıları ve onayları yönetir. Yalnız bu sitede geçerlidir.",
   KULLANICI: "Kayıt girer, düzeltme talep eder; onay ve ayar işlemleri yöneticide kalır.",
   DENETCI: "Yalnız görüntüler; hiçbir kaydı değiştiremez.",
   KURUL_UYESI: "Raporları ve genel kurul ekranını görür.",
 };
-const ATANABILIR: Rol[] = ["KULLANICI", "DENETCI", "KURUL_UYESI"];
+const ATANABILIR: Rol[] = ["YONETICI", "KULLANICI", "DENETCI", "KURUL_UYESI"];
 const baslangic = (ad: string) => ad.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]!.toLocaleUpperCase("tr")).join("");
 
 export function KullaniciPaneli({ ilk, demo = true }: { ilk: KullaniciOzet[]; demo?: boolean }) {
@@ -170,19 +171,24 @@ function Detay({ k, geri, yenile, bildir }: { k: KullaniciOzet; geri: () => void
         <p className="text-sm text-muted-foreground tabular-nums">{k.telefonMaskeli}{k.eposta ? ` · ${k.eposta}` : ""}</p>
       </div>
 
+      <div className="space-y-1">
+        <label htmlFor="rol-sec" className="text-sm font-medium">Rol</label>
+        <select id="rol-sec" data-testid="rol-sec" value={k.roller[0] ?? "KULLANICI"} disabled={mesgul || k.kendisi}
+          onChange={(e) => {
+            const yeniRol = e.target.value as Rol;
+            if (yonetici && yeniRol !== "YONETICI" && !window.confirm(`${k.ad} yöneticilikten alınsın mı? Yönetici izinlerini kaybeder.`)) return;
+            if (!yonetici && yeniRol === "YONETICI" && !window.confirm(`${k.ad} bu sitenin yöneticisi yapılsın mı? Tüm izinleri alır (yalnız bu sitede).`)) return;
+            calistir(() => kullaniciRolAta(k.id, yeniRol), `${k.ad} artık ${ROL_ADI[yeniRol]}.`);
+          }} className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60">
+          {ATANABILIR.map((r) => <option key={r} value={r}>{ROL_ADI[r]}</option>)}
+        </select>
+        <p className="text-xs text-muted-foreground">{k.kendisi && yonetici ? "Kendi yöneticiliğinizi kaldıramazsınız; bunu başka bir yönetici yapabilir." : ROL_NOT[k.roller[0] ?? ""] ?? ""}</p>
+      </div>
+
       {yonetici ? (
         <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm" data-testid="yonetici-not"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Yönetici tüm izinlere sahiptir; kapatılamaz.</p>
       ) : (
         <>
-          <div className="space-y-1">
-            <label htmlFor="rol-sec" className="text-sm font-medium">Rol</label>
-            <select id="rol-sec" data-testid="rol-sec" value={k.roller[0] ?? "KULLANICI"} disabled={mesgul || k.kendisi}
-              onChange={(e) => calistir(() => kullaniciRolAta(k.id, e.target.value as Rol), `${k.ad} artık ${ROL_ADI[e.target.value]}.`)} className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm disabled:opacity-60">
-              {ATANABILIR.map((r) => <option key={r} value={r}>{ROL_ADI[r]}</option>)}
-            </select>
-            <p className="text-xs text-muted-foreground">{ROL_NOT[k.roller[0] ?? ""] ?? ""}</p>
-          </div>
-
           <div>
             <h3 className="mb-2 text-sm font-semibold">İzinler</h3>
             {yukHata && <p role="alert" className="rounded-lg bg-warning-soft p-3 text-sm text-warning-text">{yukHata}</p>}

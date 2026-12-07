@@ -1,7 +1,7 @@
 "use server";
 import { izinMesaji } from "@/lib/yetki";
 import { revalidatePath } from "next/cache";
-import { eksikListesi, VARSAYILAN_YUKUMLULUKLER } from "@sitezeka/takvim";
+import { eksikListesi, genelKurulPeriyodu, GENEL_KURUL_ANAHTARI, VARSAYILAN_YUKUMLULUKLER } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { BUGUN } from "@/lib/veri/daireler";
 import { demoModuAcik } from "@/lib/veri/banka";
@@ -69,11 +69,12 @@ export async function sablonEkle(anahtarlar: string[]): Promise<TakvimSonuc> {
     if (eklenecek.length === 0) return { tamam: false, mesaj: "Seçilen yükümlülükler zaten ekli." };
     const [y, a] = BUGUN.split("-").map(Number) as [number, number];
     const ilk = a === 12 ? `${y + 1}-01-01` : `${y}-${String(a + 1).padStart(2, "0")}-01`;
+    const gkAyar = await db.siteAyar.findUnique({ where: { siteId }, select: { genelKurulPeriyot: true } }); // P6-B: olağan genel kurul periyodu site ayarından
     await db.$transaction(async (tx) => {
       for (const s of eklenecek) {
         const k = await tx.yukumluluk.create({
           data: {
-            siteId, ad: s.ad, tur: s.kategori, periyot: s.periyot, baslangic: gun(ilk),
+            siteId, ad: s.ad, tur: s.kategori, periyot: s.anahtar === GENEL_KURUL_ANAHTARI ? genelKurulPeriyodu(gkAyar?.genelKurulPeriyot) : s.periyot, baslangic: gun(ilk),
             vadeGunu: s.vadeGunu === "SON_GUN" ? 0 : s.vadeGunu, aylar: s.aylar ? JSON.stringify(s.aylar) : null,
           },
         });

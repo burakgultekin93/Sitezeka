@@ -47,6 +47,7 @@ async function main() {
   const E = await import("../apps/web/src/lib/platform/eylem");
   const V = await import("../apps/web/src/lib/platform/veri");
   const AF = await import("../apps/web/src/lib/abonelik-fiyat");
+  const { istanbulTarihi: trGun } = await import("../apps/web/src/lib/bugun"); // HATA-TZ1: takvim günü İstanbul (UTC slice değil)
   const AC = await import("../apps/web/src/app/platform/actions");
   const SIFRE = "Platform-B7-Sifre-2026x";
   const py = await CLI.platformYoneticiOlustur(p, { eposta: "platform@ornek.test", ad: "Platform Yönetici (sahte)", sifre: SIFRE });
@@ -164,7 +165,7 @@ async function main() {
   assert.equal((await AF.siteAbonelikFiyati(SID, "AYLIK", simdi))!.netKurus, 72000, "kaldırınca tam fiyat");
   await assert.rejects(Y.indirimKaldir(AD, { siteId: SID, neden: "tekrar" }), /aktif indirimi yok/);
   // sabit tutar + bitiş + süre dolumu
-  const yarin = new Date(simdi.getTime() + GUN).toISOString().slice(0, 10);
+  const yarin = trGun(new Date(simdi.getTime() + GUN));
   const i2 = await Y.indirimTanimla(AD, { siteId: SID, tur: "SABIT", deger: "5000", bitis: yarin, aciklama: "Kampanya", neden: "Kampanya" }, simdi);
   f = (await AF.siteAbonelikFiyati(SID, "AYLIK", simdi))!; assert.equal(f.netKurus, 67000); assert.equal(f.indirimKurus, 5000);
   const uc = new Date(simdi.getTime() + 3 * GUN);
@@ -196,8 +197,8 @@ async function main() {
   assert.equal(kilitOnce.daire, 40, "kilit faturalanan daire ile"); assert.equal(kilitOnce.toplamKurus, 72000); assert.equal(kilitOnce.daireBasiKurus, 1800);
   const pfOnce = await db.planFiyat.findMany({ where: { planKodu: "PROFESYONEL", donem: "AYLIK" }, orderBy: { id: "asc" } });
   assert.equal(pfOnce.length, 1);
-  const ileri = new Date(t0.getTime() + 10 * GUN).toISOString().slice(0, 10);
-  const gecerliTarih = (n: number) => new Date(t0.getTime() + n * GUN).toISOString().slice(0, 10);
+  const ileri = trGun(new Date(t0.getTime() + 10 * GUN));
+  const gecerliTarih = (n: number) => trGun(new Date(t0.getTime() + n * GUN));
   const gecerli = { planKodu: "PROFESYONEL", donem: "AYLIK", daireBasiKurus: 2400, tabanKurus: 80000, kademe: [{ ustDaire: 50, indirimYuzde: 0 }, { ustDaire: null, indirimYuzde: 20 }], gecerlilikTarihi: ileri, neden: "2027 fiyat güncellemesi" };
   const kotu = (o: Record<string, unknown>, re: RegExp, ad: string) => assert.rejects(Y.fiyatSatiriEkle(AD, { ...gecerli, ...o }, t0), re, ad);
   await kotu({ neden: "" }, /Neden/, "neden"); await kotu({ planKodu: "YOK" }, /Geçersiz plan/, "plan"); await kotu({ planKodu: "PILOT" }, /Geçersiz plan/, "pilot plan");
@@ -253,7 +254,7 @@ async function main() {
   const kYeni = JSON.parse((await db.abonelik.findUniqueOrThrow({ where: { siteId: SID } })).fiyatKilidiJson!);
   assert.equal(kYeni.daireBasiKurus, 2400, "yenilemede güncel fiyat kilitlendi"); assert.equal((await AF.siteAbonelikFiyati(SID, "AYLIK", sonraki))!.netKurus, 96000);
   // Bugün tarihli satır hemen geçerli olur (aynı anda)
-  const bugunS = await Y.fiyatSatiriEkle(AD, { ...gecerli, planKodu: "TEMEL", gecerlilikTarihi: new Date(t0.getTime()).toISOString().slice(0, 10), daireBasiKurus: 1500, tabanKurus: 30000 }, t0);
+  const bugunS = await Y.fiyatSatiriEkle(AD, { ...gecerli, planKodu: "TEMEL", gecerlilikTarihi: trGun(new Date(t0.getTime())), daireBasiKurus: 1500, tabanKurus: 30000 }, t0);
   assert.ok(bugunS.gecerlilikBaslangic.getTime() === t0.getTime(), "bugün -> şimdiki an");
 
   adim("7. Action'lar: oturumlu çalışır, mesaj döner, neden zorunlu");

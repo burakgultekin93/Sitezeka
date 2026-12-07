@@ -265,3 +265,9 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 ## SG-1 — Şifreyle giriş (backend TAMAM, commit bekliyor, 2026-12-08)
 - Giriş kimliği e-posta ("@" varsa) ya da telefon + şifre (`lib/kimlik.ts kimlikGiris`, `/api/giris` gövde `kimlik|eposta`); aynı hız sınırı/kilit, aynı genel hata. Kullanıcılar ekranı: giriş e-postası + geçici şifre (ekle ve düzenle) -> `Kullanici.sifreDegistirmeli` (yeni migration `20261208090000_sifre_degistirmeli`). `/hesap/sifre` (menü: Ana Sayfa > Şifremi değiştir); bayrak true iken `(yonetici)/layout.tsx` buraya yönlendirir. CLI: `./scripts/pilot.sh sifre --telefon <tel> | --eposta <e> [--gecici]` (şifre terminalde gizli sorulur).
 - Test: `apps/web pnpm test` (scripts/sifre-giris-duman.ts) · e2e `pnpm test:e2e:izole giris-sifre ky ux-menu --uretim`.
+
+## P6-B — 2. yönetici, m² başına aidat, işletme avansı, genel kurul ayarları (backend TAMAM, commit bekliyor, 2026-12-08)
+- Spec: `docs/spec/p6-b.md`. Migration `20261208120000_p6b_avans_nisap` (SiteAyar: avansTazminat, genelKurulPeriyot, nisapModu, nisapSabitSayi, nisapOzelYuzde; enum: KalemKodu.ISLETME_AVANSI, DagitimYontemi.M2_BIRIM, Periyot.IKI_YILLIK; mevcut sitelere hesap 341).
+- Hesap: `packages/hesap/src/birim-fiyat.ts` (m2BirimTutar, m2BirimDagit, m2EksikBolumler, avansTutari); `packages/genel-kurul` nisap modu + `ayar.ts`; `packages/takvim` IKI_YILLIK + genel kurul şablonu; `packages/muhasebe` 341.
+- Burak onayı bekleyen hesap varsayımları: avansa gecikme tazminatı işlemez (ayar); SABIT_SAYI'da arsa payı aranmaz; avans = yuvarlanmış aylık × N.
+- Test: `pnpm test` (p6b-duman.ts + vitest) · e2e `pnpm test:e2e:izole ky v201 g25 giris-sifre --uretim`. Bilinen: b7-duman ve plan-fiyat-duman gece 00:00-03:00 (TR) saatinde tarih kaymasıyla düşüyor (bu işten bağımsız).

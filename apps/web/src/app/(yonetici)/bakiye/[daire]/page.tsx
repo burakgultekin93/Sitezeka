@@ -115,23 +115,23 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
               <THead>
                 <TR className="hover:bg-transparent">
                   <TH>Dönem</TH>
-                  <TH>Kalem</TH>
+                  <TH className="hidden md:table-cell">Kalem</TH>
                   <TH align="right">Borçlandırma</TH>
-                  <TH align="right">Ödemeyle kapanan</TH>
+                  <TH align="right" className="hidden md:table-cell">Ödemeyle kapanan</TH>
                   <TH align="right">Kalan</TH>
-                  <TH align="right">Gecikme</TH>
+                  <TH align="right" className="hidden md:table-cell">Gecikme</TH>
                   <TH><span className="sr-only">İşlem</span></TH>
                 </TR>
               </THead>
               <TBody>
                 {donemler.map((r) => (
                   <TR key={r.id}>
-                    <TD className="whitespace-nowrap">{ayBicim(r.donem)}</TD>
-                    <TD>{r.kalemAd}</TD>
+                    <TD className="whitespace-nowrap">{ayBicim(r.donem)}<span className="block text-xs text-muted-foreground md:hidden">{r.kalemAd}</span></TD>
+                    <TD className="hidden md:table-cell">{r.kalemAd}</TD>
                     <TD align="right"><Tutar kurus={r.tutarKurus} tur="notr" className="font-normal" /></TD>
-                    <TD align="right"><Tutar kurus={r.mahsupEdilenKurus} tur="alacak" className="font-normal" /></TD>
+                    <TD align="right" className="hidden md:table-cell"><Tutar kurus={r.mahsupEdilenKurus} tur="alacak" className="font-normal" /></TD>
                     <TD align="right"><Tutar kurus={r.kalanKurus} tur="borc" /></TD>
-                    <TD align="right">
+                    <TD align="right" className="hidden md:table-cell">
                       {r.gecikmeGunu > 0 ? <Badge tone="warning">{r.gecikmeGunu} gün</Badge> : <span className="text-muted-foreground">—</span>}
                     </TD>
                     <TD align="right"><span className="inline-flex gap-1"><DuzeltmeDugmesi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} kompakt /><DegisiklikIzi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} /></span></TD>

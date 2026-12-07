@@ -70,12 +70,34 @@ export function nisapHesapla(
   if (!aranir) {
     tn = { aranir: false, oy: null, pay: null, saglandi: true, aciklama: `İkinci toplantı: toplantı nisabı aranmaz; hazır bulunanlarla yapılır. ${DOGRULANMADI}` };
   } else {
-    const oy = olcut(hazirOy, N, asgariYarıdanFazla(N), yarıdanFazla(hazirOy, N));
-    const pay = olcut(hazirPay, T, asgariYarıdanFazla(T), yarıdanFazla(hazirPay, T));
+    let oy = olcut(hazirOy, N, asgariYarıdanFazla(N), yarıdanFazla(hazirOy, N));
+    let pay = olcut(hazirPay, T, asgariYarıdanFazla(T), yarıdanFazla(hazirPay, T));
+    let modNotu = "";
+    if (ayar.toplantiNisabiModu === "SABIT_SAYI") {
+      const n = ayar.toplantiNisabiSayi;
+      if (!Number.isInteger(n) || n! < 1) uyarilar.push("Toplantı nisabı: yönetim planındaki sayı geçersiz; kanuni nisap uygulandı.");
+      else {
+        if (n! > N) uyarilar.push(`Toplantı nisabı: yönetim planındaki sayı (${n}) toplam birimden (${N}) fazla; en fazla ${N} sayıldı.`);
+        const g = Math.min(n!, N);
+        oy = olcut(hazirOy, N, g, hazirOy >= g);
+        pay = olcut(hazirPay, T, 0, true); // arsa payı ölçütü aranmaz (hukuk varsayımı)
+        modNotu = `Yönetim planındaki sayı uygulandı (en az ${g} bağımsız bölüm; arsa payı aranmadı). TASLAK — AVUKAT ONAYI BEKLİYOR. `;
+      }
+    } else if (ayar.toplantiNisabiModu === "OZEL_ORAN") {
+      const y = ayar.toplantiNisabiYuzde;
+      if (!Number.isInteger(y) || y! < 1 || y! > 100) uyarilar.push("Toplantı nisabı: yönetim planındaki oran geçersiz; kanuni nisap uygulandı.");
+      else {
+        // en az %y: 100*hazir >= y*toplam (tam sayı aritmetiği); gereken = ceil(y*toplam/100)
+        const gereken = (x: number) => Math.ceil((y! * x) / 100);
+        oy = olcut(hazirOy, N, gereken(N), 100 * hazirOy >= y! * N);
+        pay = olcut(hazirPay, T, gereken(T), 100 * hazirPay >= y! * T);
+        modNotu = `Yönetim planındaki oran uygulandı (en az %${y}). TASLAK — AVUKAT ONAYI BEKLİYOR. `;
+      }
+    }
     const saglandi = oy.saglandi && pay.saglandi;
     tn = {
       aranir: true, oy, pay, saglandi,
-      aciklama:
+      aciklama: modNotu +
         `Sayı: ${hazirOy}/${N} (gereken ≥ ${oy.gereken}) ${oy.saglandi ? "sağlandı" : "sağlanmadı"}; ` +
         `arsa payı: ${hazirPay}/${T} (gereken ≥ ${pay.gereken}) ${pay.saglandi ? "sağlandı" : "sağlanmadı"}. ` +
         `${saglandi ? "Toplantı nisabı sağlandı." : "Toplantı nisabı YOK: toplantı yapılamaz, ikinci toplantıya geçilir."} ${DOGRULANMADI}`,

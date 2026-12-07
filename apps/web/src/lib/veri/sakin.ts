@@ -10,7 +10,7 @@ import { ayarDonustur, BUGUN, daireBul, siteGetir } from "./daireler";
 import { yukumlulukleriYukle } from "./takvim";
 
 const KALEM_AD: Record<string, string> = {
-  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer",
+  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer", ISLETME_AVANSI: "İşletme avansı",
 };
 const AY_AD = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 

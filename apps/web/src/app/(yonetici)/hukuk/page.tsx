@@ -1,21 +1,23 @@
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { HukukEkrani } from "@/components/hukuk/hukuk-ekrani";
 import { hukukDosyalariGetir, ihtarAdaylariGetir } from "@/lib/veri/hukuk-actions";
-import { BUGUN } from "@/lib/veri/daireler";
+import { birimEtiketi } from "@/lib/birim";
+import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Gavel, Tag } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
-const KARTLAR = [
+const kartlar = (cogulYonelme: string) => [
   { href: "/hukuk/bilgi-bankasi", ikon: BookOpen, baslik: "Bilgi bankası", metin: "Aidat, genel kurul, icra ve kişisel veri konularında sade özetler; ne zaman avukata gidileceği yazılı.", id: "bilgi" },
   { href: "/hukuk/icra-dosyalari", ikon: Gavel, baslik: "İcra dosyaları", metin: "Avukata verilen dosyalar, avukat bazlı toplamlar ve kalan borç.", id: "icra" },
-  { href: "/hukuk/adres-etiketi", ikon: Tag, baslik: "Adres etiketi", metin: "Seçtiğiniz dairelere mektup için A4 etiket sayfası hazırlayın.", id: "etiket" },
+  { href: "/hukuk/adres-etiketi", ikon: Tag, baslik: "Adres etiketi", metin: `Seçtiğiniz ${cogulYonelme} mektup için A4 etiket sayfası hazırlayın.`, id: "etiket" },
 ];
 
 export const dynamic = "force-dynamic";
 
 export default async function Sayfa({ searchParams }: { searchParams: Promise<{ sekme?: string }> }) {
   const q = await searchParams;
+  const KARTLAR = kartlar(birimEtiketi(await siteGetir()).cogulYonelme);
   const [adaylar, dosyalar] = await Promise.all([ihtarAdaylariGetir({ minAy: 0 }), hukukDosyalariGetir()]);
   if (!adaylar.ok) throw new Error(adaylar.hata);
   if (!dosyalar.ok) throw new Error(dosyalar.hata);

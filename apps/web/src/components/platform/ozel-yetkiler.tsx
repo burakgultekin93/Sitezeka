@@ -74,12 +74,12 @@ export function SiteOzelYetkiler({ siteId, ad, birimAdi, bolumTurleri, faturaDai
           <Button variant="outline" onClick={() => sor({ baslik: "Tüm bölümlerin türünü ayarla", ozet: `Sitedeki tüm bölümler -> ${yeniBolumTuru}`, calis: () => bolumTurleriTopluAction(siteId, yeniBolumTuru, turNeden) })} data-testid="bolum-turu-uygula">Toplu uygula</Button>
         </section>
         <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
-          <h3 className="font-semibold">Faturalanan daire sayısı</h3>
+          <h3 className="font-semibold">Faturalanan bölüm sayısı</h3>
           <p className="text-sm" data-testid="daire-yanyana">Gerçek: <b>{gercekDaire}</b> · Faturalanan: <b>{faturaDaire}</b>{gecersizKilindi ? " (elle belirlendi)" : ""}</p>
           <p className="text-xs text-muted-foreground">Sitenin gerçek daire kayıtları değişmez; yalnız abonelik tutarı bu sayıdan hesaplanır. Boş bırakırsanız gerçek sayı kullanılır.</p>
           <label className={alan}>Faturalanan sayı (boş = gerçek)<Input type="number" min={1} value={sayi} onChange={(e) => setSayi(e.target.value)} data-testid="fatura-sayi" /></label>
           <label className={alan}>Neden (zorunlu)<Input value={sayiNeden} onChange={(e) => setSayiNeden(e.target.value)} data-testid="fatura-neden" /></label>
-          <Button variant="outline" onClick={() => sor({ baslik: "Faturalanan daire sayısını ayarla", ozet: `${faturaDaire} -> ${sayi.trim() === "" ? `${gercekDaire} (gerçek sayı)` : sayi}`, calis: () => faturaDaireAyarlaAction(siteId, sayi, sayiNeden) })} data-testid="fatura-ayarla">Ayarla</Button>
+          <Button variant="outline" onClick={() => sor({ baslik: "Faturalanan bölüm sayısını ayarla", ozet: `${faturaDaire} -> ${sayi.trim() === "" ? `${gercekDaire} (gerçek sayı)` : sayi}`, calis: () => faturaDaireAyarlaAction(siteId, sayi, sayiNeden) })} data-testid="fatura-ayarla">Ayarla</Button>
         </section>
       </div>
 

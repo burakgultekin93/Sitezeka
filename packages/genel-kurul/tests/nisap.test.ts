@@ -207,3 +207,91 @@ describe("ek durumlar", () => {
     expect(cagriKontrol("2027-02-15", "2027-03-02", "2027-03-09").cagriGun).toBe(15);
   });
 });
+
+describe("P6-B toplantı nisabı modu (karar nisabı değişmez)", () => {
+  // N=48, T=12000. 20 bölüm hazır (pay 5000): kanuni nisap YOK (20 <= 24)
+  const s20 = () => senaryo({ kabul: [20, 5000], yok: [28, 7000] });
+  const tn = (s: ReturnType<typeof senaryo>, ayar: Parameters<typeof nisapHesapla>[3]) => nisapHesapla(s.daireler, s.katilimlar, s.oylar, ayar, g1()).toplanti;
+
+  it("varsayılan KANUNI: hazır 20/48 -> nisap yok; 25/48 ve pay yarıdan fazla -> var", () => {
+    expect(tn(s20(), {}).saglandi).toBe(false);
+    expect(tn(senaryo({ kabul: [25, 6100], yok: [23, 5900] }), {}).saglandi).toBe(true);
+    expect(tn(senaryo({ kabul: [24, 6100], yok: [24, 5900] }), { toplantiNisabiModu: "KANUNI" }).saglandi).toBe(false); // tam yarı yetmez
+  });
+  it("SABIT_SAYI 20: hazır 20 -> sağlanır (pay aranmaz); 19 -> sağlanmaz", () => {
+    const ayar = { toplantiNisabiModu: "SABIT_SAYI" as const, toplantiNisabiSayi: 20 };
+    const t = tn(s20(), ayar);
+    expect(t.saglandi).toBe(true);
+    expect(t.oy).toMatchObject({ deger: 20, gereken: 20, saglandi: true });
+    expect(t.aciklama).toContain("TASLAK — AVUKAT ONAYI BEKLİYOR");
+    expect(tn(senaryo({ kabul: [19, 5000], yok: [29, 7000] }), ayar).saglandi).toBe(false);
+  });
+  it("SABIT_SAYI toplamdan büyükse toplama kısılır + uyarı; geçersiz sayıda kanuni uygulanır + uyarı", () => {
+    const s = senaryo({ kabul: [48, 12000] });
+    const r = nisapHesapla(s.daireler, s.katilimlar, s.oylar, { toplantiNisabiModu: "SABIT_SAYI", toplantiNisabiSayi: 99 }, g1());
+    expect(r.toplanti.oy!.gereken).toBe(48);
+    expect(r.toplanti.saglandi).toBe(true);
+    expect(r.uyarilar.some((u) => u.includes("fazla"))).toBe(true);
+    const k = nisapHesapla(s20().daireler, s20().katilimlar, s20().oylar, { toplantiNisabiModu: "SABIT_SAYI", toplantiNisabiSayi: 0 }, g1());
+    expect(k.toplanti.saglandi).toBe(false); // kanuni
+    expect(k.uyarilar.some((u) => u.includes("geçersiz"))).toBe(true);
+  });
+  it("OZEL_ORAN %40: sayı ve pay ayrı ayrı en az %40 (48 için gereken 20, 12000 için 4800)", () => {
+    const ayar = { toplantiNisabiModu: "OZEL_ORAN" as const, toplantiNisabiYuzde: 40 };
+    const t = tn(s20(), ayar);
+    expect(t.oy).toMatchObject({ gereken: 20, saglandi: true });
+    expect(t.pay).toMatchObject({ gereken: 4800, saglandi: true });
+    expect(tn(senaryo({ kabul: [20, 4700], yok: [28, 7300] }), ayar).saglandi).toBe(false); // sayı tamam, pay %39,2
+    expect(tn(senaryo({ kabul: [19, 5000], yok: [29, 7000] }), ayar).saglandi).toBe(false); // pay tamam, sayı 19
+  });
+  it("OZEL_ORAN kesirli eşik: %33 -> 48*33/100=15,84 -> en az 16; %100 -> hepsi", () => {
+    const o33 = { toplantiNisabiModu: "OZEL_ORAN" as const, toplantiNisabiYuzde: 33 };
+    expect(tn(senaryo({ kabul: [16, 4000], yok: [32, 8000] }), o33).oy).toMatchObject({ gereken: 16, saglandi: true });
+    expect(tn(senaryo({ kabul: [15, 4000], yok: [33, 8000] }), o33).oy).toMatchObject({ gereken: 16, saglandi: false });
+    expect(tn(senaryo({ kabul: [47, 11000], yok: [1, 1000] }), { toplantiNisabiModu: "OZEL_ORAN", toplantiNisabiYuzde: 100 }).saglandi).toBe(false);
+    expect(tn(senaryo({ kabul: [48, 12000] }), { toplantiNisabiModu: "OZEL_ORAN", toplantiNisabiYuzde: 100 }).saglandi).toBe(true);
+  });
+  it("OZEL_ORAN geçersiz oran (0, 101, kesirli) kanuniye düşer + uyarı", () => {
+    for (const y of [0, 101, 50.5]) {
+      const s = s20();
+      const r = nisapHesapla(s.daireler, s.katilimlar, s.oylar, { toplantiNisabiModu: "OZEL_ORAN", toplantiNisabiYuzde: y }, g1());
+      expect(r.toplanti.saglandi).toBe(false);
+      expect(r.uyarilar.some((u) => u.includes("geçersiz"))).toBe(true);
+    }
+  });
+  it("karar nisabı mod ile değişmez; ikinci toplantıda toplantı nisabı yine aranmaz", () => {
+    const s = senaryo({ kabul: [24, 6100], yok: [24, 5900] });
+    const a = nisapHesapla(s.daireler, s.katilimlar, s.oylar, { toplantiNisabiModu: "SABIT_SAYI", toplantiNisabiSayi: 10 }, g1());
+    expect(a.toplanti.saglandi).toBe(true);
+    expect(a.gundem[0]!.sayi!.gereken).toBe(25); // toplam üzerinden yarıdan fazla: 24 kabul yetmez
+    expect(a.gundem[0]!.gecti).toBe(false);
+    const ik = nisapHesapla(s.daireler, s.katilimlar, s.oylar, { toplantiNisabiModu: "OZEL_ORAN", toplantiNisabiYuzde: 90 }, g1("BASIT", 2));
+    expect(ik.toplanti.aranir).toBe(false);
+  });
+});
+
+import { genelKurulAyariDogrula, nisapAyariOlustur } from "../src/index.js";
+describe("P6-B genel kurul ayar doğrulama", () => {
+  const k = { genelKurulPeriyot: "YILLIK" as const, nisapModu: "KANUNI" as const, nisapSabitSayi: null, nisapOzelYuzde: null };
+  it("KANUNI: sabit sayı/oran temizlenir", () => {
+    expect(genelKurulAyariDogrula({ ...k, nisapSabitSayi: 5, nisapOzelYuzde: 40 }, 31)).toEqual({ ok: true, ayar: k });
+  });
+  it("SABIT_SAYI: 1..toplam; dışı ret", () => {
+    expect(genelKurulAyariDogrula({ ...k, nisapModu: "SABIT_SAYI", nisapSabitSayi: 10 }, 31)).toMatchObject({ ok: true, ayar: { nisapSabitSayi: 10, nisapOzelYuzde: null } });
+    for (const n of [0, 32, 2.5, null]) expect(genelKurulAyariDogrula({ ...k, nisapModu: "SABIT_SAYI", nisapSabitSayi: n as never }, 31).ok).toBe(false);
+    expect(genelKurulAyariDogrula({ ...k, nisapModu: "SABIT_SAYI", nisapSabitSayi: 31 }, 31).ok).toBe(true);
+  });
+  it("OZEL_ORAN: 1..100 tam sayı", () => {
+    expect(genelKurulAyariDogrula({ ...k, genelKurulPeriyot: "IKI_YILLIK", nisapModu: "OZEL_ORAN", nisapOzelYuzde: 40 }, 31)).toMatchObject({ ok: true, ayar: { genelKurulPeriyot: "IKI_YILLIK", nisapOzelYuzde: 40, nisapSabitSayi: null } });
+    for (const y of [0, 101, 33.3, null]) expect(genelKurulAyariDogrula({ ...k, nisapModu: "OZEL_ORAN", nisapOzelYuzde: y as never }, 31).ok).toBe(false);
+  });
+  it("geçersiz periyot/mod ret; nisapAyariOlustur eşlemesi", () => {
+    expect(genelKurulAyariDogrula({ ...k, genelKurulPeriyot: "AYLIK" as never }, 31).ok).toBe(false);
+    expect(genelKurulAyariDogrula({ ...k, nisapModu: "X" as never }, 31).ok).toBe(false);
+    expect(genelKurulAyariDogrula(null, 31).ok).toBe(false);
+    expect(nisapAyariOlustur(k)).toEqual({ toplantiNisabiModu: "KANUNI" });
+    expect(nisapAyariOlustur({ ...k, nisapModu: "SABIT_SAYI", nisapSabitSayi: 10 })).toEqual({ toplantiNisabiModu: "SABIT_SAYI", toplantiNisabiSayi: 10 });
+    expect(nisapAyariOlustur({ ...k, nisapModu: "OZEL_ORAN", nisapOzelYuzde: 40 })).toEqual({ toplantiNisabiModu: "OZEL_ORAN", toplantiNisabiYuzde: 40 });
+    expect(nisapAyariOlustur(null)).toEqual({ toplantiNisabiModu: "KANUNI" });
+  });
+});

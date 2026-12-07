@@ -19,11 +19,11 @@ import { GeriAlPenceresi, type GeriAlHedef } from "./geri-al-penceresi";
 
 interface Form {
   tur: BorcTuru; donem: string; vade: string; yontem: BorcYontemi; tutar: string; hedef: BorcHedef; blokIds: string[]; dairelerIds: string[];
-  sorumlu: SorumluSecim; aciklama: string; kararNo: string; uygulamaTarihi: string;
+  sorumlu: SorumluSecim; aciklama: string; kararNo: string; uygulamaTarihi: string; avansAy: string;
 }
-const ILK: Form = { tur: "AIDAT", donem: "2026-12", vade: "2026-12-15", yontem: "SABIT", tutar: "", hedef: "TUMU", blokIds: [], dairelerIds: [], sorumlu: "MALIK", aciklama: "", kararNo: "", uygulamaTarihi: "" };
-const TURLER: BorcTuru[] = ["AIDAT", "YAKIT", "DEMIRBAS", "EK_BUTCE", "DIGER"];
-const YONTEMLER: BorcYontemi[] = ["SABIT", "ARSA_PAYI", "M2", "KISI_BASI", "ESIT", "AIDAT_GRUBU"];
+const ILK: Form = { tur: "AIDAT", donem: "2026-12", vade: "2026-12-15", yontem: "SABIT", tutar: "", hedef: "TUMU", blokIds: [], dairelerIds: [], sorumlu: "MALIK", aciklama: "", kararNo: "", uygulamaTarihi: "", avansAy: "2" };
+const TURLER: BorcTuru[] = ["AIDAT", "ISLETME_AVANSI", "YAKIT", "DEMIRBAS", "EK_BUTCE", "DIGER"];
+const YONTEMLER: BorcYontemi[] = ["SABIT", "ARSA_PAYI", "M2", "M2_BIRIM", "KISI_BASI", "ESIT", "AIDAT_GRUBU"];
 
 export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
   const router = useRouter();
@@ -40,11 +40,12 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
     setF((x) => {
       const y = { ...x, ...p };
       if (p.tur && p.tur !== "AIDAT" && y.yontem === "AIDAT_GRUBU") y.yontem = "SABIT";
+      if (p.tur === "ISLETME_AVANSI" && y.yontem !== "SABIT" && y.yontem !== "M2_BIRIM") y.yontem = "SABIT"; // avans: aidat yöntemi sabit ya da m² başına
       return y;
     });
     setOn(null); setHata(null);
   };
-  const tutarKutusu = tutarEtiketi(f.yontem);
+  const tutarKutusu = tutarEtiketi(f.yontem, f.tur);
 
   function girdiYap(): BorclandirmaGirdi | null {
     let tutarKurus = 0;
@@ -53,7 +54,13 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
       if (t === null || t <= 0) { setHata("Tutarı 1.500,00 gibi yazın."); return null; }
       tutarKurus = t;
     }
+    let avansAySayisi: number | undefined;
+    if (f.tur === "ISLETME_AVANSI") {
+      avansAySayisi = Number(f.avansAy);
+      if (!Number.isInteger(avansAySayisi) || avansAySayisi < 1 || avansAySayisi > 24) { setHata("Avans kaç aylık aidat tutarında? 1 ile 24 arasında tam sayı yazın."); return null; }
+    }
     return {
+      ...(avansAySayisi ? { avansAySayisi } : {}),
       tur: f.tur, donem: f.donem, vade: f.vade, yontem: f.yontem, tutarKurus, hedef: f.hedef,
       ...(f.hedef === "BLOK" ? { blokIds: f.blokIds } : {}), ...(f.hedef === "DAIRELER" ? { dairelerIds: f.dairelerIds } : {}),
       aciklama: f.aciklama, sorumlu: f.sorumlu, ...(f.uygulamaTarihi ? { uygulamaTarihi: f.uygulamaTarihi } : {}), ...(f.kararNo.trim() ? { kararNo: f.kararNo } : {}),
@@ -106,7 +113,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
           <CardDescription>Önce türü seçin, sonra bilgileri doldurup “Önizle”ye basın. Önizlemede hiçbir şey kaydedilmez.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5">
-          <div role="radiogroup" aria-label="Borç türü" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <div role="radiogroup" aria-label="Borç türü" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {TURLER.map((t) => (
               <label key={t} className={cn("flex min-h-16 cursor-pointer flex-col justify-center rounded-lg border px-3 py-2 has-[:focus-visible]:outline-2", f.tur === t ? "border-primary bg-primary-soft" : "border-border bg-card hover:bg-muted")}>
                 <input type="radio" name="tur" value={t} checked={f.tur === t} onChange={() => guncelle({ tur: t })} className="sr-only" />
@@ -121,7 +128,7 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
             <Alan etiket="Son ödeme tarihi (vade)" htmlFor="b-vade" ipucu="Bu tarihten sonra gecikme bedeli işlemeye başlar."><TarihAlani id="b-vade" value={f.vade} onChange={(e) => guncelle({ vade: e.target.value })} /></Alan>
             <Alan etiket="Nasıl dağıtılsın?" htmlFor="b-yontem" ipucu={YONTEM_ACIKLAMA[f.yontem]}>
               <Select id="b-yontem" value={f.yontem} onChange={(e) => guncelle({ yontem: e.target.value as BorcYontemi })}>
-                {YONTEMLER.filter((y) => y !== "AIDAT_GRUBU" || f.tur === "AIDAT").map((y) => <option key={y} value={y}>{YONTEM_ADI[y]}</option>)}
+                {YONTEMLER.filter((y) => (y !== "AIDAT_GRUBU" || f.tur === "AIDAT") && (f.tur !== "ISLETME_AVANSI" || y === "SABIT" || y === "M2_BIRIM")).map((y) => <option key={y} value={y}>{YONTEM_ADI[y]}</option>)}
               </Select>
             </Alan>
             {tutarKutusu ? (
@@ -130,6 +137,12 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
               </Alan>
             ) : <div className="self-center rounded-lg bg-muted p-3 text-sm text-muted-foreground">Tutar girmenize gerek yok; her dairenin grubundaki tutar kullanılır.</div>}
           </div>
+
+          {f.tur === "ISLETME_AVANSI" && (
+            <Alan etiket="Kaç aylık aidat tutarında?" htmlFor="b-avans-ay" ipucu="Avans tek seferliktir ve aidattan ayrı izlenir. Gecikme bedeli işleyip işlemeyeceği site ayarındadır (varsayılan: işlemez).">
+              <Input id="b-avans-ay" type="number" inputMode="numeric" min={1} max={24} value={f.avansAy} onChange={(e) => guncelle({ avansAy: e.target.value })} data-testid="b-avans-ay" />
+            </Alan>
+          )}
 
           <HedefSecici daireler={daireler} hedef={f.hedef} blokIds={f.blokIds} dairelerIds={f.dairelerIds} onChange={guncelle} />
 

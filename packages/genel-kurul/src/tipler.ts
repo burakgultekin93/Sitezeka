@@ -63,6 +63,15 @@ export interface Ayar {
   /** Küçük yapı eşiği (bölüm sayısı ≤ eşik) ve o durumda vekil başına sınır (K-19). */
   vekaletKucukYapiEsigi: number;
   vekaletKucukYapiSiniri: number;
+  /**
+   * P6-B: TOPLANTI nisabı modu (karar nisabını etkilemez). KANUNI (varsayılan): sayı VE arsa payı ayrı ayrı yarıdan fazla.
+   * SABIT_SAYI: yönetim planındaki sayı — hazır bölüm sayısı >= toplantiNisabiSayi (arsa payı ölçütü aranmaz; HUKUK VARSAYIMI, Burak/avukat onayı bekliyor).
+   * OZEL_ORAN: yönetim planındaki oran — sayı ve arsa payı ayrı ayrı >= %toplantiNisabiYuzde.
+   * TASLAK — AVUKAT ONAYI BEKLİYOR; emredici kanun hükümleri saklıdır.
+   */
+  toplantiNisabiModu: "KANUNI" | "SABIT_SAYI" | "OZEL_ORAN";
+  toplantiNisabiSayi?: number;
+  toplantiNisabiYuzde?: number;
 }
 
 export const VARSAYILAN_AYAR: Ayar = {
@@ -76,6 +85,7 @@ export const VARSAYILAN_AYAR: Ayar = {
   vekaletYuzde: 5,
   vekaletKucukYapiEsigi: 40,
   vekaletKucukYapiSiniri: 2,
+  toplantiNisabiModu: "KANUNI",
 };
 
 export interface VekilOzeti {

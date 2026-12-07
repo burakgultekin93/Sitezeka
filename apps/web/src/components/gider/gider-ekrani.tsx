@@ -107,17 +107,17 @@ function Odenecekler({ liste, tedarikciler, aralik, tedFiltre, filtre, kasalar, 
       ) : (
         <Card className="overflow-hidden">
           <Table>
-            <THead><TR className="hover:bg-transparent"><TH>Vade</TH><TH>Tedarikçi</TH><TH>Grup</TH><TH>Belge</TH><TH align="right">Tutar</TH><TH align="right">Ödenen</TH><TH align="right">Kalan</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
+            <THead><TR className="hover:bg-transparent"><TH className="hidden md:table-cell">Vade</TH><TH>Tedarikçi</TH><TH className="hidden md:table-cell">Grup</TH><TH className="hidden md:table-cell">Belge</TH><TH align="right" className="hidden md:table-cell">Tutar</TH><TH align="right" className="hidden md:table-cell">Ödenen</TH><TH align="right" className="hidden md:table-cell">Kalan</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
             <TBody>
               {ol.gorunen.map((s) => (
                 <TR key={s.giderId} data-testid="odenecek-satir" data-gider={s.giderId} data-tedarikci={s.tedarikci} data-kalan={s.kalanKurus} data-belge={s.belgeTarihi ?? ""}>
-                  <TD className="whitespace-nowrap">{s.vade ? tarihBicim(s.vade) : "—"}{s.gecikmisMi && <Badge tone="warning" className="ml-2">{s.gecikmeGun} gün geçti</Badge>}</TD>
-                  <TD className="min-w-44 font-medium">{s.tedarikci}</TD>
-                  <TD>{s.giderGrubu ?? "—"}</TD>
-                  <TD className="whitespace-nowrap">{s.belgeNo ?? "—"}{s.belgeTarihi && <span className="block text-xs text-muted-foreground">{tarihBicim(s.belgeTarihi)}</span>}</TD>
-                  <TD align="right"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>
-                  <TD align="right"><Tutar kurus={s.odenenKurus} tur="alacak" /></TD>
-                  <TD align="right"><Tutar kurus={s.kalanKurus} tur="borc" /></TD>
+                  <TD className="hidden whitespace-nowrap md:table-cell">{s.vade ? tarihBicim(s.vade) : "—"}{s.gecikmisMi && <Badge tone="warning" className="ml-2">{s.gecikmeGun} gün geçti</Badge>}</TD>
+                  <TD className="font-medium md:min-w-44">{s.tedarikci}<span className="mt-1 block text-xs font-normal text-muted-foreground md:hidden">Vade {s.vade ? tarihBicim(s.vade) : "—"}{s.gecikmisMi ? ` · ${s.gecikmeGun} gün geçti` : ""}</span><span className="mt-0.5 block text-sm font-normal md:hidden">Kalan <Tutar kurus={s.kalanKurus} tur="borc" /></span></TD>
+                  <TD className="hidden md:table-cell">{s.giderGrubu ?? "—"}</TD>
+                  <TD className="hidden whitespace-nowrap md:table-cell">{s.belgeNo ?? "—"}{s.belgeTarihi && <span className="block text-xs text-muted-foreground">{tarihBicim(s.belgeTarihi)}</span>}</TD>
+                  <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>
+                  <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.odenenKurus} tur="alacak" /></TD>
+                  <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.kalanKurus} tur="borc" /></TD>
                   <TD align="right"><span className="inline-flex flex-wrap justify-end gap-1"><DuzeltmeDugmesi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} kompakt /><DegisiklikIzi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} /><Button size="sm" variant="outline" className="h-11" data-testid="ode" onClick={() => setHedef(s)}><Wallet aria-hidden /> {s.odenenKurus > 0 ? "Kalanı öde" : "Öde"}</Button></span></TD>
                 </TR>
               ))}

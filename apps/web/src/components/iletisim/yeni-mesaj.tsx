@@ -12,7 +12,8 @@ import { Select } from "@/components/ui/select";
 import { tarihBicim } from "@/lib/format";
 import { iletisimGonderSimule, iletisimOnizle, iletisimZamanla } from "@/lib/veri/iletisim-actions";
 import type { GonderimSonuc, KitleFiltre, Onizleme, SablonKaydi, SablonSecimi } from "@/lib/veri/iletisim";
-import { KITLE_ADI, PARAMETRELER } from "./ortak";
+import { kitleAdlari, PARAMETRELER } from "./ortak";
+import { useBirim } from "@/components/birim-baglam";
 
 type Kanal = "SMS" | "EPOSTA";
 type KitleTur = KitleFiltre["tur"];
@@ -27,6 +28,8 @@ const sablonMetni = (s: SablonKaydi | undefined, kanal: Kanal) => (!s ? "" : kan
 export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
   sablonlar: SablonKaydi[]; ilk: { kitle?: string; sablon?: string; metin?: string }; krediKalan: number; gidenKutusunaGit: () => void;
 }) {
+  const b = useBirim();
+  const KITLE_ADI = kitleAdlari(b);
   const router = useRouter();
   const ilkSablon = ilk.metin ? SERBEST : (sablonlar.find((s) => s.kod === ilk.sablon)?.kod ?? "BORC_NAZIK");
   const ilkS = sablonlar.find((s) => s.kod === ilkSablon);
@@ -166,7 +169,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>2. Kime gidecek</CardTitle><CardDescription>Her kişi yalnız kendi dairesinin bilgisini görür.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>2. Kime gidecek</CardTitle><CardDescription>Her kişi yalnız kendi {b.kucukTekil} bilgisini görür.</CardDescription></CardHeader>
           <CardContent className="grid gap-4">
             <label className="grid gap-1.5 text-sm font-medium">Kitle
               <Select value={kitleTur} onChange={(e) => setKitleTur(e.target.value as KitleTur)} data-testid="kitle-sec">
@@ -185,7 +188,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
             )}
             {kitleTur === "BORCLULAR" && <label className="grid gap-1.5 text-sm font-medium">En az borç (isteğe bağlı, ₺)<Input inputMode="decimal" value={minBorc} onChange={(e) => setMinBorc(e.target.value)} placeholder="ör. 500" className="max-w-40" /></label>}
             <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-4" checked={birlestir} onChange={(e) => setBirlestir(e.target.checked)} data-testid="birlestir" />
-              <span><strong className="font-medium">Aynı kişiye giden mesajları birleştir</strong><br /><span className="text-muted-foreground">Birden fazla dairesi olan kişiye tek mesaj gider; tutarlar toplanır.</span></span></label>
+              <span><strong className="font-medium">Aynı kişiye giden mesajları birleştir</strong><br /><span className="text-muted-foreground">Birden fazla {b.kucukTekil} olan kişiye tek mesaj gider; tutarlar toplanır.</span></span></label>
             {kanal === "SMS" && <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-4" checked={sadelestir} onChange={(e) => setSadelestir(e.target.checked)} data-testid="sadelestir" />
               <span><strong className="font-medium">Türkçe karakterleri sadeleştir (tek SMS)</strong><br /><span className="text-muted-foreground">ş, ğ, ı gibi harfler SMS&apos;i kısaltır (70 karakter); sadeleştirince 160 karakter tek SMS sayılır.</span></span></label>}
           </CardContent>

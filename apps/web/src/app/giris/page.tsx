@@ -34,7 +34,7 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
       {acikKayit() && <p className="text-center text-sm" data-testid="kayit-baglanti">Hesabınız yok mu? <Link href="/kayit" className="font-semibold text-primary underline">30 gün ücretsiz başlayın</Link></p>}
       <p className="text-center text-sm text-muted-foreground">
         Giriş yaparak kişisel verilerinizin işlenmesine ilişkin metni okuduğunuzu bildirirsiniz:{" "}
-        <Link href="/giris/kvkk/aydinlatma" data-testid="giris-aydinlatma" className="font-medium text-primary underline">Kişisel verilerin işlenmesi hakkında aydınlatma metni</Link>
+        <Link href="/giris/kvkk/aydinlatma" data-testid="giris-aydinlatma" className="inline-flex min-h-11 items-center font-medium text-primary underline">Kişisel verilerin işlenmesi hakkında aydınlatma metni</Link>
       </p>
       {demoModuAcik() && <p className="text-center text-xs text-muted-foreground">DEMO · sahte veri. Gerçek SMS gönderilmez.</p>}
     </main>

@@ -25,6 +25,7 @@ async function main() {
   const ayar = {
     gecikmeYontemi: a.gecikmeYontemi, gecikmeOraniAylik: a.gecikmeOraniAylik, gecikmeBolen: a.gecikmeBolen,
     mahsupSirasi: a.mahsupSirasi, tazminatSirasi: a.tazminatSirasi, kalemSirasi: a.kalemSirasi,
+    tazminatsizKalemler: a.avansTazminat ? ["DEVIR"] : ["DEVIR", "ISLETME_AVANSI"], // P6-B (ayarDonustur ile aynı)
   } as any;
 
   const daireler = await prisma.daire.findMany({

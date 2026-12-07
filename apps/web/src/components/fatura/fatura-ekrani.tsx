@@ -1,4 +1,5 @@
 "use client";
+import { useBirim } from "@/components/birim-baglam";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
@@ -47,6 +48,7 @@ function Okunuyor() {
 }
 
 export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
+  const b = useBirim();
   const router = useRouter();
   const fl = useListe(veri.giderler, (g) => `${g.tedarikci} ${TUR_ADI[g.tur] ?? g.tur} ${g.donem}`);
   const [okunuyor, setOkunuyor] = React.useState(false);
@@ -132,7 +134,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
       try {
         const s = await faturaOnayla(form, anahtar, oku.ad, oku.taslak.alanGuven);
         if (s.tamam) {
-          setBildirim({ tur: "ok", mesaj: `${s.mesaj} Toplam ${paraBicim(s.toplamKurus ?? 0)}. Daire bakiyeleri güncellendi.`, ozet: true });
+          setBildirim({ tur: "ok", mesaj: `${s.mesaj} Toplam ${paraBicim(s.toplamKurus ?? 0)}. ${b.tekil} bakiyeleri güncellendi.`, ozet: true });
           iptal();
         } else {
           setBildirim({ tur: "hata", mesaj: s.hatalar?.length ? `${s.mesaj} ${s.hatalar.join(" ")}` : s.mesaj });
@@ -226,7 +228,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
         <Card className="mt-4">
           <CardHeader>
             <CardTitle>Dağıtım önizlemesi</CardTitle>
-            <CardDescription>Faturanın dairelere nasıl bölüneceği. Onaylamadan hiçbir bakiye değişmez.</CardDescription>
+            <CardDescription>Faturanın {b.cogulYonelme} nasıl bölüneceği. Onaylamadan hiçbir bakiye değişmez.</CardDescription>
           </CardHeader>
           <CardContent>
             <DagitimTablosu set={onizleme} anahtar={anahtar} onAnahtar={setAnahtar} fatura={tutarKurus} />
@@ -241,16 +243,16 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
         <dialog ref={dialogRef} onClose={() => setPencere(false)} aria-labelledby="fatura-onay-baslik"
           className="m-auto w-[min(92vw,30rem)] rounded-[var(--radius-card)] border border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/40">
           <div className="p-6">
-            <h2 id="fatura-onay-baslik" className="text-lg font-semibold">Faturayı dairelere dağıtın</h2>
+            <h2 id="fatura-onay-baslik" className="text-lg font-semibold">Faturayı {b.cogulYonelme} dağıtın</h2>
             <dl className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted p-4 text-sm">
               <dt className="text-muted-foreground">Tedarikçi</dt><dd className="text-right font-medium">{form.tedarikci}</dd>
               <dt className="text-muted-foreground">Tür</dt><dd className="text-right">{TUR_ADI[form.faturaTuru] ?? "-"}</dd>
               <dt className="text-muted-foreground">Son ödeme</dt><dd className="text-right tabular-nums">{form.sonOdemeTarihi ? tarihBicim(form.sonOdemeTarihi) : "-"}</dd>
               <dt className="text-muted-foreground">Dağıtım anahtarı</dt><dd className="text-right">{ANAHTAR_ADI[anahtar]}</dd>
-              <dt className="text-muted-foreground">Daire sayısı</dt><dd className="text-right tabular-nums" data-testid="onay-daire">{onizleme?.[anahtar].ozet.dahilSayisi ?? 0}</dd>
+              <dt className="text-muted-foreground">{b.tekil} sayısı</dt><dd className="text-right tabular-nums" data-testid="onay-daire">{onizleme?.[anahtar].ozet.dahilSayisi ?? 0}</dd>
               <dt className="text-muted-foreground">Toplam</dt><dd className="text-right text-lg font-semibold tabular-nums" data-testid="onay-tutar">{paraBicim(tutarKurus ?? 0)}</dd>
             </dl>
-            <p className="mt-4 text-sm text-muted-foreground">Gider kaydı oluşturulur ve her dairenin borcuna payı yazılır. Kayıtlar denetim izine işlenir; sonradan düzeltme kaydıyla geri alınabilir.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Gider kaydı oluşturulur ve her {b.tamlayan} borcuna payı yazılır. Kayıtlar denetim izine işlenir; sonradan düzeltme kaydıyla geri alınabilir.</p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => setPencere(false)}>Vazgeç</Button>
               <Button data-testid="onayi-bitir" disabled={bekliyor} onClick={onayla}>{bekliyor ? "Kaydediliyor…" : "Evet, dağıt"}</Button>
@@ -268,7 +270,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
       <YuklemeAlani onElle={elleGir} onDosya={dosyaSecildi} onOrnek={ornekSecildi} ornekler={veri.ornekler} mesgul={bekliyor} />
 
       <Card className="mt-6">
-        <CardHeader><CardTitle>Girilen faturalar</CardTitle><CardDescription>Onaylanıp dairelere dağıtılmış faturalar.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Girilen faturalar</CardTitle><CardDescription>Onaylanıp {b.cogulYonelme} dağıtılmış faturalar.</CardDescription></CardHeader>
         <CardContent>
           {veri.giderler.length === 0 ? (
             <BosDurum ikon={FileText} baslik="Henüz fatura girilmedi" aciklama="Yukarıdan fotoğraf yükleyin, elle girin ya da örnek faturayı deneyin." />

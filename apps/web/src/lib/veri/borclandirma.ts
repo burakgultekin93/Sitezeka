@@ -2,11 +2,12 @@
 // Kurallar: tek transaction; tahakkuk/fiş silinmez (IPTAL + ters fiş); otomatik plan yalnız TASLAK üretir.
 // Uygula/geri al sonrası defter motorla uzlaşır: gecikme tazminatı farkı + avans mahsup/sınıflama fişleri (daire düzeyinde).
 import type { Prisma } from "@prisma/client";
-import { agirlikliDagit, bakiyeHesapla, HesapHatasi, type Borc } from "@sitezeka/hesap";
+import { agirlikliDagit, avansTutari, bakiyeHesapla, HesapHatasi, m2BirimDagit, m2EksikBolumler, type Borc } from "@sitezeka/hesap";
 import {
   borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tersFis, type Fis,
 } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
+import { birimEtiketi } from "@/lib/birim";
 import { BUGUN, ayarDonustur, siteGetir } from "./daireler";
 import { fisDonustur } from "./cari";
 import { hazirTutarNormalle, hazirTutarPaylari, type HazirTutarSatiri } from "./borclandirma-hazir";
@@ -21,17 +22,18 @@ const INT32_MAX = 2_147_483_647;
 
 export class BorclandirmaHatasi extends Error {}
 
-export type BorcTuru = "AIDAT" | "YAKIT" | "DEMIRBAS" | "EK_BUTCE" | "DIGER";
-export type BorcYontemi = "SABIT" | "M2" | "ARSA_PAYI" | "KISI_BASI" | "ESIT" | "AIDAT_GRUBU";
+export type BorcTuru = "AIDAT" | "YAKIT" | "DEMIRBAS" | "EK_BUTCE" | "DIGER" | "ISLETME_AVANSI";
+/** M2_BIRIM (P6-B): tutarKurus = m² başına BİRİM tutar (kuruş/m²); bölüm tutarı = oran × m². M2 ise TOPLAMI m²'ye göre paylaştırır. */
+export type BorcYontemi = "SABIT" | "M2" | "M2_BIRIM" | "ARSA_PAYI" | "KISI_BASI" | "ESIT" | "AIDAT_GRUBU";
 /** Borçlandırma girdisinde geçerli yöntemler: BorcYontemi + HAZIR_TUTAR (ONAY-16; plan/otomatik aylıkta kullanılmaz). */
 export type GirdiYontemi = BorcYontemi | "HAZIR_TUTAR";
 export type BorcHedef = "TUMU" | "BLOK" | "DAIRELER";
 export type SorumluSecim = "MALIK" | "KIRACI" | "KIRACI_YOKSA_MALIK";
 
-export const BORC_TURLERI: BorcTuru[] = ["AIDAT", "YAKIT", "DEMIRBAS", "EK_BUTCE", "DIGER"];
-const YONTEMLER: GirdiYontemi[] = ["SABIT", "M2", "ARSA_PAYI", "KISI_BASI", "ESIT", "AIDAT_GRUBU", "HAZIR_TUTAR"];
+export const BORC_TURLERI: BorcTuru[] = ["AIDAT", "YAKIT", "DEMIRBAS", "EK_BUTCE", "DIGER", "ISLETME_AVANSI"];
+const YONTEMLER: GirdiYontemi[] = ["SABIT", "M2", "M2_BIRIM", "ARSA_PAYI", "KISI_BASI", "ESIT", "AIDAT_GRUBU", "HAZIR_TUTAR"];
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-const TUR_ETIKET: Record<BorcTuru, string> = { AIDAT: "aidatı", YAKIT: "yakıt borçlandırması", DEMIRBAS: "demirbaş borçlandırması", EK_BUTCE: "ek bütçe borçlandırması", DIGER: "borçlandırması" };
+const TUR_ETIKET: Record<BorcTuru, string> = { AIDAT: "aidatı", YAKIT: "yakıt borçlandırması", DEMIRBAS: "demirbaş borçlandırması", EK_BUTCE: "ek bütçe borçlandırması", DIGER: "borçlandırması", ISLETME_AVANSI: "işletme avansı" };
 
 export interface BorclandirmaGirdi {
   tur: BorcTuru;
@@ -40,7 +42,7 @@ export interface BorclandirmaGirdi {
   /** "YYYY-AA-GG"; gelecekte olabilir (ileri vade). */
   vade: string;
   yontem: GirdiYontemi;
-  /** SABIT: daire başına BİRİM tutar; M2/ARSA_PAYI/KISI_BASI/ESIT: TOPLAM tutar (kuruş artığı giderDagit kuralıyla); AIDAT_GRUBU: yok sayılır. */
+  /** SABIT: daire başına BİRİM tutar; M2_BIRIM: m² başına birim tutar (kuruş/m²); M2/ARSA_PAYI/KISI_BASI/ESIT: TOPLAM tutar (kuruş artığı giderDagit kuralıyla); AIDAT_GRUBU: yok sayılır. */
   tutarKurus: number;
   /** HAZIR_TUTAR (ONAY-16): daire başına hazır tutar listesi (sayaç/Excel); hedef otomatik DAIRELER olur. */
   dairelerTutar?: HazirTutarSatiri[];
@@ -55,6 +57,8 @@ export interface BorclandirmaGirdi {
   uygulamaTarihi?: string;
   /** Genel kurul karar no (aidat için önerilir). */
   kararNo?: string;
+  /** ISLETME_AVANSI: kaç aylık aidat tutarında (1-24). Tutar = N × aylık aidat (yöntem SABIT ya da M2_BIRIM; tutarKurus = AYLIK birim). */
+  avansAySayisi?: number;
 }
 
 export interface OnizlemeSatiri {
@@ -85,7 +89,8 @@ export interface Onizleme {
 function ayAdi(donem: string): string {
   return `${AYLAR[Number(donem.slice(5)) - 1]} ${donem.slice(0, 4)}`;
 }
-export function varsayilanAciklama(tur: BorcTuru, donem: string): string {
+export function varsayilanAciklama(tur: BorcTuru, donem: string, avansAy?: number): string {
+  if (tur === "ISLETME_AVANSI" && avansAy) return `${ayAdi(donem)} işletme avansı (${avansAy} aylık)`;
   return `${ayAdi(donem)} ${TUR_ETIKET[tur]}`;
 }
 function sonGun(yil: number, ay: number): number {
@@ -103,11 +108,15 @@ export function girdiNormalle(g: BorclandirmaGirdi): BorclandirmaGirdi {
     if (!Number.isInteger(g.tutarKurus) || g.tutarKurus <= 0) throw new BorclandirmaHatasi("Tutar kuruş cinsinden 0'dan büyük tam sayı olmalı.");
     if (g.tutarKurus > INT32_MAX) throw new BorclandirmaHatasi("Tutar üst sınırı aşıyor (en çok 21.474.836,47 TL).");
   }
+  if (g.tur === "ISLETME_AVANSI") {
+    if (g.yontem !== "SABIT" && g.yontem !== "M2_BIRIM") throw new BorclandirmaHatasi("İşletme avansı yalnız sabit tutar ya da m² başına tutar yöntemiyle girilir.");
+    if (!Number.isInteger(g.avansAySayisi) || g.avansAySayisi! < 1 || g.avansAySayisi! > 24) throw new BorclandirmaHatasi("Avans kaç aylık aidat tutarında olacak? (1-24 arası tam sayı)");
+  } else if (g.avansAySayisi !== undefined) throw new BorclandirmaHatasi("Ay sayısı yalnız işletme avansında kullanılır.");
   if (g.yontem === "AIDAT_GRUBU" && g.tur !== "AIDAT") throw new BorclandirmaHatasi("Aidat grubu yöntemi yalnız AIDAT türünde kullanılabilir.");
   if (!["TUMU", "BLOK", "DAIRELER"].includes(g.hedef)) throw new BorclandirmaHatasi("Hedef TUMU, BLOK ya da DAIRELER olmalı.");
   if (!["MALIK", "KIRACI", "KIRACI_YOKSA_MALIK"].includes(g.sorumlu)) throw new BorclandirmaHatasi("Sorumlu MALIK, KIRACI ya da KIRACI_YOKSA_MALIK olmalı.");
   if (g.uygulamaTarihi !== undefined && g.uygulamaTarihi !== "" && !gecerliTarih(g.uygulamaTarihi)) throw new BorclandirmaHatasi("Uygulama tarihi geçerli bir tarih olmalı.");
-  const aciklama = (g.aciklama ?? "").trim().slice(0, 200) || varsayilanAciklama(g.tur, g.donem);
+  const aciklama = (g.aciklama ?? "").trim().slice(0, 200) || varsayilanAciklama(g.tur, g.donem, g.avansAySayisi);
   return {
     tur: g.tur, donem: g.donem, vade: g.vade, yontem: g.yontem,
     tutarKurus: g.yontem === "AIDAT_GRUBU" || g.yontem === "HAZIR_TUTAR" ? 0 : g.tutarKurus, hedef: g.hedef,
@@ -115,6 +124,7 @@ export function girdiNormalle(g: BorclandirmaGirdi): BorclandirmaGirdi {
     ...(g.hedef === "BLOK" ? { blokIds: [...new Set(g.blokIds ?? [])] } : {}),
     ...(g.hedef === "DAIRELER" ? { dairelerIds: [...new Set(g.dairelerIds ?? [])] } : {}),
     aciklama, sorumlu: g.sorumlu,
+    ...(g.tur === "ISLETME_AVANSI" ? { avansAySayisi: g.avansAySayisi } : {}),
     ...(g.uygulamaTarihi ? { uygulamaTarihi: g.uygulamaTarihi } : {}),
     ...(g.kararNo?.trim() ? { kararNo: g.kararNo.trim().slice(0, 60) } : {}),
   };
@@ -126,10 +136,11 @@ const UI_YONTEM = (y: string): BorcYontemi => (y === "GRUP" ? "AIDAT_GRUBU" : (y
 // ---------------------------------------------------------------- önizleme (saf hesap + okuma)
 async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: BorclandirmaGirdi, bugun: string, haricIslemId?: string): Promise<Onizleme> {
   const girdi = girdiNormalle(ham);
-  const [ayar, daireler, cariler] = await Promise.all([
+  const [ayar, daireler, cariler, site] = await Promise.all([
     c.siteAyar.findUniqueOrThrow({ where: { siteId } }),
     c.daire.findMany({ where: { siteId }, include: { blok: true, aidatGrubu: true } }),
     c.cariHesap.findMany({ where: { siteId, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] }, aktif: true, kapanis: null, daireId: { not: null } } }),
+    c.site.findUniqueOrThrow({ where: { id: siteId }, select: { birimAdi: true } }),
   ]);
   const kod = (d: (typeof daireler)[number]) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
   const sirali = [...daireler].sort((a, b) => (a.blok.ad === b.blok.ad ? Number(a.no) - Number(b.no) : a.blok.ad < b.blok.ad ? -1 : 1));
@@ -160,6 +171,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
   }
   if (hedefler.length === 0) throw new BorclandirmaHatasi("Borçlandırılacak daire yok.");
 
+  const birimAdiKucuk = birimEtiketi(site).kucukTekil;
   // Dağıtım
   let paylar: number[];
   try {
@@ -169,6 +181,15 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
       paylar = hedefler.map((d) => d.aidatGrubu?.tutarKurus ?? 0);
     } else if (girdi.yontem === "HAZIR_TUTAR") {
       paylar = hazirTutarPaylari(hedefler.map(kod), girdi.dairelerTutar ?? [], BorclandirmaHatasi);
+    } else if (girdi.yontem === "M2_BIRIM") {
+      // P6-B: m² başına birim fiyat. m²'si 0/boş bölüm varsa borçlandırma ENGELLENİR (sessizce 0 yazılmaz).
+      const eksik = m2EksikBolumler(hedefler.map((d) => ({ id: kod(d), m2: d.m2 })));
+      if (eksik.length) {
+        engeller.push(`m² girilmemiş ${birimAdiKucuk} (${eksik.length}): ${eksik.join(", ")}. Önce Daireler ekranında m² girin; sonra borçlandırın.`);
+        paylar = hedefler.map(() => 0);
+      } else {
+        paylar = m2BirimDagit(girdi.tutarKurus, hedefler.map((d) => ({ id: kod(d), m2: d.m2 }))).map((p) => p.payKurus);
+      }
     } else if ((girdi.yontem === "ARSA_PAYI" || girdi.yontem === "M2") && hedefler.some((d) => (girdi.yontem === "ARSA_PAYI" ? d.arsaPayi : d.m2) <= 0)) {
       // Kurulumda "arsa payı sonra" seçildiyse paylar 0'dır: eksik veriyle dağıtmak girilmiş dairelere fazla borç yazar. Engellenir.
       const alanAd = girdi.yontem === "ARSA_PAYI" ? "Arsa payı" : "m²";
@@ -182,6 +203,8 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
         girdi.yontem,
       ).map((p) => p.payKurus);
     }
+    // P6-B: işletme avansı = N × aylık aidat (aylık bölüm tutarı kuruşa yuvarlanmış; sabit ya da m² başına)
+    if (girdi.tur === "ISLETME_AVANSI") paylar = paylar.map((p) => avansTutari(p, girdi.avansAySayisi!));
   } catch (e) {
     if (e instanceof HesapHatasi) throw new BorclandirmaHatasi(`Dağıtım hesaplanamadı: ${e.message}`);
     throw e;
@@ -223,7 +246,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
   if (satirlar.length === 0 && engeller.length === 0) engeller.push("Borçlandırılacak tutar yok.");
 
   const toplam = satirlar.reduce((s, x) => s + x.tutarKurus, 0);
-  if (girdi.yontem !== "SABIT" && girdi.yontem !== "AIDAT_GRUBU" && girdi.yontem !== "HAZIR_TUTAR" && sifir.length === 0 && cariYok.length === 0 && kiraciYok.length === 0 && toplam !== girdi.tutarKurus)
+  if (girdi.yontem !== "SABIT" && girdi.yontem !== "M2_BIRIM" && girdi.yontem !== "AIDAT_GRUBU" && girdi.yontem !== "HAZIR_TUTAR" && sifir.length === 0 && cariYok.length === 0 && kiraciYok.length === 0 && toplam !== girdi.tutarKurus)
     engeller.push(`Dağıtım toplamı (${toplam}) girilen tutarla (${girdi.tutarKurus}) uyuşmuyor.`);
 
   const mukerrerDaireler = satirlar.filter((x) => x.mukerrer).map((x) => x.daireKod);
@@ -239,6 +262,10 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
 
   if (girdi.vade < `${girdi.donem}-01`) uyarilar.push("Vade, dönemin başlangıcından önce.");
   if (girdi.vade < bugun) uyarilar.push("Vade geçmiş: gecikme tazminatı uygulandığında hemen işlemeye başlar.");
+  if (girdi.tur === "ISLETME_AVANSI") {
+    uyarilar.push(`Avans aidattan ayrı kalemde izlenir. Gecikme tazminatı: ${ayar.avansTazminat ? "işler (site ayarı)" : "işlemez (varsayılan)"}. Avans iadesi/mahsubu bu sürümde yok.`);
+    if (!girdi.kararNo) uyarilar.push("İşletme avansı genel kurul kararına/işletme projesine dayanmalı; karar no girilmedi.");
+  }
   if (girdi.tur === "AIDAT" && !girdi.kararNo) uyarilar.push("Aidat tutarı genel kurul kararına/işletme projesine dayanmalı; karar no girilmedi.");
   const kilit = ayar.kilitTarihi ? iso(ayar.kilitTarihi) : null;
   const uygTarih = girdi.uygulamaTarihi && girdi.uygulamaTarihi <= bugun ? girdi.uygulamaTarihi : bugun;
@@ -338,14 +365,14 @@ export interface UygulaSonuc {
   uyarilar: string[];
 }
 
-const KALEM_AD: Record<string, string> = { AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", EK_BUTCE: "Ek bütçe", DIGER: "Diğer" };
+const KALEM_AD: Record<string, string> = { ISLETME_AVANSI: "İşletme avansı", AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", EK_BUTCE: "Ek bütçe", DIGER: "Diğer" };
 
 async function islemKaydiYaz(tx: Istemci, siteId: string, o: Onizleme, durum: "TASLAK" | "ZAMANLANDI" | "UYGULANDI", uygTarih: string, planId?: string, mevcutId?: string) {
   const g = o.girdi;
   const veri = {
     ad: g.aciklama, kalem: g.tur, yontem: DB_YONTEM(g.yontem) as never, donem: g.donem,
-    toplamKurus: g.yontem === "SABIT" || g.yontem === "AIDAT_GRUBU" || g.yontem === "HAZIR_TUTAR" ? o.toplamKurus : g.tutarKurus,
-    birimKurus: g.yontem === "SABIT" ? g.tutarKurus : null,
+    toplamKurus: g.yontem === "SABIT" || g.yontem === "M2_BIRIM" || g.yontem === "AIDAT_GRUBU" || g.yontem === "HAZIR_TUTAR" ? o.toplamKurus : g.tutarKurus,
+    birimKurus: g.yontem === "SABIT" || g.yontem === "M2_BIRIM" ? g.tutarKurus : null,
     vade: gun(g.vade), sorumluKural: g.sorumlu, kapsam: JSON.stringify({ surum: 1, girdi: g }), durum, uygulamaTarihi: gun(uygTarih), kararNo: g.kararNo ?? null,
   };
   if (mevcutId) return tx.borclandirmaIslem.update({ where: { id: mevcutId }, data: veri });

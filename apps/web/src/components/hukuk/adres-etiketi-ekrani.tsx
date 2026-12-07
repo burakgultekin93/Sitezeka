@@ -1,4 +1,5 @@
 "use client";
+import { useBirim } from "@/components/birim-baglam";
 import * as React from "react";
 import { AlertTriangle, CheckCircle2, Printer, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const YAZDIR_CSS = `
 `;
 
 export function AdresEtiketiEkrani({ daireler, ilkSecim }: { daireler: EtiketDaire[]; ilkSecim: string[] }) {
+  const b = useBirim();
   const [mod, setMod] = React.useState<Mod>("SECILI");
   const [secili, setSecili] = React.useState<Set<string>>(new Set(ilkSecim));
   const [blok, setBlok] = React.useState(daireler[0]?.blok ?? "A");
@@ -46,7 +48,7 @@ export function AdresEtiketiEkrani({ daireler, ilkSecim }: { daireler: EtiketDai
   const onizle = React.useCallback((m: Mod = mod) => basla(async () => {
     setHata(null); setMesaj(null);
     const s: EtiketSecimi = { muhatap, ...(m === "SECILI" ? { daireler: [...secili] } : m === "BLOK" ? { blok } : m === "BORCLU" ? { borclu: true } : {}) };
-    if (m === "SECILI" && secili.size === 0) { setVeri(null); return setHata("Önce en az bir daire seçin."); }
+    if (m === "SECILI" && secili.size === 0) { setVeri(null); return setHata(`Önce en az bir ${b.kucukTekil} seçin.`); }
     const r = await adresEtiketiGetir(s, { sutun: Number(sutun) || undefined, satir: Number(satir) || undefined });
     if (!r.ok) { setVeri(null); return setHata(r.hata); }
     setSecim(s); setVeri(r.veri);
@@ -73,7 +75,7 @@ export function AdresEtiketiEkrani({ daireler, ilkSecim }: { daireler: EtiketDai
       <section aria-labelledby="secim-baslik" className="rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-card print:hidden">
         <h2 id="secim-baslik" className="text-base font-semibold">Kimlere etiket basılsın?</h2>
         <div role="radiogroup" aria-label="Seçim biçimi" className="mt-3 flex flex-wrap gap-2">
-          {([["SECILI", "Seçtiğim daireler"], ["TUM", "Tüm daireler"], ["BLOK", "Bir blok"], ["BORCLU", "Borcu geciken daireler"]] as const).map(([k, ad]) => (
+          {([["SECILI", `Seçtiğim {b.kucukCogul}`], ["TUM", `Tüm {b.kucukCogul}`], ["BLOK", "Bir blok"], ["BORCLU", `Borcu geciken {b.kucukCogul}`]] as const).map(([k, ad]) => (
             <button key={k} type="button" role="radio" aria-checked={mod === k} data-testid={`etiket-mod-${k}`} onClick={() => { setMod(k); setVeri(null); }}
               className={cn("h-11 rounded-lg border px-4 text-sm font-medium", mod === k ? "border-primary bg-primary-soft text-primary" : "border-border hover:bg-muted")}>{ad}</button>
           ))}
@@ -83,7 +85,7 @@ export function AdresEtiketiEkrani({ daireler, ilkSecim }: { daireler: EtiketDai
         )}
         {mod === "SECILI" && (
           <div className="mt-4 space-y-3" data-testid="etiket-daire-secimi">
-            <p className="text-sm text-muted-foreground"><span data-testid="etiket-secili-adet">{secili.size}</span> daire seçili.</p>
+            <p className="text-sm text-muted-foreground"><span data-testid="etiket-secili-adet">{secili.size}</span> {b.kucukTekil} seçili.</p>
             {bloklar.map((b) => (
               <fieldset key={b} className="rounded-lg border border-border p-3">
                 <legend className="px-1 text-sm font-medium">{b} Blok</legend>
@@ -101,13 +103,13 @@ export function AdresEtiketiEkrani({ daireler, ilkSecim }: { daireler: EtiketDai
         )}
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm font-medium">Kime yazılsın
-            <Select value={muhatap} onChange={(e) => { setMuhatap(e.target.value as "MALIK" | "KIRACI"); setVeri(null); }} data-testid="etiket-muhatap"><option value="MALIK">Daire sahibi (malik)</option><option value="KIRACI">Kiracı</option></Select>
+            <Select value={muhatap} onChange={(e) => { setMuhatap(e.target.value as "MALIK" | "KIRACI"); setVeri(null); }} data-testid="etiket-muhatap"><option value="MALIK">{b.tekil} sahibi (malik)</option><option value="KIRACI">Kiracı</option></Select>
           </label>
           <label className="grid gap-1 text-sm font-medium">Sütun<Input inputMode="numeric" className="w-20" value={sutun} onChange={(e) => { setSutun(e.target.value.replace(/\D/g, "")); setVeri(null); }} /></label>
           <label className="grid gap-1 text-sm font-medium">Satır<Input inputMode="numeric" className="w-20" value={satir} onChange={(e) => { setSatir(e.target.value.replace(/\D/g, "")); setVeri(null); }} /></label>
           <Button onClick={() => onizle()} disabled={bekliyor} data-testid="etiket-onizle"><Tag /> Önizle</Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">Etikete yalnızca ad, blok/daire ve site adresi basılır; telefon, T.C. kimlik no ve borç tutarı basılmaz. Varsayılan: A4, 3 sütun × 8 satır.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Etikete yalnızca ad, blok/{b.kucukTekil} ve site adresi basılır; telefon, T.C. kimlik no ve borç tutarı basılmaz. Varsayılan: A4, 3 sütun × 8 satır.</p>
       </section>
 
       {hata && <p role="alert" data-testid="etiket-hata" className="mt-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text print:hidden"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{hata}</p>}
@@ -126,12 +128,12 @@ export function AdresEtiketiEkrani({ daireler, ilkSecim }: { daireler: EtiketDai
           </div>
           {veri.eksik.length > 0 && (
             <div role="note" data-testid="etiket-eksik" className="mb-3 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text print:hidden">
-              <p className="font-semibold">{veri.eksik.length} daire için etiket basılmayacak:</p>
+              <p className="font-semibold">{veri.eksik.length} {b.kucukTekil} için etiket basılmayacak:</p>
               <ul className="mt-1 list-disc pl-5">{veri.eksik.map((e) => <li key={e.daireKod}><strong>{e.daireKod}</strong>: {e.neden}</li>)}</ul>
             </div>
           )}
           {veri.etiketler.length === 0 ? (
-            <BosDurum ikon={Tag} baslik="Basılacak etiket yok" aciklama="Seçtiğiniz dairelerde etiket için gerekli kayıt bulunamadı. Seçimi değiştirin." />
+            <BosDurum ikon={Tag} baslik="Basılacak etiket yok" aciklama={`Seçtiğiniz ${b.kucukCogul} için etiket hazırlamak gereken kayıt bulunamadı. Seçimi değiştirin.`} />
           ) : (
             <div className="etiket-alani overflow-x-auto rounded-lg bg-muted p-3 print:overflow-visible print:bg-transparent print:p-0">
               <p className="sr-only">Yazdırma önizlemesi, {sayfalar.length} sayfa</p>

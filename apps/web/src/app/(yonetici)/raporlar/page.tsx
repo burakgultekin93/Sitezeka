@@ -2,11 +2,14 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { Card } from "@/components/ui/card";
+import { birimEtiketi, birimMetni } from "@/lib/birim";
+import { siteGetir } from "@/lib/veri/daireler";
 import { RAPOR_GRUPLARI } from "@/components/rapor/rapor-katalog";
 
 export const dynamic = "force-dynamic";
 
-export default function RaporlarSayfasi() {
+export default async function RaporlarSayfasi() {
+  const b = birimEtiketi(await siteGetir());
   return (
     <>
       <SayfaBasligi baslik="Raporlar" aciklama="Bir rapor seçin, dönemi belirleyin; Excel'e aktarın ya da yazdırın. Tüm rakamlar defterden gelir, elle girilmez." />
@@ -22,7 +25,7 @@ export default function RaporlarSayfasi() {
                       <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><r.ikon className="size-5" aria-hidden /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-semibold">{r.ad}</span>
-                        <span className="mt-0.5 block text-sm text-muted-foreground">{r.aciklama}</span>
+                        <span className="mt-0.5 block text-sm text-muted-foreground">{birimMetni(r.aciklama, b)}</span>
                       </span>
                       <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden />
                     </Card>

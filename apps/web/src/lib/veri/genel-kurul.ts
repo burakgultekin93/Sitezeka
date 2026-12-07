@@ -1,3 +1,4 @@
+import { nisapAyari } from "./genel-kurul-ayar";
 import { nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { demoModuAcik } from "@/lib/oturum-imza";
@@ -80,8 +81,8 @@ export const motorOylari = (o: OySatiri[]): Oy[] => o.map((x) => ({ gundemId: x.
 
 /** Hazirun/nisap durumu. katilimlar verilmezse DB'deki mevcut toplantıdan okunur. */
 export async function hazirunDurumu(katilimlar?: KatilimSatiri[], oylar?: OySatiri[]): Promise<NisapSonucu> {
-  const [m, t] = await Promise.all([malikListesi(), toplantiGetir()]);
-  return nisapHesapla(motorDaireleri(m), motorKatilimlari(katilimlar ?? t.katilimlar), motorOylari(oylar ?? t.oylar), {}, {
+  const [m, t, nAyar] = await Promise.all([malikListesi(), toplantiGetir(), nisapAyari()]);
+  return nisapHesapla(motorDaireleri(m), motorKatilimlari(katilimlar ?? t.katilimlar), motorOylari(oylar ?? t.oylar), nAyar, {
     sira: 1, gundem: t.gundem.map((g) => ({ id: g.id, nisapTuru: g.nisapTuru })),
   });
 }

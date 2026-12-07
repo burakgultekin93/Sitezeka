@@ -5,7 +5,8 @@ import { KeyRound } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { LinkButton } from "@/components/ui/button";
-import { daireleriGetir } from "@/lib/veri/daireler";
+import { daireleriGetir, siteGetir } from "@/lib/veri/daireler";
+import { birimEtiketi } from "@/lib/birim";
 
 export const dynamic = "force-dynamic";
 
@@ -14,13 +15,15 @@ export default async function SakinGiris({ searchParams }: { searchParams: Promi
   const b = await aktifBaglam();
   if (b.roller.includes("SAKIN") && !b.roller.includes("YONETICI")) redirect(b.daireKod ? `/sakin/${encodeURIComponent(b.daireKod)}` : "/giris"); // sakin daire listesini göremez
   const daireler = await daireleriGetir();
+  const birim = birimEtiketi(await siteGetir());
+  const varsayilan = birim.tekil === "Daire";
   const bloklar = [...new Set(daireler.map((d) => d.blok))];
   const secili = bloklar.find((b) => b === blok);
   const liste = daireler.filter((d) => d.blok === secili);
 
   return (
     <>
-      <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">Dairenizi seçin</h1><YardimDugmesi yol="/sakin" /></div>
+      <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">{varsayilan ? "Dairenizi seçin" : `${birim.tekil} seçin`}</h1><YardimDugmesi yol="/sakin" /></div>
       <p className="mt-1 text-muted-foreground">Borcunuzu, ödemelerinizi ve paranızın nereye gittiğini görün.</p>
 
       <h2 className="mt-6 text-sm font-semibold">1. Bloğunuz</h2>
@@ -34,8 +37,8 @@ export default async function SakinGiris({ searchParams }: { searchParams: Promi
 
       {secili && (
         <>
-          <h2 className="mt-6 text-sm font-semibold">2. Daireniz</h2>
-          <nav aria-label="Daire seçimi" className="mt-2 grid grid-cols-4 gap-2">
+          <h2 className="mt-6 text-sm font-semibold">2. {varsayilan ? "Daireniz" : birim.tekil}</h2>
+          <nav aria-label={`${birim.tekil} seçimi`} className="mt-2 grid grid-cols-4 gap-2">
             {liste.map((d) => (
               <LinkButton key={d.id} href={`/sakin/${d.id}`} variant="outline" className="h-14 text-base font-semibold">
                 {d.id}

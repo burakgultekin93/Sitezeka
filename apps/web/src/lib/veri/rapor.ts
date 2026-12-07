@@ -8,6 +8,7 @@ import {
 import { db } from "@/lib/db";
 import { fisDonustur } from "./cari";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
+import { birimEtiketi, birimMetni } from "@/lib/birim";
 import { surumluOnbellek } from "./surum-onbellek";
 
 export const RAPOR_TURLERI = [
@@ -108,7 +109,16 @@ async function toplantiSayilari(baslangic: string, bitis: string): Promise<{ gk:
 }
 
 /** Dönem hataları (ters aralık vb.) MuhasebeHatasi olarak fırlar. */
+/** BT-1 Aşama 2: rapor başlıkları, sütun adları ve açıklamalar site birim adına ("İşyeri") çevrilir. Hesap/veri değişmez; "Daire" sitede aynen. */
 export async function raporGetir(tur: RaporTuru, s: RaporSecenek, kaynak?: RaporVeriKaynagi): Promise<Rapor> {
+  const r = await raporGetirHam(tur, s, kaynak);
+  const b = birimEtiketi(await siteGetir());
+  if (b.tekil === "Daire") return r;
+  const m = (x: string) => birimMetni(x, b);
+  return { ...r, baslik: m(r.baslik), sutunlar: r.sutunlar.map((c) => ({ ...c, ad: m(c.ad) })), dipnotlar: r.dipnotlar.map(m), ...(r.aciklama ? { aciklama: r.aciklama.map(m) } : {}) };
+}
+
+async function raporGetirHam(tur: RaporTuru, s: RaporSecenek, kaynak?: RaporVeriKaynagi): Promise<Rapor> {
   const k = kaynak ?? (await raporBaglamiKur());
   const b = k.baglam;
   const d = { baslangic: s.baslangic, bitis: s.bitis };

@@ -188,7 +188,8 @@ async function main() {
     const ekle = ok(await KA.kullaniciEkle({ ad: "Sahte Kullanıcı", telefon: "0555 000 00 95", eposta: "sahte.kullanici@ornek.test", rol: "KULLANICI" }), "ekle");
     assert.ok(ekle.kullanici.etkinIzinler.includes("talep.olustur"));
     red(await KA.kullaniciEkle({ ad: "Aynı Telefon", telefon: "05550000095", rol: "KULLANICI" }), /zaten kayıtlı/, "mükerrer telefon");
-    red(await KA.kullaniciEkle({ ad: "Yönetici 2", telefon: "05550000096", rol: "YONETICI" }), /atanamaz/, "ikinci yönetici v2");
+    // P6-B: YONETICI artık atanabilir (ayrıntı scripts/p6b-duman.ts); SAKIN yalnız davet akışıyla eklenir.
+    red(await KA.kullaniciEkle({ ad: "Sakin X", telefon: "05550000096", rol: "SAKIN" }), /atanamaz/, "SAKIN buradan atanamaz");
     red(await KA.kullaniciEkle({ ad: "X", telefon: "123", rol: "KULLANICI" }), /geçersiz|2-100/, "geçersiz girdi");
     // izin VER/KALDIR
     const yeniId = ekle.kullanici.id;
@@ -211,7 +212,7 @@ async function main() {
     // rol ata, pasifleştir
     yonetici();
     const r = ok(await KA.kullaniciRolAta(yeniId, "DENETCI")).kullanici; assert.deepEqual(r.roller, ["DENETCI"]);
-    red(await KA.kullaniciRolAta(yon.id, "DENETCI"), /Yöneticinin rolü/, "yönetici rolü değişmez");
+    red(await KA.kullaniciRolAta(yon.id, "DENETCI"), /en az bir aktif yönetici/, "tek yönetici düşürülemez");
     const p = ok(await KA.kullaniciPasiflestir(yeniId)).kullanici; assert.equal(p.aktif, false);
     assert.equal((await db.kullanici.count({ where: { id: yeniId } })), 1, "silinmedi");
     red((await O.kodGonder("05550000095")) as never as R & { hata?: string }, /aktif bir kullanıcı yok/, "pasif kullanıcı girişi");

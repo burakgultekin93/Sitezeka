@@ -21,7 +21,7 @@ export function ListeCubugu({ yol, q, korunan = {}, aramaYer = "Ara…", excel, 
           <input name="q" defaultValue={q} placeholder={aramaYer} data-testid="liste-ara" className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm" />
         </label>
         <Button type="submit" size="sm" className="h-11">Ara</Button>
-        {q && <LinkButton href={adresYap(yol, korunan, {})} variant="ghost" size="sm">Temizle</LinkButton>}
+        {q && <LinkButton href={adresYap(yol, korunan, {})} variant="ghost" size="sm" className="max-sm:h-11">Temizle</LinkButton>}
       </form>
       {children}
       <ExcelYazdir istek={excel} />
@@ -38,13 +38,13 @@ export function Sayfalama({ yol, korunan = {}, s }: { yol: string; korunan?: Rec
       <div className="flex flex-wrap items-center gap-1">
         <span className="mr-1 text-muted-foreground">Sayfa başına</span>
         {ADET_SECENEKLERI.map((a) => (
-          <LinkButton key={a} href={adresYap(yol, korunan, { adet: String(a), sayfa: undefined })} size="sm" variant={a === s.adet ? "default" : "outline"} aria-current={a === s.adet ? "true" : undefined}>{a}</LinkButton>
+          <LinkButton key={a} href={adresYap(yol, korunan, { adet: String(a), sayfa: undefined })} size="sm" className="max-sm:h-11" variant={a === s.adet ? "default" : "outline"} aria-current={a === s.adet ? "true" : undefined}>{a}</LinkButton>
         ))}
         {s.sayfaSayisi > 1 && (
           <>
-            {s.sayfa > 1 ? <LinkButton href={git(s.sayfa - 1)} size="sm" variant="outline">‹ Önceki</LinkButton> : null}
+            {s.sayfa > 1 ? <LinkButton href={git(s.sayfa - 1)} size="sm" className="max-sm:h-11" variant="outline">‹ Önceki</LinkButton> : null}
             <span className="px-2" aria-current="page">{s.sayfa} / {s.sayfaSayisi}</span>
-            {s.sayfa < s.sayfaSayisi ? <LinkButton href={git(s.sayfa + 1)} size="sm" variant="outline">Sonraki ›</LinkButton> : null}
+            {s.sayfa < s.sayfaSayisi ? <LinkButton href={git(s.sayfa + 1)} size="sm" className="max-sm:h-11" variant="outline">Sonraki ›</LinkButton> : null}
           </>
         )}
       </div>

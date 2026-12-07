@@ -1,4 +1,5 @@
 "use client";
+import { useBirim } from "@/components/birim-baglam";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
@@ -20,6 +21,7 @@ function Hata({ metin }: { metin: string | null }) {
 
 /** Yeni dosya (satir yok) ya da düzenleme (satir var). Yalnız yönetici görür; sunucu yine de yetkiyi doğrular. */
 export function IcraDosyaFormu({ satir, avukatlar, daireler, bugun }: { satir?: IcraDosyaSatiri; avukatlar: AvukatKaydi[]; daireler: string[]; bugun: string }) {
+  const b = useBirim();
   const router = useRouter();
   const [acik, setAcik] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
@@ -60,7 +62,7 @@ export function IcraDosyaFormu({ satir, avukatlar, daireler, bugun }: { satir?: 
           <p className="text-sm text-muted-foreground">Bu yalnızca takip kaydıdır; icra takibini avukatınız başlatır. Kalan borç otomatik hesaplanır, buraya yazılmaz.</p>
           {!duzenle && (
             <>
-              <label className="grid gap-1 text-sm font-medium">Daire<Select value={daire} onChange={(e) => setDaire(e.target.value)} data-testid="icra-daire">{daireler.map((d) => <option key={d} value={d}>{d}</option>)}</Select></label>
+              <label className="grid gap-1 text-sm font-medium">{b.tekil}<Select value={daire} onChange={(e) => setDaire(e.target.value)} data-testid="icra-daire">{daireler.map((d) => <option key={d} value={d}>{d}</option>)}</Select></label>
               <label className="grid gap-1 text-sm font-medium">Açılış tarihi<TarihAlani value={acilis} onChange={(e) => setAcilis(e.target.value)} /></label>
             </>
           )}

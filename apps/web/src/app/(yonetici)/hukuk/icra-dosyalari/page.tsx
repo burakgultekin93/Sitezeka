@@ -9,7 +9,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { AvukatYonetimi, IcraDosyaFormu } from "@/components/hukuk/icra-formlari";
 import { icraDosyalariGetir } from "@/lib/veri/icra-actions";
-import { BUGUN, daireleriGetir } from "@/lib/veri/daireler";
+import { birimEtiketi } from "@/lib/birim";
+import { BUGUN, daireleriGetir, siteGetir } from "@/lib/veri/daireler";
 import { yetkiMesaji } from "@/lib/oturum";
 import { tarihBicim } from "@/lib/format";
 import type { IcraDurumu } from "@/lib/veri/icra";
@@ -17,7 +18,8 @@ import type { IcraDurumu } from "@/lib/veri/icra";
 export const dynamic = "force-dynamic";
 const DURUM: Record<IcraDurumu, { ad: string; tone: "warning" | "neutral" | "success" }> = { ACIK: { ad: "Açık", tone: "warning" }, KAPANDI: { ad: "Kapandı", tone: "success" }, IPTAL: { ad: "İptal", tone: "neutral" } };
 
-export default async function Sayfa({ searchParams }: { searchParams: Promise<{ avukat?: string; durum?: string; q?: string }> }) {
+export default async function Sayfa({ searchParams }: { searchParams: Promise<{ avukat?: string; durum?: string; q?: string }> }) {  const b = birimEtiketi(await siteGetir());
+
   const sp = await searchParams;
   const durum = (["ACIK", "KAPANDI", "IPTAL"] as const).find((d) => d === sp.durum);
   const q = sp.q?.trim() || undefined;
@@ -57,7 +59,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
               <Select name="durum" defaultValue={durum ?? ""} data-testid="icra-durum-filtre"><option value="">Tümü</option><option value="ACIK">Açık</option><option value="KAPANDI">Kapandı</option><option value="IPTAL">İptal</option></Select>
             </label>
             <label className="grid gap-1 text-sm font-medium">Ara
-              <input name="q" defaultValue={q ?? ""} placeholder="Daire (B-3) ya da dosya no" data-testid="icra-ara" className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
+              <input name="q" defaultValue={q ?? ""} placeholder={`{b.tekil} (B-3) ya da dosya no`} data-testid="icra-ara" className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
             </label>
             <Button type="submit" data-testid="icra-filtrele">Filtrele</Button>
             {filtreli && <LinkButton href="/hukuk/icra-dosyalari" variant="ghost">Temizle</LinkButton>}
@@ -65,12 +67,12 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
           {r.liste.satirlar.length === 0 ? (
             filtreli
               ? <BosDurum ikon={Gavel} baslik="Bu filtreye uyan dosya yok" aciklama="Filtreyi değiştirin ya da temizleyin." eylem={{ href: "/hukuk/icra-dosyalari", etiket: "Filtreyi temizle" }} />
-              : <BosDurum ikon={Gavel} baslik="Henüz icra dosyası yok" aciklama="Avukata verdiğiniz dosyaları buraya kaydederek kalan borcu izleyin. Önce borçlu daireleri Hukuk işlemleri ekranında görebilirsiniz." eylem={{ href: "/hukuk", etiket: "Hukuk işlemleri" }} />
+              : <BosDurum ikon={Gavel} baslik="Henüz icra dosyası yok" aciklama={`Avukata verdiğiniz dosyaları buraya kaydederek kalan borcu izleyin. Önce borçlu ${b.kucukCogul} Hukuk işlemleri ekranında görebilirsiniz.`} eylem={{ href: "/hukuk", etiket: "Hukuk işlemleri" }} />
           ) : (
             <Card className="overflow-hidden">
               <Table>
                 <caption className="sr-only">İcra dosyaları</caption>
-                <THead><TR className="hover:bg-transparent"><TH>Daire</TH><TH>Dosya no</TH><TH className="hidden md:table-cell">Malik</TH><TH>Avukat</TH><TH className="hidden lg:table-cell">Açılış</TH><TH>Durum</TH><TH align="right" className="hidden lg:table-cell">Takip tutarı</TH><TH align="right">Kalan borç</TH>{yazabilir && <TH className="w-28"><span className="sr-only">İşlem</span></TH>}</TR></THead>
+                <THead><TR className="hover:bg-transparent"><TH>{b.tekil}</TH><TH>Dosya no</TH><TH className="hidden md:table-cell">Malik</TH><TH>Avukat</TH><TH className="hidden lg:table-cell">Açılış</TH><TH>Durum</TH><TH align="right" className="hidden lg:table-cell">Takip tutarı</TH><TH align="right">Kalan borç</TH>{yazabilir && <TH className="w-28"><span className="sr-only">İşlem</span></TH>}</TR></THead>
                 <TBody>
                   {r.liste.satirlar.map((s) => (
                     <TR key={s.id} data-testid="icra-satir" data-daire={s.daireKod}>

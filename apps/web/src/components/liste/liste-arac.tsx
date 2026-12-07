@@ -64,11 +64,11 @@ export function ListeAltBilgi({ liste, toplamlar }: { liste: ListeKurgusu<unknow
         <p className="text-muted-foreground" data-testid="sayfalama-ozet">{liste.toplam} kayıttan {liste.ilk}–{liste.son} gösteriliyor</p>
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-1 text-muted-foreground">Sayfa başına</span>
-          {ADET_SECENEKLERI.map((a) => <Button key={a} type="button" size="sm" variant={a === liste.adet ? "default" : "outline"} onClick={() => liste.setAdet(a)}>{a}</Button>)}
+          {ADET_SECENEKLERI.map((a) => <Button key={a} type="button" size="sm" className="max-sm:h-11" variant={a === liste.adet ? "default" : "outline"} onClick={() => liste.setAdet(a)}>{a}</Button>)}
           {liste.sayfaSayisi > 1 && (<>
-            <Button type="button" size="sm" variant="outline" disabled={liste.sayfa <= 1} onClick={() => liste.setSayfa(liste.sayfa - 1)}>‹ Önceki</Button>
+            <Button type="button" size="sm" className="max-sm:h-11" variant="outline" disabled={liste.sayfa <= 1} onClick={() => liste.setSayfa(liste.sayfa - 1)}>‹ Önceki</Button>
             <span className="px-2" aria-current="page">{liste.sayfa} / {liste.sayfaSayisi}</span>
-            <Button type="button" size="sm" variant="outline" disabled={liste.sayfa >= liste.sayfaSayisi} onClick={() => liste.setSayfa(liste.sayfa + 1)}>Sonraki ›</Button>
+            <Button type="button" size="sm" className="max-sm:h-11" variant="outline" disabled={liste.sayfa >= liste.sayfaSayisi} onClick={() => liste.setSayfa(liste.sayfa + 1)}>Sonraki ›</Button>
           </>)}
         </div>
       </nav>

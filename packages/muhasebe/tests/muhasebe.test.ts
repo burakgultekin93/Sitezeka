@@ -13,12 +13,13 @@ const topla = (a: { payKurus: number }[]) => a.reduce((s, x) => s + x.payKurus, 
 const numarala = (fisler: Fis[]): Fis[] => fisler.map((f, i) => ({ ...f, id: `F${i + 1}`, no: i + 1 }));
 
 describe("hesap planı", () => {
-  it("27 hesap, kodlar benzersiz; 159 planda ama üreticiler kullanmaz", () => {
-    expect(VARSAYILAN_HESAP_PLANI).toHaveLength(27);
-    expect(new Set(VARSAYILAN_HESAP_PLANI.map((h) => h.kod)).size).toBe(27);
+  it("28 hesap, kodlar benzersiz; 159 planda ama üreticiler kullanmaz", () => {
+    expect(VARSAYILAN_HESAP_PLANI).toHaveLength(28);
+    expect(new Set(VARSAYILAN_HESAP_PLANI.map((h) => h.kod)).size).toBe(28);
     expect(kalemHesabi("AIDAT")).toBe("600");
     expect(kalemHesabi("SU")).toBe("601");
     expect(kalemHesabi("EK_BUTCE")).toBe("603");
+    expect(kalemHesabi("ISLETME_AVANSI")).toBe("341");
     expect(() => kalemHesabi("DEVIR")).toThrow(MuhasebeHatasi);
   });
 });

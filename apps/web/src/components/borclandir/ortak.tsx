@@ -3,16 +3,17 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { BorcHedef, BorcTuru, BorcYontemi, SorumluSecim } from "@/lib/veri/borclandirma";
 
-export const TUR_ADI: Record<BorcTuru, string> = { AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", EK_BUTCE: "Ek bütçe", DIGER: "Diğer" };
+export const TUR_ADI: Record<BorcTuru, string> = { AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", EK_BUTCE: "Ek bütçe", DIGER: "Diğer", ISLETME_AVANSI: "İşletme avansı" };
 export const TUR_ACIKLAMA: Record<BorcTuru, string> = {
-  AIDAT: "Aylık olağan gider payı", YAKIT: "Isınma gideri payı", DEMIRBAS: "Ortak alan yatırımı", EK_BUTCE: "Kararla istenen ek ödeme", DIGER: "Diğer borçlar",
+  AIDAT: "Aylık olağan gider payı", YAKIT: "Isınma gideri payı", DEMIRBAS: "Ortak alan yatırımı", EK_BUTCE: "Kararla istenen ek ödeme", DIGER: "Diğer borçlar", ISLETME_AVANSI: "Tek seferlik, N aylık aidat kadar",
 };
 export const YONTEM_ADI: Record<BorcYontemi, string> = {
-  SABIT: "Sabit tutar (daire başı)", M2: "Metrekareye göre", ARSA_PAYI: "Arsa payına göre", KISI_BASI: "Kişi sayısına göre", ESIT: "Eşit bölüş", AIDAT_GRUBU: "Aidat grubuna göre",
+  SABIT: "Sabit tutar (daire başı)", M2: "Metrekareye göre (toplamı böl)", M2_BIRIM: "m² başına tutar (₺/m²)", ARSA_PAYI: "Arsa payına göre", KISI_BASI: "Kişi sayısına göre", ESIT: "Eşit bölüş", AIDAT_GRUBU: "Aidat grubuna göre",
 };
 export const YONTEM_ACIKLAMA: Record<BorcYontemi, string> = {
   SABIT: "Her daireye aynı tutar yazılır.",
   M2: "Girdiğiniz toplam tutar, dairelerin metrekaresine oranla bölünür.",
+  M2_BIRIM: "Her bölümün borcu = m² başına tutar × bölümün m²'si (ör. 27,50 ₺/m²). Toplam tutar girmezsiniz; m²'si girilmemiş bölüm varsa borçlandırılamaz.",
   ARSA_PAYI: "Girdiğiniz toplam tutar, dairelerin arsa payına oranla bölünür.",
   KISI_BASI: "Girdiğiniz toplam tutar, dairelerdeki kişi sayısına oranla bölünür.",
   ESIT: "Girdiğiniz toplam tutar, tüm dairelere eşit bölünür; kuruş artığı ilk dairelere verilir.",
@@ -23,8 +24,12 @@ export const SORUMLU_KISA: Record<string, string> = { MALIK: "Malik", KIRACI: "K
 export const DURUM_ADI: Record<string, string> = { UYGULANDI: "Uygulandı", GERI_ALINDI: "Geri alındı", ZAMANLANDI: "Zamanlandı", TASLAK: "Taslak" };
 
 /** Tutar kutusunun anlamı seçilen yönteme göre değişir. */
-export function tutarEtiketi(y: BorcYontemi): { etiket: string; ipucu: string } | null {
+export function tutarEtiketi(y: BorcYontemi, tur?: BorcTuru): { etiket: string; ipucu: string } | null {
   if (y === "AIDAT_GRUBU") return null;
+  if (tur === "ISLETME_AVANSI") return y === "M2_BIRIM"
+    ? { etiket: "Aylık aidat, m² başına (₺/m²)", ipucu: "Avans = bu tutar × m² × ay sayısı." }
+    : { etiket: "Aylık aidat tutarı (₺)", ipucu: "Avans = bu tutar × ay sayısı; her bölüme aynı." };
+  if (y === "M2_BIRIM") return { etiket: "m² başına tutar (₺/m²)", ipucu: "Her bölüm: bu tutar × m². Örn. 27,50." };
   if (y === "SABIT") return { etiket: "Daire başı tutar (₺)", ipucu: "Her daire bu tutarı öder." };
   return { etiket: "Toplam tutar (₺)", ipucu: "Tüm sitenin (seçilen dairelerin) ödeyeceği toplam; daireler arasında bölünür." };
 }

@@ -4,7 +4,8 @@ import { ArrowLeft, FileSearch, Printer } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
-import { BUGUN } from "@/lib/veri/daireler";
+import { BUGUN, siteGetir } from "@/lib/veri/daireler";
+import { birimEtiketi } from "@/lib/birim";
 import { sakinEkstreGetir } from "@/lib/veri/sakin-portal-actions";
 import { kalemAdi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim } from "@/lib/format";
@@ -30,6 +31,7 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
   const sonuc = secili.length ? await sakinEkstreGetir(kod, { baslangic, bitis: BUGUN, kalemler: secili }) : tum;
   if (!sonuc.ok) notFound();
   const e = sonuc.ekstre;
+  const birim = birimEtiketi(await siteGetir());
   const kalemler = tum.ekstre.kalemOzeti;
   const pdfYol = `/sakin/${e.daireKod}/ekstre/pdf?baslangic=${baslangic}&bitis=${BUGUN}${secili.length ? `&kalem=${secili.join(",")}` : ""}`;
 
@@ -38,7 +40,7 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
       <div>
         <LinkButton href={`/sakin/${e.daireKod}`} variant="ghost" size="sm" className="-ml-3"><ArrowLeft /> Ana ekran</LinkButton>
         <h1 className="text-2xl font-semibold tracking-tight">Hesap ekstresi</h1>
-        <p className="text-sm text-muted-foreground">Daire {e.daireKod} · {tarihBicim(e.baslangic)} – {tarihBicim(e.bitis)}</p>
+        <p className="text-sm text-muted-foreground">{birim.tekil} {e.daireKod} · {tarihBicim(e.baslangic)} – {tarihBicim(e.bitis)}</p>
       </div>
 
       <Card className="p-4">

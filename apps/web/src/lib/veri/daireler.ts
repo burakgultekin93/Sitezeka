@@ -41,8 +41,10 @@ export type AyarKaydi = Parameters<typeof bakiyeHesapla>[3] & object;
  * Tüm ekranlar bakiyeyi her istekte, güncel SiteAyar ile bakiyeHesapla'dan hesaplar;
  * bu yüzden ayar değişikliği anında bütün sayfalara yansır.
  */
-export function ayarDonustur(a: { gecikmeYontemi: string; gecikmeOraniAylik: string; gecikmeBolen: number; mahsupSirasi: string; tazminatSirasi: string; kalemSirasi: string }): AyarKaydi {
+export function ayarDonustur(a: { gecikmeYontemi: string; gecikmeOraniAylik: string; gecikmeBolen: number; mahsupSirasi: string; tazminatSirasi: string; kalemSirasi: string; avansTazminat?: boolean }): AyarKaydi {
   return {
+    // P6-B: işletme avansına tazminat işlemez (varsayılan; Burak onayı bekliyor), site ayarı avansTazminat ile açılır.
+    tazminatsizKalemler: a.avansTazminat ? ["DEVIR"] : ["DEVIR", "ISLETME_AVANSI"],
     gecikmeYontemi: a.gecikmeYontemi, gecikmeOraniAylik: a.gecikmeOraniAylik, gecikmeBolen: a.gecikmeBolen,
     mahsupSirasi: a.mahsupSirasi, tazminatSirasi: a.tazminatSirasi, kalemSirasi: a.kalemSirasi,
   } as unknown as AyarKaydi;

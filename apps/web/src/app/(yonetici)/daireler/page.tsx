@@ -16,7 +16,6 @@ import { kurusToplam } from "@sitezeka/hesap";
 import { ara, listeDurumu, sayfala } from "@/lib/liste";
 import { Building2, Tag } from "lucide-react";
 
-const BLOKLAR = ["A", "B", "C"] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +26,10 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
   const ld = listeDurumu(sp);
   const gecikmisSecili = sp.durum === "gecikmis";
   const yasSecili = yasKodMu(yas) ? YAS_DILIMLERI.find((d) => d.kod === yas)! : undefined;
-  const secili = BLOKLAR.find((b) => b === blok);
-  const liste = (await daireleriGetir()).filter((d) => !secili || d.blok === secili)
+  const tumDaireler = await daireleriGetir();
+  const bloklar = [...new Set(tumDaireler.map((d) => d.blok as string))].sort((x, y) => x.localeCompare(y, "tr", { numeric: true })); // sitenin gerçek blokları (tek blokta filtre gizli)
+  const secili = bloklar.find((x) => x === blok);
+  const liste = tumDaireler.filter((d) => !secili || d.blok === secili)
     .filter((d) => !yasSecili || d.bakiye.borclar.some((b) => b.anaparaKurus > 0 && yasKodu(b.vade, BUGUN) === yasSecili.kod))
     .filter((d) => !gecikmisSecili || d.gecikmis);
   const aranan = ara(liste, ld.q, (d) => `${d.id} ${d.sakin}`);
@@ -67,13 +68,13 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
       )}
       <ListeCubugu yol="/daireler" q={ld.q} korunan={{ blok: secili, yas: yasSecili?.kod, durum: korunan.durum, adet: sp.adet }} aramaYer={`${b.tekil} no veya sakin adı ara…`}
         excel={{ baslik: "Daireler", dosya: "daireler", sutunlar: [{ ad: b.tekil, tur: "METIN" }, { ad: "Tür", tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Güncel borç", tur: "TUTAR", topla: true }], satirlar: aranan.map((d) => [d.id, bolumTuruAdi(d.tur), d.sakin, d.borcKurus]) }} />
-      <nav aria-label="Blok filtresi" className="mb-4 flex flex-wrap gap-2">
-        {[{ k: undefined, ad: "Tümü" }, ...BLOKLAR.map((b) => ({ k: b, ad: `${b} Blok` }))].map(({ k, ad }) => {
+      {bloklar.length > 1 && <nav aria-label="Blok filtresi" className="mb-4 flex flex-wrap gap-2">
+        {[{ k: undefined, ad: "Tümü" }, ...bloklar.map((x) => ({ k: x, ad: `${x} Blok` }))].map(({ k, ad }) => {
           const aktif = k === secili;
           return (
             <LinkButton
               key={ad}
-              href={`/daireler${k || yasSecili || gecikmisSecili || ld.q ? "?" : ""}${[k ? `blok=${k}` : "", yasSecili ? `yas=${encodeURIComponent(yasSecili.kod)}` : "", gecikmisSecili ? "durum=gecikmis" : "", ld.q ? `q=${encodeURIComponent(ld.q)}` : ""].filter(Boolean).join("&")}`}
+              href={`/daireler${k || yasSecili || gecikmisSecili || ld.q ? "?" : ""}${[k ? `blok=${encodeURIComponent(k)}` : "", yasSecili ? `yas=${encodeURIComponent(yasSecili.kod)}` : "", gecikmisSecili ? "durum=gecikmis" : "", ld.q ? `q=${encodeURIComponent(ld.q)}` : ""].filter(Boolean).join("&")}`}
               variant={aktif ? "default" : "outline"}
               size="sm"
               aria-current={aktif ? "true" : undefined}
@@ -83,7 +84,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
             </LinkButton>
           );
         })}
-      </nav>
+      </nav>}
 
       {aranan.length === 0 ? (
         <BosDurum ikon={Building2} baslik={`Bu blokta ${b.kucukTekil} yok`} aciklama="Başka bir blok seçin ya da filtreyi kaldırın." eylem={{ href: "/daireler", etiket: "Tümünü göster" }} />
@@ -99,19 +100,19 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
                 <TH className="hidden sm:table-cell">Sakin</TH>
                 <TH>Durum</TH>
                 <TH align="right">Güncel borç</TH>
-                <TH className="w-32"><span className="sr-only">İşlem</span></TH>
+                <TH className="hidden w-32 md:table-cell"><span className="sr-only">İşlem</span></TH>
               </TR>
             </THead>
             <TBody>
               {satirlar.map(({ d, borc, durum }) => (
                 <TR key={d.id}>
                   <TD><input type="checkbox" form="daire-secim" name="daireler" value={d.id} className="size-5" aria-label={`${d.id} dairesini adres etiketi için seç`} data-testid="daire-sec" /></TD>
-                  <TD className="font-semibold whitespace-nowrap">{d.id}{icrada.has(d.id) && <Badge tone="warning" className="ml-2" data-testid="icrada-rozet">İcrada</Badge>}</TD>
+                  <TD className="font-semibold whitespace-nowrap"><a href={`/bakiye/${d.id}`} className="-my-2 inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline md:hidden">{d.id}</a><span className="hidden md:inline">{d.id}</span>{icrada.has(d.id) && <Badge tone="warning" className="ml-2" data-testid="icrada-rozet">İcrada</Badge>}</TD>
                   <TD className="hidden sm:table-cell" data-testid="bolum-turu"><Badge tone={d.tur === "KONUT" ? "neutral" : "primary"}>{bolumTuruAdi(d.tur)}</Badge></TD>
                   <TD className="hidden sm:table-cell">{d.sakin}</TD>
                   <TD><DurumRozeti durum={durum} /></TD>
                   <TD align="right"><Tutar kurus={borc} tur="borc" /></TD>
-                  <TD>
+                  <TD className="hidden md:table-cell">
                     <LinkButton href={`/bakiye/${d.id}`} variant="ghost" size="sm" aria-label={`${d.id} bakiyesini aç`}>
                       Bakiye
                     </LinkButton>

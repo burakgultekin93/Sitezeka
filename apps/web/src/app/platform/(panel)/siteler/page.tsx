@@ -43,7 +43,7 @@ export default async function SiteListesiSayfasi({ searchParams }: { searchParam
 
       <Card className="hidden md:block"><CardContent className="p-2">
         <Table data-testid="site-tablosu">
-          <THead><TR><TH>Site</TH><TH>İl / ilçe</TH><TH align="right">Daire</TH><TH>Kayıt</TH><TH align="right">Üyelik (gün)</TH><TH>Durum</TH><TH>Bitiş</TH><TH align="right">Kalan</TH><TH>Yönetici e-posta</TH></TR></THead>
+          <THead><TR><TH>Site</TH><TH>İl / ilçe</TH><TH align="right">Bölüm</TH><TH>Kayıt</TH><TH align="right">Üyelik (gün)</TH><TH>Durum</TH><TH>Bitiş</TH><TH align="right">Kalan</TH><TH>Yönetici e-posta</TH></TR></THead>
           <TBody>
             {siteler.map((x) => (
               <TR key={x.id} data-testid="site-satiri">

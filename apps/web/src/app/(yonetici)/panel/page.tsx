@@ -31,11 +31,11 @@ const serit = (r: Renk) => `border-l-4 ${RENK[r].split(" ")[2]}`;
 
 function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle", renk }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string; renk: Renk }) {
   return (
-    <Card className={`flex items-center gap-4 p-4 ${serit(renk)}`}>
+    <Card className={`flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap ${serit(renk)}`}>
       <span className={ikonKutu(renk)}>
         <Ikon className="size-5" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         {sayi === null ? (
           <p className="text-lg font-semibold leading-none"><Badge tone="neutral">Yakında</Badge></p>
         ) : (
@@ -43,7 +43,7 @@ function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle", renk }: { iko
         )}
         <p className="mt-1 text-sm text-muted-foreground">{baslik}</p>
       </div>
-      <LinkButton href={href} variant="outline" size="sm" aria-label={`${eylem}: ${baslik}`}>
+      <LinkButton href={href} variant="outline" size="sm" className="h-11 w-full sm:h-9 sm:w-auto" aria-label={`${eylem}: ${baslik}`}>
         {eylem} <ArrowRight />
       </LinkButton>
     </Card>
@@ -80,23 +80,23 @@ export default async function PanelSayfasi() {
         <Gorev renk="yesil" ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
         <Gorev renk="sari" ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
         <Gorev renk="mavi" ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />
-        <Card className={`flex items-center gap-4 p-4 md:col-span-2 ${serit("pembe")}`} data-testid="odeme-bildirimleri">
+        <Card className={`flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap md:col-span-2 ${serit("pembe")}`} data-testid="odeme-bildirimleri">
           <span className={ikonKutu("pembe")}><HandCoins className="size-5" aria-hidden /></span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-40">
             <p className="text-2xl font-semibold leading-none tabular-nums">{p.bekleyenOdemeBildirimi}</p>
             <p className="mt-1 text-sm text-muted-foreground">Onay bekleyen ödeme bildirimi (sakinlerden gelen &quot;ödedim&quot; bildirimleri)</p>
           </div>
-          <LinkButton href="/tahsilat/bildirimler" variant="outline" data-testid="bildirim-incele">İncele →</LinkButton>
+          <LinkButton href="/tahsilat/bildirimler" variant="outline" className="w-full sm:w-auto" data-testid="bildirim-incele">İncele →</LinkButton>
         </Card>
       </section>
 
-      <Card className="mt-3 flex items-center gap-4 border-accent/40 p-4" data-testid="ay-sonu-karti">
+      <Card className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-accent/40 p-4 sm:flex-nowrap" data-testid="ay-sonu-karti">
         <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><CalendarCheck className="size-5" aria-hidden /></span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40">
           <p className="font-semibold">Ay sonu paketini hazırla</p>
           <p className="text-sm text-muted-foreground">Eksikleri kontrol edin, yönetim kurulu paketini ve yapay zekâ taslağı açıklamayı hazırlayın.</p>
         </div>
-        <LinkButton href="/ay-sonu" variant="accent" data-testid="ay-sonu-baslat">Dönemi kapat <ArrowRight /></LinkButton>
+        <LinkButton href="/ay-sonu" variant="accent" className="w-full sm:w-auto" data-testid="ay-sonu-baslat">Dönemi kapat <ArrowRight /></LinkButton>
       </Card>
 
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">

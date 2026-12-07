@@ -55,7 +55,7 @@ async function main() {
   const CLI = await import("./platform-yonetici");
   const py = await CLI.platformYoneticiOlustur(new PrismaClient({ datasourceUrl: `file:${a}` }), { eposta: "platform@ornek.test", ad: "Platform (sahte)", sifre: "Platform-Plan-Sifre-2026x" });
   const adminId = py.kullaniciId;
-  const bugun = new Date().toISOString().slice(0, 10);
+  const bugun = (await import("../apps/web/src/lib/bugun")).istanbulTarihi(); // HATA-TZ1: İstanbul günü
   const r = await Y.fiyatSatiriEkle(adminId, { planKodu: "PROFESYONEL", donem: "AYLIK", daireBasiKurus: "1800", tabanKurus: "60000", kademe: "[]", gecerlilikTarihi: bugun, neden: "ilk satır duman" });
   void r; assert.equal(await db.plan.count(), 1); assert.equal(await db.planFiyat.count(), 1);
 

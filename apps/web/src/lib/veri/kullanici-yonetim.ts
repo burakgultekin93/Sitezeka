@@ -10,8 +10,8 @@ import { sifreKuraliHatasi, sifreOzetle } from "@/lib/sifre";
 
 export class KullaniciHatasi extends Error {}
 
-/** v1: yöneticinin atayabileceği roller. YONETICI (ikinci yönetici v2 — spec Q3) ve SAKIN (davet akışı) atanamaz. */
-export const ATANABILIR_ROLLER: readonly Rol[] = ["KULLANICI", "DENETCI", "KURUL_UYESI"];
+/** Yöneticinin atayabileceği roller. P6-B: YONETICI (ikinci yönetici) yalnız BU sitede (KullaniciRol.siteId) atanır. SAKIN davet akışıyla eklenir, buradan atanamaz. */
+export const ATANABILIR_ROLLER: readonly Rol[] = ["YONETICI", "KULLANICI", "DENETCI", "KURUL_UYESI"];
 
 export interface KullaniciOzet {
   id: string; ad: string; telefonMaskeli: string; eposta: string | null; roller: Rol[]; aktif: boolean; olusturma: string; kendisi: boolean;
@@ -80,7 +80,7 @@ export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: s
   if (!tel) throw new KullaniciHatasi("Telefon geçersiz (örn. 0555 000 00 01).");
   const eposta = (g.eposta ?? "").trim();
   if (eposta && !epostaGecerli(eposta)) throw new KullaniciHatasi("E-posta geçersiz.");
-  if (!ATANABILIR_ROLLER.includes(g.rol)) throw new KullaniciHatasi("Bu rol atanamaz (ikinci yönetici v2; sakin davet akışıyla eklenir).");
+  if (!ATANABILIR_ROLLER.includes(g.rol)) throw new KullaniciHatasi("Bu rol atanamaz (sakin davet akışıyla eklenir).");
   const sifreGirdi = girisBilgisiDogrula(g.girisEposta, g.geciciSifre);
   const { siteId, aktorId, aktorAd } = await baglam();
   const mevcut = await db.kullanici.findUnique({ where: { telefon: tel }, include: { roller: true } });
@@ -126,17 +126,21 @@ export async function kullaniciSifreBelirle(kullaniciId: string, g: { girisEpost
 }
 
 export async function kullaniciRolAta(kullaniciId: string, rol: Rol): Promise<{ kullanici: KullaniciOzet }> {
-  if (!ATANABILIR_ROLLER.includes(rol)) throw new KullaniciHatasi("Bu rol atanamaz (ikinci yönetici v2; sakin davet akışıyla eklenir).");
+  if (!ATANABILIR_ROLLER.includes(rol)) throw new KullaniciHatasi("Bu rol atanamaz (sakin davet akışıyla eklenir).");
   const { siteId, aktorId, aktorAd } = await baglam();
   const k = await siteKullanicisi(siteId, kullaniciId);
-  if (k.id === aktorId) throw new KullaniciHatasi("Kendi rolünüzü değiştiremezsiniz.");
+  if (k.id === aktorId) throw new KullaniciHatasi("Kendi rolünüzü değiştiremezsiniz; yöneticilikten çıkmak için başka bir yönetici sizi değiştirmelidir.");
   const eski = k.roller.map((r) => r.rol as Rol);
-  if (eski.includes("YONETICI")) throw new KullaniciHatasi("Yöneticinin rolü değiştirilemez.");
+  if (eski.includes("YONETICI") && rol !== "YONETICI") {
+    // Sitede en az 1 aktif YONETICI kalmalı (hedef hariç, yalnız bu site).
+    const kalan = await db.kullanici.count({ where: { id: { not: k.id }, aktif: true, roller: { some: { siteId, rol: "YONETICI" } } } });
+    if (kalan === 0) throw new KullaniciHatasi("Sitede en az bir aktif yönetici kalmalı.");
+  }
   if (eski.includes("SAKIN")) throw new KullaniciHatasi("Sakin kullanıcıların rolü bu ekrandan değiştirilemez.");
   await db.$transaction(async (tx) => {
     await tx.kullaniciRol.deleteMany({ where: { kullaniciId: k.id, siteId } }); // rol kaydı yeniden yazılır (izin geçmişi KullaniciIzin'de kalır)
     await tx.kullaniciRol.create({ data: { kullaniciId: k.id, siteId, rol } });
-    await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: k.id, islem: "ROL_DEGISTI", kullanici: aktorAd, onceki: JSON.stringify({ roller: eski }), sonraki: JSON.stringify({ roller: [rol] }), neden: "Rol atandı" } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: k.id, islem: "ROL_DEGISTI", kullanici: aktorAd, onceki: JSON.stringify({ roller: eski }), sonraki: JSON.stringify({ roller: [rol] }), neden: rol === "YONETICI" ? "Yönetici rolü verildi (yalnız bu site)" : eski.includes("YONETICI") ? "Yöneticilikten alındı" : "Rol atandı" } });
   });
   return { kullanici: await ozetle(siteId, await siteKullanicisi(siteId, kullaniciId), aktorId) };
 }

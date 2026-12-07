@@ -1,4 +1,5 @@
 "use client";
+import { useBirim } from "@/components/birim-baglam";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
@@ -14,6 +15,7 @@ import type { GidenGonderim } from "@/lib/veri/iletisim";
 import { DurumRozeti } from "./ortak";
 
 export function AsistanKuyrugu({ taslaklar, bekleyenler }: { taslaklar: TaslakKayit[]; bekleyenler: GidenGonderim[] }) {
+  const b = useBirim();
   const router = useRouter();
   const [secili, setSecili] = React.useState<string[]>([]);
   const [kanal, setKanal] = React.useState<"SMS" | "EPOSTA">("EPOSTA");
@@ -69,7 +71,7 @@ export function AsistanKuyrugu({ taslaklar, bekleyenler }: { taslaklar: TaslakKa
                 <li key={t.id}>
                   <label className="flex min-h-11 items-start gap-3 rounded-lg border border-border bg-card p-3 text-sm">
                     <input type="checkbox" className="mt-1 size-4" checked={secili.includes(t.id)} onChange={() => setSecili(secili.includes(t.id) ? secili.filter((x) => x !== t.id) : [...secili, t.id])} />
-                    <span><strong>{t.daire ?? "Daire yok"}</strong>{t.ton ? ` · ${t.ton === "NAZIK" ? "Nazik" : "Resmî"}` : ""} · {t.kaynak === "ASISTAN" ? "Asistan önerisi" : "Elle yazıldı"}<br /><span className="text-muted-foreground">{t.metin}</span></span>
+                    <span><strong>{t.daire ?? `${b.tekil} yok`}</strong>{t.ton ? ` · ${t.ton === "NAZIK" ? "Nazik" : "Resmî"}` : ""} · {t.kaynak === "ASISTAN" ? "Asistan önerisi" : "Elle yazıldı"}<br /><span className="text-muted-foreground">{t.metin}</span></span>
                   </label>
                 </li>
               ))}
@@ -78,7 +80,7 @@ export function AsistanKuyrugu({ taslaklar, bekleyenler }: { taslaklar: TaslakKa
               <label className="grid gap-1 text-xs font-medium">Kanal<Select value={kanal} onChange={(e) => setKanal(e.target.value as "SMS" | "EPOSTA")} className="w-40"><option value="EPOSTA">E-posta</option><option value="SMS">SMS</option></Select></label>
               <Button disabled={secili.length === 0 || yuk} onClick={kuyrugaAl} data-testid="kuyruga-al">Onaya sun ({secili.length})</Button>
             </div>
-            <p className="text-xs text-muted-foreground">Neden onay? Asistan yalnız taslak hazırlar; alıcılar taslaktaki dairenin sahibidir. Onaylamadan hiçbir şey gitmez.</p>
+            <p className="text-xs text-muted-foreground">Neden onay? Asistan yalnız taslak hazırlar; alıcılar taslaktaki {b.tamlayan} sahibidir. Onaylamadan hiçbir şey gitmez.</p>
           </>
         )}
       </section>

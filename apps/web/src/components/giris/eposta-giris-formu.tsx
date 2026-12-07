@@ -41,7 +41,7 @@ export function EpostaGirisFormu({ git }: { git?: string }) {
         <label htmlFor="g-sifre" className="text-sm font-medium">Şifre</label>
         <div className="relative">
           <Input id="g-sifre" type={goster ? "text" : "password"} autoComplete="current-password" value={sifre} onChange={(e) => setSifre(e.target.value)} className="h-12 pr-12 text-base" />
-          <button type="button" onClick={() => setGoster((g) => !g)} aria-label={goster ? "Şifreyi gizle" : "Şifreyi göster"} aria-pressed={goster} className="absolute right-1 top-1 flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
+          <button type="button" onClick={() => setGoster((g) => !g)} aria-label={goster ? "Şifreyi gizle" : "Şifreyi göster"} aria-pressed={goster} className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
             {goster ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
           </button>
         </div>
