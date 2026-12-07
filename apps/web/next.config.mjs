@@ -6,7 +6,7 @@ const burasi = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   devIndicators: false,
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  transpilePackages: ["@sitezeka/hesap", "@sitezeka/eslestirme", "@sitezeka/fatura", "@sitezeka/takvim", "@sitezeka/asistan", "@sitezeka/genel-kurul", "@sitezeka/muhasebe", "@sitezeka/iletisim"],
+  transpilePackages: ["@sitezeka/hesap", "@sitezeka/eslestirme", "@sitezeka/fatura", "@sitezeka/takvim", "@sitezeka/asistan", "@sitezeka/genel-kurul", "@sitezeka/muhasebe", "@sitezeka/iletisim", "@sitezeka/yonetim-plani"],
   // Her yanıtta: arama motorlarına kapalı + güvenlik başlıkları. (CSP nonce istek başına gerektiği için src/middleware.ts'te; HSTS yalnız Caddyfile.pilot'ta.)
   async headers() {
     return [{ source: "/:path*", headers: [

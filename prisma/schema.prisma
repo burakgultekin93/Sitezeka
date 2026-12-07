@@ -209,6 +209,8 @@ model Site {
   sakinDavetleri   SakinDavet[]
   siteBelgeleri    SiteBelgesi[]
   duyurular        Duyuru[]
+  yonetimPlanlari  YonetimPlani[]
+  yonetimPlaniOnerileri YonetimPlaniOneri[]
 }
 
 model SiteAyar {
@@ -1389,7 +1391,7 @@ model SiteBelgesi {
   id            String    @id @default(cuid())
   siteId        String
   site          Site      @relation(fields: [siteId], references: [id])
-  tur           String    // KARAR | BILANCO | DIGER
+  tur           String    // KARAR | BILANCO | DIGER | YONETIM_PLANI (YP-AI; sakineAcik her zaman false, dosya sunucuda saklanır)
   baslik        String
   tarih         DateTime
   dosyaYolu     String    // repo içi göreli yol (demo-dosyalar/belgeler/...)
@@ -1397,8 +1399,70 @@ model SiteBelgesi {
   acilmaTarihi  DateTime? // sakine en son ne zaman açıldı
   acan          String?
   olusturma     DateTime  @default(now())
+  yonetimPlanlari YonetimPlani[]
 
   @@index([siteId, sakineAcik])
+}
+
+// YP-AI Aşama 1: yönetim planı sürümleri. Silinmez: yeni kayıt = yeni sürüm (eski sürüm ARSIV). alanlarJson: PlanAlanlari (packages/yonetim-plani).
+// Para alanı yok. Plan PDF'i SiteBelgesi(tur=YONETIM_PLANI); gerçek plan yalnız pilot sunucuda (repoya/sohbete yazılmaz).
+enum YonetimPlaniKaynak {
+  MANUEL
+  AI
+}
+
+enum YonetimPlaniDurum {
+  TASLAK
+  KONTROL_EDILDI
+  ARSIV
+}
+
+enum YonetimPlaniKarar {
+  BEKLIYOR
+  UYGULANDI
+  YOKSAYILDI
+}
+
+model YonetimPlani {
+  id          String             @id @default(cuid())
+  siteId      String
+  site        Site               @relation(fields: [siteId], references: [id])
+  belgeId     String?
+  belge       SiteBelgesi?       @relation(fields: [belgeId], references: [id])
+  surum       Int
+  alanlarJson String
+  kaynak      YonetimPlaniKaynak @default(MANUEL)
+  durum       YonetimPlaniDurum  @default(TASLAK)
+  olusturan   String?
+  olusturma   DateTime           @default(now())
+  oneriler    YonetimPlaniOneri[]
+
+  @@unique([siteId, surum])
+  @@index([siteId])
+}
+
+// Öneri kartı. Karar TEK YÖNLÜ (BEKLIYOR -> UYGULANDI | YOKSAYILDI); geri alınmaz. UYGULANDI: ilgili SiteAyar alanı + DenetimIzi.
+model YonetimPlaniOneri {
+  id          String            @id @default(cuid())
+  siteId      String
+  site        Site              @relation(fields: [siteId], references: [id])
+  planId      String
+  plan        YonetimPlani      @relation(fields: [planId], references: [id])
+  kuralKodu   String            // YP-R01…R27
+  risk        String            // YUKSEK | ORTA | DUSUK
+  alanKodu    String?
+  ayarAlani   String?           // gecikmeOraniAylik | gecikmeYontemi | tazminatSirasi | mahsupSirasi | (desteklenmeyen) ...
+  oneriDegeri String?
+  desteklenir Boolean           @default(false)
+  uyariJson   String            // Uyari anlık görüntüsü (tavsiye metni, atıf, etiket)
+  karar       YonetimPlaniKarar @default(BEKLIYOR)
+  kararVeren  String?
+  kararTarihi DateTime?
+  gerekce     String?
+  olusturma   DateTime          @default(now())
+
+  @@unique([planId, kuralKodu])
+  @@index([siteId, karar])
 }
 
 // Duyuru: P1-3 ile uyumlu sade alanlar (çakışırsa P1-3 öncelikli). Demo seed.

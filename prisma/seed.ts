@@ -41,6 +41,8 @@ async function temizle() {
   for (const { id: siteId } of siteler) {
     const w = { siteId };
     await prisma.sakinDavet.deleteMany({ where: w }); // P1-1-B (daireden önce)
+    await prisma.yonetimPlaniOneri.deleteMany({ where: w }); // YP-AI (plan ve belgeden önce)
+    await prisma.yonetimPlani.deleteMany({ where: w });
     await prisma.siteBelgesi.deleteMany({ where: w });
     await prisma.duyuru.deleteMany({ where: w });
     await prisma.rizaKaydi.deleteMany({ where: w }); // V3-H2b
@@ -299,6 +301,12 @@ async function main() {
   }
   const sk = await sakinSeed(prisma, siteId, daireId);
   console.log(`P1-1-B: ${sk.davet} sakin daveti, ${sk.belge} site belgesi, ${sk.duyuru} duyuru`);
+  // YP-AI: 1 sahte örnek plan (YPT-2 benzeri; belge dosyası yok, öneri satırı yok -> ekran "Kontrol et" ile üretir). Gerçek plan metni YOK.
+  await prisma.yonetimPlani.create({ data: { siteId, surum: 1, kaynak: "MANUEL", durum: "TASLAK", olusturan: "yonetici", alanlarJson: JSON.stringify({
+    dagitimEsasi: { deger: "ARSA_PAYI", durum: "BULUNDU" }, gecikmeOrani: { deger: "0.10", durum: "BULUNDU", kaynakSayfa: 4 },
+    gecikmeYontemi: { deger: "TAM_AY", durum: "BULUNDU", kaynakSayfa: 4 }, aidatVadeGunu: { deger: 5, durum: "BULUNDU" },
+    cagriSuresiGun: { deger: 15, durum: "BULUNDU" }, tebligatUsulu: { deger: ["IMZA", "TAAHHUTLU"], durum: "BULUNDU" },
+  }) } });
   const yt = await yetkiSeed(prisma, siteId);
   console.log(`KY-B: ${yt.kullanici} KULLANICI rolü, ${yt.bekleyen} bekleyen + ${yt.gecmis} geçmiş düzeltme talebi`);
   console.log(`Seed tamam: ${siteJ.daireler.length} daire, ${kisiJ.kisiler.length} kişi, ${thJ.tahakkuklar.length} tahakkuk, ${odJ.odemeler.length} ödeme, ${mahsupSayisi} mahsup, ${satirlar.length} banka hareketi, ${ykJ.olaylar.length} yükümlülük kaydı`);

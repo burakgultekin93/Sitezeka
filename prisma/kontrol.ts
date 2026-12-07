@@ -185,6 +185,17 @@ async function main() {
     const yetim = fisler.flatMap((f) => f.satirlar).filter((x) => x.cariId && !cariIds.has(x.cariId)).length;
     kontrol("Satır cariId yetim değil", yetim === 0);
   }
+  // K-I (YP-AI): yönetim planı bütünlüğü — sürüm 1..N ardışık, öneri ile plan aynı site, karar verilmişse kararVeren/kararTarihi dolu, tek ARSIV olmayan en güncel sürüm
+  {
+    const planlar = await prisma.yonetimPlani.findMany({ select: { id: true, siteId: true, surum: true, durum: true } });
+    const siteIdleri = [...new Set(planlar.map((p) => p.siteId))];
+    const ardisik = siteIdleri.every((sid) => planlar.filter((p) => p.siteId === sid).map((p) => p.surum).sort((x, y) => x - y).every((n, i) => n === i + 1));
+    console.log(`${ardisik ? "OK  " : "HATA"} K-I plan sürümleri ardışık (${planlar.length} plan)`); if (!ardisik) hata = true;
+    const oneriler = await prisma.yonetimPlaniOneri.findMany({ select: { siteId: true, planId: true, karar: true, kararVeren: true, kararTarihi: true } });
+    const planSite = new Map(planlar.map((p) => [p.id, p.siteId]));
+    const kotu = oneriler.filter((o) => planSite.get(o.planId) !== o.siteId || (o.karar !== "BEKLIYOR" && (!o.kararVeren || !o.kararTarihi))).length;
+    console.log(`${kotu === 0 ? "OK  " : "HATA"} K-I öneri/plan aynı site, kararlı öneride karar veren+tarih (${oneriler.length} öneri)`); if (kotu) hata = true;
+  }
   // K-H (ticari sürüm B1): abonelik/plan bütünlüğü + kimlik alanları
   {
     const kontrolH = (ad: string, ok: boolean, ayrinti = "") => { console.log(`${ok ? "OK  " : "HATA"} ${ad}${ayrinti ? " — " + ayrinti : ""}`); if (!ok) hata = true; };

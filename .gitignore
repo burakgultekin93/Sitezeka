@@ -49,3 +49,6 @@ prisma/e2e.db
 # Pilot ortam dosyasi (gizli degerler)
 pilot.env
 prisma/log/
+
+# YP-AI: yüklenen yönetim planı dosyaları (demo/yerel; pilotta DB ile aynı dizin altında)
+prisma/yonetim-planlari/

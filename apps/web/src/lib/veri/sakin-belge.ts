@@ -33,6 +33,7 @@ export async function yoneticiBelgeListesi(siteId: string): Promise<BelgeOzet[]>
 export async function belgeSakineAcik(siteId: string, belgeId: string, acik: boolean, kullanici = KULLANICI): Promise<BelgeOzet> {
   const b = await db.siteBelgesi.findFirst({ where: { id: belgeId, siteId } });
   if (!b) throw new FinansHatasi("Belge bulunamadı.");
+  if (b.tur === "YONETIM_PLANI") throw new FinansHatasi("Yönetim planı sakine açılamaz."); // YP-AI: kişisel veri içerebilir
   if (b.sakineAcik === acik) return ozetle(b);
   const g = await db.siteBelgesi.updateMany({ where: { id: belgeId, siteId, sakineAcik: b.sakineAcik }, data: { sakineAcik: acik, acilmaTarihi: acik ? new Date() : b.acilmaTarihi, acan: acik ? kullanici : b.acan } });
   if (g.count !== 1) throw new FinansHatasi("Belge durumu değişti; yeniden deneyin.");
