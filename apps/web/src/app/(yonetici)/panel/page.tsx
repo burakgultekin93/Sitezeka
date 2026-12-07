@@ -9,6 +9,8 @@ import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
 import { BUGUN } from "@/lib/veri/daireler";
 import { panelVeri } from "@/lib/veri/panel";
+import { kullaniciGostergesi } from "@/lib/oturum";
+import { TanitimTuru, TurBaslatDugmesi } from "@/components/tur/tanitim-turu";
 import { ayBicim, kisaAy, paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
 /** Görev kartlarının renkli ikon kutusu ve sol şeridi (menüdeki başlık renkleriyle uyumlu). */
@@ -48,7 +50,8 @@ function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle", renk }: { iko
 export const dynamic = "force-dynamic";
 
 export default async function PanelSayfasi() {
-  const p = await panelVeri();
+  const [p, kg] = await Promise.all([panelVeri(), kullaniciGostergesi().catch(() => null)]);
+  const turVar = kg?.gercekRol === "YONETICI";
   const son = p.grafik[p.grafik.length - 1]!;
   const oran = p.tahsilatOrani;
   const oranYok = p.tahsilatVadesiGelenKurus === 0;
@@ -56,10 +59,12 @@ export default async function PanelSayfasi() {
 
   return (
     <>
+      {turVar && kg && <TanitimTuru siteId={kg.siteId} kullanici={kg.telefon ?? kg.ad} otomatik={kg.giris && !kg.demo} />}
       <SayfaBasligi baslik="Bugün yapılacaklar" aciklama={`${ayBicim(BUGUN)} · Önce size iş çıkaran şeyler, sonra rakamlar.`}>
         <div className="flex flex-wrap gap-2">
           <LinkButton href="/kurulum" variant="outline" data-testid="yeni-site-kur"><Building2 /> Yeni site kur</LinkButton>
           <LinkButton href="/asistan" variant="accent"><Sparkles /> AI Asistana sor</LinkButton>
+          {turVar && <TurBaslatDugmesi />}
         </div>
       </SayfaBasligi>
 
