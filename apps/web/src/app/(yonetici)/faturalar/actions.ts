@@ -119,6 +119,7 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
     const set = await onizlemeSeti(tutarKurus);
     if (!set) return { tamam: false, mesaj: "Dağıtım hesaplanamadı." };
     const dagitim = set[anahtar];
+    if (!dagitim) return { tamam: false, mesaj: set.arsaPayiNeden ?? "Seçilen dağıtım anahtarı kullanılamıyor.", hatalar: [set.arsaPayiNeden ?? "Dağıtım anahtarı kullanılamıyor."] };
     if (dagitim.satirlar.reduce((s, r) => s + r.payKurus, 0) !== tutarKurus) return { tamam: false, mesaj: "Dağıtım toplamı fatura tutarına eşit değil; işlem durduruldu." };
 
     const donem = donemBitis.slice(0, 7);

@@ -17,6 +17,8 @@ export const ORNEKLER = [
   { ad: "asansor-bakim.svg", baslik: "Asansör bakım" },
 ];
 
+export const ARSA_YOK_NEDENI = "Kullanılamaz: arsa payları girilmemiş. Önce Daireler ekranından arsa paylarını girin ya da eşit dağıtımı seçin.";
+
 const BEKLENEN_TURLER = ["ELEKTRIK", "SU", "DOGALGAZ"] as const;
 
 /** Daireler arsa payı sırasıyla; blok + numara sırası. */
@@ -39,7 +41,11 @@ export async function onizlemeSeti(tutarKurus: number | null): Promise<OnizlemeS
       ozet: { minKurus: o.ozet.minKurus, maxKurus: o.ozet.maxKurus, ortalamaKurus: o.ozet.ortalamaKurus, dahilSayisi: o.ozet.dahilSayisi },
     };
   };
-  return { ESIT: hesapla("ESIT"), ARSA_PAYI: hesapla("ARSA_PAYI") };
+  const esit = hesapla("ESIT");
+  // Arsa payı girilmemiş sitede (toplam ağırlık 0) ARSA_PAYI kullanılamaz; ESIT yine çalışır.
+  if (daireler.length === 0 || daireler.every((d) => !(d.arsaPayi > 0))) return { ESIT: esit, ARSA_PAYI: null, arsaPayiNeden: ARSA_YOK_NEDENI };
+  try { return { ESIT: esit, ARSA_PAYI: hesapla("ARSA_PAYI"), arsaPayiNeden: null }; }
+  catch { return { ESIT: esit, ARSA_PAYI: null, arsaPayiNeden: ARSA_YOK_NEDENI }; }
 }
 
 /** Mükerrer denetimi için daha önce girilmiş (iptal edilmemiş) faturalar; ayrıntı denetim izinden gelir. */

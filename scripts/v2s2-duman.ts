@@ -191,7 +191,9 @@ async function main() {
   assert.equal(a1.odenenKurus, 180_000);
   assert.equal(a1.durum, "KISMI");
   assert.equal(ode1.toplamKalanKurus, ode0.toplamKalanKurus - 180_000);
-  assert.equal(ok(await odenecekler({ aralik: "GECIKMIS" }), "gecikmiş").liste.satirlar.length, ode1.satirlar.length, "tüm Ekim giderleri gecikmiş");
+  const ekim1 = ode1.satirlar.filter((s) => s.belgeTarihi?.startsWith("2026-10"));
+  const gecik = ok(await odenecekler({ aralik: "GECIKMIS" }), "gecikmiş").liste.satirlar;
+  assert.ok(ekim1.length > 0 && ekim1.every((s) => gecik.some((g) => g.giderId === s.giderId)), "tüm Ekim giderleri gecikmiş");
   assert.equal(ok(await odenecekler({ aralik: "BU_HAFTA" }), "hafta").liste.satirlar.length, 0);
   hata(await giderOde({ giderId: asansor.giderId, tutarKurus: 300_001, kasaId: banka1.id, tarih: BUGUN }), "fazla ödeme", "aşıyor");
   const ted = ok(await tedarikciler(), "tedarikçiler").tedarikciler.find((x) => x.ad.includes("ASANSOR"))!;

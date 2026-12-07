@@ -88,6 +88,7 @@ export function FaturaEkrani({ veri, gruplar: gruplarIlk }: { veri: FaturaSayfaV
         if (no !== sayac.current) return;
         setUyarilar(s.uyarilar);
         setOnizleme(s.onizleme);
+        if (s.onizleme && !s.onizleme.ARSA_PAYI) setAnahtar("ESIT");
       } catch { /* önceki önizleme kalır */ }
     }, 350);
     return () => clearTimeout(t);
@@ -96,7 +97,7 @@ export function FaturaEkrani({ veri, gruplar: gruplarIlk }: { veri: FaturaSayfaV
   function sonucuAc(s: OkumaSonucu) {
     const f = formdan(s.taslak);
     ilkAnahtar.current = JSON.stringify([f.tedarikci, f.faturaTuru, f.donemBaslangic, f.donemBitis, f.sonOdemeTarihi, f.tutar, f.aboneNo]);
-    setOku(s); setForm(f); setDuzenlenen(new Set()); setUyarilar(s.taslak.uyarilar); setOnizleme(s.onizleme); setAnahtar("ARSA_PAYI");
+    setOku(s); setForm(f); setDuzenlenen(new Set()); setUyarilar(s.taslak.uyarilar); setOnizleme(s.onizleme); setAnahtar(s.onizleme && !s.onizleme.ARSA_PAYI ? "ESIT" : "ARSA_PAYI");
   }
 
   async function oku_(fd: FormData) {
@@ -254,7 +255,7 @@ export function FaturaEkrani({ veri, gruplar: gruplarIlk }: { veri: FaturaSayfaV
               <dt className="text-muted-foreground">Tür</dt><dd className="text-right">{(() => { const g = gruplar.find((x) => x.id === form.faturaTuru); return g ? `${g.anaGrupAd ? `${g.anaGrupAd} › ` : ""}${g.ad}` : "-"; })()}</dd>
               <dt className="text-muted-foreground">Son ödeme</dt><dd className="text-right tabular-nums">{form.sonOdemeTarihi ? tarihBicim(form.sonOdemeTarihi) : "-"}</dd>
               <dt className="text-muted-foreground">Dağıtım anahtarı</dt><dd className="text-right">{ANAHTAR_ADI[anahtar]}</dd>
-              <dt className="text-muted-foreground">{b.tekil} sayısı</dt><dd className="text-right tabular-nums" data-testid="onay-daire">{onizleme?.[anahtar].ozet.dahilSayisi ?? 0}</dd>
+              <dt className="text-muted-foreground">{b.tekil} sayısı</dt><dd className="text-right tabular-nums" data-testid="onay-daire">{(onizleme?.[anahtar] ?? onizleme?.ESIT)?.ozet.dahilSayisi ?? 0}</dd>
               <dt className="text-muted-foreground">Toplam</dt><dd className="text-right text-lg font-semibold tabular-nums" data-testid="onay-tutar">{paraBicim(tutarKurus ?? 0)}</dd>
             </dl>
             <p className="mt-4 text-sm text-muted-foreground">Gider kaydı oluşturulur ve her {b.tamlayan} borcuna payı yazılır. Kayıtlar denetim izine işlenir; sonradan düzeltme kaydıyla geri alınabilir.</p>
