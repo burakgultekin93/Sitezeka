@@ -50,7 +50,7 @@ test("tanıtım sayfası: bölümler, SSS akordeon, CTA bağlantıları, taşma 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.goto("/yasal/kvkk");
   await expect(page.getByTestId("yasal-baslik")).toHaveText("KVKK aydınlatma metni");
-  await expect(page.getByText("TASLAK — AVUKAT ONAYI BEKLİYOR")).toBeVisible();
+  await expect(page.getByText("Bu metin hazırlanıyor. Sorularınız için info@dokuyonetim.com")).toBeVisible();
 });
 
 test("fiyat: veritabanından gelir; aylık/yıllık geçişi ve daire hesaplayıcı", async ({ page }) => {

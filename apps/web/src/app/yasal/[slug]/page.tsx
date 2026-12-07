@@ -22,8 +22,8 @@ export default async function YasalSayfa({ params }: { params: Promise<{ slug: s
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/marka/logo-yatay.png" alt="Doku Yönetim" width={1200} height={275} className="h-auto w-48 max-w-full" />
       <h1 className="text-2xl font-semibold tracking-tight" data-testid="yasal-baslik">{baslik}</h1>
-      <p className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">TASLAK — AVUKAT ONAYI BEKLİYOR. Bu metin hazırlanıyor; yayınlandığında burada olacak.</p>
-      <p className="text-muted-foreground">Sorularınız için destek e-postamız duyurulunca buradan ulaşabileceksiniz.</p>
+      <p className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">Bu metin hazırlanıyor. Sorularınız için info@dokuyonetim.com</p>
+      <p className="text-muted-foreground">Bize <a className="underline" href="mailto:info@dokuyonetim.com">info@dokuyonetim.com</a> adresinden ulaşabilirsiniz.</p>
       <Link href="/" className="font-medium text-primary underline">Ana sayfaya dön</Link>
     </main>
   );

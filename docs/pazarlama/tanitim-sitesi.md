@@ -147,8 +147,8 @@ Alt not: Hukuki metin ve çıktılarımız taslak niteliğindedir; sitenizin öz
 3. **Verilerim nerede tutuluyor?** Türkiye'de, İstanbul'daki veri merkezinde. Her gün şifreli yedek alınır.
 4. **Mevcut Excel dosyamı aktarabilir miyim?** Evet. Daire, malik ve borç bilgilerini Excel'den içe aktarırsınız; şablon hazırdır. Veri taşıma ücretsizdir. Başka bir yazılımdan geçiyorsanız dışa aktardığınız dosya çoğunlukla işinizi görür; takıldığınızda yardım ederiz.
 5. **Sakinler ücret öder mi?** Hayır. Sakin portalı sakinler için ücretsizdir; ücret yalnız siteniz (daire sayısı) üzerinden hesaplanır.
-6. **İptal edebilir miyim?** Evet, istediğiniz zaman. Aylık planda sonraki ay ücret alınmaz. Yıllık planın iade koşulları kullanım koşullarında yazılacaktır. Verinizi dışa aktarabilirsiniz.
-7. **Destek nasıl alırım?** E-posta ile yazın; en kısa sürede dönüş yaparız. Destek saatleri ve kanalları ayrıca yazılacaktır. *(Burak'tan teyit)*
+6. **İptal edebilir miyim?** Evet, istediğiniz zaman. Aylık planda sonraki ay ücret alınmaz. Yıllık planı istediğiniz an iptal edebilirsiniz. Kullandığınız aylar aylık plan fiyatından hesaplanır, kalan tutar iade edilir. Verinizi dışa aktarabilirsiniz.
+7. **Destek nasıl alırım?** E-posta ile yazın; en kısa sürede dönüş yaparız. Adres: support@dokuyonetim.com.
 8. **Birden fazla sitem var, kullanabilir miyim?** Evet, her site ayrı kurulur. Yönetim firmaları için çok siteli koşulları görüşme ile belirleriz.
 9. **Yapay zekâ benim yerime para işlemi yapar mı?** Hayır. Eşleştirme ve taslakları önerir; tahsilat, mahsup ve gönderim yalnız sizin onayınızla olur.
 10. **Hukuki metinler bağlayıcı mı?** İhtar, tutanak ve bilgi metinleri taslaktır. Sitenizin durumuna göre uyarlamanız ve gerekirse avukatınıza danışmanız gerekir.
@@ -164,8 +164,8 @@ Alt not: Hukuki metin ve çıktılarımız taslak niteliğindedir; sitenizin öz
 **Altbilgi**
 - Ürün: Özellikler · Nasıl çalışır · Fiyat · SSS
 - Hukuki: [Kullanım koşulları](#yer-tutucu-kullanim-kosullari) · [KVKK aydınlatma metni](#yer-tutucu-kvkk) · [Çerez politikası](#yer-tutucu-cerez) *(sayfalar hukuk ajanından gelecek; yer tutucu)*
-- İletişim: [e-posta: BURAK'TAN] · [telefon: BURAK'TAN] · Yönetim firmaları için görüşme formu
-- Telif satırı: © 2026 Doku Yönetim *(tüzel kişi/unvan ve vergi bilgisi Burak'tan)*
+- İletişim: genel info@dokuyonetim.com · destek support@dokuyonetim.com · telefon yok
+- Telif satırı: © 2026 Doku Yönetim
 
 ---
 

@@ -75,8 +75,8 @@ const SSS = [
   ["Verilerim nerede tutuluyor?", "Türkiye'de, İstanbul'daki veri merkezinde. Her gün şifreli yedek alınır."],
   ["Mevcut Excel dosyamı aktarabilir miyim?", "Evet. Daire, malik ve borç bilgilerini Excel'den içe aktarırsınız; şablon hazırdır. Veri taşıma ücretsizdir. Başka bir yazılımdan geçiyorsanız dışa aktardığınız dosya çoğunlukla işinizi görür; takıldığınızda yardım ederiz."],
   ["Sakinler ücret öder mi?", "Hayır. Sakin portalı sakinler için ücretsizdir; ücret yalnız siteniz (daire sayısı) üzerinden hesaplanır."],
-  ["İptal edebilir miyim?", "Evet, istediğiniz zaman. Aylık planda sonraki ay ücret alınmaz. Yıllık planın iade koşulları kullanım koşullarında yazılacaktır. Verinizi dışa aktarabilirsiniz."],
-  ["Destek nasıl alırım?", "E-posta ile yazın; en kısa sürede dönüş yaparız. Destek saatleri ve kanalları ayrıca duyurulacaktır."],
+  ["İptal edebilir miyim?", "Evet, istediğiniz zaman. Aylık planda sonraki ay ücret alınmaz. Yıllık planı istediğiniz an iptal edebilirsiniz. Kullandığınız aylar aylık plan fiyatından hesaplanır, kalan tutar iade edilir. Verinizi dışa aktarabilirsiniz."],
+  ["Destek nasıl alırım?", "E-posta ile yazın; en kısa sürede dönüş yaparız. Adres: support@dokuyonetim.com"],
   ["Birden fazla sitem var, kullanabilir miyim?", "Evet, her site ayrı kurulur. Yönetim firmaları için çok siteli koşulları görüşme ile belirleriz."],
   ["Yapay zekâ benim yerime para işlemi yapar mı?", "Hayır. Eşleştirme ve taslakları önerir; tahsilat, mahsup ve gönderim yalnız sizin onayınızla olur."],
   ["Hukuki metinler bağlayıcı mı?", "İhtar, tutanak ve bilgi metinleri taslaktır. Sitenizin durumuna göre uyarlamanız ve gerekirse avukatınıza danışmanız gerekir."],
@@ -296,12 +296,12 @@ export default async function TanitimSayfasi() {
           </nav>
           <div>
             <p className="font-semibold text-white">İletişim</p>
-            <p className="mt-2">E-posta: <span data-testid="iletisim-yer">[destek e-postası yakında]</span></p>
-            <p>Telefon: [yakında]</p>
-            <p className="mt-2">Yönetim firmaları için görüşme: destek e-postası duyurulunca yayınlanacaktır.</p>
+            <p className="mt-2">Genel: <a data-testid="iletisim-yer" className="underline hover:text-white" href="mailto:info@dokuyonetim.com">info@dokuyonetim.com</a></p>
+            <p>Destek: <a className="underline hover:text-white" href="mailto:support@dokuyonetim.com">support@dokuyonetim.com</a></p>
+            <p className="mt-2">Yönetim firmaları için görüşme: <a className="underline hover:text-white" href="mailto:info@dokuyonetim.com">info@dokuyonetim.com</a></p>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-5 text-center text-xs sm:px-6">© 2026 Doku Yönetim · [Şirket unvanı ve vergi bilgisi eklenecek]</div>
+        <div className="border-t border-white/10 px-4 py-5 text-center text-xs sm:px-6">© 2026 Doku Yönetim</div>
       </footer>
     </div>
   );
