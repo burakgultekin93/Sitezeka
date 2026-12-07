@@ -169,7 +169,7 @@ async function main() {
   const { NextRequest } = createRequire(resolve(KOK, "apps/web/package.json"))("next/server") as typeof import("next/server");
   const { middleware } = await import("../apps/web/src/middleware");
   const mw = async (yol: string, cerez?: string, yontem = "GET") => middleware(new NextRequest(`http://localhost:3000${yol}`, { method: yontem, headers: cerez ? { cookie: cerez } : {} }));
-  for (const yol of ["/platform", "/platform/siteler", "/platform/siteler/abc", "/platform/odemeler", "/api/platform/cikis"]) {
+  for (const yol of ["/platform", "/platform/siteler", "/platform/siteler/abc", "/platform/odemeler"]) {
     assert.equal((await mw(yol)).status, 404, `oturumsuz ${yol} -> 404`);
     assert.equal((await mw(yol, `${IM.OTURUM_COOKIE}=${await IM.jetonImzala({ k: py.kullaniciId, a: "x", e: Date.now() + 3600_000, r: [{ s: "s", r: "YONETICI" }] })}`)).status, 404, `site oturumuyla ${yol} -> 404`);
     assert.equal((await mw(yol, `sz_platform=bozuk.imza`)).status, 404, `bozuk çerez ${yol}`);
@@ -181,6 +181,15 @@ async function main() {
   const CK = await import("../apps/web/src/app/api/platform/cikis/route");
   const cr = await CK.POST(new Request("http://localhost:3000/api/platform/cikis", { method: "POST" }));
   assert.equal(cr.status, 303); assert.match(cr.headers.get("set-cookie") ?? "", /sz_platform=;|sz_platform=""|Max-Age=0/i);
+  // Çıkış: oturumsuz GET/POST middleware'den geçer, 303 /platform/giris + çerez silme; diğer /api/platform yolları oturumsuz 404
+  for (const yontem of ["GET", "POST"]) {
+    const m = await mw("/api/platform/cikis", undefined, yontem); assert.notEqual(m.status, 404, `oturumsuz ${yontem} cikis middleware muaf`);
+    const rr = yontem === "GET" ? await CK.GET(new Request("http://iç:3000/api/platform/cikis")) : await CK.POST(new Request("http://iç:3000/api/platform/cikis", { method: "POST" }));
+    assert.equal(rr.status, 303); assert.equal(rr.headers.get("location"), "/platform/giris", "göreli yönlendirme (proxy güvenli)");
+    assert.match(rr.headers.get("set-cookie") ?? "", /sz_platform=;/); assert.match(rr.headers.get("set-cookie") ?? "", /Max-Age=0/i);
+    assert.match(rr.headers.get("set-cookie") ?? "", /Path=\//); assert.match(rr.headers.get("set-cookie") ?? "", /SameSite=strict/i);
+  }
+  for (const yol of ["/api/platform/siteler", "/api/platform/cikis/x", "/api/platform"]) assert.equal((await mw(yol)).status, 404, `oturumsuz ${yol} hâlâ 404`);
 
   adim("7. Eylemler: veri hazırlığı");
   const KT = await import("../apps/web/src/lib/veri/kurulum-tipler");

@@ -7,7 +7,7 @@ import { erisimKapisi } from "@/lib/erisim";
 import { acikKayit, erisimKapisiUygulanir, sitesizYolu, ziyaretciYolu } from "@/lib/yol-kapi";
 import { kokAlanMi, kokAlanYolu, uygulamaUrl } from "@/lib/alan";
 import { cspUret, nonceUret } from "@/lib/csp";
-import { PLATFORM_COOKIE, platformGirisYolu, platformJetonDogrula, platformYolu } from "@/lib/platform/cerez";
+import { PLATFORM_COOKIE, platformCikisYolu, platformGirisYolu, platformJetonDogrula, platformYolu } from "@/lib/platform/cerez";
 import { OTURUM_COOKIE, OTURUM_EPOSTA_SURESI_MS, OTURUM_YENILEME_ESIGI_MS, SITE_COOKIE, aktifRolSec, demoModuAcik, jetonDogrula, jetonImzala, yolIzni } from "@/lib/oturum-imza";
 
 export async function middleware(istek: NextRequest) {
@@ -56,7 +56,7 @@ async function kapiIslem(istek: NextRequest, devam: () => NextResponse): Promise
   const yol = istek.nextUrl.pathname;
   // B6: /platform ve /api/platform kendi çerezi/kapısıyla çalışır (site oturumundan bağımsız). Geçerli platform oturumu yoksa (giriş hariç) 404: yolun varlığı belli olmaz.
   if (platformYolu(yol)) {
-    if (platformGirisYolu(yol) || (await platformJetonDogrula(istek.cookies.get(PLATFORM_COOKIE)?.value))) return devam();
+    if (platformGirisYolu(yol) || platformCikisYolu(yol) || (await platformJetonDogrula(istek.cookies.get(PLATFORM_COOKIE)?.value))) return devam();
     return new NextResponse("Bulunamadı", { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   if (yol === "/giris" || yol.startsWith("/giris/")) return devam();

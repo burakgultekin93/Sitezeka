@@ -38,3 +38,5 @@ export async function platformJetonDogrula(t: string | undefined | null, simdi =
 /** Platform yolu mu (sayfa ya da API)? Giriş yolları ayrıdır. */
 export const platformYolu = (yol: string): boolean => yol === "/platform" || yol.startsWith("/platform/") || yol === "/api/platform" || yol.startsWith("/api/platform/");
 export const platformGirisYolu = (yol: string): boolean => yol === "/platform/giris" || yol === "/api/platform/giris";
+/** Çıkış uç noktası: oturum olsun olmasın erişilir (çerezi silip girişe yönlendirir). */
+export const platformCikisYolu = (yol: string): boolean => yol === "/api/platform/cikis";
