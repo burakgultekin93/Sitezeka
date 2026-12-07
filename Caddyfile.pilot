@@ -13,3 +13,23 @@
 		-Server
 	}
 }
+
+# WEB-2: tanıtım sitesi (ana alan adı, örn. dokuyonetim.com). KOK_ALAN_ADI boşsa blok yalnız yerel kullanılmaz bir http adresine düşer (sertifika/ACME denenmez, hata vermez).
+# Uygulama tarafında host ayrımı apps/web/src/middleware.ts'tedir (KOK_ALAN_ADI + UYGULAMA_URL).
+{$KOK_ALAN_ADI:http://127.0.0.1:8081} {
+	encode gzip
+	reverse_proxy web:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		-Server
+	}
+}
+
+# www -> kök alan 301 (KOK_WWW compose'ta "www.<KOK_ALAN_ADI>" olarak türetilir; boşsa yerel kullanılmaz adres).
+{$KOK_WWW:http://127.0.0.1:8082} {
+	redir https://{$KOK_ALAN_ADI:localhost}{uri} permanent
+}

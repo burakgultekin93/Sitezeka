@@ -5,7 +5,7 @@
 //                       Oturumsuz erişilebilen yollar yalnız ZIYARETCI_YOLLARI'dır.
 //   diğer (varsayılan) -> eski davranış: ERISIM_SIFRE tanımlıysa kapı TÜM yollarda; /api/kayit KAPALI (403).
 export const ZIYARETCI_YOLLARI: readonly string[] = [
-  "/", "/giris", "/kayit", "/fiyat", "/yasal", "/api/kayit", "/api/giris", "/d", "/robots.txt",
+  "/", "/giris", "/kayit", "/fiyat", "/yasal", "/api/kayit", "/api/giris", "/d", "/robots.txt", "/sitemap.xml", "/tanitim",
 ];
 
 export const acikKayit = (env: Record<string, string | undefined> = process.env): boolean => env.ACIK_KAYIT === "true";

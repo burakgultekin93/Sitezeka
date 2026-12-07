@@ -35,6 +35,8 @@ services:
       - "443:443"
     environment:
       ALAN_ADI: "${ALAN_ADI:?pilot.env içinde ALAN_ADI (örn. yonetim.ornek.com) tanımlı olmalı}"
+      KOK_ALAN_ADI: "${KOK_ALAN_ADI:-}"                  # tanıtım sitesi (örn. dokuyonetim.com); boşsa Caddyfile.pilot'taki yerel varsayılan
+      KOK_WWW: "${KOK_ALAN_ADI:+www.}${KOK_ALAN_ADI:-}"  # www.<kök> -> kök 301
     volumes:
       - ./Caddyfile.pilot:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

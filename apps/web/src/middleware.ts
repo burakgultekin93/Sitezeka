@@ -5,6 +5,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { erisimKapisi } from "@/lib/erisim";
 import { acikKayit, erisimKapisiUygulanir, sitesizYolu, ziyaretciYolu } from "@/lib/yol-kapi";
+import { kokAlanMi, kokAlanYolu, uygulamaUrl } from "@/lib/alan";
 import { cspUret, nonceUret } from "@/lib/csp";
 import { OTURUM_COOKIE, SITE_COOKIE, aktifRolSec, demoModuAcik, jetonDogrula, yolIzni } from "@/lib/oturum-imza";
 
@@ -16,7 +17,21 @@ export async function middleware(istek: NextRequest) {
   istekBasliklari.set("x-nonce", nonce);
   istekBasliklari.set("content-security-policy", csp);
   const devam = () => NextResponse.next({ request: { headers: istekBasliklari } });
-  const yanit = await kapiIslem(istek, devam);
+  // WEB-2: tanıtım (kök) alanı. "/" -> /tanitim (yeniden yazım); yalnız tanıtım/yasal yolları açık, gerisi uygulama alanına yönlenir. Oturum/kapı uygulanmaz (herkese açık).
+  const kok = kokAlanMi(istek.headers.get("host"));
+  let yanit: NextResponse;
+  if (kok) {
+    const yol = istek.nextUrl.pathname;
+    if (!kokAlanYolu(yol)) {
+      const app = uygulamaUrl();
+      if (yol.startsWith("/api/") || !app) yanit = new NextResponse("Bulunamadı", { status: 404 });
+      else yanit = NextResponse.redirect(`${app}${yol}${istek.nextUrl.search}`, 307);
+    } else if (yol === "/" || yol === "/tanitim") {
+      const url = istek.nextUrl.clone(); url.pathname = "/tanitim";
+      yanit = NextResponse.rewrite(url, { request: { headers: istekBasliklari } });
+    } else yanit = devam();
+    if (yanit.status < 300) yanit.headers.set("X-Robots-Tag", "index, follow"); // kök alan aranabilir (uygulama alanı noindex kalır)
+  } else yanit = await kapiIslem(istek, devam);
   yanit.headers.set("Content-Security-Policy", csp);
   return yanit;
 }

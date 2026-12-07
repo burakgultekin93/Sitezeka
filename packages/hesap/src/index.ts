@@ -10,3 +10,4 @@ export * from "./tahsilat-orani";
 export * from "./sayac";
 export * from "./hukuk";
 export * from "./ileri-tarihli";
+export * from "./fiyat";

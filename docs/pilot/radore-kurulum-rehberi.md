@@ -190,6 +190,8 @@ openssl rand -hex 24
 
 **Ticari sürüm (isteğe bağlı, Pim 6 pilotu için DOKUNMAYIN):** `ACIK_KAYIT`, `DENEME_GUN`, `GUNLUK_KAYIT_TAVANI`. `ACIK_KAYIT` boşken (pilot) kayıt kapalıdır ve `ERISIM_SIFRE` kapısı eskisi gibi tüm yollarda çalışır. `ACIK_KAYIT=true` yapılırsa herkese açık kayıt açılır ve **kapı uygulama ekranlarına artık uygulanmaz: oturum yeterlidir** (`ERISIM_SIFRE` yok sayılır, zorunlu da olmaz); oturumsuz yalnız karşılama, giriş, kayıt, fiyat ve yasal sayfalar açık kalır. Bunu yalnız Burak kararıyla (ONAY-40) ve lansman günü açın. Telefon+kod girişi her iki durumda çalışır.
 
+**Tanıtım sitesi (WEB-2, isteğe bağlı; lansman günü):** `pilot.env` içine `KOK_ALAN_ADI=dokuyonetim.com` (ana alan; `www.` otomatik), `UYGULAMA_URL=https://app.dokuyonetim.com` ve `ACIK_KAYIT=true` ekleyin; `ALAN_ADI` uygulama alanı (`app.dokuyonetim.com`) olarak kalır. Sunucuda yapılacaklar: (1) DNS: `dokuyonetim.com`, `www.dokuyonetim.com` ve `app.dokuyonetim.com` için A kaydı sunucu IP'sine; (2) `git pull` sonrası `./scripts/pilot.sh baslat` (imaj yeniden derlenir, Caddy yeniden okunur); (3) kontrol: `https://dokuyonetim.com` karşılama sayfası, `https://www.dokuyonetim.com` 301 ile köke, `https://app.dokuyonetim.com` giriş ekranı. `KOK_ALAN_ADI` boş bırakılırsa tanıtım sitesi kapalıdır, hiçbir şey değişmez.
+
 `DEMO_MODE`, `DATABASE_URL`, `YEDEK_DIZIN`, `LOG_DIZIN` (`/data/log`), `TZ` `docker-compose.pilot.yml` içinde sabittir; `pilot.env`'e eklemeyin. `ANTHROPIC_API_KEY` **eklemeyin** (AI kapalı, veri dışarı gitmez).
 
 ✅ `ls -l pilot.env` çıktısı `-rw-------` ile başlar; `OTURUM_GIZLI`, `ERISIM_SIFRE`, `YEDEK_PAROLA`, `ALAN_ADI` boş değildir.

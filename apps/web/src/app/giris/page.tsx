@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { demoModuAcik } from "@/lib/oturum-imza";
 import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
-import { GirisFormu } from "@/components/giris/giris-formu";
+import { GirisSekmeleri } from "@/components/giris/giris-sekmeleri";
+import { acikKayit } from "@/lib/yol-kapi";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: process.env.DEMO_MODE === "false" ? "Giriş · Doku Yönetim" : "Giriş · Doku Yönetim" };
@@ -15,8 +16,8 @@ const DEMO = [
   { ad: "Sakin (B-7)", telefon: "0555 000 00 07", not: "Kendi dairesi" },
 ];
 
-export default async function GirisSayfasi({ searchParams }: { searchParams: Promise<{ git?: string }> }) {
-  const { git } = await searchParams;
+export default async function GirisSayfasi({ searchParams }: { searchParams: Promise<{ git?: string; sekme?: string }> }) {
+  const { git, sekme } = await searchParams;
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-10">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -29,7 +30,8 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
             : "Telefon numaranızı yazın. Giriş kodunu site yöneticinizden alın (kod size ayrıca iletilir, SMS gönderilmez). Şifre gerekmez."}
         </p>
       </div>
-      <GirisFormu git={git} demoKullanicilar={demoModuAcik() ? DEMO : []} />
+      <GirisSekmeleri git={git} demoKullanicilar={demoModuAcik() ? DEMO : []} baslangic={sekme === "eposta" ? "eposta" : "telefon"} />
+      {acikKayit() && <p className="text-center text-sm" data-testid="kayit-baglanti">Hesabınız yok mu? <Link href="/kayit" className="font-semibold text-primary underline">30 gün ücretsiz başlayın</Link></p>}
       <p className="text-center text-sm text-muted-foreground">
         Giriş yaparak kişisel verilerinizin işlenmesine ilişkin metni okuduğunuzu bildirirsiniz:{" "}
         <Link href="/giris/kvkk/aydinlatma" data-testid="giris-aydinlatma" className="font-medium text-primary underline">Kişisel verilerin işlenmesi hakkında aydınlatma metni</Link>
