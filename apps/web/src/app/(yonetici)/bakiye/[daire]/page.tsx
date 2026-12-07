@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { BakiyeGorunum } from "@/components/bakiye-gorunum";
-import { BUGUN, daireBul } from "@/lib/veri/daireler";
+import { BUGUN, daireBul, siteGetir } from "@/lib/veri/daireler";
+import { birimEtiketi, bolumTuruAdi } from "@/lib/birim";
 import { KALEM_ADI, ayBicim, paraBicim, tarihBicim } from "@/lib/format";
 import { gunFarki } from "@sitezeka/hesap";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +23,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
   const { daire: id } = await params;
   const d = await daireBul(decodeURIComponent(id));
   if (!d) notFound();
+  const b = birimEtiketi(await siteGetir());
 
   const kisiSonuc = await daireKisileri(d.id);
   const kisiler = kisiSonuc.ok ? kisiSonuc.kisiler : [];
@@ -90,9 +92,9 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
   return (
     <>
       <Link href="/daireler" className="mb-3 inline-flex h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="size-4" aria-hidden /> Daireler
+        <ChevronLeft className="size-4" aria-hidden /> {b.cogul}
       </Link>
-      <SayfaBasligi baslik={`${d.id} · ${d.sakin}`} aciklama={`Bakiye durumu, ${tarihBicim(BUGUN)} itibarıyla`}>
+      <SayfaBasligi baslik={`${d.id} · ${d.sakin}`} aciklama={`${d.tur !== "KONUT" ? `${bolumTuruAdi(d.tur)} · ` : ""}Bakiye durumu, ${tarihBicim(BUGUN)} itibarıyla`}>
         <div className="flex flex-wrap gap-2">
           {cariler.map((c) => (
             <LinkButton key={c.cariId} href={`/cari/${c.cariId}`} variant="outline" data-testid="cari-ekstre-link">Cari ekstre{cariler.length > 1 ? ` · ${c.tur === "MALIK" ? "Malik" : "Kiracı"}` : ""}</LinkButton>
@@ -145,7 +147,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
         <Card className="mt-6" data-testid="daire-kisileri">
           <CardHeader>
             <CardTitle>Kişi bilgileri</CardTitle>
-            <CardDescription>Bu dairede kayıtlı kişiler. Bilgi yanlışsa düzeltme talebi açabilirsiniz.</CardDescription>
+            <CardDescription>Bu {b.kucukTekil === "daire" ? "dairede" : `${b.kucukTekil} kaydında`} kayıtlı kişiler. Bilgi yanlışsa düzeltme talebi açabilirsiniz.</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border">

@@ -252,3 +252,35 @@ describe("aktarimOnizle", () => {
     expect(o2.eklenecek).toBe(5000); expect(Date.now() - t0).toBeLessThan(10_000);
   });
 });
+
+describe("BT-1: Tür sütunu", () => {
+  const es = { daire: 0, blok: 1, tur: 2 };
+  it("Türkçe/ASCII yazımlar okunur; boş = değiştirme; geçersiz = hata", () => {
+    const d = (t: unknown) => satirDogrula("DAIRE_MALIK", ["1", "A Blok", t], es, { satirNo: 2 });
+    expect(d("İşyeri").deger).toMatchObject({ tur: "ISYERI" });
+    expect(d("isyeri").deger).toMatchObject({ tur: "ISYERI" });
+    expect(d("Konut").deger).toMatchObject({ tur: "KONUT" });
+    expect(d("Otopark").deger).toMatchObject({ tur: "OTOPARK" });
+    expect(d("Diğer").deger).toMatchObject({ tur: "DIGER" });
+    expect((d("").deger as { tur?: string }).tur).toBeUndefined();
+    const h = d("Villa");
+    expect(h.durum).toBe("HATA");
+    expect(h.hatalar[0]!.kod).toBe("TUR");
+  });
+  it("yeni bölümde boş tür site varsayılanını alır; mevcutta boş = dokunma; mevcutta farklı tür güncellenir; aynı tür atlanır", () => {
+    const m: MevcutVeri = { bloklar: ["A Blok"], varsayilanTur: "ISYERI", daireler: [
+      { blok: "A Blok", no: "1", m2: 10, arsaPayi: 1, arsaPayiPayda: 10, tur: "KONUT", malikVar: true, kiraciVar: true },
+      { blok: "A Blok", no: "2", m2: 10, arsaPayi: 1, arsaPayiPayda: 10, tur: "ISYERI", malikVar: true, kiraciVar: true },
+      { blok: "A Blok", no: "3", m2: 10, arsaPayi: 1, arsaPayiPayda: 10, tur: "KONUT", malikVar: true, kiraciVar: true },
+    ] };
+    const s = satirlar(["1", "A Blok", "İşyeri"], ["2", "A Blok", "İşyeri"], ["3", "A Blok", ""], ["4", "A Blok", ""], ["5", "A Blok", "Depo"]);
+    const o = aktarimOnizle("DAIRE_MALIK", s, es, m);
+    const p = (no: string) => o.daireler!.find((x) => x.no === no)!;
+    expect(p("1")).toMatchObject({ islem: "GUNCELLE", tur: "ISYERI" });
+    expect(p("2").islem).toBe("ATLA");
+    expect(p("3").islem).toBe("ATLA"); // boş tür: değişiklik yok
+    expect(p("4")).toMatchObject({ islem: "EKLE", tur: "ISYERI" });
+    expect(p("5")).toMatchObject({ islem: "EKLE", tur: "DEPO" });
+    expect(o.ozet).toContain("tür:");
+  });
+});

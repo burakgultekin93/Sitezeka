@@ -3,7 +3,7 @@
 //   DATABASE_URL=file:/data/sitezeka.db pnpm pilot:kur --site "Örnek Sitesi" --il Ankara --ilce Çankaya \
 //     --bloklar 24 --aidat 1250,00 --aidat-yontem sabit --yonetici-ad "Ad Soyad" --yonetici-tel 05xx...
 // Çok blok: --bloklar 24,18,30 (blok başına daire sayısı; A, B, C...). Diğer: --adlandirma harf|sayi, --tip apartman|site,
-//   --arsa-payi esit|sonra, --aidat-yontem sabit|arsa_payi, --migration-atla, --ek-site (YALNIZ bilerek ikinci site; pilotta kullanılmaz).
+//   --arsa-payi esit|sonra, --tip is_merkezi (= işyeri: tüm bölümler ISYERI, birim adı "İşyeri"; ya da --bolum-turu isyeri), --aidat-yontem sabit|arsa_payi, --migration-atla, --ek-site (YALNIZ bilerek ikinci site; pilotta kullanılmaz).
 // Eksik parametre varsa terminalde sorulur. TEKRAR ÇALIŞTIRMA: veritabanında zaten site varsa REDDEDER ('--zorla' yok; hiçbir şey yazılmaz). Kurulum tek transaction'dır: yarım kalmaz.
 // Aidat: tutar '1.250,00' ya da '1250,00' (Türk biçimi). Arsa payına göre aidat isteniyorsa: --aidat vermeyin, --arsa-payi sonra; payları Daireler ekranından girip
 //   Borçlandır'da 'Arsa payı' yöntemini seçin (paylar girilmeden borçlandırma ENGELLENİR). '--aidat-yontem arsa_payi' yalnız '--arsa-payi esit' ile kabul edilir.
@@ -21,6 +21,18 @@ export const AIDAT_YONTEMLERI: string[] = ["sabit", "arsa_payi"];
 export interface PilotKurGirdi {
   siteAdi: string; il: string; ilce: string; tip?: "apartman" | "site"; bloklar: number[]; adlandirma?: "harf" | "sayi";
   arsaPayi?: "esit" | "sonra"; aidatYontem?: "sabit" | "arsa_payi"; aidatTL?: string; yoneticiAd: string; yoneticiTel: string; ekSite?: boolean;
+  /** BT-1: "isyeri" → tüm bölümler tur=ISYERI, Site.birimAdi="İşyeri". Verilmezse konut (mevcut davranış). */
+  bolumTuru?: "konut" | "isyeri";
+}
+
+/** BT-1: --tip is_merkezi  ya da  --bolum-turu isyeri  (ikisi de aynı etkiyi verir). tip is_merkezi -> yönetim tipi "site" + işyeri. */
+export function tipCoz(tip?: string, bolumTuru?: string): { tip?: "apartman" | "site"; bolumTuru?: "konut" | "isyeri" } {
+  const bt = bolumTuru?.replace(/İ/g, "i").toLowerCase().replace(/ş/g, "s");
+  if (bt !== undefined && bt !== "konut" && bt !== "isyeri") throw new Error(`Geçersiz --bolum-turu "${bolumTuru}": yalnız konut | isyeri.`);
+  if (tip === "is_merkezi" && bt === "konut") throw new Error("--tip is_merkezi ile --bolum-turu konut birlikte kullanılamaz.");
+  if (tip === "is_merkezi") return { tip: "site", bolumTuru: "isyeri" };
+  if (tip !== undefined && tip !== "apartman" && tip !== "site") throw new Error(`Geçersiz --tip "${tip}": yalnız apartman | site | is_merkezi.`);
+  return { tip: tip as "apartman" | "site" | undefined, bolumTuru: bt as "konut" | "isyeri" | undefined };
 }
 
 export function kurulumGirdisi(g: PilotKurGirdi): KurulumGirdi {
@@ -29,6 +41,7 @@ export function kurulumGirdisi(g: PilotKurGirdi): KurulumGirdi {
     blokSayisi: g.bloklar.length, adlandirma: g.adlandirma ?? "harf", ayni: false,
     bloklar: g.bloklar.map((n) => ({ mod: "toplam" as const, kat: 0, katDaire: 0, toplam: n })),
     arsaPayi: g.arsaPayi ?? "sonra", aidatYontem: g.aidatYontem ?? "sabit", aidatTL: g.aidatTL ?? "",
+    ...(g.bolumTuru === "isyeri" ? { bolumTuru: "ISYERI" as const, birimAdi: "İşyeri" as const } : {}),
   };
 }
 
@@ -88,7 +101,7 @@ async function main() {
     await p.$queryRawUnsafe("PRAGMA journal_mode=WAL"); // eşzamanlı okuma + güvenli çevrimiçi yedek
     const r = await pilotKur(p, {
       siteAdi, il, ilce, bloklar: bloklarMetin.split(",").map((x) => Number(x.trim())), aidatTL, aidatYontem: aidatYontem as "sabit" | "arsa_payi",
-      tip: str("tip") as never, adlandirma: str("adlandirma") as never, arsaPayi: str("arsa-payi") as never, yoneticiAd, yoneticiTel, ekSite: o["ek-site"] === true,
+      ...tipCoz(str("tip"), str("bolum-turu")), adlandirma: str("adlandirma") as never, arsaPayi: str("arsa-payi") as never, yoneticiAd, yoneticiTel, ekSite: o["ek-site"] === true,
     });
     console.log(`[kur] tamam: site ${r.siteId} · ${r.blokSayisi} blok · ${r.daireSayisi} daire · yönetici telefonu kayıtlı.`);
     console.log("[kur] Sıradaki: pnpm pilot:kod <telefon>  (giriş kodu üretir)");

@@ -7,7 +7,8 @@ import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { TahsilatGrafik } from "@/components/tahsilat-grafik";
 import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
-import { BUGUN } from "@/lib/veri/daireler";
+import { BUGUN, siteGetir } from "@/lib/veri/daireler";
+import { birimEtiketi } from "@/lib/birim";
 import { panelVeri } from "@/lib/veri/panel";
 import { kullaniciGostergesi } from "@/lib/oturum";
 import { PlanPanelKarti } from "@/components/yonetim-plani/panel-karti";
@@ -52,7 +53,8 @@ function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle", renk }: { iko
 export const dynamic = "force-dynamic";
 
 export default async function PanelSayfasi() {
-  const [p, kg] = await Promise.all([panelVeri(), kullaniciGostergesi().catch(() => null)]);
+  const [p, kg, site] = await Promise.all([panelVeri(), kullaniciGostergesi().catch(() => null), siteGetir()]);
+  const b = birimEtiketi(site);
   const planKartiVar = kg?.gercekRol === "YONETICI" && !(await planDurumu().then((d) => !!d.guncel, () => true));
   const turVar = kg?.gercekRol === "YONETICI";
   const son = p.grafik[p.grafik.length - 1]!;
@@ -73,8 +75,8 @@ export default async function PanelSayfasi() {
 
       {planKartiVar && kg && <PlanPanelKarti siteId={kg.siteId} />}
       <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">
-        <Gorev renk="turuncu" ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />
-        <Gorev renk="mor" ikon={MessageSquare} sayi={p.gecikenDaire} baslik="daireye hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)" href="/iletisim?kitle=borclular&sablon=BORC_NAZIK" eylem="Borçlulara bildirim" />
+        <Gorev renk="turuncu" ikon={AlertCircle} sayi={p.gecikenDaire} baslik={`${b.tamlayan} ödemesi gecikmiş`} href="/bakiye" />
+        <Gorev renk="mor" ikon={MessageSquare} sayi={p.gecikenDaire} baslik={`${b.yonelme} hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)`} href="/iletisim?kitle=borclular&sablon=BORC_NAZIK" eylem="Borçlulara bildirim" />
         <Gorev renk="yesil" ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
         <Gorev renk="sari" ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
         <Gorev renk="mavi" ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />
@@ -114,7 +116,7 @@ export default async function PanelSayfasi() {
           <p className="mt-2 text-3xl" data-testid="panel-toplam-alacak" data-kurus={p.toplamAlacakKurus}>
             <Tutar kurus={p.toplamAlacakKurus} tur="borc" className="text-3xl font-semibold" />
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">{p.daireSayisi} daire üzerinden</p>
+          <p className="mt-2 text-sm text-muted-foreground">{p.daireSayisi} {b.kucukTekil} üzerinden</p>
         </Card>
         <Card className="border-t-4 border-t-success p-5">
           <CardDescription>Bu ay toplanan</CardDescription>
@@ -129,7 +131,7 @@ export default async function PanelSayfasi() {
         <Card data-testid="yaslandirma-karti">
           <CardHeader>
             <CardTitle>Borç yaşlandırma</CardTitle>
-            <CardDescription>Açık borcun (gecikme tazminatı hariç) vadesine göre dağılımı. Bir dilime tıklayın, o dairelere gidin.</CardDescription>
+            <CardDescription>Açık borcun (gecikme tazminatı hariç) vadesine göre dağılımı. Bir dilime tıklayın, o {b.cogulYonelme} gidin.</CardDescription>
           </CardHeader>
           <CardContent>
             {p.toplamAnaparaKurus === 0 ? (
@@ -138,7 +140,7 @@ export default async function PanelSayfasi() {
               <>
                 <div className="flex h-9 w-full overflow-hidden rounded-lg bg-muted" role="img" aria-label="Açık borcun vadeye göre dağılımı">
                   {p.yas.filter((d) => d.tutarKurus > 0).map((d) => (
-                    <Link key={d.kod} href={`/daireler?yas=${encodeURIComponent(d.kod)}`} title={`${d.ad}: ${paraBicim(d.tutarKurus)}`} aria-label={`${d.ad}: ${paraBicim(d.tutarKurus)}, ${d.daireSayisi} daire`}
+                    <Link key={d.kod} href={`/daireler?yas=${encodeURIComponent(d.kod)}`} title={`${d.ad}: ${paraBicim(d.tutarKurus)}`} aria-label={`${d.ad}: ${paraBicim(d.tutarKurus)}, ${d.daireSayisi} ${b.kucukTekil}`}
                       className="h-full min-w-1 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2" style={{ width: `${(d.tutarKurus / p.toplamAnaparaKurus) * 100}%`, backgroundColor: d.renk }} />
                   ))}
                 </div>
@@ -149,7 +151,7 @@ export default async function PanelSayfasi() {
                         className="flex min-h-11 items-center gap-3 py-2 text-sm hover:bg-muted/60">
                         <span className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: d.renk }} aria-hidden />
                         <span className="flex-1">{d.ad}</span>
-                        <span className="text-muted-foreground">{d.daireSayisi} daire</span>
+                        <span className="text-muted-foreground">{d.daireSayisi} {b.kucukTekil}</span>
                         <Tutar kurus={d.tutarKurus} tur="borc" className="w-32 text-right" />
                       </Link>
                     </li>
@@ -178,12 +180,12 @@ export default async function PanelSayfasi() {
 
         <Card data-testid="en-borclu">
           <CardHeader>
-            <CardTitle>En çok borcu olan 5 daire</CardTitle>
+            <CardTitle>En çok borcu olan 5 {b.kucukTekil}</CardTitle>
             <CardDescription>Güncel toplam borç (gecikme tazminatı dahil).</CardDescription>
           </CardHeader>
           <CardContent>
             {p.borclular.length === 0 ? (
-              <BosDurum ikon={Receipt} baslik="Borcu olan daire yok" aciklama="Tüm daireler güncel. Yeni dönem için borçlandırma yapabilirsiniz." eylem={{ href: "/borclandir", etiket: "Borçlandır" }} />
+              <BosDurum ikon={Receipt} baslik={`Borcu olan ${b.kucukTekil} yok`} aciklama={`Tüm ${b.kucukCogul} güncel. Yeni dönem için borçlandırma yapabilirsiniz.`} eylem={{ href: "/borclandir", etiket: "Borçlandır" }} />
             ) : (
               <ul className="divide-y divide-border">
                 {p.borclular.map((d) => (

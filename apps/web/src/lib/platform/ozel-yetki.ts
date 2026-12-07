@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { istanbulTarihi } from "@/lib/bugun";
 import { daireSayilari } from "@/lib/abonelik-fiyat";
 import { hata, iz, nedenDogrula } from "@/lib/platform/eylem";
+import { BIRIM_ADLARI, type BolumTuruKodu } from "@/lib/birim";
 
 const TARIH_RE = /^\d{4}-\d{2}-\d{2}$/;
 function tarihDogrula(v: unknown, alan: string): string {
@@ -35,6 +36,41 @@ export async function siteAdiDegistir(adminId: string, g: { siteId: string; yeni
     await tx.site.update({ where: { id: g.siteId }, data: { ad } });
     await iz(tx, adminId, "SITE_AD_DEGISTIR", g.siteId, neden, { once: { ad: s.ad }, sonra: { ad } }, { tablo: "Site", kayitId: g.siteId });
     return { ad };
+  });
+}
+
+/* 1b. BT-1: site birim adı (arayüz etiketi: Daire | İşyeri | Bölüm). Veri değişmez; yalnız Site.birimAdi. */
+export async function birimAdiDegistir(adminId: string, g: { siteId: string; birimAdi: unknown; neden: unknown }) {
+  const neden = nedenDogrula(g.neden);
+  const birimAdi = typeof g.birimAdi === "string" ? g.birimAdi.trim() : "";
+  if (!(BIRIM_ADLARI as readonly string[]).includes(birimAdi)) hata("Birim adı Daire, İşyeri ya da Bölüm olmalı.");
+  return db.$transaction(async (tx) => {
+    const s = await tx.site.findUnique({ where: { id: g.siteId }, select: { birimAdi: true } });
+    if (!s) return hata("Site bulunamadı.");
+    if (s.birimAdi === birimAdi) return hata("Birim adı zaten bu değerde.");
+    await tx.site.update({ where: { id: g.siteId }, data: { birimAdi } });
+    await iz(tx, adminId, "BIRIM_ADI_DEGISTIR", g.siteId, neden, { once: { birimAdi: s.birimAdi }, sonra: { birimAdi } }, { tablo: "Site", kayitId: g.siteId });
+    return { birimAdi };
+  });
+}
+
+/* 1c. BT-1: sitedeki TÜM bölümlerin türünü toplu ayarla (Daire.tur). Para/bakiye/kayıtlara dokunmaz; eski dağılım izde. */
+export const BOLUM_TURLERI: readonly BolumTuruKodu[] = ["KONUT", "ISYERI", "DEPO", "OTOPARK", "DIGER"];
+export async function bolumTurleriTopluAyarla(adminId: string, g: { siteId: string; tur: unknown; neden: unknown }) {
+  const neden = nedenDogrula(g.neden);
+  if (typeof g.tur !== "string" || !(BOLUM_TURLERI as readonly string[]).includes(g.tur)) hata("Bölüm türü KONUT, ISYERI, DEPO, OTOPARK ya da DIGER olmalı.");
+  const tur = g.tur as BolumTuruKodu;
+  return db.$transaction(async (tx) => {
+    if (!(await tx.site.findUnique({ where: { id: g.siteId }, select: { id: true } }))) return hata("Site bulunamadı.");
+    const dagilim = async () => Object.fromEntries((await tx.daire.groupBy({ by: ["tur"], where: { siteId: g.siteId }, _count: { _all: true } })).map((x) => [x.tur, x._count._all]));
+    const once = await dagilim();
+    const toplam = Object.values(once).reduce((t, n) => t + n, 0);
+    if (toplam === 0) return hata("Sitede bölüm kaydı yok.");
+    const degisecek = toplam - (once[tur] ?? 0);
+    if (degisecek === 0) return hata("Tüm bölümler zaten bu türde.");
+    await tx.daire.updateMany({ where: { siteId: g.siteId, tur: { not: tur } }, data: { tur } });
+    await iz(tx, adminId, "BOLUM_TURU_TOPLU", g.siteId, neden, { once, sonra: { [tur]: toplam } }, { tablo: "Site", kayitId: g.siteId });
+    return { degisen: degisecek, toplam };
   });
 }
 

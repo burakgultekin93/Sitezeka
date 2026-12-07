@@ -2,7 +2,7 @@
 // B6: platform server action'ları. Her biri önce platformGerekli() (geçerli platform oturumu + DB'de aktif PlatformYonetici); yoksa genel hata (middleware zaten 404 verir).
 import { revalidatePath } from "next/cache";
 import { PlatformIslemHatasi, denemeUzatEylem, odemeOnayla, odemeReddet, siteAktifEt, siteAskiyaAl, siteYenidenAc } from "@/lib/platform/eylem";
-import { fiyatKilidiKaldir, fiyatSatiriEkle, faturaDaireSayisiAyarla, indirimKaldir, indirimTanimla, siteAdiDegistir } from "@/lib/platform/ozel-yetki";
+import { birimAdiDegistir, bolumTurleriTopluAyarla, fiyatKilidiKaldir, fiyatSatiriEkle, faturaDaireSayisiAyarla, indirimKaldir, indirimTanimla, siteAdiDegistir } from "@/lib/platform/ozel-yetki";
 import { PlatformYetkiHatasi, platformGerekli } from "@/lib/platform/oturum";
 
 export type EylemSonuc = { ok: true; mesaj: string } | { ok: false; hata: string };
@@ -44,6 +44,12 @@ export async function odemeReddetAction(odemeId: string, neden: string): Promise
 // ---- B7 özel yetkiler (yalnız platform oturumu; neden zorunlu; tek transaction) ----
 export async function siteAdiDegistirAction(siteId: string, yeniAd: string, neden: string): Promise<EylemSonuc> {
   return calistir(async (a) => `Site adı "${(await siteAdiDegistir(a, { siteId, yeniAd, neden })).ad}" olarak değiştirildi.`);
+}
+export async function birimAdiDegistirAction(siteId: string, birimAdi: string, neden: string): Promise<EylemSonuc> {
+  return calistir(async (a) => `Birim adı "${(await birimAdiDegistir(a, { siteId, birimAdi, neden })).birimAdi}" olarak değiştirildi.`);
+}
+export async function bolumTurleriTopluAction(siteId: string, tur: string, neden: string): Promise<EylemSonuc> {
+  return calistir(async (a) => { const r = await bolumTurleriTopluAyarla(a, { siteId, tur, neden }); return `${r.degisen} bölümün türü ${tur} yapıldı (toplam ${r.toplam}).`; });
 }
 export async function faturaDaireAyarlaAction(siteId: string, sayi: string, neden: string): Promise<EylemSonuc> {
   return calistir(async (a) => { const r = await faturaDaireSayisiAyarla(a, { siteId, sayi: sayi.trim() === "" ? null : sayi, neden }); return `Faturalanan daire sayısı ${r.faturalanan} (gerçek ${r.gercek}).`; });

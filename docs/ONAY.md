@@ -62,3 +62,5 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 
 
 2026-12-07 Burak: "hepsi öneriler gibi" → ONAY-48 ✅ C (abone ilk fiyatını korur, Burak siteye özel kaldırabilir) · ONAY-49 ✅ A (sabit indirim ödenen dönem tutarından) · ONAY-50 ✅ C (önce AI'sız, anahtar gelince AI) · ONAY-51 ✅ öneriler (a uyarı+kanuni oran önerisi, b evet, c bilgi, d evet, e avukat okuması İŞ)
+
+[ONAY-52] Müdür'ün sunucuya doğrudan erişimi | A) Burak SSH anahtarı ekler; Müdür her canlı adımı önce sorar, komutları kendisi çalıştırır (yedek → güncelleme → kur → aktar) · B) Burak komutları elle çalıştırmaya devam eder | Önerim A: kurulum tek oturumda, yazım hatası riski yok. Kişisel veri dosyaları Mac'ten sunucuya doğrudan kopyalanır, içerikleri sohbete/repoya girmez; parola sohbete yazılmaz | Etki: canlı sunucu erişimi Müdür'de (her adım onaylı) | Son tarih: Pim 6 kurulumu öncesi

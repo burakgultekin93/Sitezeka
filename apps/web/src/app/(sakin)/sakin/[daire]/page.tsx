@@ -10,6 +10,7 @@ import { LinkButton } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
 import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import { BUGUN, siteGetir } from "@/lib/veri/daireler";
+import { birimEtiketi } from "@/lib/birim";
 import { okunduSorgula, rizaDurumu } from "@/lib/veri/kvkk";
 import { AnaEkranaEkleIpucu } from "@/components/sakin/ana-ekrana-ekle";
 import { GizlilikKarti } from "@/components/sakin/gizlilik-karti";
@@ -28,7 +29,9 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
   const o = await sakinOzeti(decodeURIComponent(daire));
   if (!o) notFound();
   const yaklasan = await yaklasanOdemeler(o.daire, 50); // yetki yukarıda sakinErisimi ile; borç kartına dahil edilmez
-  const siteKvkk = (await siteGetir()).id;
+  const siteKayit = await siteGetir();
+  const siteKvkk = siteKayit.id;
+  const birim = birimEtiketi(siteKayit);
   const rizaIlk = (await rizaDurumu(siteKvkk, o.daire, "R-1")).verildi;
   const okunduIlk = (await okunduSorgula(siteKvkk, o.daire)).okundu;
   const duyurular = await sakinDuyurulari(siteKvkk, 2);
@@ -43,9 +46,9 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground">Merhaba, {o.sakin}</p>
-          <p className="text-lg font-semibold">Daire {o.daire}</p>
+          <p className="text-lg font-semibold">{birim.tekil} {o.daire}</p>
         </div>
-        <div className="flex items-center gap-1"><YardimDugmesi yol="/sakin/[id]" />{!oturumluSakin && <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> Daire değiştir</LinkButton>}</div>
+        <div className="flex items-center gap-1"><YardimDugmesi yol="/sakin/[id]" />{!oturumluSakin && <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> {birim.tekil} değiştir</LinkButton>}</div>
       </div>
 
       <AnaEkranaEkleIpucu />

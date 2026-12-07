@@ -35,6 +35,7 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
             <Satir e="Unvan / VKN / vergi dairesi" d={[x.site.unvan, x.site.vkn, x.site.vergiDairesi].filter(Boolean).join(" · ") || "—"} />
             <Satir e="Yönetici e-posta" d={x.yoneticiEposta.join(", ") || "—"} />
             <Satir e="Kayıt / üyelik" d={`${tarihTR(x.site.kayitTarihi)} · ${x.site.uyeGun} gündür üye${x.site.pilot ? " · pilot" : ""}`} />
+            <Satir e="Birim adı · bölüm türleri" d={`${x.site.birimAdi} · ${Object.entries(x.bolumTurleri).map(([t, n]) => `${t} ${n}`).join(", ") || "—"}`} id="birim-bilgi" />
             <Satir e="Daire sayısı · tahakkuk adedi" d={`${x.metrik.daireSayisi} · ${x.metrik.tahakkukAdedi}`} />
             <Satir e="Gerçek / faturalanan daire" d={`${x.fatura.gercekDaire} / ${x.fatura.faturaDaire}${x.fatura.gecersizKilindi ? " (elle)" : ""}`} id="fatura-daire" />
             {x.fiyatKilidi && <Satir e="Fiyat kilidi" d={`${(x.fiyatKilidi.daireBasiKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺/daire (${x.fiyatKilidi.donem === "YILLIK" ? "yıllık" : "aylık"}${x.fiyatKilidi.tarih ? `, ${tarihTR(x.fiyatKilidi.tarih)}` : ""})`} id="detay-fiyat-kilidi" />}
@@ -63,7 +64,7 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
         <Card>
           <CardHeader><CardTitle>Özel yetkiler</CardTitle></CardHeader>
           <CardContent>
-            <SiteOzelYetkiler siteId={x.site.id} ad={x.site.ad} faturaDaire={x.fatura.faturaDaire} gercekDaire={x.fatura.gercekDaire} gecersizKilindi={x.fatura.gecersizKilindi} aktifIndirim={x.fatura.indirim ? { ...x.fatura.indirim, aktif: true, pasifNedeni: null } : null} indirimGecmisi={x.indirimGecmisi} fiyatKilidiMetni={x.fiyatKilidi ? `${(x.fiyatKilidi.daireBasiKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺/daire${x.fiyatKilidi.tarih ? ` (${tarihTR(x.fiyatKilidi.tarih)})` : ""}` : null} />
+            <SiteOzelYetkiler siteId={x.site.id} ad={x.site.ad} birimAdi={x.site.birimAdi} bolumTurleri={x.bolumTurleri} faturaDaire={x.fatura.faturaDaire} gercekDaire={x.fatura.gercekDaire} gecersizKilindi={x.fatura.gecersizKilindi} aktifIndirim={x.fatura.indirim ? { ...x.fatura.indirim, aktif: true, pasifNedeni: null } : null} indirimGecmisi={x.indirimGecmisi} fiyatKilidiMetni={x.fiyatKilidi ? `${(x.fiyatKilidi.daireBasiKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺/daire${x.fiyatKilidi.tarih ? ` (${tarihTR(x.fiyatKilidi.tarih)})` : ""}` : null} />
           </CardContent>
         </Card>
       )}

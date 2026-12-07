@@ -2,11 +2,15 @@
 // Hem tarayıcıda (canlı önizleme) hem sunucuda (yeniden doğrulama) kullanılır. Para: kuruş tamsayı.
 
 import { vknDogrula } from "@/lib/dogrulama";
+import type { BirimAdi, BolumTuruKodu } from "@/lib/birim";
 
 export type YonetimTipi = "apartman" | "site";
 export type Adlandirma = "harf" | "sayi";
 export type ArsaPayiSecimi = "esit" | "sonra";
 export type AidatYontemi = "sabit" | "arsa_payi";
+
+/** BT-1: bölüm türü (Daire.tur) ve site birim adı (arayüz etiketi). Varsayılan KONUT / "Daire". */
+export type { BolumTuruKodu, BirimAdi };
 
 export interface BlokGirdi {
   mod: "kat" | "toplam";
@@ -27,6 +31,9 @@ export interface KurulumGirdi {
   arsaPayi: ArsaPayiSecimi;
   aidatYontem: AidatYontemi;
   aidatTL: string; // "1.250,00" biçimi; boş = sonra girilecek
+  /** BT-1 (isteğe bağlı): tüm bölümlerin türü; verilmezse KONUT. ISYERI ise birimAdi varsayılanı "İşyeri". */
+  bolumTuru?: BolumTuruKodu;
+  birimAdi?: BirimAdi;
   /** Ticari sürüm B1: site profili (hepsi opsiyonel). IBAN BİLEREK yok: tam IBAN saklama kararı ONAY-42'de. */
   profil?: { unvan?: string; vkn?: string; vergiDairesi?: string; adres?: string };
 }

@@ -133,7 +133,9 @@ export const bekleyenOdemeler = () => odemeSatirlari({ durum: "BEKLIYOR" }, 200)
 
 export interface GecmisSatiri { zaman: string; kaynak: "PLATFORM" | "SISTEM"; eylem: string; neden: string | null }
 export interface SiteDetayi {
-  site: { id: string; ad: string; il: string | null; ilce: string | null; unvan: string | null; vkn: string | null; vergiDairesi: string | null; kayitTarihi: string; uyeGun: number; pilot: boolean; durum: string };
+  site: { id: string; ad: string; il: string | null; ilce: string | null; unvan: string | null; vkn: string | null; vergiDairesi: string | null; kayitTarihi: string; uyeGun: number; pilot: boolean; durum: string; birimAdi: string };
+  /** BT-1: Daire.tur dağılımı (KONUT/ISYERI/...). */
+  bolumTurleri: Record<string, number>;
   abonelik: { durum: AbonelikDurum; kayitliDurum: string; planKodu: string; donem: string; denemeBitis: string | null; donemBitis: string | null; kalanGun: number | null; daireSayisiFiyatlanan: number | null; faturaDaireSayisi: number | null; notPlatform: string | null } | null;
   metrik: { daireSayisi: number; tahakkukAdedi: number; sonGiris: string | null };
   yoneticiEposta: string[];
@@ -151,6 +153,7 @@ export interface SiteDetayi {
 export async function siteDetayi(siteId: string, simdi = new Date()): Promise<SiteDetayi | null> {
   const s = await db.site.findUnique({ where: { id: siteId }, include: { abonelik: true } });
   if (!s) return null;
+  const bolumGrup = await db.daire.groupBy({ by: ["tur"], where: { siteId }, _count: { _all: true } });
   const [daire, tahakkuk, giris, epostalar, platformIz, siteIz, planlar, odemeler] = await Promise.all([
     db.daire.count({ where: { siteId } }),
     db.tahakkuk.count({ where: { siteId } }),
@@ -170,7 +173,8 @@ export async function siteDetayi(siteId: string, simdi = new Date()): Promise<Si
     ...siteIz.filter((x) => x.kullanici === "sistem").map((x) => ({ zaman: x.zaman.toISOString(), kaynak: "SISTEM" as const, eylem: "OTOMATIK_GECIS", neden: x.neden })),
   ].sort((p, q) => q.zaman.localeCompare(p.zaman));
   return {
-    site: { id: s.id, ad: s.ad, il: s.il, ilce: s.ilce, unvan: s.unvan, vkn: s.vkn, vergiDairesi: s.vergiDairesi, kayitTarihi: s.olusturma.toISOString(), uyeGun: Math.max(0, gunFarki(istanbulTarihi(s.olusturma), istanbulTarihi(simdi))), pilot: s.pilot, durum: s.durum },
+    site: { id: s.id, ad: s.ad, il: s.il, ilce: s.ilce, unvan: s.unvan, vkn: s.vkn, vergiDairesi: s.vergiDairesi, kayitTarihi: s.olusturma.toISOString(), uyeGun: Math.max(0, gunFarki(istanbulTarihi(s.olusturma), istanbulTarihi(simdi))), pilot: s.pilot, durum: s.durum, birimAdi: s.birimAdi },
+    bolumTurleri: Object.fromEntries(bolumGrup.map((g) => [g.tur, g._count._all])),
     abonelik: a && d ? { durum: d.etkinDurum, kayitliDurum: a.durum, planKodu: a.planKodu, donem: a.donem, denemeBitis: a.denemeBitis?.toISOString() ?? null, donemBitis: a.donemBitis?.toISOString() ?? null, kalanGun: d.kalanGun, daireSayisiFiyatlanan: a.daireSayisiFiyatlanan, faturaDaireSayisi: a.faturaDaireSayisi, notPlatform: a.notPlatform } : null,
     metrik: { daireSayisi: daire, tahakkukAdedi: tahakkuk, sonGiris: giris._max.sonGiris?.toISOString() ?? null },
     yoneticiEposta: epostalar.get(siteId) ?? [],

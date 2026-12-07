@@ -24,6 +24,7 @@ export interface DaireOzet {
   id: string; // "B-3"
   blok: string; // "B"
   no: string;
+  tur: "KONUT" | "ISYERI" | "DEPO" | "OTOPARK" | "DIGER"; // BT-1
   sakin: string;
   borcKurus: number;
   gecikmis: boolean;
@@ -77,6 +78,7 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
       id: `${blok}-${d.no}`,
       blok,
       no: d.no,
+      tur: d.tur,
       sakin: oturan?.kisi.ad ?? "Sakin kaydı yok",
       borcKurus: bakiye.borcBakiyesiKurus,
       gecikmis: bakiye.borclar.some((b) => b.anaparaKurus > 0 && b.vade < BUGUN),

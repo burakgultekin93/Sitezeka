@@ -33,8 +33,10 @@ export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGi
   const pilot = secenek.abonelik === "PILOT";
   const p = g.profil;
   const bos = (v?: string) => (v && v.trim() !== "" ? v.trim() : null);
+  const bolumTuru = g.bolumTuru ?? "KONUT";
+  const birimAdi = g.birimAdi ?? (bolumTuru === "ISYERI" ? "İşyeri" : "Daire");
   const site = await tx.site.create({
-    data: { ad, il: bos(g.il), ilce: bos(g.ilce), pilot, unvan: bos(p?.unvan), vkn: bos(p?.vkn?.replace(/\s/g, "")), vergiDairesi: bos(p?.vergiDairesi), adres: bos(p?.adres) },
+    data: { ad, birimAdi, il: bos(g.il), ilce: bos(g.ilce), pilot, unvan: bos(p?.unvan), vkn: bos(p?.vkn?.replace(/\s/g, "")), vergiDairesi: bos(p?.vergiDairesi), adres: bos(p?.adres) },
   });
   // Abonelik (B1). Fiyat/deneme değerleri KESİN DEĞİL: süre ayardan (DENEME_GUN, varsayılan 30), plan Plan tablosundan. Kısıtlama motoru B3'te.
   await planlariTohumla(tx);
@@ -63,7 +65,7 @@ export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGi
     const blok = await tx.blok.create({ data: { siteId: site.id, ad: blokAdi(i, g.adlandirma) } });
     await tx.daire.createMany({
       data: Array.from({ length: n }, (_, k) => ({
-        siteId: site.id, blokId: blok.id, no: String(k + 1), m2: 0, kisiSayisi: 1,
+        siteId: site.id, blokId: blok.id, no: String(k + 1), tur: bolumTuru, m2: 0, kisiSayisi: 1,
         arsaPayi: arsaVar ? 1 : 0, arsaPayiPayda: arsaVar ? toplam : 1, // 0/1 = "henüz girilmedi"
         aidatGrubuId: grup && g.aidatYontem === "sabit" ? grup.id : null,
       })),
@@ -76,7 +78,7 @@ export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGi
   await tx.cariHesap.createMany({ data: daireler.map((d) => ({ siteId: site.id, tur: "UYE_MALIK" as const, daireId: d.id, ad: "Malik bilgisi girilmedi" })) });
   if (kurucuId) await tx.kullaniciRol.create({ data: { kullaniciId: kurucuId, siteId: site.id, rol: "YONETICI" } });
   await tx.denetimIzi.create({
-    data: { siteId: site.id, tablo: "Site", kayitId: site.id, islem: "OLUSTUR", kullanici: kullaniciAd, sonraki: JSON.stringify({ il: g.il.trim(), ilce: g.ilce.trim(), tip: g.tip, blok: bloklar.length, daire: daireSayisi }), neden },
+    data: { siteId: site.id, tablo: "Site", kayitId: site.id, islem: "OLUSTUR", kullanici: kullaniciAd, sonraki: JSON.stringify({ il: g.il.trim(), ilce: g.ilce.trim(), tip: g.tip, blok: bloklar.length, daire: daireSayisi, ...(bolumTuru !== "KONUT" ? { bolumTuru, birimAdi } : {}) }), neden },
   });
   return { siteId: site.id, blokSayisi: bloklar.length, daireSayisi };
 }

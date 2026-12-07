@@ -5,7 +5,8 @@ import { DurumRozeti, type OdemeDurumu } from "@/components/ui/badge";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
-import { BUGUN, daireleriGetir } from "@/lib/veri/daireler";
+import { BUGUN, daireleriGetir, siteGetir } from "@/lib/veri/daireler";
+import { birimEtiketi, bolumTuruAdi } from "@/lib/birim";
 import { YAS_DILIMLERI, yasKodMu, yasKodu } from "@/lib/veri/panel";
 import { Badge } from "@/components/ui/badge";
 import { daireHukukDurumuGetir } from "@/lib/veri/hukuk-actions";
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DairelerSayfasi({ searchParams }: { searchParams: Promise<{ blok?: string; yas?: string; durum?: string; q?: string; sayfa?: string; adet?: string }> }) {
   const sp = await searchParams;
+  const b = birimEtiketi(await siteGetir());
   const { blok, yas } = sp;
   const ld = listeDurumu(sp);
   const gecikmisSecili = sp.durum === "gecikmis";
@@ -43,7 +45,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
 
   return (
     <>
-      <SayfaBasligi baslik="Daireler" aciklama={`${aranan.length} daire. Bir daireye tıklayarak kalem kalem borç durumunu görün.`}>
+      <SayfaBasligi baslik={b.cogul} aciklama={`${aranan.length} ${b.kucukTekil}. Bir ${b.yonelme} tıklayarak kalem kalem borç durumunu görün.`}>
         {/* Toplu işlem: satırlardaki kutular bu forma bağlıdır (form="daire-secim"); seçilenler GET ile etiket ekranına gider. */}
         <form id="daire-secim" method="get" action="/hukuk/adres-etiketi">
           <button type="submit" data-testid="toplu-etiket" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted">
@@ -53,18 +55,18 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
       </SayfaBasligi>
       {yasSecili && (
         <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-soft px-3 py-2 text-sm" data-testid="yas-filtre">
-          Filtre: <strong>{yasSecili.ad}</strong> vadeli açık borcu olan daireler.
+          Filtre: <strong>{yasSecili.ad}</strong> vadeli açık borcu olan {b.kucukCogul}.
           <LinkButton href="/daireler" variant="ghost" size="sm">Filtreyi kaldır</LinkButton>
         </p>
       )}
       {gecikmisSecili && (
         <p className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-soft px-3 py-2 text-sm" data-testid="gecikmis-filtre">
-          Filtre: <strong>gecikmiş daireler</strong>.
+          Filtre: <strong>gecikmiş {b.kucukCogul}</strong>.
           <LinkButton href="/daireler" variant="ghost" size="sm">Filtreyi kaldır</LinkButton>
         </p>
       )}
-      <ListeCubugu yol="/daireler" q={ld.q} korunan={{ blok: secili, yas: yasSecili?.kod, durum: korunan.durum, adet: sp.adet }} aramaYer="Daire no veya sakin adı ara…"
-        excel={{ baslik: "Daireler", dosya: "daireler", sutunlar: [{ ad: "Daire", tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Güncel borç", tur: "TUTAR", topla: true }], satirlar: aranan.map((d) => [d.id, d.sakin, d.borcKurus]) }} />
+      <ListeCubugu yol="/daireler" q={ld.q} korunan={{ blok: secili, yas: yasSecili?.kod, durum: korunan.durum, adet: sp.adet }} aramaYer={`${b.tekil} no veya sakin adı ara…`}
+        excel={{ baslik: "Daireler", dosya: "daireler", sutunlar: [{ ad: b.tekil, tur: "METIN" }, { ad: "Tür", tur: "METIN" }, { ad: "Sakin", tur: "METIN" }, { ad: "Güncel borç", tur: "TUTAR", topla: true }], satirlar: aranan.map((d) => [d.id, bolumTuruAdi(d.tur), d.sakin, d.borcKurus]) }} />
       <nav aria-label="Blok filtresi" className="mb-4 flex flex-wrap gap-2">
         {[{ k: undefined, ad: "Tümü" }, ...BLOKLAR.map((b) => ({ k: b, ad: `${b} Blok` }))].map(({ k, ad }) => {
           const aktif = k === secili;
@@ -84,15 +86,16 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
       </nav>
 
       {aranan.length === 0 ? (
-        <BosDurum ikon={Building2} baslik="Bu blokta daire yok" aciklama="Başka bir blok seçin ya da filtreyi kaldırın." eylem={{ href: "/daireler", etiket: "Tümünü göster" }} />
+        <BosDurum ikon={Building2} baslik={`Bu blokta ${b.kucukTekil} yok`} aciklama="Başka bir blok seçin ya da filtreyi kaldırın." eylem={{ href: "/daireler", etiket: "Tümünü göster" }} />
       ) : (
         <Card className="overflow-hidden">
           <Table>
-            <caption className="sr-only">Daire listesi</caption>
+            <caption className="sr-only">{b.tekil} listesi</caption>
             <THead>
               <TR className="hover:bg-transparent">
                 <TH className="w-12"><span className="sr-only">Etiket için seç</span></TH>
-                <TH>Daire</TH>
+                <TH>{b.tekil}</TH>
+                <TH className="hidden sm:table-cell">Tür</TH>
                 <TH className="hidden sm:table-cell">Sakin</TH>
                 <TH>Durum</TH>
                 <TH align="right">Güncel borç</TH>
@@ -104,6 +107,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
                 <TR key={d.id}>
                   <TD><input type="checkbox" form="daire-secim" name="daireler" value={d.id} className="size-5" aria-label={`${d.id} dairesini adres etiketi için seç`} data-testid="daire-sec" /></TD>
                   <TD className="font-semibold whitespace-nowrap">{d.id}{icrada.has(d.id) && <Badge tone="warning" className="ml-2" data-testid="icrada-rozet">İcrada</Badge>}</TD>
+                  <TD className="hidden sm:table-cell" data-testid="bolum-turu"><Badge tone={d.tur === "KONUT" ? "neutral" : "primary"}>{bolumTuruAdi(d.tur)}</Badge></TD>
                   <TD className="hidden sm:table-cell">{d.sakin}</TD>
                   <TD><DurumRozeti durum={durum} /></TD>
                   <TD align="right"><Tutar kurus={borc} tur="borc" /></TD>

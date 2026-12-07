@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Pencere } from "@/components/ui/pencere";
-import { faturaDaireAyarlaAction, fiyatEkleAction, fiyatKilidiKaldirAction, indirimKaldirAction, indirimTanimlaAction, siteAdiDegistirAction, type EylemSonuc } from "@/app/platform/actions";
+import { birimAdiDegistirAction, bolumTurleriTopluAction, faturaDaireAyarlaAction, fiyatEkleAction, fiyatKilidiKaldirAction, indirimKaldirAction, indirimTanimlaAction, siteAdiDegistirAction, type EylemSonuc } from "@/app/platform/actions";
 
 const alan = "flex flex-col gap-1 text-sm font-medium";
 
@@ -35,11 +35,15 @@ export function indirimMetni(i: { tur: string; yuzdeBp: number | null; sabitKuru
   return i.tur === "YUZDE" ? `%${((i.yuzdeBp ?? 0) / 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}` : `${((i.sabitKurus ?? 0) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL`;
 }
 
-export function SiteOzelYetkiler({ siteId, ad, faturaDaire, gercekDaire, gecersizKilindi, aktifIndirim, indirimGecmisi, fiyatKilidiMetni }: {
-  siteId: string; ad: string; faturaDaire: number; gercekDaire: number; gecersizKilindi: boolean; aktifIndirim: Gecmis | null; indirimGecmisi: Gecmis[]; fiyatKilidiMetni?: string | null;
+export function SiteOzelYetkiler({ siteId, ad, birimAdi, bolumTurleri, faturaDaire, gercekDaire, gecersizKilindi, aktifIndirim, indirimGecmisi, fiyatKilidiMetni }: {
+  siteId: string; ad: string; birimAdi: string; bolumTurleri: Record<string, number>; faturaDaire: number; gercekDaire: number; gecersizKilindi: boolean; aktifIndirim: Gecmis | null; indirimGecmisi: Gecmis[]; fiyatKilidiMetni?: string | null;
 }) {
   const { sor, pencere, mesaj } = useOnayli();
   const [yeniAd, setYeniAd] = useState(ad);
+  const [yeniBirim, setYeniBirim] = useState(birimAdi);
+  const [birimNeden, setBirimNeden] = useState("");
+  const [yeniBolumTuru, setYeniBolumTuru] = useState("ISYERI");
+  const [turNeden, setTurNeden] = useState("");
   const [adNeden, setAdNeden] = useState("");
   const [sayi, setSayi] = useState(gecersizKilindi ? String(faturaDaire) : "");
   const [sayiNeden, setSayiNeden] = useState("");
@@ -58,6 +62,16 @@ export function SiteOzelYetkiler({ siteId, ad, faturaDaire, gercekDaire, gecersi
           <label className={alan}>Yeni ad<Input value={yeniAd} maxLength={120} onChange={(e) => setYeniAd(e.target.value)} data-testid="ad-yeni" /></label>
           <label className={alan}>Neden (zorunlu)<Input value={adNeden} onChange={(e) => setAdNeden(e.target.value)} data-testid="ad-neden" /></label>
           <Button variant="outline" onClick={() => sor({ baslik: "Site adını değiştir", ozet: `"${ad}" -> "${yeniAd.trim()}"`, calis: () => siteAdiDegistirAction(siteId, yeniAd, adNeden) })} data-testid="ad-degistir">Adı değiştir</Button>
+        </section>
+        <section className="flex flex-col gap-3 rounded-lg border border-border p-4" data-testid="birim-adi-bolumu">
+          <h3 className="font-semibold">Birim adı ve bölüm türü</h3>
+          <p className="text-xs text-muted-foreground">Birim adı ekranlardaki etikettir (Daire / İşyeri / Bölüm). Bölüm türü toplu ayarı sitedeki tüm bölümleri değiştirir; para ve kayıtlara dokunmaz. Şimdiki dağılım: {Object.entries(bolumTurleri).map(([t, n]) => `${t} ${n}`).join(", ") || "—"}</p>
+          <label className={alan}>Birim adı<Select value={yeniBirim} onChange={(e) => setYeniBirim(e.target.value)} data-testid="birim-adi-sec"><option>Daire</option><option>İşyeri</option><option>Bölüm</option></Select></label>
+          <label className={alan}>Neden (zorunlu)<Input value={birimNeden} onChange={(e) => setBirimNeden(e.target.value)} data-testid="birim-neden" /></label>
+          <Button variant="outline" onClick={() => sor({ baslik: "Birim adını değiştir", ozet: `"${birimAdi}" -> "${yeniBirim}"`, calis: () => birimAdiDegistirAction(siteId, yeniBirim, birimNeden) })} data-testid="birim-degistir">Birim adını değiştir</Button>
+          <label className={alan}>Tüm bölümlerin türü<Select value={yeniBolumTuru} onChange={(e) => setYeniBolumTuru(e.target.value)} data-testid="bolum-turu-sec"><option value="KONUT">Konut</option><option value="ISYERI">İşyeri</option><option value="DEPO">Depo</option><option value="OTOPARK">Otopark</option><option value="DIGER">Diğer</option></Select></label>
+          <label className={alan}>Neden (zorunlu)<Input value={turNeden} onChange={(e) => setTurNeden(e.target.value)} data-testid="bolum-turu-neden" /></label>
+          <Button variant="outline" onClick={() => sor({ baslik: "Tüm bölümlerin türünü ayarla", ozet: `Sitedeki tüm bölümler -> ${yeniBolumTuru}`, calis: () => bolumTurleriTopluAction(siteId, yeniBolumTuru, turNeden) })} data-testid="bolum-turu-uygula">Toplu uygula</Button>
         </section>
         <section className="flex flex-col gap-3 rounded-lg border border-border p-4">
           <h3 className="font-semibold">Faturalanan daire sayısı</h3>

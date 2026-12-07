@@ -14,6 +14,8 @@ import { kurusToplam } from "@sitezeka/hesap";
 import { listeDurumu, sayfala } from "@/lib/liste";
 import { cn } from "@/lib/utils";
 import { cariListesi, type CariFiltreTur } from "@/lib/veri/cari";
+import { siteGetir } from "@/lib/veri/daireler";
+import { birimEtiketi } from "@/lib/birim";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
   const borclu = sp.borclu === "1";
   const q = (sp.q ?? "").slice(0, 60);
   const liste = await cariListesi({ tur, arama: q, sadeceBorclu: borclu });
+  const b = birimEtiketi(await siteGetir());
   const ld = listeDurumu(sp);
   const sayfa = sayfala(liste, ld);
   const korunan = { tur, q: q || undefined, borclu: borclu ? "1" : undefined, adet: sp.adet };
@@ -39,7 +42,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
   return (
     <>
       <SayfaBasligi baslik="Cari hesaplar" aciklama="Her malik, kiracı ve tedarikçinin ayrı hesabı. Bir satıra tıklayın, hesap ekstresini görün.">
-        <ExcelYazdir istek={{ baslik: "Cari hesaplar", dosya: `cari-${tur.toLowerCase()}`, sutunlar: [{ ad: "Ad", tur: "METIN" }, { ad: "Daire", tur: "METIN" }, { ad: "Bakiye (borç)", tur: "TUTAR", topla: true }, { ad: "Avans", tur: "TUTAR", topla: true }, { ad: "Net", tur: "TUTAR", topla: true }], satirlar: liste.map((c) => [c.ad, c.daireKod ?? "", c.bakiyeKurus, c.avansKurus, c.netKurus]) }} />
+        <ExcelYazdir istek={{ baslik: "Cari hesaplar", dosya: `cari-${tur.toLowerCase()}`, sutunlar: [{ ad: "Ad", tur: "METIN" }, { ad: b.tekil, tur: "METIN" }, { ad: "Bakiye (borç)", tur: "TUTAR", topla: true }, { ad: "Avans", tur: "TUTAR", topla: true }, { ad: "Net", tur: "TUTAR", topla: true }], satirlar: liste.map((c) => [c.ad, c.daireKod ?? "", c.bakiyeKurus, c.avansKurus, c.netKurus]) }} />
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5" aria-hidden /> Kişi adlarını yalnızca yönetici görür</span>
       </SayfaBasligi>
       <nav aria-label="Cari türü" className="mb-4 inline-flex rounded-lg bg-muted p-1">
@@ -53,7 +56,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
         {borclu && <input type="hidden" name="borclu" value="1" />}
         <div className="relative w-full max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-3.5 size-4 text-muted-foreground" aria-hidden />
-          <Input name="q" defaultValue={q} placeholder={tedarik ? "Firma adı ara" : "Ad veya daire ara (ör. B-7)"} aria-label="Cari ara" className="pl-9" />
+          <Input name="q" defaultValue={q} placeholder={tedarik ? "Firma adı ara" : `Ad veya ${b.kucukTekil} ara (ör. B-7)`} aria-label="Cari ara" className="pl-9" />
         </div>
         <Button type="submit" variant="outline">Ara</Button>
         <Link href={url({ borclu: borclu ? "" : "1" })} data-testid="sadece-borclu" aria-pressed={borclu}
@@ -70,7 +73,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
           <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground" data-testid="cari-sayi">{liste.length} hesap · {tedarik ? "ödenecek" : "net bakiye"} toplamı <Tutar kurus={toplam} tur={tedarik ? "borc" : "borc"} /></p>
           <Table>
             <THead>
-              <TR className="hover:bg-transparent"><TH>{tedarik ? "Firma / kişi" : "Ad"}</TH><TH>Daire</TH><TH align="right">{tedarik ? "Ödenecek" : "Bakiye (borç)"}</TH>{!tedarik && <TH align="right">Avans</TH>}{!tedarik && <TH align="right">Net</TH>}<TH><span className="sr-only">Ekstre</span></TH></TR>
+              <TR className="hover:bg-transparent"><TH>{tedarik ? "Firma / kişi" : "Ad"}</TH><TH>{b.tekil}</TH><TH align="right">{tedarik ? "Ödenecek" : "Bakiye (borç)"}</TH>{!tedarik && <TH align="right">Avans</TH>}{!tedarik && <TH align="right">Net</TH>}<TH><span className="sr-only">Ekstre</span></TH></TR>
             </THead>
             <TBody>
               {sayfa.satirlar.map((c) => (

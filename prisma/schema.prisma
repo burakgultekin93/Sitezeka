@@ -52,6 +52,15 @@ enum KalemKodu {
   DEVIR
 }
 
+/// BT-1: bağımsız bölüm türü (Daire.tur). Site.birimAdi arayüz etiketidir ("Daire" | "İşyeri" | "Bölüm").
+enum BolumTuru {
+  KONUT
+  ISYERI
+  DEPO
+  OTOPARK
+  DIGER
+}
+
 enum KayitDurumu {
   AKTIF
   IPTAL
@@ -136,6 +145,7 @@ model Site {
   id        String   @id @default(cuid())
   ad        String
   olusturma DateTime @default(now())
+  birimAdi  String   @default("Daire") // BT-1: arayüz etiketi: "Daire" | "İşyeri" | "Bölüm"
 
   // ---- Ticari sürüm B1: site profili (hepsi opsiyonel; mevcut siteler bozulmaz). VKN/IBAN doğrulaması uygulama katmanında (lib/dogrulama.ts).
   durum           SiteDurumu @default(AKTIF)
@@ -255,6 +265,7 @@ model Daire {
   blokId  String
   blok    Blok   @relation(fields: [blokId], references: [id])
   no      String
+  tur     BolumTuru @default(KONUT) // BT-1
   m2      Int // brüt m2 (tam sayı); küsurat gerekirse m2Yuzde alanı eklenir
   kisiSayisi Int @default(1)
   arsaPayi      Int // pay
