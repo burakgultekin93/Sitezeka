@@ -1,16 +1,16 @@
-import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, CreditCard, type LucideIcon } from "lucide-react";
+import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, CreditCard, ScrollText, type LucideIcon } from "lucide-react";
 
 export type MenuRol = "YONETICI" | "KULLANICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
 
 /** Denetçi salt okunur: bu yazma/veri girişi menüleri ona gösterilmez (yetkiyi sunucu ayrıca denetler). */
-const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar"]);
+const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar", "/ayarlar/yonetim-plani"]);
 /** KY-F: KULLANICI menüsü: yazma sayfası yalnız ilgili izni etkinse görünür (izni olmayan madde görünmez; asıl yetki sunucuda). */
 const YAZMA_IZNI: Record<string, string> = {
   "/borclandir": "borclandir", "/sayac": "borclandir", "/ileri-tarihli": "borclandir",
   "/tahsilat": "tahsilat.gir", "/banka": "tahsilat.gir", "/tahsilat/bildirimler": "tahsilat.gir",
   "/giderler": "gider.gir", "/faturalar": "gider.gir", "/talimat": "gider.onayla",
   "/iletisim": "iletisim.gonder", "/ayarlar/davet": "iletisim.gonder",
-  "/ayarlar/tahsilat": "ayar.degistir", "/aktarim": "ayar.degistir", "/kurulum": "ayar.degistir", "/hukuk": "ayar.degistir", "/hukuk/icra-dosyalari": "ayar.degistir", "/ayarlar/kvkk": "ayar.degistir", "/ayarlar/belgeler": "ayar.degistir",
+  "/ayarlar/tahsilat": "ayar.degistir", "/aktarim": "ayar.degistir", "/kurulum": "ayar.degistir", "/hukuk": "ayar.degistir", "/hukuk/icra-dosyalari": "ayar.degistir", "/ayarlar/kvkk": "ayar.degistir", "/ayarlar/belgeler": "ayar.degistir", "/ayarlar/yonetim-plani": "ayar.degistir",
   "/ayarlar/kullanicilar": "kullanici.yonet",
 };
 /** Kurul üyesi yalnız rapor ve genel kurul görür (middleware yolIzni ile aynı). */
@@ -62,7 +62,7 @@ export const MENU_GRUPLARI: MenuGrup[] = [
   },
   {
     id: "ayar", ad: "Ayarlar", ikon: Settings, renk: "bg-slate-500",
-    maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/ayarlar/kvkk", ad: "KVKK", ikon: ShieldCheck }, { href: "/ayarlar/davet", ad: "Sakin davetleri", ikon: UserPlus }, { href: "/ayarlar/belgeler", ad: "Sakine açık belgeler", ikon: FolderOpen }, { href: "/ayarlar/kullanicilar", ad: "Kullanıcılar", ikon: UserCog }, { href: "/abonelik", ad: "Abonelik", ikon: CreditCard }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
+    maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/ayarlar/yonetim-plani", ad: "Yönetim planı", ikon: ScrollText }, { href: "/ayarlar/kvkk", ad: "KVKK", ikon: ShieldCheck }, { href: "/ayarlar/davet", ad: "Sakin davetleri", ikon: UserPlus }, { href: "/ayarlar/belgeler", ad: "Sakine açık belgeler", ikon: FolderOpen }, { href: "/ayarlar/kullanicilar", ad: "Kullanıcılar", ikon: UserCog }, { href: "/abonelik", ad: "Abonelik", ikon: CreditCard }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
   },
 ];
 

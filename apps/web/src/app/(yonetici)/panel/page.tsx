@@ -10,6 +10,8 @@ import { BosDurum } from "@/components/bos-durum";
 import { BUGUN } from "@/lib/veri/daireler";
 import { panelVeri } from "@/lib/veri/panel";
 import { kullaniciGostergesi } from "@/lib/oturum";
+import { PlanPanelKarti } from "@/components/yonetim-plani/panel-karti";
+import { planDurumu } from "@/lib/veri/yonetim-plani";
 import { TanitimTuru, TurBaslatDugmesi } from "@/components/tur/tanitim-turu";
 import { ayBicim, kisaAy, paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
@@ -51,6 +53,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PanelSayfasi() {
   const [p, kg] = await Promise.all([panelVeri(), kullaniciGostergesi().catch(() => null)]);
+  const planKartiVar = kg?.gercekRol === "YONETICI" && !(await planDurumu().then((d) => !!d.guncel, () => true));
   const turVar = kg?.gercekRol === "YONETICI";
   const son = p.grafik[p.grafik.length - 1]!;
   const oran = p.tahsilatOrani;
@@ -68,6 +71,7 @@ export default async function PanelSayfasi() {
         </div>
       </SayfaBasligi>
 
+      {planKartiVar && kg && <PlanPanelKarti siteId={kg.siteId} />}
       <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">
         <Gorev renk="turuncu" ikon={AlertCircle} sayi={p.gecikenDaire} baslik="dairenin ödemesi gecikmiş" href="/bakiye" />
         <Gorev renk="mor" ikon={MessageSquare} sayi={p.gecikenDaire} baslik="daireye hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)" href="/iletisim?kitle=borclular&sablon=BORC_NAZIK" eylem="Borçlulara bildirim" />

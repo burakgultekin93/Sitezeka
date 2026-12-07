@@ -161,6 +161,11 @@ export const YARDIM: Record<string, YardimIcerik> = {
     neIseYarar: "Ödemelerin borçlara hangi sırayla düşeceğini ve gecikme bedelinin nasıl hesaplanacağını seçersiniz.",
     adimlar: ["Dağıtım sırasını seçin.", "Gecikme bedeli kuralını belirleyin.", "Kaydedin; yeni kural sonraki ödemelerde geçerli olur."],
   },
+  "/ayarlar/yonetim-plani": {
+    baslik: "Yönetim planı",
+    neIseYarar: "Sitenizin yönetim planında yazan hükümleri işaretlersiniz; sistem bunları ayarlarınızla karşılaştırıp taslak öneriler çıkarır. Siz onaylamadan hiçbir ayar değişmez.",
+    adimlar: ["Planı yükleyin ve bildiğiniz alanları işaretleyin.", "Bilmediğiniz alanı boş bırakın; plan sessizse \"Planda yok\" deyin.", "Çıkan önerilerde \"Uygula\" ya da \"Yoksay\" seçin."],
+  },
   "/ayarlar/kvkk": {
     baslik: "KVKK",
     neIseYarar: "Kişisel verilerin korunması için hazırlanan tüm metinleri okur, yazdırır ya da PDF olarak kaydedersiniz. ",
