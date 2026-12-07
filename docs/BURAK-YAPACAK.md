@@ -22,3 +22,5 @@ Format: `[İŞ-xx] Ne | Neden | Nasıl | Son tarih | Durum`
 
 [İŞ-16] Ticari yasal metinlerin son okuması | Açık kayıt (ACIK_KAYIT) öncesi şart | docs/hukuk/ticari/OZET.md'den başlayın; yer tutucuları ([UNVAN], [ADRES], [VKN], [MERSİS], [KEP]) doldurun; işaretli kararları (sorumluluk tavanı, ihlal bildirim süresi, model eğitimi yasağı, silme süresi ~120 gün) verin; "[kontrol edilmeli]" atıflarını doğrulayın | Açık kayıttan önce
 [İŞ-17] Cloudflare Email Routing: info@ ve support@dokuyonetim.com → Gmail | Gelen e-postalar şu an kayboluyor | Cloudflare → Email → Email Routing → 2 kural → MX/TXT onayla → Gmail doğrulama | Bugün
+
+[İŞ-18] Yönetim planı tavsiye metinlerinin avukat okuması (ONAY-51 e) | YP önerileri müşteriye "taslak" etiketiyle gidiyor | docs/hukuk/yonetim-plani-analizi.md bölüm 2 metinlerini avukata okutun, notları bana iletin | 2026-12-31
