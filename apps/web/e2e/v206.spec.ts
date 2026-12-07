@@ -32,6 +32,11 @@ test("V2-06 Excel aktarım: şablon -> yükle -> eşleştir -> hata -> atla -> u
   await page.getByRole("button", { name: /Devam/ }).click();
   await page.getByRole("button", { name: /Devam/ }).click();
   await page.getByTestId("olustur").click();
+  // Ürün kararı (B5): demo dışı (ACIK_KAYIT=true) modda yeni site sonrası /panel; demoda /baslarken.
+  if (process.env.ACIK_KAYIT === "true") {
+    await expect(page).toHaveURL(/\/panel/);
+    await page.goto("/baslarken");
+  }
   await expect(page).toHaveURL(/\/baslarken/);
   await page.getByTestId("baslarken-excel").click();
   await expect(page).toHaveURL(/\/aktarim/);

@@ -97,11 +97,11 @@ describe("genel davranış", () => {
     kontrolListesi(a);
     expect(a).toEqual(kopya);
   });
-  it("her uyarıda altNot, atıflı olanda 'doğrulanmadı'", () => {
+  it("her uyarıda altNot; atıf ayrı alanda, tavsiye metnine eklenmez; dogrulandi=false", () => {
     const u = kontrolListesi({ gecikmeOrani: B("0.1"), dagitimEsasi: B("ESIT"), evcilHayvan: B("YASAK") });
     for (const x of u) {
       expect(x.altNot).toBe("Taslaktır, avukatınıza danışın.");
-      if (x.atif) expect(x.tavsiye).toContain("doğrulanmadı");
+      if (x.atif) { expect(x.tavsiye).not.toContain("Atıf:"); expect(x.tavsiye).not.toContain("doğrulanmadı"); expect(x.dogrulandi).toBe(false); }
       expect(x.tavsiye).not.toMatch(/hukuka aykırı/i);
     }
   });

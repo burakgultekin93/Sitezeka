@@ -27,13 +27,12 @@ const ondalik = (s: string | undefined): Decimal | null => {
   return new Decimal(s.trim());
 };
 const yuzde = (d: Decimal | string) => new Decimal(d).times(100).toDecimalPlaces(4).toString().replace(".", ",");
-const atifNotu = (atif: string) => (atif ? ` [Atıf: ${atif} — doğrulanmadı]` : "");
 
 interface Ctx { a: PlanAlanlari; b: Baglam; e: Esikler }
 type Kural = (c: Ctx) => Uyari | null;
 
 function uyari(kod: string, risk: Risk, alanKodu: AlanKodu, atif: string, tavsiye: string, ekstra: Partial<Uyari> = {}): Uyari {
-  return { kod, risk, alanKodu, tavsiye: tavsiye + atifNotu(atif), atif, dogrulandi: false, altNot: ALT_NOT, ...ekstra };
+  return { kod, risk, alanKodu, tavsiye, atif, dogrulandi: false, altNot: ALT_NOT, ...ekstra };
 }
 const desteklenen = (ayarAlani: Oneri["ayarAlani"], deger: string | number, ekstra: Partial<Oneri> = {}): Oneri => ({ ayarAlani, deger, desteklenir: true, ...ekstra });
 const desteksiz = (ayarAlani: Oneri["ayarAlani"], deger: string | number, destekNotu: string): Oneri => ({ ayarAlani, deger, desteklenir: false, destekNotu });

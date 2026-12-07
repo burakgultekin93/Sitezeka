@@ -53,7 +53,10 @@ test("yetkisiz herkes 404; giriş sayfası açık", async ({ page, request }) =>
     const r = await request.get(yol);
     expect(r.status(), yol).toBe(404);
   }
-  expect((await request.post("/api/platform/cikis")).status()).toBe(404);
+  // /api/platform/cikis kasıtlı olarak oturumsuz 303 -> /platform/giris (e6dc853); diğer platform yolları 404.
+  const cikis = await request.post("/api/platform/cikis", { maxRedirects: 0 });
+  expect(cikis.status()).toBe(303);
+  expect(cikis.headers()["location"] ?? "").toContain("/platform/giris");
   // Soğuk derleme ısıtma: giriş uç noktası ilk kez derlenirken UI testi zaman aşımına düşmesin (yük altında kararsızlık).
   const isit = await request.post("/api/platform/giris", { data: { eposta: "isit@ornek.test", sifre: "x", kod: "000000" }, timeout: 150_000 });
   expect([401, 429]).toContain(isit.status());

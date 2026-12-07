@@ -101,7 +101,7 @@ async function main() {
     assert.equal(kart("YP-R07").uygulanabilir, false, "M2 desteklenmiyor, elle"); assert.equal(kart("YP-R07").oneri!.desteklenir, false);
     assert.equal(kart("YP-R12").yalnizBilgi, true); assert.equal(kart("YP-R12").uygulanabilir, false);
     assert.equal(kart("YP-R10").uygulanabilir, false, "çağrı ayarı şemada yok");
-    assert.ok(kart("YP-R01").tavsiye.includes("doğrulanmadı"));
+    assert.ok(!kart("YP-R01").tavsiye.includes("Atıf:") && kart("YP-R01").atif);
     assert.ok(await ham.denetimIzi.findFirst({ where: { siteId: s1.siteId, tablo: "YonetimPlani", kayitId: k1.plan.id, islem: "OLUSTUR" } }), "form kaydı izi");
     const dd = await A.planDurumu(); assert.ok(dd.ok && dd.durum.guncel!.surum === 1 && dd.durum.oneriler.length === 7 && dd.durum.belge!.id === belge.id);
 

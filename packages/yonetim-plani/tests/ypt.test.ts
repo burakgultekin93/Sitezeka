@@ -22,7 +22,8 @@ describe("YPT-2 oran 5'in üstünde, tam ay", () => {
     const u = kontrolListesi(a);
     expect(u.map((x) => [x.kod, x.risk])).toEqual([["YP-R01", "YUKSEK"], ["YP-R04", "ORTA"]]);
     expect(u[0]!.oneri).toEqual({ ayarAlani: "gecikmeOraniAylik", deger: "0.05", desteklenir: true });
-    expect(u[0]!.tavsiye).toContain("doğrulanmadı");
+    expect(u[0]!.tavsiye).not.toContain("Atıf:");
+    expect(u[0]!.atif).toBeTruthy();
     expect(u[0]!.dogrulandi).toBe(false);
   });
 });

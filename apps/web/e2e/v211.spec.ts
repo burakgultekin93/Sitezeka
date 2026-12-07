@@ -33,6 +33,8 @@ test("V2-11 kurulum sihirbazı -> başlarken -> demo siteye dön", async ({ page
 
   // Adım 3
   await expect(page.getByTestId("arsa-excel")).toBeVisible();
+  // Demo dışı modda arsa payı varsayılanı "Sonra gireceğim"; %40 beklentisi için "Eşit dağıt" seçilir.
+  if (process.env.ACIK_KAYIT === "true") await page.getByText("Eşit dağıt", { exact: true }).click();
   await page.getByLabel(/Aylık aidat/).fill("1.250,00");
   await ekranKaydet(page, { path: "../../demo-ekran/v211/adim3.png" });
   await page.getByRole("button", { name: /Devam/ }).click();
@@ -43,7 +45,11 @@ test("V2-11 kurulum sihirbazı -> başlarken -> demo siteye dön", async ({ page
   await ekranKaydet(page, { path: "../../demo-ekran/v211/adim4.png" });
   await page.getByTestId("olustur").click();
 
-  // Başlarken: 2/5 adım = %40
+  // Başlarken: 2/5 adım = %40. Ürün kararı (B5): demo dışı (ACIK_KAYIT=true) modda oluşturma sonrası /panel; demoda /baslarken.
+  if (process.env.ACIK_KAYIT === "true") {
+    await expect(page).toHaveURL(/\/panel/);
+    await page.goto("/baslarken");
+  }
   await expect(page).toHaveURL(/\/baslarken/);
   await expect(page.getByTestId("baslarken-yuzde")).toHaveText("%40");
   await expect(page.getByTestId("madde-daireler")).toContainText("2 blok, 16 daire");
