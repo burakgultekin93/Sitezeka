@@ -3,7 +3,7 @@
 // Okuma değerleri x1000 Int (hesap paketindeki okumaDegeri/okumaMilli).
 import { HesapHatasi, milliOkuma, okumaDegeri, okumaMilli } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
-import { daireKodu } from "@/lib/daire-kod";
+import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { denetimKullanicisi } from "@/lib/oturum";
 import { siteGetir } from "./daireler";
 import { dosyaOku } from "./aktarim";
@@ -235,7 +235,7 @@ async function excelCoz(base64: string): Promise<{ onizleme: ExcelOnizleme; hazi
     db.daire.findMany({ where: { siteId: site.id }, include: { blok: true } }),
     db.sayac.findMany({ where: { siteId: site.id } }),
   ]);
-  const kodHarita = new Map(daireler.map((d) => [kodOf(d).toUpperCase(), d]));
+  const kodHarita = new Map(daireler.map((d) => [kodNorm(kodOf(d)), d]));
   const aktifDaire = new Set(sayaclar.filter((s) => s.aktif && !s.ortak && s.daireId).map((s) => `${s.daireId}|${s.tur}`));
   const seriler = new Set(sayaclar.filter((s) => s.seriNo).map((s) => `${s.tur}|${s.seriNo}`));
   const dosyadaDaire = new Set<string>();
@@ -247,7 +247,7 @@ async function excelCoz(base64: string): Promise<{ onizleme: ExcelOnizleme; hazi
     const sonuc = (durum: ExcelSatir["durum"], mesaj: string): void => { satirlar.push({ satirNo, durum, bolum: ham.bolum, tur: ham.tur, birim: ham.birim, seriNo: ham.seriNo, basOkuma: ham.bas, mesaj }); };
     try {
       const ortak = ["ortak", "ortak alan"].includes(norm(ham.bolum));
-      const daire = ortak ? null : kodHarita.get(ham.bolum.toUpperCase()) ?? null;
+      const daire = ortak ? null : kodHarita.get(kodNorm(ham.bolum)) ?? null;
       if (!ortak && !daire) throw new SayacTanimHatasi(`Bölüm "${ham.bolum}" bulunamadı.`);
       const tur = turCoz(ham.tur);
       if (!tur) throw new SayacTanimHatasi(`Tür "${ham.tur}" tanınmadı (Isı, Su, Doğalgaz).`);

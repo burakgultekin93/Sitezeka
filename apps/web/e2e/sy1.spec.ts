@@ -57,6 +57,7 @@ test("sayaçlar sekmesi: liste, toplu tanımla (atlama), ortak sayaç, düzenle,
 test("Excel: hatalı satır satır numarasıyla, hatasız dosya uygulanır", async ({ page }) => {
   await demoYoneticiGirisi(page);
   await page.goto("/sayac?sekme=sayaclar");
+  await expect(page.getByTestId("sayac-tanim-ekrani")).toHaveAttribute("data-hazir", "1"); // hidrasyon bitmeden dosya seçilirse olay kaybolur
   const dosya = async (satirlar: (string | number)[][]) => {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Sayaçlar");
     ws.addRow(["Bölüm", "Tür", "Birim", "Seri no", "Başlangıç okuma"]); satirlar.forEach((r) => ws.addRow(r));

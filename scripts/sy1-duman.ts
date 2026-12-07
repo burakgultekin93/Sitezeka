@@ -168,6 +168,9 @@ async function main() {
   const dgAna = await db.sayac.findFirstOrThrow({ where: { siteId: site.id, seriNo: "DG-ANA" } });
   assert.equal(dgAna.ortak, true); assert.equal(dgAna.daireId, null); assert.equal(dgAna.basOkuma, 100_000);
   red(await SA.sayacExcelUygula(temiz), /satırda hata/, "aynı seri no ikinci yükleme");
+  // kod biçimleri: küçük harf, boşluk, eski "1.-4" tarzı noktalı yazım aynı bölüme eşlenir
+  const bicim = ok(await SA.sayacExcelOnizle(await xlsx64([["a-9", "Isı", "", "", ""], [" A -10 ", "Isı", "", "", ""], ["A.-11", "Isı", "", "", ""], ["Ortak Alan", "Su", "", "", ""]]))).onizleme;
+  assert.equal(bicim.satirlar.filter((x) => x.durum === "HATA").length, 0, "kod biçimleri bulunur: " + JSON.stringify(bicim.satirlar.map((x) => x.mesaj)));
   red(await SA.sayacExcelOnizle(Buffer.from("PK-degil").toString("base64")), /.+/, "bozuk dosya");
 
   adim("6) Site yalıtımı: başka sitenin sayaçları görünmez / değiştirilemez");

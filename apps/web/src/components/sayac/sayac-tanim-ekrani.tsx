@@ -84,6 +84,9 @@ export function SayacTanimEkrani({ veri, yazabilir = true }: { veri: SayacListes
 
   // excel
   const dosyaRef = React.useRef<HTMLInputElement>(null);
+  // Hidrasyon işareti: dosya girdisi bağlanmadan seçilen dosya sessizce kaybolmasın (testler bunu bekler).
+  const [hazir, setHazir] = React.useState(false);
+  React.useEffect(() => setHazir(true), []);
   const [dosya64, setDosya64] = React.useState<string | null>(null);
   const [excelOn, setExcelOn] = React.useState<ExcelOnizleme | null>(null);
   const dosyaSec = (f?: File) => { if (!f) return; basla(async () => {
@@ -107,7 +110,7 @@ export function SayacTanimEkrani({ veri, yazabilir = true }: { veri: SayacListes
   });
 
   return (
-    <div className="space-y-6" data-testid="sayac-tanim-ekrani">
+    <div className="space-y-6" data-testid="sayac-tanim-ekrani" data-hazir={hazir ? "1" : "0"}>
       {bildirim && (
         <p role={bildirim.tur === "hata" ? "alert" : "status"} data-testid="tanim-bildirim" className={cn("flex items-start gap-2 rounded-lg border px-4 py-3 text-sm", bildirim.tur === "hata" ? "border-warning/40 bg-warning-soft text-warning-text" : "border-success/30 bg-success-soft text-success-text")}>
           {bildirim.tur === "hata" ? <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />}

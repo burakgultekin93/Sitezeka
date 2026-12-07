@@ -64,7 +64,7 @@ async function main() {
   assert.ok(!sifreli.includes(yeniSir) && sifreli.startsWith("v1:"));
   assert.equal(S.sirCoz(sifreli), yeniSir);
   assert.notEqual(S.sirSifrele(yeniSir), sifreli, "her seferinde farklı iv");
-  assert.equal(S.sirCoz(sifreli.slice(0, -2) + "00"), null, "bozuk etiket/veri");
+  assert.equal(S.sirCoz(sifreli.slice(0, -1) + (sifreli.endsWith("A") ? "B" : "A")), null, "bozuk etiket/veri");
   assert.equal(S.sirCoz(null), null); assert.equal(S.sirCoz("düz-metin"), null);
   const eskiGizli = process.env.OTURUM_GIZLI;
   process.env.OTURUM_GIZLI = "baska-bir-gizli-anahtar-9876543210"; assert.equal(S.sirCoz(sifreli), null, "farklı anahtar çözemez"); process.env.OTURUM_GIZLI = eskiGizli;
