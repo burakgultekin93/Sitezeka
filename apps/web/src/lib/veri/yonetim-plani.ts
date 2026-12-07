@@ -40,7 +40,11 @@ const kim = async () => (await denetimKullanicisi())?.ad ?? "yonetici";
 type Dogrulayici = (d: unknown) => unknown;
 const hata = (m: string): never => { throw new FinansHatasi(m); };
 const secenek = (ad: string, kume: readonly string[]): Dogrulayici => (d) => (typeof d === "string" && kume.includes(d) ? d : hata(`${ad}: geçersiz seçenek.`));
-const tamsayi = (ad: string, min: number, max: number): Dogrulayici => (d) => (typeof d === "number" && Number.isInteger(d) && d >= min && d <= max ? d : hata(`${ad}: ${min}-${max} arasında tam sayı olmalı.`));
+const tamsayi = (ad: string, min: number, max: number): Dogrulayici => (d) => {
+  // Form seçim kutuları sayıyı dize ("12", " 3 ") gönderebilir: yalnız ^\d+$ kabul, number'a çevrilir.
+  const n = typeof d === "string" && /^\d+$/.test(d.trim()) ? Number(d.trim()) : d;
+  return typeof n === "number" && Number.isInteger(n) && n >= min && n <= max ? n : hata(`${ad}: ${min}-${max} arasında tam sayı olmalı.`);
+};
 const oranMetni = (ad: string, yokIzin = false): Dogrulayici => (d) => {
   if (yokIzin && d === "YOK") return d;
   const n = typeof d === "string" ? oranNormallestir(d.trim(), "1", true) : null;
@@ -48,7 +52,7 @@ const oranMetni = (ad: string, yokIzin = false): Dogrulayici => (d) => {
 };
 const kisaMetin = (ad: string, max: number) => (d: unknown): string => (typeof d === "string" && d.trim().length > 0 && d.trim().length <= max ? d.trim() : hata(`${ad}: 1-${max} karakter olmalı.`));
 const nesne = (ad: string, d: unknown): Record<string, unknown> => (d && typeof d === "object" && !Array.isArray(d) ? (d as Record<string, unknown>) : hata(`${ad}: geçersiz değer.`));
-const opsiyonel = (o: Record<string, unknown>, k: string, v: Dogrulayici): unknown => (o[k] === undefined ? undefined : v(o[k]));
+const opsiyonel = (o: Record<string, unknown>, k: string, v: Dogrulayici): unknown => (o[k] === undefined || o[k] === "" ? undefined : v(o[k]));
 const liste = (ad: string, d: unknown, max: number): unknown[] => (Array.isArray(d) && d.length <= max ? d : hata(`${ad}: en çok ${max} öğe olabilir.`));
 
 const DEGER: Record<string, Dogrulayici> = {

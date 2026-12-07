@@ -205,6 +205,24 @@ async function main() {
     assert.equal(await ham.yonetimPlani.count({ where: { siteId: s2.siteId } }), 1);
     assert.equal(await ham.yonetimPlaniOneri.count({ where: { siteId: s2.siteId, plan: { siteId: { not: s2.siteId } } } }), 0);
 
+    adim("2b. Sayısal dize girdisi (form seçim kutusu): number'a çevrilir; boş dize opsiyonel");
+    const YPV = await import("../apps/web/src/lib/veri/yonetim-plani");
+    const dv = (alanlar: unknown) => YPV.alanlariDogrula(alanlar) as unknown as Record<string, { deger: unknown }>;
+    assert.deepEqual(dv({ olaganToplantiAyi: B({ ay: "12", aralikYil: "2" }) }).olaganToplantiAyi!.deger, { ay: 12, aralikYil: 2 });
+    assert.deepEqual(dv({ olaganToplantiAyi: B({ ay: " 3 ", aralikYil: 2 }) }).olaganToplantiAyi!.deger, { ay: 3, aralikYil: 2 });
+    assert.deepEqual(dv({ olaganToplantiAyi: B({ ay: "", aralikYil: 2 }) }).olaganToplantiAyi!.deger, { aralikYil: 2 });
+    assert.equal(dv({ aidatVadeGunu: B("15"), cagriSuresiGun: B("15") }).aidatVadeGunu!.deger, 15);
+    assert.deepEqual(dv({ yoneticiSecimi: B({ sayi: "3", sureYil: "2" }) }).yoneticiSecimi!.deger, { sayi: 3, sureYil: 2 });
+    for (const kotuDeger of ["13", "0", "1.5", "-1", "abc", "1e1"]) assert.throws(() => YPV.alanlariDogrula({ olaganToplantiAyi: B({ ay: kotuDeger }) }), /1-12 arasında/, `ay ${kotuDeger}`);
+    assert.throws(() => YPV.alanlariDogrula({ aidatVadeGunu: B("") }), /arasında tam sayı/, "üst düzey boş dize reddedilir");
+    const k13 = await kotu({ olaganToplantiAyi: B({ ay: "13" }) });
+    assert.equal(k13.ok, false, "ay 13 kaydedilmez");
+    const dogruDize = await A.alanlariKaydet({ alanlar: { olaganToplantiAyi: B({ ay: "12", aralikYil: "2" }) } as never });
+    assert.ok(dogruDize.ok, JSON.stringify(dogruDize));
+    assert.deepEqual(JSON.parse((await ham.yonetimPlani.findUniqueOrThrow({ where: { id: dogruDize.plan.id } })).alanlarJson).olaganToplantiAyi.deger, { ay: 12, aralikYil: 2 }, "DB'de number");
+    const bosAy = await A.alanlariKaydet({ alanlar: { olaganToplantiAyi: B({ ay: "", aralikYil: 2 }) } as never });
+    assert.ok(bosAy.ok, JSON.stringify(bosAy));
+
     adim("10. Para/float: oran yalnız string; kayıt silinmedi");
     assert.equal(await ham.yonetimPlani.count({ where: { siteId: s1.siteId } }), 4);
     console.log("\nTAMAM: yp-duman");

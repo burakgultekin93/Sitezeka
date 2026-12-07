@@ -30,8 +30,9 @@ test("yönetim planı: yükle, alanları işaretle, kaydet, öneriler; Uygula ve
   await alan("gecikmeYontemi").getByLabel("Hesap yöntemi").selectOption("TAM_AY");
   await alan("cagriSuresiGun").getByTestId("isaret-yok").click();
   await expect(alan("cagriSuresiGun")).toHaveAttribute("data-mod", "yok");
-  await alan("olaganToplantiAyi").getByTestId("isaret-emin").click();
-  await expect(alan("olaganToplantiAyi")).toHaveAttribute("data-mod", "emin");
+  // HATA-YP1: ay seçimi dize ("12") gider; sunucu kabul etmeli
+  await alan("olaganToplantiAyi").getByLabel("Hangi ay").selectOption("12");
+  await alan("olaganToplantiAyi").getByLabel("Kaç yılda bir").fill("2");
   await page.screenshot({ path: `${SS}/masaustu-form.png`, fullPage: true });
 
   // 3) kaydet -> kartlar
