@@ -19,7 +19,7 @@ import { Alan } from "@/components/borclandir/ortak";
 import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
 import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/format";
-import { giderKaydet, giderOde, giderOdemeIptal, odenecekler, tedarikciEkle } from "@/lib/veri/gider-actions";
+import { giderGrubuEkle, giderKaydet, giderOde, giderOdemeIptal, odenecekler, tedarikciEkle } from "@/lib/veri/gider-actions";
 import type { GiderGrubuOzet, OdenecekListesi, OdenecekSatiri, TedarikciOzet } from "@/lib/veri/gider-yonetim";
 
 export type GiderSekme = "odenecek" | "kayit" | "tedarikci";
@@ -208,7 +208,21 @@ function GeriAlPenceresi({ hedef, kapat, bitti }: { hedef: { id: string; ozet: s
 }
 
 // ---------------------------------------------------------------- gider kaydı
-function GiderKaydi({ tedarikciler, gruplar, bugun, bitti }: { tedarikciler: TedarikciOzet[]; gruplar: GiderGrubuOzet[]; bugun: string; bitti: (m: string) => void }) {
+function GiderKaydi({ tedarikciler, gruplar: gruplarProp, bugun, bitti }: { tedarikciler: TedarikciOzet[]; gruplar: GiderGrubuOzet[]; bugun: string; bitti: (m: string) => void }) {
+  const [eklenenGruplar, setEklenenGruplar] = React.useState<GiderGrubuOzet[]>([]);
+  const gruplar = React.useMemo(() => [...gruplarProp, ...eklenenGruplar.filter((e) => !gruplarProp.some((g) => g.id === e.id))], [gruplarProp, eklenenGruplar]);
+  const [grupPenceresi, setGrupPenceresi] = React.useState(false);
+  const [grupAd, setGrupAd] = React.useState("");
+  const [grupHata, setGrupHata] = React.useState<string | null>(null);
+  const [grupBekliyor, grupBasla] = React.useTransition();
+  function grupEkle() {
+    grupBasla(async () => {
+      const r = await giderGrubuEkle({ ad: grupAd });
+      if (!r.ok) { setGrupHata(r.hata); return; }
+      setEklenenGruplar((l) => [...l, r.grup]); setGrupId(r.grup.id);
+      setGrupPenceresi(false); setGrupAd(""); setGrupHata(null);
+    });
+  }
   const [tedId, setTedId] = React.useState(tedarikciler[0]?.id ?? "");
   const [yeniAd, setYeniAd] = React.useState("");
   const [grupId, setGrupId] = React.useState(tedarikciler[0]?.giderGrubuId ?? gruplar[0]?.id ?? "");
@@ -257,7 +271,12 @@ function GiderKaydi({ tedarikciler, gruplar, bugun, bitti }: { tedarikciler: Ted
             </Select>
           </Alan>
           {yeni ? <Alan etiket="Yeni tedarikçi adı" htmlFor="g-yeni"><Input id="g-yeni" maxLength={100} value={yeniAd} onChange={(e) => setYeniAd(e.target.value)} placeholder="Örn. Bahçe bakım firması" /></Alan> : <div />}
-          <Alan etiket="Gider grubu" htmlFor="g-grup"><Select id="g-grup" value={grupId} onChange={(e) => setGrupId(e.target.value)}>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}</Select></Alan>
+          <Alan etiket="Gider grubu" htmlFor="g-grup">
+            <div className="flex gap-2">
+              <Select id="g-grup" value={grupId} onChange={(e) => setGrupId(e.target.value)}>{gruplar.map((g) => <option key={g.id} value={g.id}>{g.ad}</option>)}</Select>
+              <Button type="button" variant="outline" className="shrink-0" onClick={() => { setGrupHata(null); setGrupPenceresi(true); }} data-testid="yeni-grup"><Plus aria-hidden /> Yeni grup</Button>
+            </div>
+          </Alan>
           <Alan etiket="Tutar (₺)" htmlFor="g-tutar"><Input id="g-tutar" inputMode="decimal" placeholder="Örn. 1.250,00" value={tutar} onChange={(e) => { setTutar(e.target.value); setHata(null); }} /></Alan>
           <Alan etiket="Fatura tarihi" htmlFor="g-tarih"><TarihAlani id="g-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
           <Alan etiket="Son ödeme tarihi (vade)" htmlFor="g-vade"><TarihAlani id="g-vade" value={vade} onChange={(e) => setVade(e.target.value)} /></Alan>
@@ -269,6 +288,16 @@ function GiderKaydi({ tedarikciler, gruplar, bugun, bitti }: { tedarikciler: Ted
         <Hata m={hata} />
         <div><Button onClick={gonder} disabled={bekliyor} data-testid="gider-kaydet"><Plus aria-hidden /> {bekliyor ? "Kaydediliyor…" : "Gideri kaydet"}</Button></div>
       </CardContent>
+      <Pencere acik={grupPenceresi} kapat={() => setGrupPenceresi(false)} baslik="Yeni gider grubu" testid="grup-pencere">
+        <form className="mt-3 grid gap-3" onSubmit={(e) => { e.preventDefault(); grupEkle(); }}>
+          <Alan etiket="Grup adı" htmlFor="yg-ad"><Input id="yg-ad" maxLength={60} autoFocus value={grupAd} onChange={(e) => { setGrupAd(e.target.value); setGrupHata(null); }} placeholder="Örn. Peyzaj ve bahçe" /></Alan>
+          {grupHata && <p role="alert" data-testid="grup-hata" className="text-sm font-medium text-danger">{grupHata}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setGrupPenceresi(false)}>Vazgeç</Button>
+            <Button type="submit" disabled={grupBekliyor} data-testid="grup-kaydet">{grupBekliyor ? "Ekleniyor…" : "Grubu ekle"}</Button>
+          </div>
+        </form>
+      </Pencere>
     </Card>
   );
 }
