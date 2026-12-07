@@ -218,3 +218,4 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - [ ] **TEST-FLAKY**: p11b-duman "SMS'te tutar/borç yok" rastgele jetonda ara sıra düşüyor — jeton alfabesini sınırla ya da kontrolü kelime sınırlı yap (backend, küçük).
 - [ ] **GK-OY**: Pilotta genel kurul oy girişi ekranı yok (demo kısayolları gizlendi) — Pim 6 ilk genel kurulundan önce.
 - [ ] **B5-not**: siteKur aynı site adını global reddediyor; çok müşteride kaldır. Sitesiz oturumda (yonetici) layout aktifBaglam hatası → /kurulum karşılamalı. Oturum süresi spec 12 saat (şu an 7 gün) karar.
+- [ ] **WEB-3 (frontend, küçük)**: tanıtım altbilgi/SSS: info@ ve support@dokuyonetim.com; unvan/fatura satırı kaldır; SSS'ye yıllık plan iade kuralı (kullanılan aylar aylık fiyattan, kalan iade); ürün görselindeki "DEMO · sahte veri" → "Örnek veri"; /yasal yer tutucularında "TASLAK" yerine "Hazırlanıyor".
