@@ -1,4 +1,4 @@
-import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, type LucideIcon } from "lucide-react";
+import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, CreditCard, type LucideIcon } from "lucide-react";
 
 export type MenuRol = "YONETICI" | "KULLANICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
 
@@ -62,7 +62,7 @@ export const MENU_GRUPLARI: MenuGrup[] = [
   },
   {
     id: "ayar", ad: "Ayarlar", ikon: Settings, renk: "bg-slate-500",
-    maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/ayarlar/kvkk", ad: "KVKK", ikon: ShieldCheck }, { href: "/ayarlar/davet", ad: "Sakin davetleri", ikon: UserPlus }, { href: "/ayarlar/belgeler", ad: "Sakine açık belgeler", ikon: FolderOpen }, { href: "/ayarlar/kullanicilar", ad: "Kullanıcılar", ikon: UserCog }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
+    maddeler: [{ href: "/ayarlar/tahsilat", ad: "Ayarlar", ikon: Settings }, { href: "/ayarlar/kvkk", ad: "KVKK", ikon: ShieldCheck }, { href: "/ayarlar/davet", ad: "Sakin davetleri", ikon: UserPlus }, { href: "/ayarlar/belgeler", ad: "Sakine açık belgeler", ikon: FolderOpen }, { href: "/ayarlar/kullanicilar", ad: "Kullanıcılar", ikon: UserCog }, { href: "/abonelik", ad: "Abonelik", ikon: CreditCard }, { href: "/aktarim", ad: "Veri aktarımı", ikon: FileSpreadsheet }, { href: "/kurulum", ad: "Yeni site kur", ikon: PlusCircle }],
   },
 ];
 
@@ -77,6 +77,7 @@ function izinli(rol: MenuRol, adres: string, izinler?: readonly string[]): boole
   const href = adres.split("?")[0]!;
   const var_ = (i: string) => !!izinler?.includes(i);
   if (rol === "SAKIN") return true;
+  if (href === "/abonelik") return rol === "YONETICI";
   if (href === "/duzeltme-talepleri") return rol === "YONETICI" ? true : rol !== "KURUL_UYESI" && (var_("talep.olustur") || var_("duzeltme.karar"));
   if (rol === "KURUL_UYESI") return KURUL_MENUSU.has(href);
   if (rol === "KULLANICI") { const gerek = YAZMA_IZNI[href]; return gerek ? var_(gerek) : true; }

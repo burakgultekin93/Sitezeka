@@ -39,7 +39,10 @@ test("deneme bandı 3 gün kala görünür ve /abonelik'e götürür", async ({ 
 
 test("/abonelik: durum, tutarlar (KDV ayrı), havale bilgisi, kod; 390px'te taşma yok", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto("/abonelik");
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Ayarlar" }).first().click({ timeout: 90000 }).catch(() => {}); // akordeon kapalıysa aç
+  await page.getByRole("link", { name: "Abonelik", exact: true }).first().click({ timeout: 90000 });
+  await expect(page).toHaveURL(/\/abonelik$/, { timeout: 90000 });
   await expect(page.getByTestId("abonelik-baslik")).toHaveText("Deneme sürümü");
   await expect(page.getByTestId("abonelik-satir")).toContainText("3 gün kaldı");
   await expect(page.getByTestId("abonelik-satir")).toContainText("01.12.2026");

@@ -94,6 +94,27 @@ async function main() {
   assert.equal(bek.kdvDahilKurus, bek.kdvHaricKurus + bek.kdvKurus); assert.ok(Number.isInteger(bek.kdvDahilKurus));
   assert.equal(bek.kdvKurus, H.kdvHesapla(bek.kdvHaricKurus, 20).kdvKurus);
 
+  // İndirim: yüzde ve sabit (tutar sunucuda, KDV net üzerinden)
+  const uyg = async (tur: "YUZDE" | "SABIT", v: number) => {
+    await db.siteIndirim.updateMany({ where: { siteId: s1.siteId }, data: { aktifSiteId: null, pasifTarihi: new Date() } });
+    await db.siteIndirim.create({ data: { siteId: s1.siteId, aktifSiteId: s1.siteId, tur, yuzdeBp: tur === "YUZDE" ? v : null, sabitKurus: tur === "SABIT" ? v : null, aciklama: "Test indirimi (sahte)", olusturanId: ku.id } });
+    return O.abonelikEkraniOku(s1.siteId);
+  };
+  const liste = bek.kdvHaricKurus;
+  let ie = await uyg("YUZDE", 2000);
+  assert.equal(ie.tutarlar!.YILLIK.listeKurus, liste); assert.equal(ie.tutarlar!.YILLIK.indirimKurus, (await import("../packages/hesap/src/indirim")).indirimUygula(liste, { tur: "YUZDE", yuzdeBp: 2000 }).indirimKurus);
+  assert.equal(ie.tutarlar!.YILLIK.kdvHaricKurus, liste - ie.tutarlar!.YILLIK.indirimKurus); assert.ok(ie.tutarlar!.YILLIK.indirimKurus > 0);
+  assert.equal(ie.tutarlar!.YILLIK.kdvKurus, H.kdvHesapla(ie.tutarlar!.YILLIK.kdvHaricKurus, 20).kdvKurus, "KDV net üzerinden");
+  ie = await uyg("SABIT", 10000);
+  assert.equal(ie.tutarlar!.YILLIK.indirimKurus, 10000); assert.equal(ie.tutarlar!.YILLIK.kdvHaricKurus, liste - 10000);
+  assert.equal(ie.tutarlar!.YILLIK.kdvDahilKurus, H.kdvHesapla(liste - 10000, 20).kdvDahilKurus);
+  // Faturalanan daire geçersiz kılma
+  await db.abonelik.update({ where: { siteId: s1.siteId }, data: { faturaDaireSayisi: s1.daireSayisi + 5 } });
+  ie = await uyg("SABIT", 10000);
+  assert.equal(ie.daireSayisi, s1.daireSayisi); assert.equal(ie.faturaDaire, s1.daireSayisi + 5);
+  await db.abonelik.update({ where: { siteId: s1.siteId }, data: { faturaDaireSayisi: null } });
+  await db.siteIndirim.updateMany({ where: { siteId: s1.siteId }, data: { aktifSiteId: null, pasifTarihi: new Date() } });
+
   // Geçersiz girdiler
   const dene = (g: object) => A.odemeBildir(g as never);
   let r = await dene({ donem: "HAFTALIK", havaleTarihi: bugun }); assert.ok(!r.ok);

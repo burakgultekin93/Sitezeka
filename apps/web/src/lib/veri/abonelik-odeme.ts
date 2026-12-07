@@ -1,7 +1,8 @@
 // Ticari sürüm B4: abonelik/ödeme ekranı verisi + ödeme bildirimi çekirdeği (havale/EFT). Sunucu tarafı.
 // Tutar İSTEMCİDEN ALINMAZ: PlanFiyat + sitenin daire sayısından hesaplanır (packages/hesap fiyatHesapla/kdvHesapla). Para = kuruş Int.
 // Onay platform panelindedir; burada yalnız BEKLIYOR kaydı açılır. İkinci açık bildirim engellenir. Fatura/unvan yazılmaz.
-import { fiyatHesapla, kdvHesapla } from "@sitezeka/hesap";
+import { kdvHesapla } from "@sitezeka/hesap";
+import { siteAbonelikFiyati } from "@/lib/abonelik-fiyat";
 import { db } from "@/lib/db";
 import { bugun } from "@/lib/bugun";
 import { siteAboneligi, type SiteAbonelikOzeti } from "@/lib/abonelik-kilit";
@@ -10,13 +11,17 @@ import { tanitimFiyatlari } from "@/lib/veri/fiyat-oku";
 import { INT32_MAX, FinansHatasi, gecerliTarih } from "@/lib/veri/finans-ortak";
 
 export type Donem = "AYLIK" | "YILLIK";
-export interface PlanTutari { donem: Donem; kdvHaricKurus: number; kdvKurus: number; kdvDahilKurus: number; aylikEsdegerKurus: number; tabanUygulandi: boolean }
+export interface PlanTutari { donem: Donem; kdvHaricKurus: number; kdvKurus: number; kdvDahilKurus: number; aylikEsdegerKurus: number; tabanUygulandi: boolean;
+  /** Liste fiyatı (KDV hariç, indirim öncesi) ve indirim; indirim yoksa indirimKurus 0. kdvHaricKurus = net. */
+  listeKurus: number; indirimKurus: number; indirimAciklama: string | null }
 export interface BekleyenOdeme { id: string; tutarKurus: number; havaleTarihi: string | null; bildirimTarihi: string }
 export interface AbonelikEkrani {
   siteId: string;
   siteAd: string;
   ozet: SiteAbonelikOzeti | null;
   daireSayisi: number;
+  /** Faturalanan daire (platform geçersiz kılması olabilir). */
+  faturaDaire: number;
   planAd: string | null;
   /** Fiyat tablosu yoksa null (arayüz "teklif için destek" gösterir). */
   tutarlar: Record<Donem, PlanTutari> | null;
@@ -32,17 +37,17 @@ export interface AbonelikEkrani {
 /** Siteye özel kısa havale açıklama kodu: DY-XXXXXX (site kimliğinin son 6 karakteri). */
 export const aciklamaKoduUret = (siteId: string): string => `DY-${siteId.slice(-6).toUpperCase()}`;
 
-export async function planTutarlari(siteId: string, planKodu: string): Promise<{ planAd: string; daireSayisi: number; tutarlar: Record<Donem, PlanTutari> } | null> {
-  const daireSayisi = await db.daire.count({ where: { siteId } });
+export async function planTutarlari(siteId: string, planKodu: string): Promise<{ planAd: string; daireSayisi: number; faturaDaire: number; tutarlar: Record<Donem, PlanTutari> } | null> {
   const f = (await tanitimFiyatlari(planKodu)) ?? (await tanitimFiyatlari());
   if (!f) return null;
+  const [ay, yil] = await Promise.all([siteAbonelikFiyati(siteId, "AYLIK", new Date(), { planKodu }), siteAbonelikFiyati(siteId, "YILLIK", new Date(), { planKodu })]);
+  if (!ay || !yil) return null;
   const oran = kdvOrani();
-  const hesap = (donem: Donem): PlanTutari => {
-    const r = fiyatHesapla(daireSayisi, donem === "AYLIK" ? f.aylik : f.yillik, donem);
-    const k = kdvHesapla(r.toplamKurus, oran);
-    return { donem, kdvHaricKurus: r.toplamKurus, kdvKurus: k.kdvKurus, kdvDahilKurus: k.kdvDahilKurus, aylikEsdegerKurus: r.aylikEsdegerKurus, tabanUygulandi: r.tabanUygulandi };
+  const hesap = (x: NonNullable<typeof ay>): PlanTutari => {
+    const k = kdvHesapla(x.netKurus, oran);
+    return { donem: x.donem, kdvHaricKurus: x.netKurus, kdvKurus: k.kdvKurus, kdvDahilKurus: k.kdvDahilKurus, aylikEsdegerKurus: x.donem === "YILLIK" ? Math.round(x.netKurus / 12) : x.netKurus, tabanUygulandi: x.tabanUygulandi, listeKurus: x.listeKurus, indirimKurus: x.indirimKurus, indirimAciklama: x.indirim?.aciklama ?? null };
   };
-  return { planAd: f.planAd, daireSayisi, tutarlar: { AYLIK: hesap("AYLIK"), YILLIK: hesap("YILLIK") } };
+  return { planAd: f.planAd, daireSayisi: ay.gercekDaire, faturaDaire: ay.faturaDaire, tutarlar: { AYLIK: hesap(ay), YILLIK: hesap(yil) } };
 }
 
 export async function abonelikEkraniOku(siteId: string): Promise<AbonelikEkrani> {
@@ -58,6 +63,7 @@ export async function abonelikEkraniOku(siteId: string): Promise<AbonelikEkrani>
   return {
     siteId, siteAd: site.ad, ozet,
     daireSayisi: p?.daireSayisi ?? (await db.daire.count({ where: { siteId } })),
+    faturaDaire: p?.faturaDaire ?? p?.daireSayisi ?? 0,
     planAd: p?.planAd ?? null,
     tutarlar: p?.tutarlar ?? null,
     kdvOrani: kdvOrani(),
@@ -89,7 +95,7 @@ export async function odemeBildirimiOlustur(siteId: string, g: OdemeBildirimGird
   const p = await planTutarlari(siteId, ab.planKodu);
   if (!p) throw new FinansHatasi("Fiyat bilgisi şu an alınamıyor. Destek ile iletişime geçin.");
   const t = p.tutarlar[g.donem];
-  if (p.daireSayisi < 1 || t.kdvDahilKurus < 1 || t.kdvDahilKurus > INT32_MAX) throw new FinansHatasi("Sitede tanımlı daire yok; önce daireleri ekleyin.");
+  if (p.faturaDaire < 1 || t.kdvDahilKurus < 1 || t.kdvDahilKurus > INT32_MAX) throw new FinansHatasi("Sitede tanımlı daire yok; önce daireleri ekleyin.");
   return db.$transaction(async (tx) => {
     if (await tx.odemeKaydi.findFirst({ where: { siteId, durum: "BEKLIYOR" }, select: { id: true } }))
       throw new FinansHatasi("Bildiriminiz alındı ve kontrol ediliyor. Yeni bir bildirim gönderemezsiniz; sonuçlanınca yeniden deneyebilirsiniz.");
@@ -97,9 +103,9 @@ export async function odemeBildirimiOlustur(siteId: string, g: OdemeBildirimGird
     const k = await tx.odemeKaydi.create({
       data: { siteId, abonelikId: ab.id, tutarKurus: t.kdvDahilKurus, kdvKurus: t.kdvKurus, yontem: "HAVALE", bildirimTarihi: simdi, havaleTarihi: new Date(`${g.havaleTarihi}T00:00:00.000Z`), aciklamaKodu: kod, dekontNo: dekont || null, durum: "BEKLIYOR" },
     });
-    await tx.abonelik.update({ where: { id: ab.id }, data: { donem: g.donem, daireSayisiFiyatlanan: p.daireSayisi } });
+    await tx.abonelik.update({ where: { id: ab.id }, data: { donem: g.donem, daireSayisiFiyatlanan: p.faturaDaire } });
     await tx.denetimIzi.create({
-      data: { siteId, tablo: "OdemeKaydi", kayitId: k.id, islem: "OLUSTUR", kullanici, sonraki: JSON.stringify({ donem: g.donem, tutarKurus: t.kdvDahilKurus, kdvKurus: t.kdvKurus, daire: p.daireSayisi, havaleTarihi: g.havaleTarihi, aciklamaKodu: kod }), neden: "Müşteri havale/EFT ödeme bildirimi (onay bekliyor)" },
+      data: { siteId, tablo: "OdemeKaydi", kayitId: k.id, islem: "OLUSTUR", kullanici, sonraki: JSON.stringify({ donem: g.donem, tutarKurus: t.kdvDahilKurus, kdvKurus: t.kdvKurus, daire: p.faturaDaire, indirimKurus: t.indirimKurus, havaleTarihi: g.havaleTarihi, aciklamaKodu: kod }), neden: "Müşteri havale/EFT ödeme bildirimi (onay bekliyor)" },
     });
     return { id: k.id, tutarKurus: k.tutarKurus };
   });

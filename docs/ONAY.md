@@ -52,3 +52,6 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 [ONAY-46] Fiyatlar (ONAY-13) | Temel 12/10 · Profesyonel 18/15 · Firma 15/12,5 ₺/daire/ay (aylık/yıllık, KDV hariç), taban 250/600/1.500 ₺ | Öneri: başlangıçta yalnız Profesyonel; rakamlar panelden değiştirilebilir | Gelir | ✅ Öneri (Burak 2026-12-07)
 
 [ONAY-47] Tanıtım sitesi + herkese açık kayıt yayını | A: ACIK_KAYIT=true hemen / C: önce yasal metin | Önerim C (yasal metin hazır değildi) | Burak kararı: ✅ A (2026-12-07) — yayına alındı; yasal metinler YASAL_YAYIN ile açılacak (İŞ-16 sonrası) | 2026-12-07
+
+[ONAY-48] Fiyat değişince mevcut abonenin yenileme fiyatı | A: yenilemede güncel fiyat / B: abone ilk fiyatını korur (iptal edene kadar) / C: korur, Burak siteye özel kaldırabilir | Önerim C — erken müşteriyi kaçırmaz, kontrol sizde | Etki: platform aktivasyonunda fiyat kilidi mantığı | 2026-12-10
+[ONAY-49] Sabit tutarlı indirim birimi | A: ödenen dönem tutarından düşer (aylıkta aylıktan, yıllıkta yıllıktan) / B: aylık tutardan düşer, yıllıkta ×12 | Önerim A — basit, panelde ne yazarsanız o düşer | Etki: indirim hesabı | 2026-12-10

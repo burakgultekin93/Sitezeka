@@ -65,7 +65,7 @@ export function OdemeBolumu({ e }: { e: AbonelikEkrani }) {
       <Card data-testid="plan-secimi">
         <CardHeader>
           <CardTitle>Plan seçin</CardTitle>
-          <CardDescription>Sitenizde <strong data-testid="daire-sayisi">{e.daireSayisi}</strong> daire var; fiyat daire sayısına göre hesaplanır. Tutarlar KDV hariç gösterilir, KDV ayrı satırdadır.</CardDescription>
+          <CardDescription>Sitenizde <strong data-testid="daire-sayisi">{e.daireSayisi}</strong> daire var; fiyat daire sayısına göre hesaplanır.{e.faturaDaire !== e.daireSayisi && <> <span data-testid="fatura-daire">Faturalanan daire: {e.faturaDaire}</span>.</>} Tutarlar KDV hariç gösterilir, KDV ayrı satırdadır.</CardDescription>
         </CardHeader>
         <CardContent>
           <div role="radiogroup" aria-label="Ödeme planı" className="grid gap-3 sm:grid-cols-2">
@@ -78,6 +78,7 @@ export function OdemeBolumu({ e }: { e: AbonelikEkrani }) {
                     <input type="radio" name="donem" value={d} checked={secili} onChange={() => setDonem(d)} className="size-5 accent-[var(--color-primary)]" data-testid={`plan-${d.toLowerCase()}`} />
                     {ETIKET[d]} plan
                   </span>
+                  {x.indirimKurus > 0 && <span className="text-sm text-muted-foreground tabular-nums line-through" data-testid={`liste-${d.toLowerCase()}`}>{paraBicim(x.listeKurus)}</span>}
                   <span className="text-2xl font-semibold tabular-nums tracking-tight" data-testid={`tutar-${d.toLowerCase()}-haric`}>{paraBicim(x.kdvHaricKurus)}</span>
                   <span className="text-xs text-muted-foreground">{d === "AYLIK" ? "her ay · KDV hariç" : `yıl başına · KDV hariç · aylık karşılığı ${paraBicim(x.aylikEsdegerKurus)}`}</span>
                   {x.tabanUygulandi && <span className="text-xs text-muted-foreground">Asgari aylık tutar uygulandı.</span>}
@@ -86,6 +87,8 @@ export function OdemeBolumu({ e }: { e: AbonelikEkrani }) {
             })}
           </div>
           <dl className="mt-4 rounded-xl border border-border p-4 text-sm" aria-label="Ödenecek tutar">
+            {t.indirimKurus > 0 && <div className="flex justify-between gap-3 py-1"><dt>{ETIKET[donem]} plan liste fiyatı</dt><dd className="tabular-nums line-through" data-testid="ozet-liste">{paraBicim(t.listeKurus)}</dd></div>}
+            {t.indirimKurus > 0 && <div className="flex justify-between gap-3 py-1 text-success-text"><dt>İndirim{t.indirimAciklama ? ` (${t.indirimAciklama})` : ""}</dt><dd className="tabular-nums" data-testid="ozet-indirim">-{paraBicim(t.indirimKurus)}</dd></div>}
             <div className="flex justify-between gap-3 py-1"><dt>{ETIKET[donem]} plan (KDV hariç)</dt><dd className="tabular-nums" data-testid="ozet-haric">{paraBicim(t.kdvHaricKurus)}</dd></div>
             <div className="flex justify-between gap-3 py-1"><dt>KDV (%{e.kdvOrani})</dt><dd className="tabular-nums" data-testid="ozet-kdv">{paraBicim(t.kdvKurus)}</dd></div>
             <div className="mt-1 flex justify-between gap-3 border-t border-border pt-2 text-base font-semibold"><dt>Ödenecek toplam</dt><dd className="tabular-nums" data-testid="ozet-toplam">{paraBicim(t.kdvDahilKurus)}</dd></div>
