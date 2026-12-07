@@ -3,6 +3,7 @@
 // Kurallar: genel kurulda onaylı yıl -> talep edilemez; kilitli ama onaysız dönem -> ters + yeni fiş AÇIK DÖNEMİN İLK GÜNÜNE (kilit tarihi) yazılır,
 // kilitli dönem rakamları değişmez; kayıt talepten sonra değiştiyse onay engellenir; aynı kayıt için tek BEKLIYOR talep.
 import type { DuzeltmeTalebi } from "@prisma/client";
+import { daireKodu as kodUret } from "@/lib/daire-kod";
 import { MuhasebeHatasi, borclandirmaFisi, tersFis, type Fis } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { aktifBaglam, telefonNormallestir } from "@/lib/oturum";
@@ -53,7 +54,7 @@ interface KayitBilgisi {
   fisTarihi?: string | null;
 }
 
-const daireKodu = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const daireKodu = (d: { blok: { ad: string }; no: string }) => kodUret(d.blok.ad, d.no);
 const tlYaz = (k: number) => `${(k / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
 
 async function kayitOku(c: Istemci | typeof db, siteId: string, tur: KayitTuru, id: string): Promise<KayitBilgisi> {

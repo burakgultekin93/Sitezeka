@@ -2,7 +2,8 @@
 // SMS YOK: DEMO_MODE açıkken kod ekranda gösterilmek üzere döner; kapalıyken (pilot) kodu yönetici `pnpm pilot:kod` ile üretir ve elle iletir.
 // Yalnızca sunucuda içe aktarın. Oturum yoksa ve DEMO_MODE açıksa istek "demo yönetici" (Kalevar) sayılır.
 import { randomInt } from "node:crypto";
-import { cookies } from "next/headers";
+import { daireKodu, kodNorm } from "@/lib/daire-kod";
+import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
 import { telefonNormallestir } from "@/lib/telefon";
 import { yazmaKilidiMesaji } from "@/lib/abonelik-kilit";
@@ -28,6 +29,11 @@ export interface Oturum { kullaniciId: string; ad: string; telefon: string | nul
 export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean }
 
 export { telefonNormallestir };
+
+/** SK-1: istek, sakin sayfasının "?onizleme=1" önizlemesinden mi geliyor (server action Referer başlığı). */
+async function onizlemeIstegiMi(): Promise<boolean> {
+  try { const r = (await headers()).get("referer"); return !!r && /[?&]onizleme=1(&|#|$)/.test(r); } catch { return false; }
+}
 
 async function cerezler() {
   try { return await cookies(); } catch { return null; } // istek dışı (script/test) -> çerez yok
@@ -66,7 +72,7 @@ async function jetonUret(kullaniciId: string, eposta = false): Promise<{ jeton: 
     include: { roller: { include: { site: { select: { ad: true } }, daire: { include: { blok: true } } } } },
   });
   if (!k || !k.aktif) return null;
-  const r: RolKaydi[] = k.roller.map((x) => ({ s: x.siteId, r: x.rol as Rol, d: x.daire ? `${x.daire.blok.ad.replace(" Blok", "")}-${x.daire.no}` : null }));
+  const r: RolKaydi[] = k.roller.map((x) => ({ s: x.siteId, r: x.rol as Rol, d: x.daire ? `${daireKodu(x.daire.blok.ad, x.daire.no)}` : null }));
   return { jeton: { k: k.id, a: k.ad, e: Date.now() + (eposta ? OTURUM_EPOSTA_SURESI_MS : OTURUM_SURESI_MS), r, ...(eposta ? { m: "E" as const } : {}) }, ad: k.ad };
 }
 
@@ -144,7 +150,7 @@ export async function oturumGetir(): Promise<Oturum | null> {
   if (!k || !k.aktif) return null;
   return {
     kullaniciId: k.id, ad: k.ad, telefon: k.telefon, sifreDegistirmeli: k.sifreDegistirmeli,
-    roller: k.roller.map((x) => ({ siteId: x.siteId, siteAd: x.site.ad, rol: x.rol as Rol, daireId: x.daireId, daireKod: x.daire ? `${x.daire.blok.ad.replace(" Blok", "")}-${x.daire.no}` : null })),
+    roller: k.roller.map((x) => ({ siteId: x.siteId, siteAd: x.site.ad, rol: x.rol as Rol, daireId: x.daireId, daireKod: x.daire ? `${daireKodu(x.daire.blok.ad, x.daire.no)}` : null })),
   };
 }
 
@@ -221,12 +227,19 @@ export const okumaYetkisi = () => yetkiKontrol(["YONETICI", "DENETCI", "KULLANIC
 /** Sakin portalı: sakin yalnız kendi dairesine; yönetici/denetçi (ve demo) her daireye bakabilir; kurul üyesi bakamaz. */
 export async function sakinErisimi(daireKod: string, yazma = false): Promise<AktifBaglam> {
   const b = await yetkiKontrol(["YONETICI", "DENETCI", "SAKIN", "KULLANICI"]);
+  if (yazma) { // SK-1: yönetici önizlemesi salt okunurdur; sakin yazması yalnız sakinin kendi dairesi (demo hariç: "sakin gibi gör" demosu)
+    const kendi = !!b.daireKod && kodNorm(b.daireKod) === kodNorm(daireKod);
+    if (await onizlemeIstegiMi() || (!kendi && !demoModuAcik())) {
+      if (b.roller.includes("YONETICI") || kendi) await yazmaKilidiKontrol(b); // salt-okunur abonelik mesajı önceliklidir
+      throw new YetkiHatasi("Önizleme salt okunurdur: sakin adına işlem yapılamaz.");
+    }
+  }
   if (b.roller.includes("YONETICI")) { if (yazma) await yazmaKilidiKontrol(b); return b; }
   if (b.roller.includes("DENETCI") || b.roller.includes("KULLANICI")) { // KULLANICI: okur, yazamaz (yazma izinle action'larda)
     if (yazma) throw new YetkiHatasi(DENETCI_MESAJI);
     return b;
   }
-  if (b.daireKod !== daireKod) throw new YetkiHatasi("Yalnızca kendi dairenizin bilgilerine erişebilirsiniz.");
+  if (!b.daireKod || kodNorm(b.daireKod) !== kodNorm(daireKod)) throw new YetkiHatasi("Yalnızca kendi dairenizin bilgilerine erişebilirsiniz.");
   if (yazma) await yazmaKilidiKontrol(b);
   return b;
 }

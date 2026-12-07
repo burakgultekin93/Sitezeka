@@ -7,6 +7,7 @@
  * Yetki: yönetici ekranı çağıranı okumaYetkisi() ile korumalıdır (ileri-tarihli-actions.ts); yaklasanOdemeler yalnız verilen daireyi döndürür (sakinOzeti ile aynı model).
  */
 import { ileriTarihliBorc, odemePlani as planUret, ayEkle, kurusToplam, type IleriFiltre as HesapFiltre, type IleriKalem, type IleriTarihliSonuc, type OdemePlani } from "@sitezeka/hesap";
+import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import type { ListeExcelIstegi } from "@/lib/liste-excel";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
@@ -35,7 +36,7 @@ async function kesinKalemler(): Promise<IleriKalem[]> {
     db.tahakkuk.findMany({ where: { siteId: site.id, durum: "AKTIF", vade: { gt: new Date(`${BUGUN}T23:59:59.999Z`) } }, include: { kalem: true }, orderBy: [{ vade: "asc" }, { id: "asc" }] }),
   ]);
   if (tahakkuklar.length === 0) return [];
-  const kod = new Map(daireSatirlari.map((d) => [d.id, `${d.blok.ad.replace(" Blok", "")}-${d.no}`]));
+  const kod = new Map(daireSatirlari.map((d) => [d.id, `${daireKodu(d.blok.ad, d.no)}`]));
   const kalan = new Map<string, number>();
   for (const d of daireler) for (const b of d.bakiye.borclar) kalan.set(b.id, b.anaparaKurus);
   const islemIds = [...new Set(tahakkuklar.map((t) => t.islemId).filter((x): x is string => !!x))];
@@ -101,8 +102,8 @@ export async function ileriTarihliMatris(filtre: IleriFiltre = {}): Promise<Iler
   const kesin = await kesinKalemler();
   const tahmin = filtre.tahminDahil === false ? [] : await tahminKalemleri(bitis);
   const { daire, ...motorFiltre } = filtre;
-  const kod = daire?.trim().toUpperCase();
-  const kalemler = [...kesin, ...tahmin].filter((k) => !kod || k.daireId.toUpperCase() === kod);
+  const kod = daire?.trim() ? kodNorm(daire) : undefined;
+  const kalemler = [...kesin, ...tahmin].filter((k) => !kod || kodNorm(k.daireId) === kod);
   return ileriTarihliBorc(kalemler, BUGUN, { ...motorFiltre, bitis });
 }
 
@@ -153,7 +154,7 @@ export interface YaklasanOdemeler {
  * Yetki sayfada sakinErisimi(daireKod) ile sağlanır (sakinOzeti ile aynı). Bilinmeyen/biçimsiz kod: boş sonuç.
  */
 export async function yaklasanOdemeler(daireKod: string, azami = 5): Promise<YaklasanOdemeler> {
-  const kod = daireKod.toUpperCase();
+  const kod = kodNorm(daireKod);
   const bos: YaklasanOdemeler = { daire: kod, satirlar: [], toplamSatir: 0, yaklasanToplamKurus: 0, bos: true, bosMesaj: "Önümüzdeki dönemde vadesi gelmemiş borç yok", not: "Vadesi gelince gecikme, vade ertesi günden başlar. Bu liste bilgi amaçlıdır." };
   if (!kodGecerliMi(daireKod)) return bos;
   const s = ileriTarihliBorc((await kesinKalemler()).filter((k) => k.daireId === kod), BUGUN, { bitis: "2999-12-31" });

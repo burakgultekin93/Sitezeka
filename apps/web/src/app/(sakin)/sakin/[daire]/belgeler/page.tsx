@@ -4,20 +4,24 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { sakinBelgeleri } from "@/lib/veri/sakin-portal-actions";
+import { OnizlemeSeridi } from "@/components/sakin/onizleme-seridi";
+import { onizlemeModu } from "@/lib/veri/sakin-erisim";
 import { tarihBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Belgeler · Doku Yönetim" };
 
-export default async function BelgelerSayfasi({ params }: { params: Promise<{ daire: string }> }) {
+export default async function BelgelerSayfasi({ params, searchParams }: { params: Promise<{ daire: string }>; searchParams: Promise<{ onizleme?: string }> }) {
   const { daire } = await params;
+  const onizleme = await onizlemeModu((await searchParams).onizleme === "1");
   const s = await sakinBelgeleri(decodeURIComponent(daire));
   if (!s.ok) notFound();
   const kod = decodeURIComponent(daire).toUpperCase();
   return (
     <div className="space-y-5">
+      {onizleme && <OnizlemeSeridi />}
       <div>
-        <LinkButton href={`/sakin/${kod}`} variant="ghost" size="sm" className="-ml-3"><ArrowLeft /> Ana ekran</LinkButton>
+        <LinkButton href={`/sakin/${kod}${onizleme ? "?onizleme=1" : ""}`} variant="ghost" size="sm" className="-ml-3"><ArrowLeft /> Ana ekran</LinkButton>
         <h1 className="text-2xl font-semibold tracking-tight">Belgeler</h1>
         <p className="text-sm text-muted-foreground">Site yönetiminin sizinle paylaştığı kararlar ve raporlar.</p>
       </div>

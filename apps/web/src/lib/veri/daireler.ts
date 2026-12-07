@@ -1,3 +1,4 @@
+import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { cache } from "react";
 import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
@@ -77,7 +78,7 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
     const oturan = d.kisiler.find((k) => k.rol === "KIRACI") ?? d.kisiler.find((k) => k.rol === "MALIK");
     const blok = d.blok.ad.replace(" Blok", "");
     return {
-      id: `${blok}-${d.no}`,
+      id: daireKodu(d.blok.ad, d.no),
       blok,
       no: d.no,
       tur: d.tur,
@@ -93,7 +94,7 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
 });
 
 export async function daireBul(id: string): Promise<DaireOzet | undefined> {
-  return (await daireleriGetir()).find((d) => d.id === id);
+  return (await daireleriGetir()).find((d) => d.id === kodNorm(id));
 }
 
 export const ayarGetir = cache(async () => {

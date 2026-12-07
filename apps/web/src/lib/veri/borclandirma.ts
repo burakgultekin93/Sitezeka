@@ -2,6 +2,7 @@
 // Kurallar: tek transaction; tahakkuk/fiş silinmez (IPTAL + ters fiş); otomatik plan yalnız TASLAK üretir.
 // Uygula/geri al sonrası defter motorla uzlaşır: gecikme tazminatı farkı + avans mahsup/sınıflama fişleri (daire düzeyinde).
 import type { Prisma } from "@prisma/client";
+import { daireKodu } from "@/lib/daire-kod";
 import { agirlikliDagit, avansTutari, bakiyeHesapla, HesapHatasi, m2BirimDagit, m2EksikBolumler, type Borc } from "@sitezeka/hesap";
 import {
   borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tersFis, type Fis,
@@ -142,7 +143,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
     c.cariHesap.findMany({ where: { siteId, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] }, aktif: true, kapanis: null, daireId: { not: null } } }),
     c.site.findUniqueOrThrow({ where: { id: siteId }, select: { birimAdi: true } }),
   ]);
-  const kod = (d: (typeof daireler)[number]) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+  const kod = (d: (typeof daireler)[number]) => `${daireKodu(d.blok.ad, d.no)}`;
   const sirali = [...daireler].sort((a, b) => (a.blok.ad === b.blok.ad ? Number(a.no) - Number(b.no) : a.blok.ad < b.blok.ad ? -1 : 1));
   const engeller: string[] = [];
   const uyarilar: string[] = [];
@@ -488,7 +489,7 @@ export async function borclandirmaGeriAl(islemId: string, gerekce: string, bugun
     const tah = await tx.tahakkuk.findMany({ where: { siteId, islemId, durum: "AKTIF" }, include: { daire: { include: { blok: true } } } });
     const mahsuplu = await tx.mahsup.findMany({ where: { siteId, durum: "AKTIF", tahakkukId: { in: tah.map((t) => t.id) } }, select: { tahakkukId: true } });
     if (mahsuplu.length) {
-      const kodlar = [...new Set(mahsuplu.map((m) => tah.find((t) => t.id === m.tahakkukId)!.daire))].map((d) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`);
+      const kodlar = [...new Set(mahsuplu.map((m) => tah.find((t) => t.id === m.tahakkukId)!.daire))].map((d) => `${daireKodu(d.blok.ad, d.no)}`);
       throw new BorclandirmaHatasi(`Geri alınamaz: ${kodlar.length} daireye (${kodlar.slice(0, 8).join(", ")}${kodlar.length > 8 ? "…" : ""}) ödeme mahsup edilmiş. Önce ilgili tahsilatları düzeltin (iptal/ters kayıt), sonra tekrar deneyin.`);
     }
     const ayar = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });

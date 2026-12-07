@@ -8,6 +8,8 @@ import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import { birimEtiketi } from "@/lib/birim";
 import { sakinEkstreGetir } from "@/lib/veri/sakin-portal-actions";
 import { kalemAdi } from "@/lib/veri/sakin";
+import { OnizlemeSeridi } from "@/components/sakin/onizleme-seridi";
+import { onizlemeModu } from "@/lib/veri/sakin-erisim";
 import { paraBicim, tarihBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +20,12 @@ const DONEMLER = [{ k: "3", ad: "Son 3 ay" }, { k: "6", ad: "Son 6 ay" }, { k: "
 const ayOnce = (iso: string, n: number) => { const d = new Date(`${iso.slice(0, 7)}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
 const TUR_AD = { TAHAKKUK: "Borçlandırma", GECIKME: "Gecikme bedeli", ODEME: "Ödeme" } as const;
 
-export default async function EkstreSayfasi({ params, searchParams }: { params: Promise<{ daire: string }>; searchParams: Promise<{ donem?: string; kalem?: string | string[] }> }) {
+export default async function EkstreSayfasi({ params, searchParams }: { params: Promise<{ daire: string }>; searchParams: Promise<{ donem?: string; kalem?: string | string[]; onizleme?: string }> }) {
   const { daire } = await params;
   const q = await searchParams;
   const kod = decodeURIComponent(daire);
+  const onizleme = await onizlemeModu(q.onizleme === "1");
+  const oz = onizleme ? "?onizleme=1" : "";
   const donem = DONEMLER.some((d) => d.k === q.donem) ? q.donem! : "12";
   const baslangic = donem === "yil" ? `${BUGUN.slice(0, 4)}-01-01` : ayOnce(BUGUN, Number(donem) - 1);
   const secili = (Array.isArray(q.kalem) ? q.kalem : q.kalem ? [q.kalem] : []).filter((k) => /^[A-Z]{2,12}$/.test(k));
@@ -37,14 +41,16 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
 
   return (
     <div className="space-y-5">
+      {onizleme && <OnizlemeSeridi />}
       <div>
-        <LinkButton href={`/sakin/${e.daireKod}`} variant="ghost" size="sm" className="-ml-3"><ArrowLeft /> Ana ekran</LinkButton>
+        <LinkButton href={`/sakin/${e.daireKod}${oz}`} variant="ghost" size="sm" className="-ml-3"><ArrowLeft /> Ana ekran</LinkButton>
         <h1 className="text-2xl font-semibold tracking-tight">Hesap ekstresi</h1>
         <p className="text-sm text-muted-foreground">{birim.tekil} {e.daireKod} · {tarihBicim(e.baslangic)} – {tarihBicim(e.bitis)}</p>
       </div>
 
       <Card className="p-4">
         <form method="get" className="space-y-4" data-testid="ekstre-suzgec">
+          {onizleme && <input type="hidden" name="onizleme" value="1" />}
           <div className="grid gap-1.5">
             <label htmlFor="donem" className="text-sm font-medium">Dönem</label>
             <select id="donem" name="donem" defaultValue={donem} className="h-12 rounded-lg border border-border bg-card px-3 text-base">
@@ -129,7 +135,7 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
         </a>
         <p className="text-xs text-muted-foreground" data-testid="ekstre-alt-not">{e.altNot}</p>
         <p className="text-xs text-muted-foreground">{e.tasdik}</p>
-        <Link href={`/sakin/${e.daireKod}`} className="inline-flex min-h-11 items-center text-sm text-primary underline">Ana ekrana dön</Link>
+        <Link href={`/sakin/${e.daireKod}${oz}`} className="inline-flex min-h-11 items-center text-sm text-primary underline">Ana ekrana dön</Link>
       </div>
     </div>
   );

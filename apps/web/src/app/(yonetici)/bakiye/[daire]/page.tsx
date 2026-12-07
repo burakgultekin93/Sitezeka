@@ -15,6 +15,7 @@ import { LinkButton } from "@/components/ui/button";
 import { cariListesi } from "@/lib/veri/cari";
 import { daireKisileri } from "@/lib/veri/kayit-iz-actions";
 import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
+import { SakinOnizlemeDugmesi } from "@/components/bakiye/onizleme-dugmesi";
 import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 
 export const dynamic = "force-dynamic";
@@ -99,6 +100,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
           {cariler.map((c) => (
             <LinkButton key={c.cariId} href={`/cari/${c.cariId}`} variant="outline" data-testid="cari-ekstre-link">Cari ekstre{cariler.length > 1 ? ` · ${c.tur === "MALIK" ? "Malik" : "Kiracı"}` : ""}</LinkButton>
           ))}
+          <SakinOnizlemeDugmesi daireId={d.id} />
           <LinkButton href={`/ileri-tarihli?daire=${encodeURIComponent(d.id)}`} variant="outline" data-testid="odeme-plani-link">Ödeme planı</LinkButton>
         </div>
       </SayfaBasligi>

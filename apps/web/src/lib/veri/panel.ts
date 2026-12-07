@@ -1,4 +1,5 @@
 import { tahsilatOrani } from "@sitezeka/hesap";
+import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 import { eksikFaturaSayisi } from "./fatura";
@@ -114,7 +115,7 @@ export async function panelVeri(): Promise<PanelVeri> {
     toplamAnaparaKurus: daireler.reduce((s, d) => s + d.bakiye.anaparaToplamKurus, 0),
     borclular: [...daireler].sort((a, b) => b.borcKurus - a.borcKurus).filter((d) => d.borcKurus > 0).slice(0, 5).map((d) => ({ id: d.id, sakin: d.sakin, borcKurus: d.borcKurus })),
     sonIslemler: sonOdemeler.map((o) => ({
-      id: o.id, tur: o.kaynak === "BANKA" ? "Banka onayı" : "Ödeme", daire: `${o.daire.blok.ad.replace(" Blok", "")}-${o.daire.no}`,
+      id: o.id, tur: o.kaynak === "BANKA" ? "Banka onayı" : "Ödeme", daire: `${daireKodu(o.daire.blok.ad, o.daire.no)}`,
       tutarKurus: o.tutarKurus, tarih: o.tarih.toISOString().slice(0, 10),
     })),
     gecikenDaire: daireler.filter((d) => d.gecikmis).length,

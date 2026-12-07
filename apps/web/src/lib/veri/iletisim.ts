@@ -2,6 +2,7 @@
 // Durumlar yalnız SIMULE_EDILDI / BASARISIZ_SIM / ZAMANLANDI / IPTAL (+ onay bekleyen asistan kuyruğu için TASLAK); "gönderildi" yazılmaz.
 // Para yok; kredi = SMS adedi (SiteAyar.smsKredi, demo 500). Hesap/dil kuralları packages/iletisim'de (saf); burada yalnız DB.
 import type { Prisma } from "@prisma/client";
+import { daireKodu } from "@/lib/daire-kod";
 import { yasDilimi } from "@sitezeka/muhasebe";
 import {
   IletisimHatasi, SISTEM_SABLONLARI, epostaMaskele, kitleSec, mesajlariUret, sablonBul, smsSay, telefonMaskele, telefonNormalle, yasakliIfadeDenetimi,
@@ -98,7 +99,7 @@ export async function kitleVerisiGetir(): Promise<KitleDaire[]> {
     db.daireKisi.findMany({ where: { siteId: site.id, bitis: null }, include: { kisi: true, daire: { include: { blok: true } } } }),
     cariListesi({ tur: "KIRACI" }),
   ]);
-  const kod = (d: { no: string; blok: { ad: string } }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+  const kod = (d: { no: string; blok: { ad: string } }) => `${daireKodu(d.blok.ad, d.no)}`;
   const kisiBilgi = (k: { id: string; ad: string; telefon: string | null; eposta: string | null; iletisimTercihi: string }): KisiBilgi => ({
     kisiId: k.id, ad: k.ad, telefon: k.telefon, eposta: k.eposta, tercih: tercihOf(k.iletisimTercihi),
   });

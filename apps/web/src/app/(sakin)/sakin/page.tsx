@@ -1,6 +1,6 @@
 import { demoModuAcik } from "@/lib/oturum-imza";
 import { redirect } from "next/navigation";
-import { aktifBaglam } from "@/lib/oturum";
+import { OturumHatasi, YetkiHatasi, aktifBaglam } from "@/lib/oturum";
 import { KeyRound } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SakinGiris({ searchParams }: { searchParams: Promise<{ blok?: string }> }) {
   const { blok } = await searchParams;
-  const b = await aktifBaglam();
+  const b = await aktifBaglam().catch((e) => { if (e instanceof OturumHatasi || e instanceof YetkiHatasi) redirect("/giris"); throw e; });
   if (b.roller.includes("SAKIN") && !b.roller.includes("YONETICI")) redirect(b.daireKod ? `/sakin/${encodeURIComponent(b.daireKod)}` : "/giris"); // sakin daire listesini göremez
   const daireler = await daireleriGetir();
   const birim = birimEtiketi(await siteGetir());

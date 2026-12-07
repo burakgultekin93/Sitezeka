@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { odemeBildir } from "@/lib/veri/sakin-actions";
 
-export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: string }) {
+export function OdemeBildirFormu({ daire, bugun, salt = false }: { daire: string; bugun: string; salt?: boolean }) {
   const [acik, setAcik] = useState(false);
   const [tutar, setTutar] = useState("");
   const [tarih, setTarih] = useState(bugun);
@@ -27,6 +27,7 @@ export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: strin
       </div>
     );
   }
+  if (salt) return <Button variant="outline" className="h-12 w-full text-base" disabled data-testid="odeme-bildir-kapali" title="Önizlemede kapalı">Ödedim, bildir (önizlemede kapalı)</Button>;
   if (!acik) {
     return <Button variant="outline" className="h-12 w-full text-base" onClick={() => setAcik(true)}>Ödedim, bildir</Button>;
   }

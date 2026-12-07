@@ -3,6 +3,7 @@
 // Karar tek yönlüdür: BEKLIYOR -> ONAYLANDI | REDDEDILDI (guarded updateMany: aynı bildirim iki kez işlenemez). Hiçbir kayıt silinmez.
 // Para kuruş Int; toplam/oran işleminde decimal.js (Float yok). Her sorgu siteId ile filtrelenir.
 import { daireKodlariBul, type DaireBilgi } from "@sitezeka/eslestirme";
+import { daireKodu as kodUret } from "@/lib/daire-kod";
 import { Decimal } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
 import { paraBicim } from "@/lib/format";
@@ -70,7 +71,7 @@ export interface BildirimOnaySonuc {
 
 export const ESLESME_TARIH_TOLERANSI_GUN = 3;
 
-const daireKodu = (d: { no: string; blok: { ad: string } }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const daireKodu = (d: { no: string; blok: { ad: string } }) => kodUret(d.blok.ad, d.no);
 const GUN_MS = 86_400_000;
 const gunFarki = (a: string, b: string) => Math.abs(Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / GUN_MS));
 

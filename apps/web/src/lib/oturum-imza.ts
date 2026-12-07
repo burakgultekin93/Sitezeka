@@ -1,5 +1,6 @@
 // V2-09: oturum jetonu imzası + yol/rol kuralları. EDGE-GÜVENLİ: yalnız Web Crypto; veritabanı / next/headers YOK
 // (middleware.ts de bunu kullanır). Jeton = base64url(JSON) + "." + HMAC-SHA256.
+import { kodNorm } from "./daire-kod";
 export const OTURUM_COOKIE = "sz_oturum";
 export const SITE_COOKIE = "sz_site";
 export const OTURUM_SURESI_MS = 7 * 24 * 60 * 60 * 1000; // telefon+kod (pilot) oturumu: değişmedi
@@ -93,7 +94,7 @@ export function yolIzni(roller: Rol[], daireKod: string | null | undefined, yol:
     return bas("/raporlar") || bas("/genel-kurul") || bas("/api/rapor") ? { izin: true } : { izin: false, yonlendir: "/raporlar" };
   }
   if (roller.includes("SAKIN")) {
-    if (daireKod && (yol === `/sakin/${daireKod}` || yol.startsWith(`/sakin/${daireKod}/`) || yol === `/sakin/${encodeURIComponent(daireKod)}` || yol.startsWith(`/sakin/${encodeURIComponent(daireKod)}/`))) return { izin: true };
+    if (daireKod) { const m = /^\/sakin\/([^/]+)(\/.*)?$/.exec(yol); if (m && kodNorm(m[1]!) === kodNorm(daireKod)) return { izin: true }; }
     return { izin: false, yonlendir: ilkSayfa("SAKIN", daireKod) };
   }
   return { izin: false, yonlendir: "/giris" };

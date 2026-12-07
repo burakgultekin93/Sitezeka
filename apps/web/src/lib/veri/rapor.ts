@@ -1,5 +1,6 @@
 // Rapor seti (V2-05): DB'den fişleri ve motoru toplar, saf rapor fonksiyonlarını (packages/muhasebe/src/rapor) çağırır. Salt okunur.
 import { tahsilatOrani } from "@sitezeka/hesap";
+import { daireKodu } from "@/lib/daire-kod";
 import {
   bilanco, borcluListesi, butceGerceklesen, cariEkstreRaporu, denetimRaporuVerisi, faaliyetRaporuVerisi, gelirGiderTablosu, giderRaporu, isletmeDefteriRaporu,
   kasaDefteriRaporu, mizanRaporu, tahsilatRaporu, yaslandirma, MuhasebeHatasi,
@@ -43,7 +44,7 @@ export interface RaporSecenek {
 export const HAZIRLAYAN = process.env.DEMO_MODE !== "false" ? "Demo Yönetici (sahte)" : "";
 export const YONETICI_UNVAN = "Site Yöneticisi";
 
-const dairKodu = (blok: string, no: string) => `${blok.replace(" Blok", "")}-${no}`;
+const dairKodu = (blok: string, no: string) => `${daireKodu(blok, no)}`;
 
 export interface RaporVeriKaynagi { baglam: RaporBaglam; borclu: BorcluGirdi[]; yasBorclar: { daireKod: string; anaparaKurus: number; vade: string }[]; oran: number }
 

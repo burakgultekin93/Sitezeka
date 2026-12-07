@@ -5,6 +5,7 @@
  * Not: Site modelinde adres alanı yok; demo adresi hukuk belgeleriyle aynı sahte sabittir (SITE_ADRES).
  */
 import { db } from "@/lib/db";
+import { daireKodu } from "@/lib/daire-kod";
 import { daireleriGetir, siteGetir } from "./daireler";
 import { SITE_ADRES } from "./hukuk";
 
@@ -43,7 +44,7 @@ export async function adresEtiketiVerisi(secim: EtiketSecimi = {}, yerlesim: { s
     daireleriGetir(),
     db.daire.findMany({ where: { siteId: site.id }, include: { blok: true, kisiler: { where: { bitis: null, rol: muhatap }, include: { kisi: { select: { ad: true } } } } } }),
   ]);
-  const kod = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+  const kod = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.ad, d.no)}`;
   const tum = new Map(satirlar.map((d) => [kod(d), d]));
   const gecikmis = new Set(ozetler.filter((d) => d.gecikmis).map((d) => d.id));
   let kodlar = [...tum.keys()];

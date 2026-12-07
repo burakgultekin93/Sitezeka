@@ -1,6 +1,7 @@
 // Cari listesi + ekstre (V2-S1; spec §4). Para kuruş Int. Salt okunur.
 // Üye carisi: 120 (B-A) = cari borcu, 340 = avans. Tedarikçi/personel: 320/335 (A-B) = ödenecek.
 import { cariEkstre as cariEkstreMotoru, type Fis, type EkstreSatiri } from "@sitezeka/muhasebe";
+import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 
@@ -59,7 +60,7 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
     where: { siteId, ...(turler ? { tur: { in: turler as ("UYE_MALIK" | "UYE_KIRACI" | "TEDARIKCI" | "PERSONEL")[] } } : {}) },
   });
   const daireler = await db.daire.findMany({ where: { siteId }, include: { blok: true } });
-  const kodOf = new Map(daireler.map((d) => [d.id, `${d.blok.ad.replace(" Blok", "")}-${d.no}`]));
+  const kodOf = new Map(daireler.map((d) => [d.id, `${daireKodu(d.blok.ad, d.no)}`]));
   const gruplar = await db.yevmiyeSatir.groupBy({
     by: ["cariId", "hesapKod"],
     where: { siteId, cariId: { in: cariler.map((c) => c.id) } },
@@ -153,7 +154,7 @@ export async function cariEkstre(cariId: string, donem: EkstreDonem = {}): Promi
   if (cari.daireId) {
     const d = await db.daire.findFirst({ where: { id: cari.daireId, siteId }, include: { blok: true } });
     if (d) {
-      daireKod = `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+      daireKod = `${daireKodu(d.blok.ad, d.no)}`;
       const o = (await daireleriGetir()).find((x) => x.id === daireKod);
       if (o)
         motor = {

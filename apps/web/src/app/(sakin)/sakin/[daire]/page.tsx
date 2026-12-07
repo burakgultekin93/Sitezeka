@@ -1,6 +1,6 @@
 import { demoModuAcik } from "@/lib/oturum-imza";
-import { notFound } from "next/navigation";
-import { aktifBaglam, sakinErisimi } from "@/lib/oturum";
+import { notFound, redirect } from "next/navigation";
+import { OturumHatasi, aktifBaglam, sakinErisimi } from "@/lib/oturum";
 import { sakinDuyurulari } from "@/lib/veri/sakin-belge";
 import { ArrowLeft, Bell, CheckCircle2, ChevronDown, ChevronRight, Clock, FileText, Hourglass, LifeBuoy, ReceiptText } from "lucide-react";
 import Link from "next/link";
@@ -17,15 +17,18 @@ import { GizlilikKarti } from "@/components/sakin/gizlilik-karti";
 import { OdemeBildirFormu } from "@/components/sakin/odeme-bildir-formu";
 import { YaklasanOdemelerKarti } from "@/components/sakin/yaklasan-odemeler";
 import { yaklasanOdemeler } from "@/lib/veri/ileri-tarihli";
+import { OnizlemeSeridi } from "@/components/sakin/onizleme-seridi";
+import { onizlemeModu } from "@/lib/veri/sakin-erisim";
 import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sakin portalı · Doku Yönetim" };
 
-export default async function SakinSayfasi({ params }: { params: Promise<{ daire: string }> }) {
+export default async function SakinSayfasi({ params, searchParams }: { params: Promise<{ daire: string }>; searchParams: Promise<{ onizleme?: string }> }) {
   const { daire } = await params;
-  await sakinErisimi(decodeURIComponent(daire)).catch(() => notFound()); // sakin yalnız kendi dairesi (middleware + sayfa)
+  const q = await searchParams;
+  await sakinErisimi(decodeURIComponent(daire)).catch((e) => { if (e instanceof OturumHatasi) redirect("/giris"); notFound(); }); // sakin yalnız kendi dairesi (middleware + sayfa)
   const o = await sakinOzeti(decodeURIComponent(daire));
   if (!o) notFound();
   const yaklasan = await yaklasanOdemeler(o.daire, 50); // yetki yukarıda sakinErisimi ile; borç kartına dahil edilmez
@@ -35,12 +38,15 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
   const rizaIlk = (await rizaDurumu(siteKvkk, o.daire, "R-1")).verildi;
   const okunduIlk = (await okunduSorgula(siteKvkk, o.daire)).okundu;
   const duyurular = await sakinDuyurulari(siteKvkk, 2);
+  const onizleme = await onizlemeModu(q.onizleme === "1"); // SK-1: yönetici salt okunur önizleme
   const oturumluSakin = !!(await aktifBaglam().catch(() => null))?.oturum; // gerçek sakin girişinde "daire değiştir" gösterilmez
+  const oz = onizleme ? "?onizleme=1" : "";
   const s = await siteSeffafligi();
   const enBuyuk = Math.max(1, ...s.giderKategorileri.map((k) => k.tutarKurus));
 
   return (
     <div className="space-y-5">
+      {onizleme && <OnizlemeSeridi />}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/marka/logo-yatay.png" alt="Doku Yönetim" width={1200} height={275} className="h-auto w-36" />
       <div className="flex items-center justify-between">
@@ -48,7 +54,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           <p className="text-sm text-muted-foreground">Merhaba, {o.sakin}</p>
           <p className="text-lg font-semibold">{birim.tekil} {o.daire}</p>
         </div>
-        <div className="flex items-center gap-1"><YardimDugmesi yol="/sakin/[id]" />{!oturumluSakin && <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> {birim.tekil} değiştir</LinkButton>}</div>
+        <div className="flex items-center gap-1"><YardimDugmesi yol="/sakin/[id]" />{!oturumluSakin && !onizleme && <LinkButton href="/sakin" variant="ghost" size="sm"><ArrowLeft /> {birim.tekil} değiştir</LinkButton>}</div>
       </div>
 
       <AnaEkranaEkleIpucu />
@@ -95,13 +101,13 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
               <p>Onay bekleyen {o.bekleyenBildirimler.length} ödeme bildiriminiz var ({o.bekleyenBildirimler.map((b) => paraBicim(b.tutarKurus)).join(", ")}). Onaylanınca bakiyenize yansır.</p>
             </div>
           )}
-          <OdemeBildirFormu daire={o.daire} bugun={BUGUN} />
+          <OdemeBildirFormu daire={o.daire} bugun={BUGUN} salt={onizleme} />
         </div>
       </Card>
 
       {/* Alt gezinme: ekstre ve belgeler (büyük dokunma alanı) */}
       <nav aria-label="Portal bölümleri" className="grid grid-cols-2 gap-3" data-testid="sakin-gezinme">
-        {[{ href: `/sakin/${o.daire}/ekstre`, ad: "Hesap ekstresi", not: "Hareketleriniz, yazdır", Ikon: ReceiptText, t: "gezinme-ekstre" }, { href: `/sakin/${o.daire}/belgeler`, ad: "Belgeler", not: "Kararlar, bilanço", Ikon: FileText, t: "gezinme-belgeler" }].map(({ href, ad, not, Ikon, t }) => (
+        {[{ href: `/sakin/${o.daire}/ekstre${oz}`, ad: "Hesap ekstresi", not: "Hareketleriniz, yazdır", Ikon: ReceiptText, t: "gezinme-ekstre" }, { href: `/sakin/${o.daire}/belgeler${oz}`, ad: "Belgeler", not: "Kararlar, bilanço", Ikon: FileText, t: "gezinme-belgeler" }].map(({ href, ad, not, Ikon, t }) => (
           <Link key={href} href={href} data-testid={t} className="flex min-h-20 items-center gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-card hover:bg-muted">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><Ikon className="size-5" aria-hidden /></span>
             <span className="min-w-0 flex-1"><span className="block font-semibold">{ad}</span><span className="block text-xs text-muted-foreground">{not}</span></span>
@@ -218,7 +224,7 @@ export default async function SakinSayfasi({ params }: { params: Promise<{ daire
           </div>
         </Card>
       </details>
-      <GizlilikKarti daire={o.daire} rizaIlk={rizaIlk} okunduIlk={okunduIlk} demo={demoModuAcik()} />
+      <GizlilikKarti daire={o.daire} rizaIlk={rizaIlk} okunduIlk={okunduIlk} demo={demoModuAcik()} salt={onizleme} />
     </div>
   );
 }

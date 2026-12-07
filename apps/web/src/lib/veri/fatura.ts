@@ -1,4 +1,5 @@
 import { Decimal } from "@sitezeka/hesap";
+import { daireKodu } from "@/lib/daire-kod";
 import { dagitimOnizle, type MevcutFatura } from "@sitezeka/fatura";
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "./daireler";
@@ -23,7 +24,7 @@ export async function dagitimDaireleri() {
   const site = await siteGetir();
   const daireler = await db.daire.findMany({ where: { siteId: site.id }, include: { blok: true } });
   return daireler
-    .map((d) => ({ id: d.id, kod: `${d.blok.ad.replace(" Blok", "")}-${d.no}`, blok: d.blok.ad, no: d.no, arsaPayi: d.arsaPayi }))
+    .map((d) => ({ id: d.id, kod: `${daireKodu(d.blok.ad, d.no)}`, blok: d.blok.ad, no: d.no, arsaPayi: d.arsaPayi }))
     .sort((a, b) => a.blok.localeCompare(b.blok) || Number(a.no) - Number(b.no));
 }
 

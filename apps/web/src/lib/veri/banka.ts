@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { daireKodu } from "@/lib/daire-kod";
 import { eslestir, ekstreOku, type AcikTahakkuk, type Baglam, type DaireBilgi, type EkstreSatiri, type SatirSonucu } from "@sitezeka/eslestirme";
 import { db } from "@/lib/db";
 import { siteGetir } from "./daireler";
@@ -14,7 +15,7 @@ async function baglamlariKur(siteId: string, tarihler: string[]) {
     db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF" }, include: { kalem: true, daire: { include: { blok: true } } } }),
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, include: { mahsuplar: { where: { tur: "ANAPARA" } } } }),
   ]);
-  const kodlar = new Map(daireler.map((d) => [d.id, `${d.blok.ad.replace(" Blok", "")}-${d.no}`]));
+  const kodlar = new Map(daireler.map((d) => [d.id, `${daireKodu(d.blok.ad, d.no)}`]));
   const bilgi: DaireBilgi[] = daireler.map((d) => {
     const kod = kodlar.get(d.id)!;
     const [blok, no] = kod.split("-") as [string, string];

@@ -2,6 +2,7 @@
 // Akış: TASLAK -> (yönetici onayı) ONAYLANDI -> (gönder demo) GONDERILDI_DEMO. Giriş: davet jetonu (tek kullanımlık, süreli) + mevcut OTP (kodGonder/kodDogrula).
 // Her sorgu siteId ile filtrelenir (jeton araması hariç: jeton küresel benzersizdir ve kayıt kendi siteId'sini taşır). Her yazma DenetimIzi'ne düşer. Kayıt silinmez.
 import { createHash, randomInt } from "node:crypto";
+import { daireKodu as kodUret } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { demoModuAcik, kodDogrula, kodGonder, telefonNormallestir } from "@/lib/oturum";
 import { DAVET_BAGLANTI_AZAMI, DAVET_SMS_SABLONU, SITE_ADI_AZAMI, SMS_KARAKTER_HEDEFI, yerTutucuDoldur } from "@/lib/sakin-metin-sabit";
@@ -28,7 +29,7 @@ export function telefonMaskeleDavet(t: string): string {
 }
 export const jetonOzeti = (jeton: string): string => createHash("sha256").update(`sakin-davet:${jeton}`).digest("hex");
 export const jetonUret = (): string => Array.from({ length: 12 }, () => JETON_ALFABE[randomInt(JETON_ALFABE.length)]).join("");
-const daireKodu = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const daireKodu = (d: { blok: { ad: string }; no: string }) => kodUret(d.blok.ad, d.no);
 const kodNormal = (k: string) => String(k ?? "").trim().toUpperCase();
 
 const ETIKET: Record<DavetDurumu, string> = { TASLAK: "Onay bekliyor", ONAYLANDI: "Onaylandı", GONDERILDI_DEMO: "Bağlantı hazırlandı" };

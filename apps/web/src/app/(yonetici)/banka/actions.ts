@@ -1,5 +1,6 @@
 "use server";
 import { izinMesaji } from "@/lib/yetki";
+import { daireKodu } from "@/lib/daire-kod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
@@ -73,7 +74,7 @@ interface OnayGirdisi { satir: BankaSatir; daireKod: string; kaynakNot: string }
 async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number; toplamKurus: number }> {
   const site = await siteGetir();
   const daireler = await db.daire.findMany({ where: { siteId: site.id }, include: { blok: true } });
-  const daireId = new Map(daireler.map((d) => [`${d.blok.ad.replace(" Blok", "")}-${d.no}`, d.id]));
+  const daireId = new Map(daireler.map((d) => [`${daireKodu(d.blok.ad, d.no)}`, d.id]));
   // Yalnızca hâlâ bekleyen ve ödemesi olmayan hareketler (çift ödeme olmaz)
   const bekleyen = await db.bankaHareket.findMany({
     where: { siteId: site.id, id: { in: girdiler.map((g) => g.satir.id) }, durum: { in: ["YENI", "ASKIDA"] }, odeme: null },

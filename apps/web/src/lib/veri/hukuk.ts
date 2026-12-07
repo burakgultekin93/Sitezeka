@@ -3,6 +3,7 @@
 // Tüm belgeler TASLAK — AVUKAT ONAYI BEKLİYOR. Ürün hiçbir şey göndermez / icra başlatmaz. ONAY-14: ihtar yalnız borçlu malike (kiracıya kopya YOK).
 // Şablonlar: docs/hukuk/sablonlar/{ihtar-toplu,icra-takip-on-bilgi,vekaletname-genel-kurul}.md (K-01, K-19, K-20, K-23..K-29; hepsi DOĞRULANMADI).
 import { createHash } from "node:crypto";
+import { daireKodu } from "@/lib/daire-kod";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { Decimal, gunFarki, ihtarKademesi, type IhtarKademe } from "@sitezeka/hesap";
@@ -72,7 +73,7 @@ async function baglamKur(): Promise<Baglam> {
   const dbDaire: Baglam["dbDaire"] = new Map();
   for (const d of satirlar) {
     const blok = d.blok.ad.replace(" Blok", "");
-    dbDaire.set(`${blok}-${d.no}`, {
+    dbDaire.set(daireKodu(d.blok.ad, d.no), {
       id: d.id, blok, no: d.no, arsaPayi: d.arsaPayi, payda: d.arsaPayiPayda,
       malikler: d.kisiler.filter((k) => k.rol === "MALIK").map((k) => k.kisi.ad), kiraciVar: d.kisiler.some((k) => k.rol === "KIRACI"),
     });
@@ -117,10 +118,10 @@ export async function daireHukukDurumlari(): Promise<Map<string, DaireHukukDurum
   const site = await siteGetir();
   const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
   const m = new Map<string, DaireHukukDurumu>();
-  for (const d of dosyalar) m.set(`${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis), kaynak: "HUKUK" });
+  for (const d of dosyalar) m.set(`${daireKodu(d.daire.blok.ad, d.daire.no)}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis), kaynak: "HUKUK" });
   const icralar = await db.icraDosyasi.findMany({ where: { siteId: site.id, durum: "ACIK" }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
   for (const d of icralar) {
-    const kod = `${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`;
+    const kod = `${daireKodu(d.daire.blok.ad, d.daire.no)}`;
     if (m.get(kod)?.asama === "ICRADA") continue; // zaten icrada (hukuk dosyası); ilk kayıt kalır
     m.set(kod, { dosyaId: d.id, asama: "ICRADA", acilis: iso(d.acilis), kaynak: "ICRA" });
   }
@@ -274,7 +275,7 @@ export async function icraOnBilgi(dosyaId: string): Promise<IcraOnBilgiSonucu> {
   const dosya = await db.hukukDosyasi.findFirst({ where: { id: dosyaId, siteId }, include: { daire: { include: { blok: true } } } });
   if (!dosya || dosya.durum !== "AKTIF") throw new HukukHatasi("Hukuk dosyası bulunamadı.");
   if (dosya.tur === "KAPANDI") throw new HukukHatasi("Kapanmış dosya için icra ön bilgi formu üretilmez.");
-  const kod = `${dosya.daire.blok.ad.replace(" Blok", "")}-${dosya.daire.no}`;
+  const kod = `${daireKodu(dosya.daire.blok.ad, dosya.daire.no)}`;
   const dd = b.dbDaire.get(kod)!;
   const borc = JSON.parse(dosya.borcAnlik) as BorcAnlik; // açılıştaki anlık görüntü: sonraki hareketler formu sessizce değiştirmez
   const onceki = await db.hukukBelgesi.findFirst({ where: { siteId, dosyaId, tur: "IHTAR" }, orderBy: { olusturma: "desc" } });
@@ -337,7 +338,7 @@ export async function hukukDosyalari(): Promise<HukukDosyaOzeti[]> {
   const b = await baglamKur();
   const l = await db.hukukDosyasi.findMany({ where: { siteId: b.site.id, durum: "AKTIF" }, include: { daire: { include: { blok: true } }, belgeler: { orderBy: { olusturma: "asc" } } }, orderBy: { acilis: "desc" } });
   return l.map((d) => {
-    const kod = `${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`;
+    const kod = `${daireKodu(d.daire.blok.ad, d.daire.no)}`;
     return {
       id: d.id, daireKod: kod, malikAd: b.dbDaire.get(kod)?.malikler.join("; ") || "—", asama: d.tur, acilis: iso(d.acilis), avukatAd: d.avukatAd, not: d.not,
       borcAcilisKurus: (JSON.parse(d.borcAnlik) as BorcAnlik).genelToplamKurus,
@@ -354,7 +355,7 @@ export async function kayitliBelgeDocx(belgeId: string, tur: "IHTAR" | "ICRA_ON_
   const siteId = (await siteGetir()).id;
   const x = await db.hukukBelgesi.findFirst({ where: { id: belgeId, siteId, tur }, include: { dosya: { include: { daire: { include: { blok: true } } } } } });
   if (!x) throw new HukukHatasi("Belge bulunamadı.");
-  const kod = x.dosya ? `${x.dosya.daire.blok.ad.replace(" Blok", "")}-${x.dosya.daire.no}` : "belge";
+  const kod = x.dosya ? `${daireKodu(x.dosya.daire.blok.ad, x.dosya.daire.no)}` : "belge";
   return { buffer: await metindenDocx([x.metin], tur), dosyaAd: `${tur === "IHTAR" ? "ihtar" : "icra-on-bilgi"}-${slug(kod)}-${iso(x.olusturma)}.docx`, uyarilar: [] };
 }
 

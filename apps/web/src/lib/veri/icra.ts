@@ -6,6 +6,7 @@
  * TASLAK — AVUKAT ONAYI BEKLİYOR; ürün icra başlatmaz, yalnız takip listesidir.
  */
 import { HesapHatasi, kurusToplam, tamsayiKurus, tarihAyristir } from "@sitezeka/hesap";
+import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 
@@ -18,7 +19,7 @@ const DURUMLAR: IcraDurumu[] = ["ACIK", "KAPANDI", "IPTAL"];
 const KULLANICI = "yonetici";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
-const kodDaire = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const kodDaire = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.ad, d.no)}`;
 
 // ---------------------------------------------------------------- avukat
 export interface AvukatKaydi { id: string; ad: string; baroSicil: string | null; aktif: boolean; acikDosya: number }

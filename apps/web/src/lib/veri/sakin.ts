@@ -4,6 +4,7 @@
  * KVKK: siteSeffafligi() başka dairenin kodu/adı/borcu döndürmez; sakinOzeti() yalnız verilen dairenin verisini döndürür.
  */
 import { bakiyeHesapla, tahsilatOrani as tahsilatOraniHesapla } from "@sitezeka/hesap";
+import { daireKodu, kodNorm, kodBicimiGecerli } from "@/lib/daire-kod";
 import { eksikListesi } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { ayarDonustur, BUGUN, daireBul, siteGetir } from "./daireler";
@@ -21,7 +22,7 @@ export const ODEME_YOLU_METNI =
 export const kalemAdi = (k: string) => KALEM_AD[k] ?? k;
 export const donemAdi = (d: string) => `${AY_AD[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)} ${d.slice(0, 4)}`;
 
-export const kodGecerliMi = (k: string) => /^[A-Za-z]-\d{1,3}$/.test(k);
+export const kodGecerliMi = (k: string) => kodBicimiGecerli(kodNorm(k));
 
 export interface SakinOdeme { tarih: string; tutarKurus: number; mahsup: { kalem: string; donem: string; tur: "ANAPARA" | "TAZMINAT"; tutarKurus: number }[]; avansKurus: number }
 export interface SakinGiderPayi { gider: string; donem: string; tutarKurus: number; anahtar: string; metin: string }
@@ -42,7 +43,7 @@ export interface SakinOzeti {
 /** Sakinin kendi dairesi. Bilinmeyen/biçimsiz kod: null. */
 export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   if (!kodGecerliMi(daireKod)) return null;
-  const kod = daireKod.toUpperCase();
+  const kod = kodNorm(daireKod);
   const d = await daireBul(kod);
   if (!d) return null;
   const site = await siteGetir();
@@ -75,7 +76,8 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   const buAyTahakkuklari = d.borclar.filter((b) => b.donem === buDonem)
     .map((b) => ({ kalem: b.kalem, ad: kalemAdi(b.kalem), donem: b.donem, tutarKurus: b.tutarKurus, vade: b.vade }));
 
-  const daireSatiri = await db.daire.findFirstOrThrow({ where: { siteId: site.id, no: d.no, blok: { ad: `${d.blok} Blok` } } });
+  const daireSatiri = (await db.daire.findMany({ where: { siteId: site.id, no: d.no }, include: { blok: true } })).find((x) => daireKodu(x.blok.ad, x.no) === d.id);
+  if (!daireSatiri) return null;
   const dagitimlar = await db.giderDagitim.findMany({
     where: { siteId: site.id, daireId: daireSatiri.id, gider: { durum: "ONAYLI" } },
     include: { gider: { include: { kalem: true } }, daire: true },

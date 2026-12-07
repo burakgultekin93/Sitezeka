@@ -3,10 +3,17 @@ import { Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { demoModuAcik } from "@/lib/oturum-imza";
+import { redirect } from "next/navigation";
+import { OturumHatasi, YetkiHatasi } from "@/lib/oturum";
 import { siteGetir } from "@/lib/veri/daireler";
 
 export default async function SakinYerlesimi({ children }: { children: ReactNode }) {
-  const SITE_ADI = (await siteGetir()).ad;
+  // SK-1: oturum yoksa / siteye yetki yoksa 500 değil: girişe yönlendir (middleware atlanmış olsa bile).
+  let SITE_ADI: string;
+  try { SITE_ADI = (await siteGetir()).ad; } catch (e) {
+    if (e instanceof OturumHatasi || e instanceof YetkiHatasi) redirect("/giris");
+    throw e;
+  }
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-border bg-card">

@@ -91,4 +91,5 @@ async function kapiIslem(istek: NextRequest, devam: () => NextResponse): Promise
   return devam();
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"] };
+// SK-1: yalnız GERÇEK statik uzantılar hariç. Eskiden ".*\\..*" her noktalı yolu (ör. /sakin/1.-4) dosya sayıp middleware'i (oturum+CSP) atlıyordu.
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpe?g|gif|svg|ico|webp|avif|css|js|map|txt|xml|woff2?|ttf|otf|webmanifest)$).*)"] };

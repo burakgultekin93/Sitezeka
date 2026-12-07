@@ -2,6 +2,7 @@
 // Akış (tek transaction): Odeme + Mahsup (motor, ESKI_BORC_ONCE) + TAHSILAT fişi (fazla ödeme -> 340 avans) + Makbuz + DenetimIzi,
 // ardından defter motorla eşitlenir (tazminat farkı, avans). İptal = ters fiş + IPTAL damgası (hiçbir kayıt silinmez).
 import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
+import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { tahsilatFisi, tazminatFarkFisi, tersFis, type Fis, type KasaRef, type TahsilatKirilim } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { defterEsitle } from "./borclandirma";
@@ -129,16 +130,16 @@ export async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi
     if ((cari.tur !== "UYE_MALIK" && cari.tur !== "UYE_KIRACI") || !cari.daireId) throw new FinansHatasi("Tahsilat yalnız üye (malik/kiracı) carisine yapılır.");
     daire = await c.daire.findFirst({ where: { id: cari.daireId, siteId }, include: { blok: true } });
   } else if (girdi.daireKod) {
-    const kod = girdi.daireKod.trim().toUpperCase();
+    const kod = kodNorm(girdi.daireKod);
     const hepsi = await c.daire.findMany({ where: { siteId }, include: { blok: true } });
-    daire = hepsi.find((d) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`.toUpperCase() === kod || d.id === girdi.daireKod);
+    daire = hepsi.find((d) => daireKodu(d.blok.ad, d.no) === kod || d.id === girdi.daireKod);
     if (!daire) throw new FinansHatasi(`Daire bulunamadı: ${girdi.daireKod}`);
   } else throw new FinansHatasi("Daire kodu ya da cari seçilmeli.");
   if (!daire) throw new FinansHatasi("Daire bulunamadı.");
   const cariler = await c.cariHesap.findMany({ where: { siteId, daireId: daire.id, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } } });
   const malik = cariler.find((x) => x.tur === "UYE_MALIK" && !x.kapanis) ?? cariler.find((x) => x.tur === "UYE_MALIK");
   if (!malik) throw new FinansHatasi("Dairenin malik carisi yok.");
-  return { siteId, daireId: daire.id, daireKod: `${daire.blok.ad.replace(" Blok", "")}-${daire.no}`, malikCariId: malik.id, cariler };
+  return { siteId, daireId: daire.id, daireKod: `${daireKodu(daire.blok.ad, daire.no)}`, malikCariId: malik.id, cariler };
 }
 
 function cariSec(b: DaireBaglam, g: { cariId?: string; adinaOdenen?: "MALIK" | "KIRACI" }) {
@@ -245,7 +246,7 @@ export async function mahsupYenile(tx: Istemci, siteId: string, daireIds: string
   let n = 0;
   for (const id of [...new Set(daireIds)]) {
     const d = await tx.daire.findFirstOrThrow({ where: { id, siteId }, include: { blok: true } });
-    n += await mahsupSenkronla(tx, siteId, await daireBaglami(tx, siteId, { daireKod: `${d.blok.ad.replace(" Blok", "")}-${d.no}` }), ayarSatiri);
+    n += await mahsupSenkronla(tx, siteId, await daireBaglami(tx, siteId, { daireKod: `${daireKodu(d.blok.ad, d.no)}` }), ayarSatiri);
   }
   return n;
 }
@@ -523,7 +524,7 @@ export async function makbuzGetir(no: string): Promise<MakbuzBilgi> {
   const odeyenAd = sifat === "MALIK" ? kisiAd(malik?.id) : sifat === "KIRACI" ? kisiAd(kiraci?.id) : null;
   const sonuc: MakbuzBilgi = {
     makbuzNo: makbuzNoMetni(mk.yil, mk.no), no: mk.no, yil: mk.yil, durum: mk.durum, tarih: iso(mk.tarih), siteAdi: site.ad,
-    blok: odeme.daire.blok.ad, daireKod: `${odeme.daire.blok.ad.replace(" Blok", "")}-${odeme.daire.no}`, malikAd: kisiAd(malik?.id) ?? malik?.ad ?? "-", cariAd: cari?.ad ?? "-",
+    blok: odeme.daire.blok.ad, daireKod: `${daireKodu(odeme.daire.blok.ad, odeme.daire.no)}`, malikAd: kisiAd(malik?.id) ?? malik?.ad ?? "-", cariAd: cari?.ad ?? "-",
     odeyenSifat: sifat, odeyenAd, adinaOdenen: (mk.adinaOdenen as "MALIK" | "KIRACI" | null) ?? null,
     odemeSekli: YONTEM_ETIKET[mk.yontem as OdemeYontemi] ?? mk.yontem, yontem: mk.yontem as OdemeYontemi, kasaAd: kasa?.ad ?? "-",
     bankaRef: odeme.bankaHareket?.aciklama ?? null, tutarKurus: mk.tutarKurus, tutarYazi: tutarYaziyla(mk.tutarKurus), dagilim,
@@ -546,7 +547,7 @@ export async function makbuzListesi(limit = 50): Promise<MakbuzOzet[]> {
   const site = await siteGetir();
   const liste = await db.makbuz.findMany({ where: { siteId: site.id }, orderBy: [{ yil: "desc" }, { no: "desc" }], take: Math.min(Math.max(limit, 1), 500) });
   const odemeler = await db.odeme.findMany({ where: { siteId: site.id, id: { in: liste.map((x) => x.odemeId) } }, include: { daire: { include: { blok: true } } } });
-  const kod = new Map(odemeler.map((o) => [o.id, `${o.daire.blok.ad.replace(" Blok", "")}-${o.daire.no}`]));
+  const kod = new Map(odemeler.map((o) => [o.id, `${daireKodu(o.daire.blok.ad, o.daire.no)}`]));
   return liste.map((x) => ({ makbuzNo: makbuzNoMetni(x.yil, x.no), tarih: iso(x.tarih), daireKod: kod.get(x.odemeId) ?? "-", tutarKurus: x.tutarKurus, durum: x.durum, odemeId: x.odemeId }));
 }
 
@@ -590,6 +591,6 @@ export async function bankaOnayiFisle(odemeIds: string[], bugun: string = BUGUN)
 
 async function daireAnahtari(tx: Istemci, siteId: string, daireId: string): Promise<{ daireKod: string }> {
   const d = await tx.daire.findFirstOrThrow({ where: { id: daireId, siteId }, include: { blok: true } });
-  return { daireKod: `${d.blok.ad.replace(" Blok", "")}-${d.no}` };
+  return { daireKod: `${daireKodu(d.blok.ad, d.no)}` };
 }
 

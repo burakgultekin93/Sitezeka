@@ -1,4 +1,5 @@
 import { nisapAyari } from "./genel-kurul-ayar";
+import { daireKodu } from "@/lib/daire-kod";
 import { nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { demoModuAcik } from "@/lib/oturum-imza";
@@ -8,7 +9,7 @@ const D = demoModuAcik();
 const BOS = "________________";
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const trTarih = (d: Date) => iso(d).split("-").reverse().join(".");
-const kodOf = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const kodOf = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.ad, d.no)}`;
 const siraAnahtari = (k: string) => { const [b, n] = k.split("-"); return [b!, Number(n)] as const; };
 export const kodSirala = (a: string, b: string) => { const x = siraAnahtari(a), y = siraAnahtari(b); return x[0].localeCompare(y[0]) || x[1] - y[1]; };
 

@@ -1,6 +1,7 @@
 "use server";
 import { YetkiHatasi, sakinErisimi } from "@/lib/oturum";
 
+import { daireKodu, kodBicimiGecerli, kodNorm } from "@/lib/daire-kod";
 import { Decimal, kurusaCevir } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "./daireler";
@@ -13,7 +14,8 @@ export interface OdemeBildirSonucu { ok: boolean; hata?: string; mesaj?: string;
  * Odeme/Tahakkuk/Mahsup'a DOKUNMAZ: bakiye yönetici onaylamadan değişmez.
  */
 export async function odemeBildir(daireKod: string, tutar: string | number, tarih: string, not?: string): Promise<OdemeBildirSonucu> {
-  if (!/^[A-Za-z]-\d{1,3}$/.test(daireKod)) return { ok: false, hata: "Daire kodu geçersiz." };
+  const kodN = kodNorm(daireKod);
+  if (!kodBicimiGecerli(kodN)) return { ok: false, hata: "Daire kodu geçersiz." };
   try { await sakinErisimi(daireKod, true); } catch (e) { if (e instanceof YetkiHatasi) return { ok: false, hata: e.message }; throw e; }
   let kurus: number;
   try {
@@ -30,10 +32,9 @@ export async function odemeBildir(daireKod: string, tutar: string | number, tari
   if (tarih > BUGUN) return { ok: false, hata: "Ödeme tarihi gelecekte olamaz." };
 
   const site = await siteGetir();
-  const [blok, no] = daireKod.toUpperCase().split("-");
-  const daire = await db.daire.findFirst({ where: { siteId: site.id, no: no ?? "", blok: { ad: `${blok} Blok` } } });
+  const daire = (await db.daire.findMany({ where: { siteId: site.id }, include: { blok: true } })).find((x) => daireKodu(x.blok.ad, x.no) === kodN);
   if (!daire) return { ok: false, hata: "Daire bulunamadı." };
 
-  const kayit = await bildirimOlustur(site.id, { daireId: daire.id, tutarKurus: kurus, tarih, not, bildiren: `sakin:${daireKod.toUpperCase()}` });
+  const kayit = await bildirimOlustur(site.id, { daireId: daire.id, tutarKurus: kurus, tarih, not, bildiren: `sakin:${kodN}` });
   return { ok: true, bildirimId: kayit.id, mesaj: "Bildiriminiz yöneticiye iletildi. Bakiyeniz onaydan sonra güncellenir." };
 }
