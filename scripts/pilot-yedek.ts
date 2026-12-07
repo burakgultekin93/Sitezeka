@@ -6,7 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { SQLITE_BASLIK, dbUrl, dbYoluOku, parolaKontrol, yedekSifrele } from "./pilot-ortak";
+import { DOSYA_SON_EK, SQLITE_BASLIK, dbUrl, dbYoluOku, dosyaKoku, dosyalariArsivle, parolaKontrol, yedekSifrele } from "./pilot-ortak";
 
 const ON_EK = "sitezeka-";
 const SON_EK = ".db.gz.enc";
@@ -21,7 +21,7 @@ export function eskileriSil(dizin: string, gun: number, simdi = new Date(), enAz
   const dosyalar = readdirSync(dizin).filter((a) => a.startsWith(ON_EK) && a.endsWith(SON_EK)).map((a) => ({ ad: a, t: damgadanTarih(a) })).filter((x): x is { ad: string; t: Date } => !!x.t).sort((a, b) => b.t.getTime() - a.t.getTime());
   const silinen: string[] = [];
   dosyalar.forEach((d, i) => {
-    if (i >= enAz && simdi.getTime() - d.t.getTime() > gun * 86_400_000) { rmSync(join(dizin, d.ad)); silinen.push(d.ad); }
+    if (i >= enAz && simdi.getTime() - d.t.getTime() > gun * 86_400_000) { rmSync(join(dizin, d.ad)); silinen.push(d.ad); const es = d.ad.slice(0, -SON_EK.length) + DOSYA_SON_EK; if (existsSync(join(dizin, es))) { rmSync(join(dizin, es)); silinen.push(es); } }
   });
   return silinen;
 }
@@ -35,7 +35,7 @@ export async function sqliteButunluk(yol: string): Promise<{ tamam: boolean; sit
   } finally { await p.$disconnect(); }
 }
 
-export async function yedekAl(opts: { dbYolu: string; dizin: string; parola: string; saklaGun: number; simdi?: Date }): Promise<{ dosya: string; boyut: number; site: number; silinen: string[] }> {
+export async function yedekAl(opts: { dbYolu: string; dizin: string; parola: string; saklaGun: number; simdi?: Date; dosyaKok?: string }): Promise<{ dosya: string; dosyaArsivi: string | null; boyut: number; site: number; silinen: string[] }> {
   const { dbYolu, dizin, parola, saklaGun } = opts;
   parolaKontrol(parola);
   if (!existsSync(dbYolu)) throw new Error(`Veritabanı bulunamadı: ${dbYolu}`);
@@ -56,7 +56,16 @@ export async function yedekAl(opts: { dbYolu: string; dizin: string; parola: str
     writeFileSync(hedef + ".kismi", sifreli, { mode: 0o600 });
     renameSync(hedef + ".kismi", hedef); // yarım yazılmış yedek asla geçerli dosya adıyla durmaz
     chmodSync(hedef, 0o600);
-    return { dosya: hedef, boyut: sifreli.length, site: b.site, silinen: eskileriSil(dizin, saklaGun, simdi) };
+    // Yüklenen dosyalar (yönetim planı vb.): aynı damga, ayrı şifreli arşiv. Klasör yok/boşsa atlanır.
+    let dosyaArsivi: string | null = null;
+    const tar = dosyalariArsivle(opts.dosyaKok ?? dosyaKoku(dbYolu));
+    if (tar) {
+      dosyaArsivi = hedef.slice(0, -SON_EK.length) + DOSYA_SON_EK;
+      writeFileSync(dosyaArsivi + ".kismi", yedekSifrele(tar, parola), { mode: 0o600 });
+      renameSync(dosyaArsivi + ".kismi", dosyaArsivi);
+      chmodSync(dosyaArsivi, 0o600);
+    }
+    return { dosya: hedef, dosyaArsivi, boyut: sifreli.length, site: b.site, silinen: eskileriSil(dizin, saklaGun, simdi) };
   } finally {
     for (const ek of ["", "-journal", "-wal", "-shm"]) rmSync(gecici + ek, { force: true });
   }
@@ -66,12 +75,17 @@ async function main() {
   const dbYolu = dbYoluOku();
   const dizin = resolve(process.env.YEDEK_DIZIN ?? join(dirname(dbYolu), "yedek"));
   const r = await yedekAl({ dbYolu, dizin, parola: process.env.YEDEK_PAROLA ?? "", saklaGun: Number(process.env.YEDEK_SAKLA_GUN ?? 30) });
-  console.log(`[yedek] tamam: ${r.dosya} (${(r.boyut / 1024).toFixed(1)} KB, ${r.site} site)${r.silinen.length ? ` · ${r.silinen.length} eski yedek silindi` : ""}`);
+  console.log(`[yedek] tamam: ${r.dosya} (${(r.boyut / 1024).toFixed(1)} KB, ${r.site} site)${r.dosyaArsivi ? ` + dosya arşivi ${basename(r.dosyaArsivi)}` : " · dosya klasörü yok/boş"}${r.silinen.length ? ` · ${r.silinen.length} eski yedek silindi` : ""}`);
   const kanca = process.env.YEDEK_UZAK_KOMUT;
   if (kanca) {
     // Uzak kopya kancası: ör. YEDEK_UZAK_KOMUT='rclone copy "$YEDEK_DOSYA" uzak:sitezeka-yedek/'  (hedef sonra belirlenecek)
-    const k = spawnSync("sh", ["-c", kanca], { stdio: "inherit", env: { ...process.env, YEDEK_DOSYA: r.dosya, YEDEK_ADI: basename(r.dosya) } });
-    if (k.status !== 0) { console.error("[yedek] UYARI: uzak kopya başarısız (yerel yedek duruyor)."); process.exit(2); }
+    // Kanca her dosya için ayrı çalışır (DB yedeği, varsa dosya arşivi).
+    let tamam = true;
+    for (const d of [r.dosya, r.dosyaArsivi].filter((x): x is string => !!x)) {
+      const k = spawnSync("sh", ["-c", kanca], { stdio: "inherit", env: { ...process.env, YEDEK_DOSYA: d, YEDEK_ADI: basename(d) } });
+      if (k.status !== 0) tamam = false;
+    }
+    if (!tamam) { console.error("[yedek] UYARI: uzak kopya başarısız (yerel yedek duruyor)."); process.exit(2); }
     console.log("[yedek] uzak kopya tamam.");
   } else console.log("[yedek] UYARI: YEDEK_UZAK_KOMUT tanımsız; yedek yalnız bu sunucuda. Disk kaybı = veri kaybı.");
 }

@@ -23,6 +23,7 @@
     "pilot:yedek-yas": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-yedek-yas.ts",
     "pilot:gunluk-ozet": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-gunluk-ozet.ts",
     "platform:yonetici": "tsx --tsconfig apps/web/tsconfig.json scripts/platform-yonetici.ts",
+    "yedek-dosya:duman": "tsx --tsconfig apps/web/tsconfig.json scripts/yedek-dosya-duman.ts",
     "pilot:duman": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-duman.ts"
   },
   "prisma": {

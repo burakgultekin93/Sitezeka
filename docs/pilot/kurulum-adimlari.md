@@ -95,6 +95,8 @@ Elle bir yedek:
 ```
 Yedek = SQLite çevrimiçi anlık görüntü (`VACUUM INTO`, uygulama çalışırken güvenli) → bütünlük denetimi → gzip → AES-256-GCM (parola `YEDEK_PAROLA`). Dosya adı `sitezeka-<UTC damga>.db.gz.enc`. Son 30 gün tutulur (en yeni 7 her durumda kalır).
 
+**Yüklenen dosyalar da yedeklenir:** yönetim planı dosyaları (`<DB klasörü>/yonetim-planlari/…`, pilotta `/data/yonetim-planlari`; `YONETIM_PLANI_KOK` ile değişirse o kök) her yedekte ayrı, aynı zaman damgalı şifreli arşive alınır: `sitezeka-<UTC damga>.dosyalar.enc` (tar + gzip + aynı AES-256-GCM/`YEDEK_PAROLA`; imajdaki `tar` kullanılır). Klasör yoksa/boşsa arşiv üretilmez, yedek yine tamamdır. **İki dosya birlikte** saklanır/silinir; `pilot:yedek-dogrula` arşivi de çözüp dosya sayısını yazar; `pilot:geri-yukle <sitezeka-….db.gz.enc>` yanındaki `.dosyalar.enc` varsa dosyaları da açar (var olan klasör silinmez, `yonetim-planlari.onceki-<damga>` olarak kenara alınır). Uzak kopya (`pilot-uzak-kopya.sh`, `YEDEK_UZAK_KOMUT` kancası) iki dosyayı da gönderir; elle dışarı alırken ikisini de indirin (`ls -t /data/yedek/*.enc | head -2`). Test: `pnpm yedek-dosya:duman`.
+
 **Günlük cron** (**root crontab**: `sudo crontab -e`; docker erişimi ve `/var/log` yazma izni gerekir; tüm cron satırları bu dosyada ve loglar `/var/log/sitezeka-*.log` altındadır; her gece 03:15):
 ```
 15 3 * * * /opt/sitezeka/scripts/pilot.sh yedek >> /var/log/sitezeka-yedek.log 2>&1

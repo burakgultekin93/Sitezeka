@@ -16,6 +16,6 @@ fi
 [ -d "$kaynak" ] || { echo "[uzak-kopya] HATA: kaynak klasör yok: $kaynak" >&2; exit 1; }
 ls "$kaynak"/sitezeka-*.db.gz.enc >/dev/null 2>&1 || { echo "[uzak-kopya] HATA: kaynakta yedek dosyası yok: $kaynak" >&2; exit 1; }
 ssh_komut="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes${UZAK_SSH_ANAHTAR:+ -i $UZAK_SSH_ANAHTAR}"
-# --ignore-existing: hedefteki dosya asla ezilmez (-a izinleri korur: dosyalar 600). Yalnız tamamlanmış yedekler (.kismi/.gecici hariç).
-rsync -a --ignore-existing --include='sitezeka-*.db.gz.enc' --exclude='*' -e "$ssh_komut" "$kaynak"/ "$UZAK_HEDEF"
+# --ignore-existing: hedefteki dosya asla ezilmez (-a izinleri korur: dosyalar 600). DB yedeği ve (varsa) dosya arşivi; yalnız tamamlanmış yedekler (.kismi/.gecici hariç).
+rsync -a --ignore-existing --include='sitezeka-*.db.gz.enc' --include='sitezeka-*.dosyalar.enc' --exclude='*' -e "$ssh_komut" "$kaynak"/ "$UZAK_HEDEF"
 echo "[uzak-kopya] tamam: $(date -u +%FT%TZ) -> $UZAK_HEDEF"

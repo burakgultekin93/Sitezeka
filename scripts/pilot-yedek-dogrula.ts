@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { SQLITE_BASLIK, argumanlar, dbUrl, dbYoluOku, yedekCoz } from "./pilot-ortak";
+import { DOSYA_SON_EK, SQLITE_BASLIK, argumanlar, dbUrl, dbYoluOku, dosyaArsiviListele, yedekCoz } from "./pilot-ortak";
 import { enYeniYedek, yedekYasi, yedekDizini } from "./pilot-yedek-yas";
 
 async function tablolar(yol: string): Promise<{ bütünlük: boolean; tablolar: string[]; kayit: number }> {
@@ -19,7 +19,7 @@ async function tablolar(yol: string): Promise<{ bütünlük: boolean; tablolar: 
   } finally { await p.$disconnect(); }
 }
 
-export interface DogrulamaSonucu { tamam: boolean; dosya: string; yasSaat: number; tablo: number; canliTablo: number | null; site: number; sorunlar: string[] }
+export interface DogrulamaSonucu { tamam: boolean; dosya: string; yasSaat: number; tablo: number; canliTablo: number | null; site: number; dosyaSayisi: number | null; sorunlar: string[] }
 
 export async function yedekDogrula(opts: { dizin: string; parola: string; dosya?: string; canliDb?: string; simdi?: Date }): Promise<DogrulamaSonucu> {
   const sorunlar: string[] = [];
@@ -41,7 +41,11 @@ export async function yedekDogrula(opts: { dizin: string; parola: string; dosya?
       if (y.tablolar.length < canliTablo) sorunlar.push(`Yedekte ${y.tablolar.length} tablo var, canlı veritabanında ${canliTablo} (yedek eski şema olabilir ya da eksik).`);
     }
     if (!y.tablolar.includes("Site")) sorunlar.push("'Site' tablosu yok.");
-    return { tamam: sorunlar.length === 0, dosya: en.ad, yasSaat: yas.yasSaat ?? NaN, tablo: y.tablolar.length, canliTablo, site: y.kayit, sorunlar };
+    // Eşlik eden dosya arşivi varsa o da çözülüp listelenir (parola/bozulma/yol denetimi).
+    const arsiv = en.yol.slice(0, -".db.gz.enc".length) + DOSYA_SON_EK;
+    let dosyaSayisi: number | null = null;
+    if (existsSync(arsiv)) dosyaSayisi = dosyaArsiviListele(yedekCoz(readFileSync(arsiv), opts.parola)).filter((g) => !g.endsWith("/")).length;
+    return { tamam: sorunlar.length === 0, dosyaSayisi, dosya: en.ad, yasSaat: yas.yasSaat ?? NaN, tablo: y.tablolar.length, canliTablo, site: y.kayit, sorunlar };
   } finally { rmSync(gecici, { recursive: true, force: true }); }
 }
 
@@ -51,7 +55,7 @@ if (require.main === module) {
     let canli: string | undefined;
     try { canli = dbYoluOku(); } catch { /* canlı DB yok: yalnız yedek */ }
     const r = await yedekDogrula({ dizin: yedekDizini(), parola: process.env.YEDEK_PAROLA ?? "", dosya: typeof secenek.dosya === "string" ? secenek.dosya : undefined, canliDb: canli });
-    console.log(`[yedek-dogrula] ${r.tamam ? "TAMAM" : "BAŞARISIZ"}: ${r.dosya} · ${r.tablo} tablo${r.canliTablo !== null ? ` (canlı: ${r.canliTablo})` : ""} · ${r.site} site${Number.isFinite(r.yasSaat) ? ` · ${r.yasSaat} saat önce alınmış` : ""}`);
+    console.log(`[yedek-dogrula] ${r.tamam ? "TAMAM" : "BAŞARISIZ"}: ${r.dosya} · ${r.tablo} tablo${r.canliTablo !== null ? ` (canlı: ${r.canliTablo})` : ""} · ${r.site} site${r.dosyaSayisi !== null ? ` · ${r.dosyaSayisi} dosya arşivde` : ""}${Number.isFinite(r.yasSaat) ? ` · ${r.yasSaat} saat önce alınmış` : ""}`);
     for (const s of r.sorunlar) console.error(`[yedek-dogrula] SORUN: ${s}`);
     process.exit(r.tamam ? 0 : 1);
   })().catch((e) => { console.error("[yedek-dogrula] HATA:", e instanceof Error ? e.message : e); process.exit(1); });

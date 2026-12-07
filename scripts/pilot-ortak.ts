@@ -1,6 +1,7 @@
 // PIL-A betikleri için ortak yardımcılar: DB yolu, argüman okuma, yedek şifreleme (Node crypto, yeni paket yok).
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 import { dirname, isAbsolute, resolve } from "node:path";
+import { renameSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 export const KOK = resolve(__dirname, "..");
@@ -66,3 +67,57 @@ export function yedekCoz(dosya: Buffer, parola: string): Buffer {
 }
 
 export const SQLITE_BASLIK = Buffer.from("SQLite format 3\0");
+
+// ---------------------------------------------------------------- yüklenen dosya klasörleri (yedeğin ikinci arşivi)
+// Yönetim planı dosyaları <kök>/yonetim-planlari/<siteId>/... (kök: YONETIM_PLANI_KOK, yoksa DB klasörü). Sistemdeki `tar` kullanılır
+// (node:bookworm-slim imajında hazır; yeni paket yok). Arşiv adı: sitezeka-<damga>.dosyalar.enc (aynı şifreleme biçimi).
+export const DOSYA_KLASORLERI = ["yonetim-planlari"] as const;
+export const DOSYA_SON_EK = ".dosyalar.enc";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/** Dosya kökü: YONETIM_PLANI_KOK, yoksa DB'nin klasörü. */
+export const dosyaKoku = (dbYolu: string) => (process.env.YONETIM_PLANI_KOK ? resolve(process.env.YONETIM_PLANI_KOK) : dirname(dbYolu));
+
+const bosMu = (yol: string) => { try { return readdirSync(yol).length === 0; } catch { return true; } };
+
+/** Var olan (ve boş olmayan) dosya klasörlerini tar'a alır. Hiçbiri yoksa null (sorunsuz geçilir). */
+export function dosyalariArsivle(kok: string): Buffer | null {
+  const var_ = DOSYA_KLASORLERI.filter((k) => existsSync(join(kok, k)) && !bosMu(join(kok, k)));
+  if (var_.length === 0) return null;
+  const r = spawnSync("tar", ["-cf", "-", "-C", kok, ...var_], { maxBuffer: 2 ** 31 - 1 });
+  if (r.status !== 0) throw new Error(`tar başarısız: ${r.error?.message ?? r.stderr?.toString() ?? r.status}`);
+  return r.stdout;
+}
+
+/** Tar'ın içindeki girişleri döndürür; yalnız izinli klasörler ve güvenli yollar kabul edilir (yol kaçışı reddedilir). */
+export function dosyaArsiviListele(tar: Buffer): string[] {
+  const r = spawnSync("tar", ["-tf", "-"], { input: tar, maxBuffer: 2 ** 28 });
+  if (r.status !== 0) throw new Error("Dosya arşivi okunamadı (tar).");
+  const ler = r.stdout.toString("utf8").split("\n").filter(Boolean);
+  for (const g of ler) {
+    if (g.startsWith("/") || g.split("/").includes("..") || !DOSYA_KLASORLERI.some((k) => g === k || g === k + "/" || g.startsWith(k + "/"))) throw new Error(`Dosya arşivinde beklenmeyen yol: ${g}`);
+  }
+  return ler;
+}
+
+/** Şifreli dosya arşivini çözer ve hedef köke açar. Var olan klasörler silinmez: `.onceki-<damga>` adıyla kenara alınır. */
+export function dosyaArsiviAc(sifreli: Buffer, parola: string, hedefKok: string, damga: string): { dosya: number; onceki: string[] } {
+  const tar = yedekCoz(sifreli, parola);
+  const girisler = dosyaArsiviListele(tar);
+  const onceki: string[] = [];
+  const gecici = mkdtempSync(join(tmpdir(), "dosya-geri-"));
+  try {
+    const t = join(gecici, "a.tar");
+    writeFileSync(t, tar, { mode: 0o600 });
+    for (const k of new Set(girisler.map((g) => g.split("/")[0]!))) {
+      const y = join(hedefKok, k);
+      if (existsSync(y)) { renameSync(y, `${y}.onceki-${damga}`); onceki.push(`${y}.onceki-${damga}`); }
+    }
+    const r = spawnSync("tar", ["-xf", t, "-C", hedefKok]);
+    if (r.status !== 0) throw new Error("Dosya arşivi açılamadı (tar).");
+    return { dosya: girisler.filter((g) => !g.endsWith("/")).length, onceki };
+  } finally { rmSync(gecici, { recursive: true, force: true }); }
+}
