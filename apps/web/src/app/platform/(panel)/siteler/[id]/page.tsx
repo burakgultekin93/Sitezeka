@@ -37,6 +37,7 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
             <Satir e="Kayıt / üyelik" d={`${tarihTR(x.site.kayitTarihi)} · ${x.site.uyeGun} gündür üye${x.site.pilot ? " · pilot" : ""}`} />
             <Satir e="Daire sayısı · tahakkuk adedi" d={`${x.metrik.daireSayisi} · ${x.metrik.tahakkukAdedi}`} />
             <Satir e="Gerçek / faturalanan daire" d={`${x.fatura.gercekDaire} / ${x.fatura.faturaDaire}${x.fatura.gecersizKilindi ? " (elle)" : ""}`} id="fatura-daire" />
+            {x.fiyatKilidi && <Satir e="Fiyat kilidi" d={`${(x.fiyatKilidi.daireBasiKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺/daire (${x.fiyatKilidi.donem === "YILLIK" ? "yıllık" : "aylık"}${x.fiyatKilidi.tarih ? `, ${tarihTR(x.fiyatKilidi.tarih)}` : ""})`} id="detay-fiyat-kilidi" />}
             {x.fatura.indirim && <Satir e="Aktif indirim" d={x.fatura.indirim.aciklama} id="detay-indirim" />}
             <Satir e="Yönetici son giriş" d={tarihSaatTR(x.metrik.sonGiris)} />
             {a && <>
@@ -62,7 +63,7 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
         <Card>
           <CardHeader><CardTitle>Özel yetkiler</CardTitle></CardHeader>
           <CardContent>
-            <SiteOzelYetkiler siteId={x.site.id} ad={x.site.ad} faturaDaire={x.fatura.faturaDaire} gercekDaire={x.fatura.gercekDaire} gecersizKilindi={x.fatura.gecersizKilindi} aktifIndirim={x.fatura.indirim ? { ...x.fatura.indirim, aktif: true, pasifNedeni: null } : null} indirimGecmisi={x.indirimGecmisi} />
+            <SiteOzelYetkiler siteId={x.site.id} ad={x.site.ad} faturaDaire={x.fatura.faturaDaire} gercekDaire={x.fatura.gercekDaire} gecersizKilindi={x.fatura.gecersizKilindi} aktifIndirim={x.fatura.indirim ? { ...x.fatura.indirim, aktif: true, pasifNedeni: null } : null} indirimGecmisi={x.indirimGecmisi} fiyatKilidiMetni={x.fiyatKilidi ? `${(x.fiyatKilidi.daireBasiKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ₺/daire${x.fiyatKilidi.tarih ? ` (${tarihTR(x.fiyatKilidi.tarih)})` : ""}` : null} />
           </CardContent>
         </Card>
       )}

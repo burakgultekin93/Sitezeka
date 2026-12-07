@@ -149,3 +149,18 @@ export async function indirimKaldir(adminId: string, g: { siteId: string; neden:
     return { id: m.id };
   });
 }
+
+/* 5. ONAY-48: fiyat kilidini kaldır (null; silme yok, eski değer PlatformIzi.onceki'de). Sonraki aktivasyon/yenilemede güncel fiyat yazılır. */
+export async function fiyatKilidiKaldir(adminId: string, g: { siteId: string; neden: unknown }) {
+  const neden = nedenDogrula(g.neden);
+  return db.$transaction(async (tx) => {
+    const a = await tx.abonelik.findUnique({ where: { siteId: g.siteId } });
+    if (!a) return hata("Bu sitenin aboneliği yok.");
+    if (!a.fiyatKilidiJson) return hata("Sitenin fiyat kilidi yok.");
+    const k = await tx.abonelik.updateMany({ where: { siteId: g.siteId, fiyatKilidiJson: a.fiyatKilidiJson }, data: { fiyatKilidiJson: null } });
+    if (k.count !== 1) return hata("Fiyat kilidi zaten kaldırılmış.");
+    let eski: unknown = a.fiyatKilidiJson; try { eski = JSON.parse(a.fiyatKilidiJson); } catch { /* ham metin */ }
+    await iz(tx, adminId, "FIYAT_KILIDI_KALDIR", g.siteId, neden, { once: { fiyatKilidi: eski }, sonra: { fiyatKilidi: null } });
+    return { kaldirildi: true };
+  });
+}

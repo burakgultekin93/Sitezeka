@@ -87,6 +87,7 @@ export function OdemeBolumu({ e }: { e: AbonelikEkrani }) {
             })}
           </div>
           <dl className="mt-4 rounded-xl border border-border p-4 text-sm" aria-label="Ödenecek tutar">
+            {t.kilitli && <div className="py-1 text-xs text-muted-foreground" data-testid="ozet-fiyat-kilitli">Size özel sabitlenmiş fiyat</div>}
             {t.indirimKurus > 0 && <div className="flex justify-between gap-3 py-1"><dt>{ETIKET[donem]} plan liste fiyatı</dt><dd className="tabular-nums line-through" data-testid="ozet-liste">{paraBicim(t.listeKurus)}</dd></div>}
             {t.indirimKurus > 0 && <div className="flex justify-between gap-3 py-1 text-success-text"><dt>İndirim{t.indirimAciklama ? ` (${t.indirimAciklama})` : ""}</dt><dd className="tabular-nums" data-testid="ozet-indirim">-{paraBicim(t.indirimKurus)}</dd></div>}
             <div className="flex justify-between gap-3 py-1"><dt>{ETIKET[donem]} plan (KDV hariç)</dt><dd className="tabular-nums" data-testid="ozet-haric">{paraBicim(t.kdvHaricKurus)}</dd></div>

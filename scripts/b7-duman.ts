@@ -218,11 +218,40 @@ async function main() {
   assert.equal((await AF.siteAbonelikFiyati(SID, "AYLIK", t0))!.netKurus, 72000, "geçerlilik öncesi eski fiyat");
   const sonraki = new Date(t0.getTime() + 11 * GUN);
   const fy = (await AF.siteAbonelikFiyati(SID, "AYLIK", sonraki))!;
-  assert.equal(fy.listeKurus, 40 * 2400, "40 daire x 24 TL = 960 TL (ilk kademe <=50)");
-  assert.equal(fy.netKurus, 96000);
+  assert.equal(fy.kilitli, true, "ONAY-48: kilitli site eski fiyatla"); assert.equal(fy.listeKurus, 40 * 1800); assert.equal(fy.netKurus, 72000);
+  assert.equal((await AF.siteAbonelikFiyati(SID, "YILLIK", sonraki))!.kilitDonemKarsiligiYok, true, "kilitte yıllık karşılığı yok -> güncel + işaret");
   assert.equal((await AF.siteAbonelikFiyati(s2.siteId, "AYLIK", sonraki))!.netKurus, 80000, "16 x 24 = 384 < yeni taban 800 TL");
   assert.equal((await AF.siteAbonelikFiyati(s2.siteId, "YILLIK", sonraki))!.netKurus, 600000, "yıllık satır değişmedi");
   void yeniF; void gecerliTarih;
+
+  adim("6b. ONAY-48: fiyat kilidi — yenilemede korunur, kaldırınca güncel fiyat, kilitsiz site güncel fiyat, iz kayıtları");
+  await E.siteAktifEt(AD, { siteId: SID, donem: "AYLIK", neden: "yenileme (kilit korunmalı)" }, sonraki);
+  const abYen = await db.abonelik.findUniqueOrThrow({ where: { siteId: SID } });
+  assert.equal(abYen.fiyatKilidiJson, abOnce.fiyatKilidiJson, "yenilemede kilit yeniden yazılmadı");
+  assert.equal((await AF.siteAbonelikFiyati(SID, "AYLIK", sonraki))!.netKurus, 72000);
+  // kilitsiz site: güncel fiyat yazılır ve kilitlenir
+  assert.equal((await db.abonelik.findUniqueOrThrow({ where: { siteId: s2.siteId } })).fiyatKilidiJson, null);
+  await E.siteAktifEt(AD, { siteId: s2.siteId, donem: "AYLIK", neden: "kilitsiz yeni site" }, sonraki);
+  const k2 = JSON.parse((await db.abonelik.findUniqueOrThrow({ where: { siteId: s2.siteId } })).fiyatKilidiJson!);
+  assert.equal(k2.daireBasiKurus, 2400, "kilitsiz site güncel fiyatla kilitlendi");
+  assert.equal((await AF.siteAbonelikFiyati(s2.siteId, "AYLIK", sonraki))!.netKurus, 80000);
+  // kaldırma: neden zorunlu, yetkisiz/kilitsiz red
+  await assert.rejects(Y.fiyatKilidiKaldir(AD, { siteId: SID, neden: "" }), /Neden/);
+  await assert.rejects(Y.fiyatKilidiKaldir(AD, { siteId: "yok", neden: "deneme kaldır" }), /aboneliği yok/);
+  assert.equal(await izSay("FIYAT_KILIDI_KALDIR"), 0);
+  await Y.fiyatKilidiKaldir(AD, { siteId: SID, neden: "müşteri talebi: güncel fiyata geçiş" });
+  const abK = await db.abonelik.findUniqueOrThrow({ where: { siteId: SID } });
+  assert.equal(abK.fiyatKilidiJson, null, "kilit null (silme yok)");
+  await assert.rejects(Y.fiyatKilidiKaldir(AD, { siteId: SID, neden: "ikinci kez" }), /kilidi yok/);
+  const piK = await db.platformIzi.findFirstOrThrow({ where: { eylem: "FIYAT_KILIDI_KALDIR" } });
+  assert.equal(piK.hedefSiteId, SID); assert.equal(JSON.parse(piK.onceki!).fiyatKilidi.daireBasiKurus, 1800, "eski değer izde"); assert.equal(JSON.parse(piK.sonraki!).fiyatKilidi, null);
+  const diK = await db.denetimIzi.findFirst({ where: { siteId: SID, kullanici: "Platform yönetimi", neden: { contains: "güncel fiyata geçiş" } } });
+  assert.ok(diK, "site denetim izi");
+  // kilit kalktı: kilitsiz görünür; bir sonraki yenilemede yeni fiyat
+  assert.equal((await AF.siteAbonelikFiyati(SID, "AYLIK", sonraki))!.netKurus, 96000);
+  await E.siteAktifEt(AD, { siteId: SID, donem: "AYLIK", neden: "yenileme (kilit kalktı)" }, sonraki);
+  const kYeni = JSON.parse((await db.abonelik.findUniqueOrThrow({ where: { siteId: SID } })).fiyatKilidiJson!);
+  assert.equal(kYeni.daireBasiKurus, 2400, "yenilemede güncel fiyat kilitlendi"); assert.equal((await AF.siteAbonelikFiyati(SID, "AYLIK", sonraki))!.netKurus, 96000);
   // Bugün tarihli satır hemen geçerli olur (aynı anda)
   const bugunS = await Y.fiyatSatiriEkle(AD, { ...gecerli, planKodu: "TEMEL", gecerlilikTarihi: new Date(t0.getTime()).toISOString().slice(0, 10), daireBasiKurus: 1500, tabanKurus: 30000 }, t0);
   assert.ok(bugunS.gecerlilikBaslangic.getTime() === t0.getTime(), "bugün -> şimdiki an");

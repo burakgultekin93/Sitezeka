@@ -2,7 +2,7 @@
 // B6: platform server action'ları. Her biri önce platformGerekli() (geçerli platform oturumu + DB'de aktif PlatformYonetici); yoksa genel hata (middleware zaten 404 verir).
 import { revalidatePath } from "next/cache";
 import { PlatformIslemHatasi, denemeUzatEylem, odemeOnayla, odemeReddet, siteAktifEt, siteAskiyaAl, siteYenidenAc } from "@/lib/platform/eylem";
-import { fiyatSatiriEkle, faturaDaireSayisiAyarla, indirimKaldir, indirimTanimla, siteAdiDegistir } from "@/lib/platform/ozel-yetki";
+import { fiyatKilidiKaldir, fiyatSatiriEkle, faturaDaireSayisiAyarla, indirimKaldir, indirimTanimla, siteAdiDegistir } from "@/lib/platform/ozel-yetki";
 import { PlatformYetkiHatasi, platformGerekli } from "@/lib/platform/oturum";
 
 export type EylemSonuc = { ok: true; mesaj: string } | { ok: false; hata: string };
@@ -56,4 +56,7 @@ export async function indirimTanimlaAction(g: { siteId: string; tur: string; deg
 }
 export async function indirimKaldirAction(siteId: string, neden: string): Promise<EylemSonuc> {
   return calistir(async (a) => { await indirimKaldir(a, { siteId, neden }); return "İndirim kaldırıldı (pasifleştirildi)."; });
+}
+export async function fiyatKilidiKaldirAction(siteId: string, neden: string): Promise<EylemSonuc> {
+  return calistir(async (a) => { await fiyatKilidiKaldir(a, { siteId, neden }); return "Fiyat kilidi kaldırıldı; sonraki aktivasyon/yenilemede güncel fiyat uygulanır."; });
 }

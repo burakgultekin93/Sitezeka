@@ -140,6 +140,8 @@ export interface SiteDetayi {
   oneri: TutarOnerisi;
   /** B7: gerçek ve faturalanan daire yan yana; indirim ve net tutar ayrıntısı. */
   fatura: { gercekDaire: number; faturaDaire: number; gecersizKilindi: boolean; indirim: AktifIndirim | null; aylik: SiteFiyati | null; yillik: SiteFiyati | null };
+  /** ONAY-48: sabitlenmiş fiyat (kilit); yoksa null. daireBasiKurus = kilitteki dönem fiyatı. */
+  fiyatKilidi: { donem: string; daireBasiKurus: number; tabanKurus: number; tarih: string | null } | null;
   indirimGecmisi: { id: string; tur: string; yuzdeBp: number | null; sabitKurus: number | null; bitis: string | null; aciklama: string; olusturma: string; aktif: boolean; pasifTarihi: string | null; pasifNedeni: string | null }[];
   planlar: { kod: string; ad: string }[];
   odemeler: OdemeSatiri[];
@@ -174,7 +176,13 @@ export async function siteDetayi(siteId: string, simdi = new Date()): Promise<Si
     yoneticiEposta: epostalar.get(siteId) ?? [],
     oneri: { aylikKurus: tutar.aylikKurus, yillikKurus: tutar.yillikKurus },
     fatura: { gercekDaire: dsay.gercek, faturaDaire: dsay.faturalanan, gecersizKilindi: dsay.gecersizKilindi, indirim: await etkinIndirim(siteId, simdi), aylik: tutar.aylik, yillik: tutar.yillik },
+    fiyatKilidi: fiyatKilidiOzeti(a?.fiyatKilidiJson),
     indirimGecmisi: indirimler.map((i) => ({ id: i.id, tur: i.tur, yuzdeBp: i.yuzdeBp, sabitKurus: i.sabitKurus, bitis: i.bitis?.toISOString() ?? null, aciklama: i.aciklama, olusturma: i.olusturma.toISOString(), aktif: i.aktifSiteId !== null, pasifTarihi: i.pasifTarihi?.toISOString() ?? null, pasifNedeni: i.pasifNedeni })),
     planlar, odemeler, gecmis,
   };
+}
+
+function fiyatKilidiOzeti(j: string | null | undefined): { donem: string; daireBasiKurus: number; tabanKurus: number; tarih: string | null } | null {
+  if (!j) return null;
+  try { const k = JSON.parse(j); if (!Number.isInteger(k?.daireBasiKurus)) return null; return { donem: String(k.donem ?? ""), daireBasiKurus: k.daireBasiKurus, tabanKurus: k.tabanKurus ?? 0, tarih: k.kilitTarihi ?? null }; } catch { return null; }
 }

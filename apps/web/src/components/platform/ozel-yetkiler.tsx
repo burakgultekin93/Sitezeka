@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Pencere } from "@/components/ui/pencere";
-import { faturaDaireAyarlaAction, fiyatEkleAction, indirimKaldirAction, indirimTanimlaAction, siteAdiDegistirAction, type EylemSonuc } from "@/app/platform/actions";
+import { faturaDaireAyarlaAction, fiyatEkleAction, fiyatKilidiKaldirAction, indirimKaldirAction, indirimTanimlaAction, siteAdiDegistirAction, type EylemSonuc } from "@/app/platform/actions";
 
 const alan = "flex flex-col gap-1 text-sm font-medium";
 
@@ -35,8 +35,8 @@ export function indirimMetni(i: { tur: string; yuzdeBp: number | null; sabitKuru
   return i.tur === "YUZDE" ? `%${((i.yuzdeBp ?? 0) / 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}` : `${((i.sabitKurus ?? 0) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} TL`;
 }
 
-export function SiteOzelYetkiler({ siteId, ad, faturaDaire, gercekDaire, gecersizKilindi, aktifIndirim, indirimGecmisi }: {
-  siteId: string; ad: string; faturaDaire: number; gercekDaire: number; gecersizKilindi: boolean; aktifIndirim: Gecmis | null; indirimGecmisi: Gecmis[];
+export function SiteOzelYetkiler({ siteId, ad, faturaDaire, gercekDaire, gecersizKilindi, aktifIndirim, indirimGecmisi, fiyatKilidiMetni }: {
+  siteId: string; ad: string; faturaDaire: number; gercekDaire: number; gecersizKilindi: boolean; aktifIndirim: Gecmis | null; indirimGecmisi: Gecmis[]; fiyatKilidiMetni?: string | null;
 }) {
   const { sor, pencere, mesaj } = useOnayli();
   const [yeniAd, setYeniAd] = useState(ad);
@@ -49,6 +49,7 @@ export function SiteOzelYetkiler({ siteId, ad, faturaDaire, gercekDaire, gecersi
   const [aciklama, setAciklama] = useState("");
   const [indNeden, setIndNeden] = useState("");
   const [kalkNeden, setKalkNeden] = useState("");
+  const [kilitNeden, setKilitNeden] = useState("");
   return (
     <div className="flex flex-col gap-4" data-testid="ozel-yetkiler">
       <div className="grid gap-4 md:grid-cols-2">
@@ -67,6 +68,16 @@ export function SiteOzelYetkiler({ siteId, ad, faturaDaire, gercekDaire, gecersi
           <Button variant="outline" onClick={() => sor({ baslik: "Faturalanan daire sayısını ayarla", ozet: `${faturaDaire} -> ${sayi.trim() === "" ? `${gercekDaire} (gerçek sayı)` : sayi}`, calis: () => faturaDaireAyarlaAction(siteId, sayi, sayiNeden) })} data-testid="fatura-ayarla">Ayarla</Button>
         </section>
       </div>
+
+      {fiyatKilidiMetni && (
+        <section className="flex flex-col gap-3 rounded-lg border border-border p-4" data-testid="fiyat-kilidi-bolumu">
+          <h3 className="font-semibold">Fiyat kilidi</h3>
+          <p className="text-sm" data-testid="fiyat-kilidi-metin">Fiyat kilidi: <b>{fiyatKilidiMetni}</b></p>
+          <p className="text-xs text-muted-foreground">Kilit kaldırılınca bir sonraki aktivasyon/yenilemede güncel fiyat uygulanır. Eski değer iz kaydında kalır.</p>
+          <label className={alan}>Neden (zorunlu)<Input value={kilitNeden} onChange={(e) => setKilitNeden(e.target.value)} data-testid="fiyat-kilidi-neden" /></label>
+          <div><Button variant="outline" onClick={() => sor({ baslik: "Fiyat kilidini kaldır", ozet: `${fiyatKilidiMetni} kilidi kaldırılacak; sonraki yenilemede güncel fiyat uygulanır.`, calis: () => fiyatKilidiKaldirAction(siteId, kilitNeden) })} data-testid="fiyat-kilidi-kaldir">Kaldır</Button></div>
+        </section>
+      )}
 
       <section className="flex flex-col gap-3 rounded-lg border border-border p-4" data-testid="indirim-bolumu">
         <h3 className="font-semibold">Siteye özel indirim</h3>

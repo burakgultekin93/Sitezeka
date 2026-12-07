@@ -13,7 +13,7 @@ import { INT32_MAX, FinansHatasi, gecerliTarih } from "@/lib/veri/finans-ortak";
 export type Donem = "AYLIK" | "YILLIK";
 export interface PlanTutari { donem: Donem; kdvHaricKurus: number; kdvKurus: number; kdvDahilKurus: number; aylikEsdegerKurus: number; tabanUygulandi: boolean;
   /** Liste fiyatı (KDV hariç, indirim öncesi) ve indirim; indirim yoksa indirimKurus 0. kdvHaricKurus = net. */
-  listeKurus: number; indirimKurus: number; indirimAciklama: string | null }
+  listeKurus: number; indirimKurus: number; indirimAciklama: string | null; kilitli?: boolean }
 export interface BekleyenOdeme { id: string; tutarKurus: number; havaleTarihi: string | null; bildirimTarihi: string }
 export interface AbonelikEkrani {
   siteId: string;
@@ -45,7 +45,7 @@ export async function planTutarlari(siteId: string, planKodu: string): Promise<{
   const oran = kdvOrani();
   const hesap = (x: NonNullable<typeof ay>): PlanTutari => {
     const k = kdvHesapla(x.netKurus, oran);
-    return { donem: x.donem, kdvHaricKurus: x.netKurus, kdvKurus: k.kdvKurus, kdvDahilKurus: k.kdvDahilKurus, aylikEsdegerKurus: x.donem === "YILLIK" ? Math.round(x.netKurus / 12) : x.netKurus, tabanUygulandi: x.tabanUygulandi, listeKurus: x.listeKurus, indirimKurus: x.indirimKurus, indirimAciklama: x.indirim?.aciklama ?? null };
+    return { donem: x.donem, kdvHaricKurus: x.netKurus, kdvKurus: k.kdvKurus, kdvDahilKurus: k.kdvDahilKurus, aylikEsdegerKurus: x.donem === "YILLIK" ? Math.round(x.netKurus / 12) : x.netKurus, tabanUygulandi: x.tabanUygulandi, listeKurus: x.listeKurus, indirimKurus: x.indirimKurus, indirimAciklama: x.indirim?.aciklama ?? null, kilitli: x.kilitli };
   };
   return { planAd: f.planAd, daireSayisi: ay.gercekDaire, faturaDaire: ay.faturaDaire, tutarlar: { AYLIK: hesap(ay), YILLIK: hesap(yil) } };
 }

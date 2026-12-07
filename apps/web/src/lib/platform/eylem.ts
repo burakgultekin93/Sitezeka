@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { EK_SITE_ISARETI, aktivasyonDonemi, denemeUzat } from "@/lib/abonelik";
 import { fiyatHesapla } from "@sitezeka/hesap";
-import { daireSayilari } from "@/lib/abonelik-fiyat";
+import { daireSayilari, kilitBirlestir } from "@/lib/abonelik-fiyat";
 import { fiyatSatiri, type Donem } from "@/lib/platform/fiyat";
 
 export class PlatformIslemHatasi extends Error {}
@@ -43,7 +43,8 @@ async function aktivasyonUygula(tx: Prisma.TransactionClient, siteId: string, do
   }
   const daire = (await daireSayilari(siteId, tx)).faturalanan; // B7: faturaDaireSayisi geçersiz kılması varsa o
   const sat = await fiyatSatiri(plan, donem, simdi, tx);
-  const kilit = sat ? JSON.stringify({ planKodu: plan, donem, daire, ...sat, toplamKurus: fiyatHesapla(daire, sat, donem).toplamKurus, kilitTarihi: simdi.toISOString() }) : a.fiyatKilidiJson;
+  // ONAY-48: mevcut (aynı plan) kilit KORUNUR, yenilemede yeniden yazılmaz; kilit yoksa güncel fiyatla yazılır.
+  const kilit = sat ? kilitBirlestir(a.fiyatKilidiJson, { planKodu: plan, donem, daire, ...sat, toplamKurus: fiyatHesapla(daire, sat, donem).toplamKurus, kilitTarihi: simdi.toISOString() }) : a.fiyatKilidiJson;
   const d = aktivasyonDonemi(simdi, donem, a.durum === "AKTIF" ? a.donemBitis : null);
   const yeni = await tx.abonelik.update({
     where: { siteId },
