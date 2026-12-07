@@ -54,6 +54,7 @@ export async function faturaDaireSayisiAyarla(adminId: string, g: { siteId: stri
 }
 
 /* 3. Fiyat satırı ekle (PlanFiyat'a yeni satır; eskiler silinmez/değişmez; mevcut aboneliklere dokunulmaz) */
+export const BILINEN_PLANLAR: Record<string, string> = { TEMEL: "Temel", PROFESYONEL: "Profesyonel" };
 export interface FiyatGirdisi { planKodu: unknown; donem: unknown; daireBasiKurus: unknown; tabanKurus: unknown; kademe?: unknown; gecerlilikTarihi: unknown; neden: unknown }
 export async function fiyatSatiriEkle(adminId: string, g: FiyatGirdisi, simdi = new Date()) {
   const neden = nedenDogrula(g.neden);
@@ -82,8 +83,11 @@ export async function fiyatSatiriEkle(adminId: string, g: FiyatGirdisi, simdi = 
   });
   const kademeJson = JSON.stringify(kademe);
   return db.$transaction(async (tx) => {
-    const p = await tx.plan.findUnique({ where: { kod: planKodu } });
-    if (!p || p.kod === "PILOT") return hata("Geçersiz plan.");
+    if (planKodu === "PILOT") return hata("Geçersiz plan.");
+    let p = await tx.plan.findUnique({ where: { kod: planKodu } });
+    // Boş-durum dayanıklılığı: bilinen planlar (migration normalde ekler) hiç yoksa ilk fiyat satırıyla birlikte oluşturulur.
+    if (!p && BILINEN_PLANLAR[planKodu]) p = await tx.plan.create({ data: { kod: planKodu, ad: BILINEN_PLANLAR[planKodu], aktif: true } });
+    if (!p) return hata("Geçersiz plan.");
     if (await tx.planFiyat.findFirst({ where: { planKodu, donem, gecerlilikBaslangic: gecerlilik } })) return hata("Bu plan/dönem için aynı anda geçerli bir satır zaten var.");
     const gecerli = await tx.planFiyat.findFirst({ where: { planKodu, donem, gecerlilikBaslangic: { lte: gecerlilik } }, orderBy: { gecerlilikBaslangic: "desc" } });
     const ozet = (r: { daireBasiKurus: number; tabanKurus: number; kademeJson: string; gecerlilikBaslangic: Date } | null) => r && { daireBasiKurus: r.daireBasiKurus, tabanKurus: r.tabanKurus, kademe: kademeCoz(r.kademeJson), gecerlilikBaslangic: r.gecerlilikBaslangic.toISOString() };
