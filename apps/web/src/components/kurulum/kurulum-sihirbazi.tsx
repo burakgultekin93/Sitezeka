@@ -42,7 +42,7 @@ function Secenek<T extends string>({ deger, secili, onSec, baslik, aciklama, dev
 
 const sayiOku = (v: string) => (v.trim() === "" ? NaN : Number(v));
 
-export function KurulumSihirbazi({ demo = true }: { demo?: boolean }) {
+export function KurulumSihirbazi({ demo = true, sitesiz = false }: { demo?: boolean; sitesiz?: boolean }) {
   const router = useRouter();
   const [adim, setAdim] = React.useState(1);
   const [g, setG] = React.useState<KurulumGirdi>(() => ({ ...varsayilanGirdi(), ...(demo ? {} : { arsaPayi: "sonra" as const }) }));
@@ -86,7 +86,7 @@ export function KurulumSihirbazi({ demo = true }: { demo?: boolean }) {
     basla(async () => {
       const s = await siteKur(g);
       if (!s.tamam) return setSunucuHata(s.mesaj);
-      router.push("/baslarken");
+      router.push(demo ? "/baslarken" : "/panel"); // demo davranışı korunur; ticari/pilot: panel (abonelik bandı + ek site mesajı orada)
     });
   }
 
@@ -261,7 +261,7 @@ export function KurulumSihirbazi({ demo = true }: { demo?: boolean }) {
           )}
 
           <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-            <Button variant="outline" onClick={() => { setHatalar({}); setSunucuHata(""); adim === 1 ? router.push("/panel") : setAdim(adim - 1); }} disabled={bekliyor}>
+            <Button variant="outline" onClick={() => { setHatalar({}); setSunucuHata(""); adim === 1 ? router.push("/panel") : setAdim(adim - 1); }} disabled={bekliyor || (sitesiz && adim === 1)}>
               <ArrowLeft /> {adim === 1 ? "Vazgeç" : "Geri"}
             </Button>
             {adim < 4 ? (

@@ -92,8 +92,9 @@ async function main() {
   const msg = g.mesajlar[0]!;
   assert.equal(smsSay(msg.metin).kodlama, "GSM7", "karaktersiz (GSM-7)");
   assert.ok(msg.metin.length <= 160);
-  assert.ok(!/\d,\d\d|₺|TL|borc|borç/i.test(msg.metin), "SMS'te tutar/borç yok");
-  assert.ok(!new RegExp(`\\b${g.islenen[0]!.daireKod}\\b`).test(msg.metin), "SMS'te daire kodu yok");
+  const jetonsuz = msg.metin.split(msg.demoJeton).join(" "); // TEST-FLAKY: rastgele jeton "TL"/"borc" gibi harf dizisi üretebilir; içerik kontrolü jetonsuz metinde yapılır
+  assert.ok(!/\d,\d\d|₺|\bTL\b|\bborc\b|\bborç\b/i.test(jetonsuz), "SMS'te tutar/borç yok");
+  assert.ok(!new RegExp(`\\b${g.islenen[0]!.daireKod}\\b`).test(jetonsuz), "SMS'te daire kodu yok");
   assert.ok(msg.metin.startsWith("Kalevar Demo Sitesi sakin portali daveti."), "yalnız site yönetimi adı");
   const alici = await db.iletisimAlici.findFirstOrThrow({ where: { siteId, gonderimId: g.gonderimId! } });
   assert.ok(!alici.metin.includes(msg.demoJeton), "kayıtlı metinde düz jeton yok");

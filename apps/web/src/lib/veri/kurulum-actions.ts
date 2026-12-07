@@ -20,19 +20,24 @@ export async function siteKur(g: KurulumGirdi): Promise<KurulumSonuc> {
 
     const ad = g.siteAdi.trim();
     if (ad.toLocaleLowerCase("tr") === SITE_ADI.toLocaleLowerCase("tr")) return { tamam: false, mesaj: "Bu ad demo siteye ait. Kendi sitenizin adını yazın." };
-    const var_ = await db.site.findFirst({ where: { ad } });
-    if (var_) return { tamam: false, mesaj: `“${ad}” adında bir site zaten var. Başka bir ad yazın ya da “Siteler” listesinden onu seçin.` };
+    // B5: yalnız KENDİ siteleri içinde aynı ad reddedilir (başka müşterinin aynı adlı sitesi engel değildir; ad benzersiz anahtar değil).
+    // Oturumsuz DEMO yolunda kurucu yoksa eski davranış: demo ortamında aynı ad tekrar kurulmaz.
+    const kendiSiteIdleri = o ? o.roller.filter((r) => r.rol === "YONETICI").map((r) => r.siteId) : null;
+    const var_ = await db.site.findFirst({ where: kendiSiteIdleri ? { ad, id: { in: kendiSiteIdleri } } : { ad }, select: { id: true } });
+    if (var_) return { tamam: false, mesaj: `“${ad}” adında bir siteniz zaten var. Başka bir ad yazın ya da site seçiciden onu seçin.` };
+    // ONAY-44: kullanıcının zaten bir sitesi varsa bu EK sitedir: denemesiz, ödeme bekler (salt-okunur) açılır.
+    const ekSite = !!o && o.roller.some((r) => r.rol === "YONETICI");
 
     const sonuc = await db.$transaction(async (tx) => {
       // Kurucu kullanıcı = YONETICI. Oturum yoksa (DEMO) demo yöneticiye bağlanır; böylece giriş yapınca site görünür.
       const kurucu = o ? { id: o.kullaniciId } : demoModuAcik() ? await tx.kullanici.findUnique({ where: { telefon: "05550000001" }, select: { id: true } }) : null;
-      return siteKurCekirdek(tx, g, kurucu?.id ?? null, o?.ad ?? "Demo yönetici", "Kurulum sihirbazı");
+      return siteKurCekirdek(tx, g, kurucu?.id ?? null, o?.ad ?? "Demo yönetici", ekSite ? "Kurulum sihirbazı (ek site)" : "Kurulum sihirbazı", ekSite ? { abonelik: "EK_SITE" } : {});
     }, { timeout: 60_000, maxWait: 10_000 });
 
     (await cookies()).set(SITE_COOKIE, sonuc.siteId, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
     await oturumYenile(); // jetondaki rol listesine yeni site girsin
     revalidatePath("/", "layout");
-    return { tamam: true, ...sonuc };
+    return { tamam: true, ...sonuc, ekSite };
   } catch {
     return { tamam: false, mesaj: "Site oluşturulamadı; hiçbir kayıt eklenmedi. Lütfen bilgileri kontrol edip yeniden deneyin." };
   }

@@ -6,13 +6,15 @@ import { KALEM_ADI } from "@/lib/format";
 import { blokAdi, etkinBloklar, tlKurus, toplamDaire, tumunuDogrula, type KurulumGirdi } from "@/lib/veri/kurulum-tipler";
 import { VARSAYILAN_DENEME_PLANI, planlariTohumla } from "@/lib/veri/ticari-tohum";
 import { denemeBitisi, denemeGunu } from "@/lib/ticari-ayar";
+import { EK_SITE_ISARETI } from "@/lib/abonelik";
 
 export const KURULUM_KALEMLERI = ["AIDAT", "YAKIT", "DEMIRBAS", "ELEKTRIK", "SU", "DOGALGAZ", "DIGER", "EK_BUTCE", "DEVIR"] as const;
 const EK_AD: Record<string, string> = { EK_BUTCE: "Ek bütçe", DEVIR: "Devir bakiyesi" };
 
 export interface KurulumCekirdekSonuc { siteId: string; blokSayisi: number; daireSayisi: number }
-/** abonelik: "DENEME" (varsayılan; web kayıt/sihirbaz; süre DENEME_GUN ayarından, varsayılan 30) | "PILOT" (pilot:kur; ücretsiz, bitişsiz, salt-okunura düşmez). */
-export interface KurulumSecenek { abonelik?: "DENEME" | "PILOT"; simdi?: Date; denemeGun?: number; denemePlani?: string }
+/** abonelik: "DENEME" (varsayılan; web kayıt/sihirbaz; süre DENEME_GUN ayarından, varsayılan 30) | "PILOT" (pilot:kur; ücretsiz, bitişsiz, salt-okunura düşmez)
+ *  | "EK_SITE" (ONAY-44: kullanıcının ikinci+ sitesi; denemesiz, SURESI_DOLDU + işaret = ödeme bekler, salt-okunur). */
+export interface KurulumSecenek { abonelik?: "DENEME" | "PILOT" | "EK_SITE"; simdi?: Date; denemeGun?: number; denemePlani?: string }
 
 /**
  * Site + ayar + kalemler + hesap planı + Nakit Kasa + (aidat grubu) + blok/daireler + daire başına "Malik bilgisi girilmedi" cari
@@ -40,6 +42,8 @@ export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGi
   await tx.abonelik.create({
     data: pilot
       ? { siteId: site.id, planKodu: "PILOT", durum: "PILOT", baslangic: simdi }
+      : secenek.abonelik === "EK_SITE"
+      ? { siteId: site.id, planKodu: secenek.denemePlani ?? VARSAYILAN_DENEME_PLANI, durum: "SURESI_DOLDU", baslangic: simdi, daireSayisiFiyatlanan: toplam, notPlatform: EK_SITE_ISARETI }
       : { siteId: site.id, planKodu: secenek.denemePlani ?? VARSAYILAN_DENEME_PLANI, durum: "DENEME", baslangic: simdi, denemeBitis: denemeBitisi(simdi, secenek.denemeGun ?? denemeGunu()), daireSayisiFiyatlanan: toplam },
   });
   await tx.siteAyar.create({ data: { siteId: site.id } }); // varsayılanlar şemadan gelir

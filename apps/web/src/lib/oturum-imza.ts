@@ -2,7 +2,11 @@
 // (middleware.ts de bunu kullanır). Jeton = base64url(JSON) + "." + HMAC-SHA256.
 export const OTURUM_COOKIE = "sz_oturum";
 export const SITE_COOKIE = "sz_site";
-export const OTURUM_SURESI_MS = 7 * 24 * 60 * 60 * 1000;
+export const OTURUM_SURESI_MS = 7 * 24 * 60 * 60 * 1000; // telefon+kod (pilot) oturumu: değişmedi
+/** Ticari sürüm B5: e-posta+şifre oturumu 12 saat KAYAN süre (her etkin istekte middleware yeniler; 12 saat hareketsizlikte biter). */
+export const OTURUM_EPOSTA_SURESI_MS = 12 * 60 * 60 * 1000;
+/** Kayan yenileme eşiği: kalan süre bundan azsa (yani son yenilemeden >=5 dk geçtiyse) jeton yeniden imzalanır. */
+export const OTURUM_YENILEME_ESIGI_MS = OTURUM_EPOSTA_SURESI_MS - 5 * 60 * 1000;
 
 export type Rol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN" | "KULLANICI";
 export const ROLLER: readonly Rol[] = ["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN", "KULLANICI"];
@@ -10,8 +14,8 @@ export const ROL_ADI: Record<Rol, string> = { YONETICI: "Yönetici", KURUL_UYESI
 
 /** Jetondaki rol kaydı (kısa anahtarlar: s=siteId, r=rol, d=sakin için daire kodu "B-7"). */
 export interface RolKaydi { s: string; r: Rol; d?: string | null }
-/** k=kullaniciId, a=ad (denetim izi için), e=bitiş (ms), r=roller. */
-export interface Jeton { k: string; a: string; e: number; r: RolKaydi[] }
+/** k=kullaniciId, a=ad (denetim izi için), e=bitiş (ms), r=roller, m="E" -> e-posta+şifre oturumu (12 saat kayan; yoksa telefon+kod, 7 gün). */
+export interface Jeton { k: string; a: string; e: number; r: RolKaydi[]; m?: "E" }
 
 export const demoModuAcik = () => process.env.DEMO_MODE !== "false";
 

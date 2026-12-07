@@ -5,8 +5,9 @@ import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { telefonNormallestir } from "@/lib/telefon";
+import { yazmaKilidiMesaji } from "@/lib/abonelik-kilit";
 import {
-  OTURUM_COOKIE, OTURUM_SURESI_MS, ROL_ADI, SITE_COOKIE, aktifRolSec, demoModuAcik, hmacHex, jetonDogrula, jetonImzala,
+  OTURUM_COOKIE, OTURUM_EPOSTA_SURESI_MS, OTURUM_SURESI_MS, ROL_ADI, SITE_COOKIE, aktifRolSec, demoModuAcik, hmacHex, jetonDogrula, jetonImzala,
   type Jeton, type Rol, type RolKaydi,
 } from "@/lib/oturum-imza";
 
@@ -58,20 +59,20 @@ export async function kodGonder(telefon: string): Promise<KodGonderSonuc> {
 
 export type KodDogrulaSonuc = { ok: true; kullanici: { id: string; ad: string }; yonlendir: string } | { ok: false; hata: string };
 
-async function jetonUret(kullaniciId: string): Promise<{ jeton: Jeton; ad: string } | null> {
+async function jetonUret(kullaniciId: string, eposta = false): Promise<{ jeton: Jeton; ad: string } | null> {
   const k = await db.kullanici.findUnique({
     where: { id: kullaniciId },
     include: { roller: { include: { site: { select: { ad: true } }, daire: { include: { blok: true } } } } },
   });
   if (!k || !k.aktif) return null;
   const r: RolKaydi[] = k.roller.map((x) => ({ s: x.siteId, r: x.rol as Rol, d: x.daire ? `${x.daire.blok.ad.replace(" Blok", "")}-${x.daire.no}` : null }));
-  return { jeton: { k: k.id, a: k.ad, e: Date.now() + OTURUM_SURESI_MS, r }, ad: k.ad };
+  return { jeton: { k: k.id, a: k.ad, e: Date.now() + (eposta ? OTURUM_EPOSTA_SURESI_MS : OTURUM_SURESI_MS), r, ...(eposta ? { m: "E" as const } : {}) }, ad: k.ad };
 }
 
 async function cerezYaz(jeton: Jeton): Promise<void> {
   const c = await cerezler();
   if (!c) return;
-  c.set(OTURUM_COOKIE, await jetonImzala(jeton), { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: Math.floor(OTURUM_SURESI_MS / 1000) });
+  c.set(OTURUM_COOKIE, await jetonImzala(jeton), { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: Math.floor((jeton.m === "E" ? OTURUM_EPOSTA_SURESI_MS : OTURUM_SURESI_MS) / 1000) });
   const sec = aktifRolSec(jeton.r, c.get(SITE_COOKIE)?.value);
   if (sec && c.get(SITE_COOKIE)?.value !== sec.siteId) c.set(SITE_COOKIE, sec.siteId, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 30 });
 }
@@ -106,7 +107,7 @@ export async function kodDogrula(telefon: string, kod: string): Promise<KodDogru
  * Sitesi yoksa (yeni kayıt) yonlendir = "/kurulum" (siteVar=false); varsa ilk rolün ilk sayfası.
  */
 export async function oturumAc(kullaniciId: string): Promise<{ yonlendir: string; siteVar: boolean } | null> {
-  const j = await jetonUret(kullaniciId);
+  const j = await jetonUret(kullaniciId, true); // B5: e-posta oturumu 12 saat kayan
   if (!j) return null;
   await cerezYaz(j.jeton);
   const { ilkSayfa } = await import("@/lib/oturum-imza");
@@ -119,7 +120,7 @@ export async function oturumYenile(): Promise<void> {
   const c = await cerezler();
   const j = await jetonDogrula(c?.get(OTURUM_COOKIE)?.value);
   if (!j) return;
-  const y = await jetonUret(j.k);
+  const y = await jetonUret(j.k, j.m === "E"); // oturum türü (süre) korunur
   if (y) await cerezYaz(y.jeton);
 }
 
@@ -201,20 +202,31 @@ export async function yetkiKontrol(izinli: Rol[]): Promise<AktifBaglam> {
   throw new YetkiHatasi("Bu işlem için yetkiniz yok.");
 }
 
-/** Her yazma action'ının ilk satırı: yalnız YONETICI yazabilir (denetçi/kurul/sakin reddedilir). */
-export const yazmaYetkisi = () => yetkiKontrol(["YONETICI"]);
+/**
+ * Ticari sürüm B3: YAZMA KİLİDİ (tek merkez). Aktif sitenin aboneliği salt-okunursa (SURESI_DOLDU / ASKIDA / IPTAL / ödemesi beklenen ek site)
+ * YetkiHatasi (Türkçe mesaj) fırlatır; PILOT/AKTIF/DENEME(süresi içinde) geçer. Yazma kapıları (izinGerekli, yazmaYetkisi, sakinErisimi(yazma))
+ * çağırır. Okuma ve dışa aktarım uçları ÇAĞIRMAZ (açık kalır).
+ */
+export async function yazmaKilidiKontrol(b: AktifBaglam): Promise<void> {
+  const m = await yazmaKilidiMesaji(b.siteId);
+  if (m) throw new YetkiHatasi(m);
+}
+
+/** Her yazma action'ının ilk satırı: yalnız YONETICI yazabilir (denetçi/kurul/sakin reddedilir). Abonelik salt-okunursa reddedilir (B3). */
+export const yazmaYetkisi = async () => { const b = await yetkiKontrol(["YONETICI"]); await yazmaKilidiKontrol(b); return b; };
 /** Okuma: yönetici + denetçi (kurul üyesi yalnız rapor/genel kurul, sakin yalnız kendi portalı). */
 export const okumaYetkisi = () => yetkiKontrol(["YONETICI", "DENETCI", "KULLANICI"]);
 
 /** Sakin portalı: sakin yalnız kendi dairesine; yönetici/denetçi (ve demo) her daireye bakabilir; kurul üyesi bakamaz. */
 export async function sakinErisimi(daireKod: string, yazma = false): Promise<AktifBaglam> {
   const b = await yetkiKontrol(["YONETICI", "DENETCI", "SAKIN", "KULLANICI"]);
-  if (b.roller.includes("YONETICI")) return b;
+  if (b.roller.includes("YONETICI")) { if (yazma) await yazmaKilidiKontrol(b); return b; }
   if (b.roller.includes("DENETCI") || b.roller.includes("KULLANICI")) { // KULLANICI: okur, yazamaz (yazma izinle action'larda)
     if (yazma) throw new YetkiHatasi(DENETCI_MESAJI);
     return b;
   }
   if (b.daireKod !== daireKod) throw new YetkiHatasi("Yalnızca kendi dairenizin bilgilerine erişebilirsiniz.");
+  if (yazma) await yazmaKilidiKontrol(b);
   return b;
 }
 

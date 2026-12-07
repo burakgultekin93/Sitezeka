@@ -165,5 +165,5 @@ export function tumunuDogrula(g: KurulumGirdi): AdimHatalari {
 }
 
 export type KurulumSonuc =
-  | { tamam: true; siteId: string; blokSayisi: number; daireSayisi: number }
+  | { tamam: true; siteId: string; blokSayisi: number; daireSayisi: number; /** ONAY-44: ek site, ödeme bekler (salt-okunur) */ ekSite?: boolean }
   | { tamam: false; mesaj: string };

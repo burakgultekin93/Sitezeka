@@ -7,7 +7,7 @@ import { erisimKapisi } from "@/lib/erisim";
 import { acikKayit, erisimKapisiUygulanir, sitesizYolu, ziyaretciYolu } from "@/lib/yol-kapi";
 import { kokAlanMi, kokAlanYolu, uygulamaUrl } from "@/lib/alan";
 import { cspUret, nonceUret } from "@/lib/csp";
-import { OTURUM_COOKIE, SITE_COOKIE, aktifRolSec, demoModuAcik, jetonDogrula, yolIzni } from "@/lib/oturum-imza";
+import { OTURUM_COOKIE, OTURUM_EPOSTA_SURESI_MS, OTURUM_YENILEME_ESIGI_MS, SITE_COOKIE, aktifRolSec, demoModuAcik, jetonDogrula, jetonImzala, yolIzni } from "@/lib/oturum-imza";
 
 export async function middleware(istek: NextRequest) {
   // CSP: istek başına nonce. Next, istek başlığındaki CSP'den nonce'u okuyup kendi betiklerine ekler; layout x-nonce ile tema betiğine verir.
@@ -31,9 +31,20 @@ export async function middleware(istek: NextRequest) {
       yanit = NextResponse.rewrite(url, { request: { headers: istekBasliklari } });
     } else yanit = devam();
     if (yanit.status < 300) yanit.headers.set("X-Robots-Tag", "index, follow"); // kök alan aranabilir (uygulama alanı noindex kalır)
-  } else yanit = await kapiIslem(istek, devam);
+  } else { yanit = await kapiIslem(istek, devam); await oturumuKaydir(istek, yanit); }
   yanit.headers.set("Content-Security-Policy", csp);
   return yanit;
+}
+
+/** B5: e-posta oturumu (m="E") 12 saat KAYAN: etkin istekte jeton yeniden imzalanır/çerez yenilenir. Telefon+kod oturumu etkilenmez. */
+async function oturumuKaydir(istek: NextRequest, yanit: NextResponse): Promise<void> {
+  const ham = istek.cookies.get(OTURUM_COOKIE)?.value;
+  if (!ham) return;
+  const j = await jetonDogrula(ham);
+  if (!j || j.m !== "E" || j.e - Date.now() > OTURUM_YENILEME_ESIGI_MS) return;
+  yanit.cookies.set(OTURUM_COOKIE, await jetonImzala({ ...j, e: Date.now() + OTURUM_EPOSTA_SURESI_MS }), {
+    httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: Math.floor(OTURUM_EPOSTA_SURESI_MS / 1000),
+  });
 }
 
 async function kapiIslem(istek: NextRequest, devam: () => NextResponse): Promise<NextResponse> {
