@@ -226,3 +226,4 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - B5: sitesiz oturum `(yonetici)/layout` kabuksuz sihirbaz; `siteKur` aynı ad yalnız kendi siteleri içinde reddeder; kullanıcının zaten sitesi varsa ek site = SURESI_DOLDU + `notPlatform=EK_SITE_ODEME_BEKLIYOR` (ONAY-44, şema değişmedi); e-posta oturumu 12 saat KAYAN (jeton `m:"E"`, middleware yeniler), telefon+kod 7 gün aynen.
 - Test: `cd apps/web && pnpm test` (scripts/b3-duman.ts) · e2e: `ACIK_KAYIT=true pnpm test:e2e:izole b3-b5`.
 - [ ] **QA-TEMİZ**: B3/B5 bitince TEK BAŞINA (paralel e2e yok) tam e2e. 0927a7f QA: 35/38, ux-menu zaman aşımı + prova adım 08 `ozet-serit` assert (olası regresyon) — yük altında koşuldu, ayırt edilemedi. Kural: aynı anda tek e2e koşusu.
+- [ ] **E2E-BAYRAK**: web2-tanitim normal turda ACIK_KAYIT yokken skip etmeli (b3-b5 gibi). ux-menu mobil navigasyon yarışı/zaman aşımı kararsız — sağlamlaştır.
