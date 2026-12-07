@@ -2,6 +2,9 @@ import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Buil
 
 export type MenuRol = "YONETICI" | "KULLANICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
 
+/** SY-1: izin listesine eklenen işaret; /sayac menü maddesini gizler (izin anahtarı değildir). */
+export const SAYAC_GIZLI = "-menu:sayac";
+
 /** Denetçi salt okunur: bu yazma/veri girişi menüleri ona gösterilmez (yetkiyi sunucu ayrıca denetler). */
 const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar", "/ayarlar/yonetim-plani"]);
 /** KY-F: KULLANICI menüsü: yazma sayfası yalnız ilgili izni etkinse görünür (izni olmayan madde görünmez; asıl yetki sunucuda). */
@@ -76,6 +79,7 @@ export const UST_CUBUK: MenuMadde[] = [
 function izinli(rol: MenuRol, adres: string, izinler?: readonly string[]): boolean {
   const href = adres.split("?")[0]!;
   const var_ = (i: string) => !!izinler?.includes(i);
+  if (href === "/sayac" && var_(SAYAC_GIZLI)) return false; // SY-1: site ayarı "sayaç kullanılmıyor" (layout bu işareti izinlere ekler)
   if (rol === "SAKIN") return true;
   if (href === "/abonelik") return rol === "YONETICI";
   if (href === "/duzeltme-talepleri") return rol === "YONETICI" ? true : rol !== "KURUL_UYESI" && (var_("talep.olustur") || var_("duzeltme.karar"));

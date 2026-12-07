@@ -273,7 +273,7 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - Test: `pnpm test` (p6b-duman.ts + vitest) · e2e `pnpm test:e2e:izole ky v201 g25 giris-sifre --uretim`. Bilinen: b7-duman ve plan-fiyat-duman gece 00:00-03:00 (TR) saatinde tarih kaymasıyla düşüyor (bu işten bağımsız).
 
 ## Sıra (2026-12-08, Burak: "hepsi bitince tek yükleme")
-- 🔄 SY-1 sayaç tanımlama (backend) · 🔄 SK-1 sakin portalı noktalı kod + "Sakin gözüyle bak" (backend)
+- ✅ SY-1 sayaç tanımlama (backend; kod+test bitti, QA/commit Müdür'de): /sayac?sekme=sayaclar (toplu, ortak, tek tek, düzenle, pasifleştir, Excel şablon+içe aktar), SiteAyar.sayacKullan + menü gizleme. Test: `pnpm --filter web test` (scripts/sy1-duman.ts), `pnpm test:e2e:izole sy1.spec --uretim`. Spec: sayac-yakit.md §11 · 🔄 SK-1 sakin portalı noktalı kod + "Sakin gözüyle bak" (backend)
 - ⏳ GD-1 gider grup/alt grup ağacı (Personel: maaş, ek mesai, prim, kıdem, ihbar, SGK…; Genel masraf: kırtasiye, ofis…; Enerji; Bakım; Hizmet; Vergi/sigorta; Hukuk/müşavirlik) + fatura türü = gider alt grubu (FATURA_TURLERI genişler) + yönetici kendi alt grubunu ekler
 - ⏳ RP-1 gelir-gider raporu: tahakkuk + tahsil edilen + kalan; gider: fatura + ödenen + borç; grup/alt grup dökümü
 - Canlı yükleme: hepsi bitince tek paket (onay: Burak "hepsini bitirince")

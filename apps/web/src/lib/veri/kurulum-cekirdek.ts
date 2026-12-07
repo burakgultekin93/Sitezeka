@@ -48,7 +48,7 @@ export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGi
       ? { siteId: site.id, planKodu: secenek.denemePlani ?? VARSAYILAN_DENEME_PLANI, durum: "SURESI_DOLDU", baslangic: simdi, daireSayisiFiyatlanan: toplam, notPlatform: EK_SITE_ISARETI }
       : { siteId: site.id, planKodu: secenek.denemePlani ?? VARSAYILAN_DENEME_PLANI, durum: "DENEME", baslangic: simdi, denemeBitis: denemeBitisi(simdi, secenek.denemeGun ?? denemeGunu()), daireSayisiFiyatlanan: toplam },
   });
-  await tx.siteAyar.create({ data: { siteId: site.id } }); // varsayılanlar şemadan gelir
+  await tx.siteAyar.create({ data: { siteId: site.id, sayacKullan: false } }); // varsayılanlar şemadan gelir; SY-1: yeni kurulumda sayaç kapalı (Ayarlar'dan açılır)
   await tx.kalem.createMany({ data: KURULUM_KALEMLERI.map((kod) => ({ siteId: site.id, kod, ad: KALEM_ADI[kod] ?? EK_AD[kod] ?? kod })) });
   await tx.hesap.createMany({ data: VARSAYILAN_HESAP_PLANI.map((h) => ({ siteId: site.id, kod: h.kod, ad: h.ad, tur: h.tur })) });
   // Gider ekranı grupsuz çalışamaz (gider/tedarikçi/fatura onayı grup ister): varsayılan gruplar kurulumla gelir.
