@@ -50,3 +50,5 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 [ONAY-44] Ek site | A) İkinci site denemesiz, ödeme şart · B) Her site 30 gün deneme | Öneri A | Kötüye kullanım | ✅ Öneri (Burak 2026-12-07)
 [ONAY-45] Deneme bitince veri | A) Salt-okunur + dışa aktarım açık; 90 gün sonra silme uyarısı (süre hukuk teyidiyle) · B) Hemen kapat | Öneri A | KVKK/müşteri güveni | ✅ Öneri (Burak 2026-12-07)
 [ONAY-46] Fiyatlar (ONAY-13) | Temel 12/10 · Profesyonel 18/15 · Firma 15/12,5 ₺/daire/ay (aylık/yıllık, KDV hariç), taban 250/600/1.500 ₺ | Öneri: başlangıçta yalnız Profesyonel; rakamlar panelden değiştirilebilir | Gelir | ✅ Öneri (Burak 2026-12-07)
+
+[ONAY-47] Tanıtım sitesi + herkese açık kayıt yayını | A: ACIK_KAYIT=true hemen / C: önce yasal metin | Önerim C (yasal metin hazır değildi) | Burak kararı: ✅ A (2026-12-07) — yayına alındı; yasal metinler YASAL_YAYIN ile açılacak (İŞ-16 sonrası) | 2026-12-07

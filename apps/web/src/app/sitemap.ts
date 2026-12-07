@@ -8,5 +8,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const host = (await headers()).get("host");
   if (!kokAlanMi(host)) return [];
   const kok = `https://${host?.replace(/^www\./, "")}`;
-  return ["", "/yasal/kullanim-kosullari", "/yasal/kvkk", "/yasal/cerez"].map((y) => ({ url: `${kok}${y}` }));
+  return ["", "/yasal/kullanim-kosullari", "/yasal/kvkk", "/yasal/cerez", "/yasal/mesafeli-satis"].map((y) => ({ url: `${kok}${y}` }));
 }

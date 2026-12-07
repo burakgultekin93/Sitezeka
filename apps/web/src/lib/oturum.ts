@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { telefonNormallestir } from "@/lib/telefon";
 import { yazmaKilidiMesaji } from "@/lib/abonelik-kilit";
+import { ODEME_YOLU } from "@/lib/abonelik";
 import {
   OTURUM_COOKIE, OTURUM_EPOSTA_SURESI_MS, OTURUM_SURESI_MS, ROL_ADI, SITE_COOKIE, aktifRolSec, demoModuAcik, hmacHex, jetonDogrula, jetonImzala,
   type Jeton, type Rol, type RolKaydi,
@@ -209,7 +210,7 @@ export async function yetkiKontrol(izinli: Rol[]): Promise<AktifBaglam> {
  */
 export async function yazmaKilidiKontrol(b: AktifBaglam): Promise<void> {
   const m = await yazmaKilidiMesaji(b.siteId);
-  if (m) throw new YetkiHatasi(m);
+  if (m) throw new YetkiHatasi(`Aboneliğiniz salt okunur; ödeme için ${ODEME_YOLU} sayfasına gidin. ${m}`);
 }
 
 /** Her yazma action'ının ilk satırı: yalnız YONETICI yazabilir (denetçi/kurul/sakin reddedilir). Abonelik salt-okunursa reddedilir (B3). */

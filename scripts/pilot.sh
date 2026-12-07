@@ -7,7 +7,8 @@
 #   ./scripts/pilot.sh guncelle         git pull (yalnız ileri sarma) + baslat. ÖNCE yedek alın.
 #   ./scripts/pilot.sh log              web logunu izle (Ctrl+C çıkar; konteyner çalışmaya devam eder)
 #   ./scripts/pilot.sh durum            konteyner durumu
-#   ./scripts/pilot.sh kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]   (web konteynerinde çalışır)
+#   ./scripts/pilot.sh platform-yonetici --eposta <e-posta> --ad <ad>   ilk platform yöneticisi (şifre gizli sorulur, TOTP sırrı bir kez basılır)
+#   ./scripts/pilot.sh kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]   (web konteynerinde çalışır)
 #   ./scripts/pilot.sh compose <argümanlar>   herhangi bir docker compose komutu (örn. compose stop web, compose restart caddy)
 # KONTEYNER İÇİNDE (docker exec/compose run ile çağrılır): yalnız kur|kod|yedek|... alt komutları.
 # Cron örneği (root): 15 3 * * * /opt/sitezeka/scripts/pilot.sh yedek >> /var/log/sitezeka-yedek.log 2>&1
@@ -19,7 +20,8 @@ ICERIDE=0
 if [ "$ICERIDE" = 1 ]; then
   case "$c" in
     kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet) shift; exec node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json "scripts/pilot-$c.ts" "$@" ;;
-    *) echo "Kullanım (konteyner içi): $0 kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]" >&2; exit 1 ;;
+    platform-yonetici) shift; exec node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json scripts/platform-yonetici.ts "$@" ;;
+    *) echo "Kullanım (konteyner içi): $0 kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]" >&2; exit 1 ;;
   esac
 fi
 
@@ -34,9 +36,9 @@ case "$c" in
   log) dc logs -f --tail=100 web ;;
   durum) dc --profile https ps ;;
   compose) shift; dc --profile https "$@" ;;
-  kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet)
+  kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici)
     shift
     t=""; [ -t 0 ] || t="-T"   # cron/ssh komutu gibi terminalsiz çağrıda TTY istenmez; etkileşimli kur için terminal gerekir
     dc exec $t web ./scripts/pilot.sh "$c" "$@" ;;
-  *) echo "Kullanım: $0 baslat|baslat-http|guncelle|log|durum|compose ...|kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet [argümanlar]" >&2; exit 1 ;;
+  *) echo "Kullanım: $0 baslat|baslat-http|guncelle|log|durum|compose ...|kur|kod|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]" >&2; exit 1 ;;
 esac

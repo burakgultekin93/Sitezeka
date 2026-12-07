@@ -111,7 +111,7 @@ export function KayitFormu({ plan, donem }: { plan?: string; donem?: string }) {
         <Hata k="kvkkOnay" />
         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
           <input type="checkbox" checked={kosul} onChange={(e) => setKosul(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]" data-testid="kosul-onay" {...gecersiz("kosulOnay")} />
-          <span><Link href="/yasal/kullanim-kosullari" target="_blank" className="font-medium text-primary underline">Kullanım koşullarını</Link> okudum, kabul ediyorum.</span>
+          <span><Link href="/yasal/kullanim-kosullari" target="_blank" className="font-medium text-primary underline">Kullanım koşullarını</Link> ve <Link href="/yasal/mesafeli-satis" target="_blank" className="font-medium text-primary underline">mesafeli satış ve ön bilgilendirme metnini</Link> okudum, kabul ediyorum.</span>
         </label>
         <Hata k="kosulOnay" />
       </div>

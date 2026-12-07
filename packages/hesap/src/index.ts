@@ -11,3 +11,4 @@ export * from "./sayac";
 export * from "./hukuk";
 export * from "./ileri-tarihli";
 export * from "./fiyat";
+export * from "./indirim";

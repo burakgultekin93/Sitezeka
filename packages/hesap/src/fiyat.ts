@@ -48,3 +48,9 @@ export function fiyatHesapla(daire: number, satir: FiyatSatiri, donem: "AYLIK" |
   const aylik = donem === "YILLIK" ? yuvarla(new Decimal(toplamKurus).div(12)) : toplamKurus;
   return { toplamKurus, tabanUygulandi, aylikEsdegerKurus: aylik, daireBasiAylikKurus: n === 0 ? 0 : yuvarla(new Decimal(aylik).div(n)) };
 }
+
+/** KDV (kuruş Int, ROUND_HALF_UP kuruşa). Oran yüzde (örn. 20). Fiyat tutarı KDV hariçtir; KDV dahil = hariç + kdv. */
+export function kdvHesapla(kdvHaricKurus: number, oranYuzde: number): { kdvKurus: number; kdvDahilKurus: number } {
+  const kdv = new Decimal(kdvHaricKurus).times(oranYuzde).div(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
+  return { kdvKurus: kdv, kdvDahilKurus: kdvHaricKurus + kdv };
+}

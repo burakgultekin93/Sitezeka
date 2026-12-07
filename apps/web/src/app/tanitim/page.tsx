@@ -292,7 +292,7 @@ export default async function TanitimSayfasi() {
             <p className="font-semibold text-white">Ürün</p>
             <ul className="mt-2 grid gap-1">{[["#ozellikler", "Özellikler"], ["#nasil", "Nasıl çalışır"], ["#fiyat", "Fiyat"], ["#sss", "SSS"]].map(([h, e]) => <li key={h}><a className="inline-flex min-h-9 items-center hover:text-white" href={h}>{e}</a></li>)}</ul>
             <p className="mt-4 font-semibold text-white">Yasal</p>
-            <ul className="mt-2 grid gap-1">{[["/yasal/kullanim-kosullari", "Kullanım koşulları"], ["/yasal/kvkk", "KVKK aydınlatma metni"], ["/yasal/cerez", "Çerez politikası"]].map(([h, e]) => <li key={h}><a className="inline-flex min-h-9 items-center hover:text-white" href={h}>{e}</a></li>)}</ul>
+            <ul className="mt-2 grid gap-1">{[["/yasal/kullanim-kosullari", "Kullanım koşulları"], ["/yasal/kvkk", "KVKK aydınlatma metni"], ["/yasal/cerez", "Çerez politikası"], ["/yasal/mesafeli-satis", "Mesafeli satış ve ön bilgilendirme"]].map(([h, e]) => <li key={h}><a className="inline-flex min-h-9 items-center hover:text-white" href={h}>{e}</a></li>)}</ul>
           </nav>
           <div>
             <p className="font-semibold text-white">İletişim</p>

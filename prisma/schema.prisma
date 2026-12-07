@@ -151,6 +151,7 @@ model Site {
   siteIban        String?
   siteIbanSahibi  String?    // hesap sahibi unvanı (site/yönetim kuruluna ait olmalı)
   abonelik        Abonelik?
+  siteIndirimleri SiteIndirim[]
   odemeKayitlari  OdemeKaydi[]
   faturaBilgisi   FaturaBilgisi?
 
@@ -1544,6 +1545,7 @@ model Abonelik {
   donemBaslangic       DateTime?
   donemBitis           DateTime?
   daireSayisiFiyatlanan Int?
+  faturaDaireSayisi    Int?           // B7: platform geçersiz kılması; null = gerçek daire sayısı. Daire kayıtlarına DOKUNMAZ.
   fiyatKilidiJson      String?
   notPlatform          String?
   olusturma            DateTime       @default(now())
@@ -1606,8 +1608,35 @@ model PlatformIzi {
   eylem              String
   hedefSiteId        String?
   neden              String?
+  onceki             String?  // B7: JSON, eski değer
+  sonraki            String?  // B7: JSON, yeni değer
 
   @@index([zaman])
+}
+
+enum SiteIndirimTuru {
+  YUZDE
+  SABIT
+}
+
+/// B7: siteye özel abonelik indirimi (yalnız platform yöneticisi). Silinmez; kaldırma = pasifleştirme.
+/// Aynı anda tek aktif: aktifSiteId aktifken siteId'ye eşit, pasifken null (UNIQUE -> ikinci aktif DB'de reddedilir).
+model SiteIndirim {
+  id           String          @id @default(cuid())
+  siteId       String
+  site         Site            @relation(fields: [siteId], references: [id])
+  aktifSiteId  String?         @unique
+  tur          SiteIndirimTuru
+  yuzdeBp      Int?            // YUZDE: baz puan (%12,5 = 1250); 1..10000
+  sabitKurus   Int?            // SABIT: dönem tutarından düşülen kuruş
+  bitis        DateTime?       // dahil; null = süresiz
+  aciklama     String
+  olusturma    DateTime        @default(now())
+  olusturanId  String
+  pasifTarihi  DateTime?
+  pasifNedeni  String?
+
+  @@index([siteId, olusturma])
 }
 
 /// Platform/ziyaretçi tablosu (siteId'siz: kayıt anında site yok). Hız sınırı + kilit sayacı; DB'de (yeniden başlatmada sıfırlanmaz).
