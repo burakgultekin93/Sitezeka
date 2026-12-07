@@ -8,16 +8,17 @@ import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { SayacEkrani } from "@/components/sayac/sayac-ekrani";
 import { SayacTanimEkrani } from "@/components/sayac/sayac-tanim-ekrani";
 import { SayacKullanimAnahtari } from "@/components/sayac/sayac-kullanim-anahtari";
+import { bugun } from "@/lib/bugun";
+import { donemGecerli, sayacDonemleri } from "@/lib/sayac-donem";
+import { okumaDonemleri } from "@/lib/veri/sayac";
 import { sayacDagitimlar, sayacOkumalar, sayacTanimListe } from "@/lib/veri/sayac-actions";
 
 export const dynamic = "force-dynamic";
 
-const DONEMLER = ["2026-10", "2026-11", "2026-12"];
-const CANLI_DONEM = "2026-12";
-
 export default async function Sayfa({ searchParams }: { searchParams: Promise<{ donem?: string; sekme?: string }> }) {
   const q = await searchParams;
-  const donem = q.donem && DONEMLER.includes(q.donem) ? q.donem : CANLI_DONEM;
+  const { donemler: DONEMLER, canli: CANLI_DONEM } = sayacDonemleri(bugun(), demoModuAcik(), await okumaDonemleri());
+  const donem = donemGecerli(q.donem) && DONEMLER.includes(q.donem) ? q.donem : CANLI_DONEM;
   const site = await siteGetir();
   const b = birimEtiketi(site);
   const yazabilir = (await izinMesaji("borclandir")) === null;

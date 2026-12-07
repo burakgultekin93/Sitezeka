@@ -22,7 +22,7 @@ export function tl(kurus: number): string {
   return `${neg ? "-" : ""}${tam},${String(m % 100).padStart(2, "0")} TL`;
 }
 
-/** Açıklamadaki daire kodlarını bulur: A-5, A5, A 5, "A BLOK 5", "BLOK A DAIRE 5". Yalnızca bağlamda var olanlar. */
+/** Açıklamadaki daire kodlarını bulur: A-5, A5, A 5, "A BLOK 5", "BLOK A DAIRE 5", "1-4", "1/4", "no 4", "bölüm 4", "dükkan 4". Yalnızca bağlamda var olanlar. */
 export function daireKodlariBul(aciklama: string, daireler: DaireBilgi[]): string[] {
   const n = normalize(aciklama);
   const var_ = new Set(daireler.map((d) => d.kod));
@@ -37,6 +37,16 @@ export function daireKodlariBul(aciklama: string, daireler: DaireBilgi[]): strin
     /BLOK\s*-?\s*([A-Z])\s*-?\s*(?:DAIRE|NO|D)?\s*-?\s*(\d{1,2})(?![0-9])/g,
   ];
   for (const re of desenler) for (const m of n.matchAll(re)) ekle(m[1]!, m[2]!);
+
+  // Sayısal blok/bölüm: "1-4", "1/4", "1 / 4" (blok 1, bölüm 4). Ham metin üzerinde; tarih/dönem/tutar parçaları (12-11-2026, 2026-11, 1.234,56) sayılmaz.
+  const ham = aciklama.normalize("NFC").toUpperCase();
+  for (const m of ham.matchAll(/(?<![0-9.,/:-])(\d{1,3})\s*[-/]\s*(\d{1,3})(?![0-9]|[-/.,:]\d)/g)) ekle(m[1]!.replace(/^0+(?=\d)/, ""), m[2]!);
+
+  // Etiketli bölüm no: "no 4", "bölüm 4", "dükkan 4", "daire 4", "işyeri 4". Blok verilmediği için yalnız tek bir bölüm bu numaraya sahipse (belirsizlik yoksa) eşleşir.
+  for (const m of n.matchAll(/(?<![A-Z0-9])(?:NO|NUMARA|BOLUM|BOLUMU|DUKKAN|DUKKANI|DAIRE|DAIRESI|ISYERI|ISYERI NO)\s*-?\s*(\d{1,3})(?![0-9-])/g)) {
+    const adaylar = daireler.filter((d) => Number(d.no) === Number(m[1]));
+    if (adaylar.length === 1) bulunan.add(adaylar[0]!.kod);
+  }
   return [...bulunan];
 }
 

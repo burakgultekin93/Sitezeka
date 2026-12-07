@@ -14,6 +14,7 @@ import { ListeCubugu, Sayfalama } from "@/components/liste/liste-cubugu";
 import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
 import { kurusToplam } from "@sitezeka/hesap";
 import { ara, listeDurumu, sayfala } from "@/lib/liste";
+import { izinMesaji } from "@/lib/yetki";
 import { Building2, Tag } from "lucide-react";
 
 
@@ -36,6 +37,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
   const sayfa = sayfala(aranan, ld);
   const korunan = { blok: secili, yas: yasSecili?.kod, durum: gecikmisSecili ? "gecikmis" : undefined, q: ld.q || undefined, adet: sp.adet };
 
+  const onizlemeYetkili = (await izinMesaji("okuma.mali")) === null; // SK-1: salt okunur sakin önizlemesi yalnız yetkili rolde
   const hukuk = await daireHukukDurumuGetir();
   const icrada = new Set(hukuk.ok ? Object.entries(hukuk.durumlar).filter(([, v]) => v.asama === "ICRADA").map(([k]) => k) : []);
 
@@ -116,9 +118,11 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
                     <LinkButton href={`/bakiye/${d.id}`} variant="ghost" size="sm" aria-label={`${d.id} bakiyesini aç`}>
                       Bakiye
                     </LinkButton>
-                    <a href={`/sakin/${d.id}`} target="_blank" rel="noopener noreferrer" className="block px-3 py-1 text-xs font-medium text-primary underline-offset-2 hover:underline" aria-label={`${d.id} dairesini sakin gözüyle aç (yeni sekme)`}>
-                      Sakin gözüyle
-                    </a>
+                    {onizlemeYetkili && (
+                      <a href={`/sakin/${encodeURIComponent(d.id)}?onizleme=1`} target="_blank" rel="noopener noreferrer" className="block px-3 py-1 text-xs font-medium text-primary underline-offset-2 hover:underline" aria-label={`${d.id} dairesini sakin gözüyle aç (yeni sekme)`}>
+                        Sakin gözüyle
+                      </a>
+                    )}
                   </TD>
                 </TR>
               ))}

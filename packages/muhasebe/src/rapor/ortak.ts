@@ -58,6 +58,8 @@ export interface RaporBaglam {
   uzlastirmaFisleri?: Fis[];
   /** GIDER_TAHAKKUK fiş id → ödenen kuruş (GiderOdeme tablosundan). Yoksa belgeNo+firma eşleşmesi. */
   giderOdenen?: Record<string, number>;
+  /** GD-1 hazırlığı: gider hesap kodu -> ana grup / alt grup (gelir-gider tablosunda kırılım sütunları). Yoksa kırılım görünmez. */
+  giderGrupHaritasi?: Record<string, { grup: string; altGrup?: string }>;
 }
 
 export const RAPOR_TASLAK_NOTU =

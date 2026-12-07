@@ -3,6 +3,7 @@
 // Kalorimetre/ısı pay ölçer oranı VARSAYILANSIZ ayar (SiteAyar.sayacOrtakYuzde; DOĞRULANMADI): oran verilmeden/ayarlanmadan dağıtım uygulanamaz.
 import { HesapHatasi, milliOkuma, okumaDegeri, okumaMilli, sapmaKontrol, sayacDagit, type OrtakAnahtar, type SapmaSonuc, type SayacPay } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
+import { daireKodu } from "@/lib/daire-kod";
 import {
   borclandirmaGeriAl, borclandirmaOnizle, borclandirmaUygula, BorclandirmaHatasi, type BorclandirmaGirdi, type GeriAlSonuc, type Onizleme, type SorumluSecim, type UygulaSonuc,
 } from "./borclandirma";
@@ -48,7 +49,7 @@ export interface OkumaListesi {
 }
 
 const fmt3 = (milli: number) => milliOkuma(milli).toFixed(3);
-const kodOf = (d: { no: string; blok: { ad: string } }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const kodOf = (d: { no: string; blok: { ad: string } }) => daireKodu(d.blok.ad, d.no);
 const siraAnahtari = (k: string): [string, number] => [k.split("-")[0]!, Number(k.split("-")[1])];
 
 async function sayaclarVeOkumalar(siteId: string, tur: SayacTuruKodu) {
@@ -354,4 +355,11 @@ export async function dagitimGeriAl(dagitimId: string, gerekce: string, bugun: s
   await db.sayacDagitim.update({ where: { id: d.id }, data: { durum: "GERI_ALINDI" } });
   await db.denetimIzi.create({ data: { siteId: site.id, tablo: "SayacDagitim", kayitId: d.id, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "UYGULANDI" }), sonraki: JSON.stringify({ durum: "GERI_ALINDI" }), neden: gerekce } });
   return { dagitimId: d.id, geriAl: sonuc };
+}
+
+/** Okuması kayıtlı dönemler (YYYY-AA), eskiden yeniye. Dönem sekmeleri bunları da gösterir. */
+export async function okumaDonemleri(): Promise<string[]> {
+  const siteId = (await siteGetir()).id;
+  const r = await db.sayacOkuma.findMany({ where: { siteId }, distinct: ["donem"], select: { donem: true } });
+  return r.map((x) => x.donem).sort();
 }

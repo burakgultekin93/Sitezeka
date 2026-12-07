@@ -3,6 +3,7 @@
 // Okuma değerleri x1000 Int (hesap paketindeki okumaDegeri/okumaMilli).
 import { HesapHatasi, milliOkuma, okumaDegeri, okumaMilli } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
+import { daireKodu } from "@/lib/daire-kod";
 import { denetimKullanicisi } from "@/lib/oturum";
 import { siteGetir } from "./daireler";
 import { dosyaOku } from "./aktarim";
@@ -49,7 +50,7 @@ export function baslangicMilli(s: unknown): number {
   }
 }
 
-const kodOf = (d: { no: string; blok: { ad: string } }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const kodOf = (d: { no: string; blok: { ad: string } }) => daireKodu(d.blok.ad, d.no);
 const siraAnahtari = (k: string): [string, number] => { const [a = "", b = "0"] = k.split("-"); return [a, Number(b) || 0]; };
 const sirala = <T extends { bolum: string }>(l: T[]) => l.sort((a, b) => {
   if (a.bolum === OZEL) return b.bolum === OZEL ? 0 : 1;
