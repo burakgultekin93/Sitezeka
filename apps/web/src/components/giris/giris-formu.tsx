@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { kodDogrulaAction, kodGonderAction } from "@/lib/oturum-actions";
 
-export function GirisFormu({ git, demoKullanicilar }: { git?: string; demoKullanicilar: { ad: string; telefon: string; not?: string }[] }) {
+export function GirisFormu({ git, demoKullanicilar, smsAktif = true }: { git?: string; smsAktif?: boolean; demoKullanicilar: { ad: string; telefon: string; not?: string }[] }) {
   const router = useRouter();
   const [telefon, setTelefon] = React.useState("");
   const [kod, setKod] = React.useState("");
@@ -41,6 +41,7 @@ export function GirisFormu({ git, demoKullanicilar }: { git?: string; demoKullan
               <label className="text-sm font-medium" htmlFor="telefon">Telefon numaranız</label>
               <Input id="telefon" inputMode="tel" autoComplete="tel" placeholder="0555 000 00 01" value={telefon} onChange={(e) => setTelefon(e.target.value)} className="h-12 text-base" />
             </div>
+            {!smsAktif && demoKullanicilar.length === 0 && <p className="text-sm text-muted-foreground" data-testid="kod-yonetici-not">Giriş kodunu site yöneticinizden alın.</p>}
             <Button type="submit" className="h-12 w-full text-base" disabled={bekliyor || !telefon.trim()}>Kod gönder</Button>
             {demoKullanicilar.length > 0 && (
               <div className="border-t border-border pt-4">

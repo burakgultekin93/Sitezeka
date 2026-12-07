@@ -53,10 +53,13 @@ test("KY-F yönetici: kullanıcı ekler, izin kapatır (özel rozet, kilitli izi
   await page.getByTestId("ku-eposta").fill("sahte.personel@ornek.test");
   await page.getByTestId("ku-rol").selectOption("KULLANICI");
   await expect(page.getByTestId("paket-onizleme")).toContainText("Düzeltme talep et");
+  // SMS-0: SMS_AKTIF kapalıyken geçici şifre zorunlu; kayıt sonrası "Giriş bilgilerini paylaş" kartı
   await page.getByTestId("ku-kaydet").click();
-  await expect(page.getByTestId("davet-sonuc")).toBeVisible();
-  await expect(page.getByTestId("davet-kodu")).toContainText("giriş ekranında");
-  await page.getByRole("button", { name: "Tamam" }).click();
+  await expect(page.getByTestId("ku-hata")).toContainText("Geçici şifre");
+  await page.getByTestId("ku-gecici-sifre").fill("Gecici-Ky-2026x");
+  await page.getByTestId("ku-kaydet").click();
+  await expect(page.getByTestId("paylas-karti")).toBeVisible();
+  await page.getByTestId("paylas-kapat").click();
 
   // yeni kullanıcı seçili: izinler
   const detay = page.getByTestId("kullanici-detay");

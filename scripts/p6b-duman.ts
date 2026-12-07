@@ -163,7 +163,7 @@ async function main() {
   const eskiYon = await db.kullanici.findFirstOrThrow({ where: { roller: { some: { siteId, rol: "YONETICI" } } } });
   yonetici();
   red(await KA.kullaniciRolAta(eskiYon.id, "KULLANICI"), /en az bir aktif yönetici/, "tek yöneticiyi düşürme");
-  const ek = ok(await KA.kullaniciEkle({ ad: "Sahte İkinci Yönetici", telefon: "05550000777", rol: "YONETICI" }), "2. yönetici ekle");
+  const ek = ok(await KA.kullaniciEkle({ ad: "Sahte İkinci Yönetici", telefon: "05550000777", rol: "YONETICI", geciciSifre: "Gecici-Duman-2026" }), "2. yönetici ekle");
   assert.deepEqual(ek.kullanici.roller, ["YONETICI"]);
   const rolKaydi = await db.kullaniciRol.findMany({ where: { kullaniciId: ek.kullanici.id } });
   assert.deepEqual(rolKaydi.map((r) => [r.siteId, r.rol]), [[siteId, "YONETICI"]], "rol yalnız Kalevar'a bağlı");

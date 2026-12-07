@@ -185,9 +185,9 @@ async function main() {
     const m = l.find((k) => k.id === mehmet.id)!;
     assert.deepEqual(m.ozelIzinler, [{ izin: "tahsilat.gir", islem: "KALDIR" }], "özel rozeti");
     assert.ok(!m.etkinIzinler.includes("tahsilat.gir"));
-    const ekle = ok(await KA.kullaniciEkle({ ad: "Sahte Kullanıcı", telefon: "0555 000 00 95", eposta: "sahte.kullanici@ornek.test", rol: "KULLANICI" }), "ekle");
+    const ekle = ok(await KA.kullaniciEkle({ ad: "Sahte Kullanıcı", telefon: "0555 000 00 95", eposta: "sahte.kullanici@ornek.test", rol: "KULLANICI", geciciSifre: "Gecici-Duman-2026" }), "ekle");
     assert.ok(ekle.kullanici.etkinIzinler.includes("talep.olustur"));
-    red(await KA.kullaniciEkle({ ad: "Aynı Telefon", telefon: "05550000095", rol: "KULLANICI" }), /zaten kayıtlı/, "mükerrer telefon");
+    red(await KA.kullaniciEkle({ ad: "Aynı Telefon", telefon: "05550000095", rol: "KULLANICI", geciciSifre: "Gecici-Duman-2026" }), /zaten kayıtlı/, "mükerrer telefon");
     // P6-B: YONETICI artık atanabilir (ayrıntı scripts/p6b-duman.ts); SAKIN yalnız davet akışıyla eklenir.
     red(await KA.kullaniciEkle({ ad: "Sakin X", telefon: "05550000096", rol: "SAKIN" }), /atanamaz/, "SAKIN buradan atanamaz");
     red(await KA.kullaniciEkle({ ad: "X", telefon: "123", rol: "KULLANICI" }), /geçersiz|2-100/, "geçersiz girdi");

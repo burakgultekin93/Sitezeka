@@ -6,6 +6,7 @@ import { IZINLER, IZIN_ACIKLAMA, ROL_PAKETI, YALNIZ_YONETICI, etkinIzinler, pake
 import type { Rol } from "@/lib/oturum-imza";
 import { telefonMaskeleDavet } from "./sakin-davet";
 import { epostaNormallestir } from "@/lib/dogrulama";
+import { smsAktif } from "@/lib/sms-durum";
 import { sifreKuraliHatasi, sifreOzetle } from "@/lib/sifre";
 
 export class KullaniciHatasi extends Error {}
@@ -87,6 +88,7 @@ export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: s
   if (mevcut) throw new KullaniciHatasi("Bu telefon zaten kayıtlı bir kullanıcıya ait.");
   if (sifreGirdi.girisEposta && (await db.kullanici.findUnique({ where: { girisEposta: sifreGirdi.girisEposta }, select: { id: true } }))) throw new KullaniciHatasi("Bu giriş e-postası başka bir kullanıcıya ait.");
   const ozet = sifreGirdi.geciciSifre ? await sifreOzetle(sifreGirdi.geciciSifre) : null;
+  if (!smsAktif() && !(g.geciciSifre ?? "")) throw new KullaniciHatasi("Geçici şifre yazın: SMS henüz bağlı değil, kişi geçici şifreyle girecek (en az 8 karakter, harf ve rakam).");
   const u = await db.$transaction(async (tx) => {
     const k = await tx.kullanici.create({ data: { telefon: tel, ad, eposta: eposta || null, ...(sifreGirdi.girisEposta ? { girisEposta: sifreGirdi.girisEposta } : {}), ...(ozet ? { sifreOzeti: ozet.ozet, sifreTuzu: ozet.tuz, sifreDegistirmeli: true } : {}) } });
     await tx.kullaniciRol.create({ data: { kullaniciId: k.id, siteId, rol: g.rol } });
@@ -102,7 +104,7 @@ export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: s
 function girisBilgisiDogrula(girisEposta?: string, geciciSifre?: string): { girisEposta: string | null; geciciSifre: string | null } {
   const ge = (girisEposta ?? "").trim();
   let e: string | null = null;
-  if (ge) { e = epostaNormallestir(ge); if (!e) throw new KullaniciHatasi("Giriş e-postası geçersiz."); }
+  if (ge) { e = epostaNormallestir(ge); if (!e) throw new KullaniciHatasi("Giriş e-postası geçersiz; örnek: ad@ornek.com. İsterseniz boş bırakın, kişi telefonuyla girer."); }
   const sf = geciciSifre ?? "";
   if (sf) { const h = sifreKuraliHatasi(sf, 8); if (h) throw new KullaniciHatasi(h); }
   return { girisEposta: e, geciciSifre: sf || null };

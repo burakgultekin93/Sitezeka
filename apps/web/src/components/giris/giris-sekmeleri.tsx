@@ -7,7 +7,7 @@ import { EpostaGirisFormu } from "./eposta-giris-formu";
 
 type Demo = { ad: string; telefon: string; not?: string };
 
-export function GirisSekmeleri({ git, demoKullanicilar, baslangic = "telefon" }: { git?: string; demoKullanicilar: Demo[]; baslangic?: "telefon" | "eposta" }) {
+export function GirisSekmeleri({ git, demoKullanicilar, baslangic = "telefon", smsAktif = true }: { git?: string; demoKullanicilar: Demo[]; baslangic?: "telefon" | "eposta"; smsAktif?: boolean }) {
   const [sekme, setSekme] = React.useState<"telefon" | "eposta">(baslangic);
   const SEKMELER = [["telefon", "Telefon ile giriş"], ["eposta", "Şifre ile giriş"]] as const;
   return (
@@ -19,7 +19,7 @@ export function GirisSekmeleri({ git, demoKullanicilar, baslangic = "telefon" }:
         ))}
       </div>
       <div role="tabpanel" id={`panel-${sekme}`} aria-labelledby={`sekme-${sekme}`}>
-        {sekme === "telefon" ? <GirisFormu git={git} demoKullanicilar={demoKullanicilar} /> : <div className="rounded-xl border border-border bg-card p-5"><EpostaGirisFormu git={git} /></div>}
+        {sekme === "telefon" ? <GirisFormu git={git} demoKullanicilar={demoKullanicilar} smsAktif={smsAktif} /> : <div className="rounded-xl border border-border bg-card p-5"><EpostaGirisFormu git={git} /></div>}
       </div>
     </div>
   );

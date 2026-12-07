@@ -41,8 +41,8 @@ test("yönetici personeli giriş e-postası + geçici şifreyle ekler", async ({
   await expect(page.getByTestId("ku-hata")).toContainText("en az 8");
   await page.getByTestId("ku-gecici-sifre").fill(GECICI);
   await page.getByTestId("ku-kaydet").click();
-  await expect(page.getByTestId("davet-sonuc")).toBeVisible();
-  await page.getByRole("button", { name: "Tamam" }).click();
+  await expect(page.getByTestId("paylas-karti")).toBeVisible();
+  await page.getByTestId("paylas-kapat").click();
   const satir = page.locator(`[data-testid="kullanici-satir"][data-ad="${AD}"]`);
   await satir.click();
   await expect(page.getByTestId("sifre-durum")).toContainText("ilk girişte değiştirecek");
