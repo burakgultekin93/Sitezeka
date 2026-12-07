@@ -60,7 +60,7 @@ export async function takvimVeri(): Promise<TakvimVeri> {
     sonAy: SON_AY,
     olaylar: liste.olaylar,
     eksikler, gecmisEksikler,
-    ozet: { baslik: buAy?.baslik ?? `${BUGUN.slice(0, 7)}: 0 eksik`, eksik: buAy?.eksik ?? 0, kategoriBazli: buAy?.kategoriBazli ?? {} },
+    ozet: { baslik: buAy?.baslik ?? "Bu ay eksik yok", eksik: buAy?.eksik ?? 0, kategoriBazli: buAy?.kategoriBazli ?? {} },
     yukumlulukler, sablonlar,
     demoMode: demoModuAcik(),
   };

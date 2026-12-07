@@ -19,7 +19,7 @@ const ozetSayi = async (page: Page) => Number(((await page.getByTestId("eksik-oz
 
 test("takvim: demo verisinde Kasım 2026 tam 4 eksik (Bakım 3, Fatura 1)", async ({ page }) => {
   await sifirla(page);
-  await expect(page.getByTestId("eksik-ozet")).toHaveText("Kasım 2026: 4 eksik");
+  await expect(page.getByTestId("eksik-ozet")).toHaveText("4 eksik iş");
   await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Bakım 3");
   await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Fatura 1");
 });
@@ -39,13 +39,13 @@ test("takvim: N eksik -> yapıldı -> N-1 (panel N-1) -> sıfırla -> N", async 
   await page.getByLabel(/Belge adı/).fill("asansor-bakim-kasim.pdf");
   await page.getByLabel(/^Not/).fill("Firma geldi");
   await page.getByRole("button", { name: "Kaydet" }).click();
-  await expect(page.getByTestId("eksik-ozet")).toHaveText(`Kasım 2026: ${n - 1} eksik`);
+  await expect(page.getByTestId("eksik-ozet")).toHaveText(`${n - 1} eksik iş`);
   await expect(page.getByTestId("eksik-listesi").getByTestId("eksik-kart")).toHaveCount(n - 1);
   expect(await panelSayi(page)).toBe(String(n - 1));
 
   await page.goto("/takvim");
   await page.getByRole("button", { name: "Demo verisini sıfırla" }).click();
-  await expect(page.getByTestId("eksik-ozet")).toHaveText(`Kasım 2026: ${n} eksik`);
+  await expect(page.getByTestId("eksik-ozet")).toHaveText(`${n} eksik iş`);
   expect(await panelSayi(page)).toBe(String(n));
 });
 

@@ -219,7 +219,7 @@ test("G-35 demo provası", async ({ page }) => {
     await page.goto("/takvim"); await sayfaTeslim(page);
     await sifirlaTikla(page);
     await expect(page.getByRole("status").filter({ hasText: /sıfırlandı|yoktu/ })).toBeVisible();
-    await expect(page.getByTestId("eksik-ozet")).toHaveText("Kasım 2026: 4 eksik");
+    await expect(page.getByTestId("eksik-ozet")).toHaveText("4 eksik iş");
     await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Bakım 3");
     await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Fatura 1");
     await gorselKontrol(page, "12");

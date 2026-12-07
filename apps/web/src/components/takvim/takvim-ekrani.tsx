@@ -2,14 +2,14 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
-import { AlertCircle, CalendarCheck, CheckCircle2, Lightbulb, RotateCcw } from "lucide-react";
+import { AlertCircle, CalendarCheck, CheckCircle2, Lightbulb, Plus, RotateCcw } from "lucide-react";
 import type { OlayDurumu } from "@sitezeka/takvim";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs } from "@/components/ui/tabs";
 import { takvimDemoSifirla } from "@/app/(yonetici)/takvim/actions";
-import { tarihBicim } from "@/lib/format";
+import { ayBicim, tarihBicim } from "@/lib/format";
 import type { TakvimVeri } from "@/lib/veri/takvim-tipler";
 import { AyGorunumu } from "./ay-gorunumu";
 import { DurumRozet, KATEGORI_ADI } from "./durum";
@@ -69,6 +69,7 @@ export function TakvimEkrani({ veri }: { veri: TakvimVeri }) {
   }
 
   const kat = Object.entries(veri.ozet.kategoriBazli) as [keyof typeof KATEGORI_ADI, number][];
+  const yok = veri.yukumlulukler.length === 0;
   const bos = veri.ozet.eksik === 0 && veri.eksikler.length === 0;
   const kart = (o: OlayDurumu) => {
     const id = o.yukumlulukId + o.donem;
@@ -95,9 +96,12 @@ export function TakvimEkrani({ veri }: { veri: TakvimVeri }) {
         <div className="grid gap-8">
           <section aria-label="Bu ay eksikler">
             <Card className={`p-5 sm:p-6 ${bos ? "border-success/30 bg-success-soft" : ""}`}>
-              <p className="text-3xl font-semibold tracking-tight sm:text-4xl" data-testid="eksik-ozet">{veri.ozet.baslik}</p>
+              <p className="text-sm font-medium text-muted-foreground" data-testid="eksik-ay">{ayBicim(veri.bugun)}</p>
+              <p className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl" data-testid="eksik-ozet">
+                {bos ? "Bu ay eksik yok" : `${veri.ozet.eksik} eksik iş`}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {bos ? "Harika, bu ay unutulan bir iş yok." : "Vadesi geçmiş ve yapıldı olarak işaretlenmemiş işler."}
+                {bos ? (yok ? "Takip edilen bir iş henüz yok." : "Harika, bu ay unutulan bir iş yok.") : "Vadesi geçmiş ve yapıldı olarak işaretlenmemiş işler."}
               </p>
               {kat.length > 0 && (
                 <ul className="mt-4 flex flex-wrap gap-2" aria-label="Kategoriye göre eksikler">
@@ -109,8 +113,12 @@ export function TakvimEkrani({ veri }: { veri: TakvimVeri }) {
             {bos ? (
               <div className="mt-4 flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-12 text-center">
                 <span className="grid size-14 place-items-center rounded-full bg-success-soft text-success-text"><CalendarCheck className="size-7" aria-hidden /></span>
-                <h2 className="text-lg font-semibold">Eksik iş yok</h2>
-                <p className="max-w-md text-sm text-muted-foreground">Tüm bakım, fatura ve kontroller yapıldı olarak görünüyor.</p>
+                <h2 className="text-lg font-semibold">{yok ? "Henüz takip edilen iş yok" : "Eksik iş yok"}</h2>
+                <p className="max-w-md text-sm text-muted-foreground">
+                  {yok ? "Asansör bakımı, fatura, maaş gibi tekrar eden işleri ekleyin. Yükümlülükleriniz eklendikçe eksikler burada görünür."
+                    : "Tüm bakım, fatura ve kontroller yapıldı olarak görünüyor."}
+                </p>
+                {yok && <Button className="mt-2" onClick={() => setSekme("yukumluluk")} data-testid="yukumluluk-ekle-yonlendir"><Plus /> Yükümlülük ekle</Button>}
               </div>
             ) : (
               <div className="mt-4 grid gap-3" data-testid="eksik-listesi">
