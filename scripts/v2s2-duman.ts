@@ -206,7 +206,7 @@ async function main() {
 
   adim("4b) Personel carisi + yeni gider (335)");
   const gruplar = ok(await giderGruplari(), "gruplar").gruplar;
-  const pGrup = gruplar.find((g) => g.ad === "Personel")!;
+  const pGrup = gruplar.find((g) => g.kod === "PERSONEL.MAAS")!;
   const pers = ok(await tedarikciEkle({ ad: "DEMO PERSONEL - Kapıcı (sahte)", tur: "PERSONEL", giderGrubuId: pGrup.id }), "personel ekle").tedarikci;
   hata(await tedarikciEkle({ ad: "demo personel - kapıcı (sahte)", tur: "PERSONEL" }), "aynı ad", "zaten kayıtlı");
   const maas = ok(await giderKaydet({ tedarikciId: pers.id, giderGrubuId: pGrup.id, tutarKurus: 2_500_000, tarih: "2026-11-25", vade: "2026-12-05", belgeNo: "MAAS-2026-11", aciklama: "Kasım maaşı (duman)" }), "maaş gideri").sonuc;

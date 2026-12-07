@@ -947,9 +947,18 @@ model GiderGrubu {
   ad        String
   hesapKod  String // 7xx
   kalemKodu KalemKodu?
+  // GD-1: iki seviyeli ağaç. ustGrupId null = ANA grup; dolu = ALT grup. Gider/tedarikçi/fatura her zaman ALT grubu seçer.
+  kod       String? // sabit anahtar (varsayılan ağaç; özel gruplarda null). Fatura türü eşlemesi buna bağlı
+  ustGrupId String?
+  ustGrup   GiderGrubu?  @relation("GiderGrubuAgac", fields: [ustGrupId], references: [id])
+  altGruplar GiderGrubu[] @relation("GiderGrubuAgac")
+  sira      Int        @default(0)
+  aktif     Boolean    @default(true) // silme yok; pasif grup yeni girişte seçilmez, eski kayıtlar görünür kalır
 
   @@unique([siteId, ad])
+  @@unique([siteId, kod])
   @@index([siteId])
+  @@index([ustGrupId])
 }
 
 model Tedarikci {

@@ -3,7 +3,7 @@
 // Gider / tedarikçi / ödenecekler server action'ları (V2-S2). { ok, ... } | { ok: false, hata }.
 import { sar, sarY, type Sonuc } from "./finans-ortak";
 import {
-  faturaDagitimiFisle as faturaCekirdek, giderGruplari as gruplarCekirdek, giderGrubuEkle as grupEkleCekirdek, giderKaydet as kaydetCekirdek, giderOde as odeCekirdek,
+  faturaDagitimiFisle as faturaCekirdek, giderGruplari as gruplarCekirdek, giderGrubuAdlandir as adlandirCekirdek, giderGrubuDurum as durumCekirdek, giderGrubuEkle as grupEkleCekirdek, giderKaydet as kaydetCekirdek, giderOde as odeCekirdek,
   giderOdemeIptal as odemeIptalCekirdek, odenecekler as odenecekCekirdek, tedarikciEkle as ekleCekirdek, tedarikciler as tedarikcilerCekirdek,
   type FaturaFisSonuc, type GiderGirdi, type GiderGrubuOzet, type GiderOdeGirdi, type GiderOdeSonuc, type GiderSonuc, type OdenecekFiltre,
   type OdenecekListesi, type TedarikciOzet,
@@ -15,8 +15,14 @@ export async function tedarikciler(): Promise<Sonuc<{ tedarikciler: TedarikciOze
 export async function giderGruplari(): Promise<Sonuc<{ gruplar: GiderGrubuOzet[] }>> {
   return sar("giderGruplari", async () => ({ gruplar: await gruplarCekirdek() }));
 }
-export async function giderGrubuEkle(g: { ad: string; kalemKodu?: "ELEKTRIK" | "SU" | "DOGALGAZ" | "YAKIT" | "DIGER" }): Promise<Sonuc<{ grup: GiderGrubuOzet }>> {
+export async function giderGrubuEkle(g: { ad: string; ustGrupId?: string; altAd?: string; kalemKodu?: "ELEKTRIK" | "SU" | "DOGALGAZ" | "YAKIT" | "DIGER"; hesapKod?: string }): Promise<Sonuc<{ grup: GiderGrubuOzet }>> {
   return sarY("giderGrubuEkle", () => grupEkleCekirdek(g), "gider.gir");
+}
+export async function giderGrubuAdlandir(g: { id: string; ad: string }): Promise<Sonuc<{ grup: GiderGrubuOzet }>> {
+  return sarY("giderGrubuAdlandir", () => adlandirCekirdek(g), "gider.gir");
+}
+export async function giderGrubuDurum(g: { id: string; aktif: boolean }): Promise<Sonuc<{ grup: GiderGrubuOzet }>> {
+  return sarY("giderGrubuDurum", () => durumCekirdek(g), "gider.gir");
 }
 export async function tedarikciEkle(g: { ad: string; tur: "FIRMA" | "PERSONEL"; giderGrubuId?: string; vergiNoSahte?: string; ibanSahte?: string }): Promise<Sonuc<{ tedarikci: TedarikciOzet }>> {
   return sarY("tedarikciEkle", () => ekleCekirdek(g), "gider.gir");

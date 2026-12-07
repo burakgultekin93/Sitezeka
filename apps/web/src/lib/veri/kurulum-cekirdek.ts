@@ -1,7 +1,7 @@
 // Site kurulumunun veritabanı çekirdeği: hem /kurulum sihirbazı (siteKur) hem `pnpm pilot:kur` betiği kullanır.
 // Oturum/çerez bilmez (next/headers yok): betikten de çağrılabilir. Bir transaction (tx) içinde çalıştırın.
 import type { Prisma } from "@prisma/client";
-import { VARSAYILAN_GIDER_GRUPLARI, VARSAYILAN_HESAP_PLANI, giderGrubuHesabi } from "@sitezeka/muhasebe";
+import { VARSAYILAN_HESAP_PLANI, giderAgaciSatirlari } from "@sitezeka/muhasebe";
 import { KALEM_ADI } from "@/lib/format";
 import { blokAdi, etkinBloklar, tlKurus, toplamDaire, tumunuDogrula, type KurulumGirdi } from "@/lib/veri/kurulum-tipler";
 import { VARSAYILAN_DENEME_PLANI, planlariTohumla } from "@/lib/veri/ticari-tohum";
@@ -51,8 +51,15 @@ export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGi
   await tx.siteAyar.create({ data: { siteId: site.id, sayacKullan: false } }); // varsayılanlar şemadan gelir; SY-1: yeni kurulumda sayaç kapalı (Ayarlar'dan açılır)
   await tx.kalem.createMany({ data: KURULUM_KALEMLERI.map((kod) => ({ siteId: site.id, kod, ad: KALEM_ADI[kod] ?? EK_AD[kod] ?? kod })) });
   await tx.hesap.createMany({ data: VARSAYILAN_HESAP_PLANI.map((h) => ({ siteId: site.id, kod: h.kod, ad: h.ad, tur: h.tur })) });
-  // Gider ekranı grupsuz çalışamaz (gider/tedarikçi/fatura onayı grup ister): varsayılan gruplar kurulumla gelir.
-  await tx.giderGrubu.createMany({ data: VARSAYILAN_GIDER_GRUPLARI.map((x) => ({ siteId: site.id, ad: x.ad, hesapKod: giderGrubuHesabi(x.ad), kalemKodu: x.kalem ?? null })) });
+  // Gider ekranı grupsuz çalışamaz (gider/tedarikçi/fatura onayı alt grup ister): varsayılan iki seviyeli ağaç (GD-1) kurulumla gelir.
+  {
+    const satirlar = giderAgaciSatirlari();
+    const anaId = new Map<string, string>();
+    for (const a of satirlar.filter((x) => !x.ustKod)) {
+      anaId.set(a.kod, (await tx.giderGrubu.create({ data: { siteId: site.id, ad: a.ad, hesapKod: a.hesapKod, kod: a.kod, sira: a.sira } })).id);
+    }
+    await tx.giderGrubu.createMany({ data: satirlar.filter((x) => x.ustKod).map((x) => ({ siteId: site.id, ad: x.ad, hesapKod: x.hesapKod, kalemKodu: x.kalemKodu, kod: x.kod, ustGrupId: anaId.get(x.ustKod!)!, sira: x.sira })) });
+  }
   await tx.kasaHesap.create({ data: { siteId: site.id, ad: "Nakit Kasa", tur: "KASA", hesapKod: "100", sira: 0 } });
   const grup = aidatKurus
     ? await tx.aidatGrubu.create({ data: { siteId: site.id, ad: g.aidatYontem === "sabit" ? "Sabit aidat" : "Arsa payına göre aidat (aylık toplam)", tutarKurus: aidatKurus } })

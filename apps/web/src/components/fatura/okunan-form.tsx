@@ -5,7 +5,9 @@ import { AlertTriangle } from "lucide-react";
 import type { FaturaAlani } from "@sitezeka/fatura";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { TUR_ADI, TURLER, type FaturaForm } from "@/lib/veri/fatura-tipler";
+import { GrupSecici } from "@/components/gider/grup-secici";
+import type { GiderGrubuOzet } from "@/lib/veri/gider-yonetim";
+import type { FaturaForm } from "@/lib/veri/fatura-tipler";
 
 /** packages/fatura DUSUK_GUVEN_ESIGI ile aynı (istemci paketine node:crypto girmesin diye burada). */
 const DUSUK_GUVEN_ESIGI = 80;
@@ -40,8 +42,10 @@ function Alan({ etiket, id, alan, guven, duzenlenen, children }: {
 
 const secimSinifi = "h-11 w-full rounded-lg border border-border bg-card px-3 text-sm";
 
-export function OkunanForm({ form, guven, duzenlenen, onDegis }: {
+export function OkunanForm({ form, guven, duzenlenen, onDegis, gruplar, yonet }: {
   form: FaturaForm; guven: Guven; duzenlenen: Set<FaturaAlani>; onDegis: (alan: FaturaAlani, kismi: Partial<FaturaForm>) => void;
+  /** GD-1: fatura türü = gider alt grubu (iki seviyeli seçim). */
+  gruplar: GiderGrubuOzet[]; yonet: () => void;
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -50,12 +54,11 @@ export function OkunanForm({ form, guven, duzenlenen, onDegis }: {
           <Input id="f-tedarikci" value={form.tedarikci} onChange={(e) => onDegis("tedarikci", { tedarikci: e.target.value })} />
         </Alan>
       </div>
-      <Alan etiket="Fatura türü" id="f-tur" alan="faturaTuru" guven={guven} duzenlenen={duzenlenen}>
-        <select id="f-tur" className={secimSinifi} value={form.faturaTuru} onChange={(e) => onDegis("faturaTuru", { faturaTuru: e.target.value })}>
-          <option value="">Seçin</option>
-          {TURLER.map((t) => <option key={t} value={t}>{TUR_ADI[t]}</option>)}
-        </select>
-      </Alan>
+      <div className="sm:col-span-2">
+        <Alan etiket="Fatura türü (gider grubu)" id="f-tur" alan="faturaTuru" guven={guven} duzenlenen={duzenlenen}>
+          <GrupSecici kompakt id="f-tur" gruplar={gruplar} deger={form.faturaTuru} onDegis={(id) => onDegis("faturaTuru", { faturaTuru: id })} yonet={yonet} />
+        </Alan>
+      </div>
       <Alan etiket="Tutar (₺)" id="f-tutar" alan="tutar" guven={guven} duzenlenen={duzenlenen}>
         <Input id="f-tutar" inputMode="decimal" className="text-right font-semibold tabular-nums" value={form.tutar} onChange={(e) => onDegis("tutar", { tutar: e.target.value })} />
       </Alan>

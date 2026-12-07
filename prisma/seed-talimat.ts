@@ -20,7 +20,7 @@ export async function talimatSeed(prisma: PrismaClient, siteId: string): Promise
 
   const banka = await prisma.kasaHesap.findFirstOrThrow({ where: { siteId, ad: "Banka-1 (aidat)" } });
   const kalem = await prisma.kalem.findFirstOrThrow({ where: { siteId, kod: "DIGER" } });
-  const grup = await prisma.giderGrubu.findFirstOrThrow({ where: { siteId, ad: "Personel" } });
+  const grup = await prisma.giderGrubu.findFirstOrThrow({ where: { siteId, kod: "PERSONEL.MAAS" } });
   const per = tedAd("DEMO PERSONEL — kapıcı maaşı (sahte)");
   const perCari = await prisma.cariHesap.findFirstOrThrow({ where: { siteId, tedarikciId: per.id } });
 

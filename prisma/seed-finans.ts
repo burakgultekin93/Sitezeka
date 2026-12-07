@@ -4,17 +4,12 @@ import type { PrismaClient } from "@prisma/client";
 import { bakiyeHesapla, DEMO_BUGUN, type Borc } from "../packages/hesap/src/index";
 import {
   VARSAYILAN_HESAP_PLANI, acilisFisi, borclandirmaFisi, tahsilatFisi, tazminatFarkFisi, giderTahakkukFisi, giderOdemeFisi,
-  giderGrubuHesabi, type Fis, type KasaRef,
+  giderAgaciSatirlari, ESKI_GRUP_KODU, type Fis, type KasaRef,
 } from "../packages/muhasebe/src/index";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
-const GIDER_GRUPLARI: { ad: string; kalem?: string }[] = [
-  { ad: "Personel" }, { ad: "Elektrik", kalem: "ELEKTRIK" }, { ad: "Su", kalem: "SU" }, { ad: "Doğalgaz", kalem: "DOGALGAZ" },
-  { ad: "Yakıt", kalem: "YAKIT" }, { ad: "Asansör" }, { ad: "Bakım" }, { ad: "Temizlik" }, { ad: "Güvenlik" },
-  { ad: "Sigorta" }, { ad: "Yönetim" }, { ad: "Vergi" }, { ad: "Diğer", kalem: "DIGER" }, { ad: "Banka masrafı" },
-];
 const TEDARIKCILER: { ad: string; grup: string; tur?: "PERSONEL" }[] = [
   { ad: "DEMO ELEKTRIK A.S. (ortak alan)", grup: "Elektrik" },
   { ad: "DEMO SU IDARESI", grup: "Su" },
@@ -70,10 +65,18 @@ export async function finansBackfill(prisma: PrismaClient, siteId: string, ayar:
   // 4) Gider grupları + tedarikçiler (+ cari)
   const grupId: Record<string, string> = {};
   const grupHesap: Record<string, string> = {};
-  for (const g of GIDER_GRUPLARI) {
-    const hk = giderGrubuHesabi(g.ad);
-    grupId[g.ad] = (await prisma.giderGrubu.create({ data: { siteId, ad: g.ad, hesapKod: hk, kalemKodu: g.kalem as any } })).id;
-    grupHesap[g.ad] = hk;
+  // GD-1: iki seviyeli varsayılan ağaç; eski düz grup adları (Personel, Elektrik…) ilgili alt grubun id'sine eşlenir (seed akışı değişmez).
+  {
+    const satirlar = giderAgaciSatirlari();
+    const anaId = new Map<string, string>();
+    for (const a of satirlar.filter((x) => !x.ustKod)) anaId.set(a.kod, (await prisma.giderGrubu.create({ data: { siteId, ad: a.ad, hesapKod: a.hesapKod, kod: a.kod, sira: a.sira } })).id);
+    const kodId = new Map<string, string>();
+    const kodHesap = new Map<string, string>();
+    for (const x of satirlar.filter((y) => y.ustKod)) {
+      kodId.set(x.kod, (await prisma.giderGrubu.create({ data: { siteId, ad: x.ad, hesapKod: x.hesapKod, kalemKodu: x.kalemKodu, kod: x.kod, ustGrupId: anaId.get(x.ustKod!)!, sira: x.sira } })).id);
+      kodHesap.set(x.kod, x.hesapKod);
+    }
+    for (const [eski, kod] of Object.entries(ESKI_GRUP_KODU)) { grupId[eski] = kodId.get(kod)!; grupHesap[eski] = kodHesap.get(kod)!; }
   }
   const tedId: Record<string, { id: string; cariId: string; grup: string }> = {};
   let n = 0;

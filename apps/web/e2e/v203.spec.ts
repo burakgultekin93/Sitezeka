@@ -198,7 +198,8 @@ test("V2-03 giderler: Ekim asansör kısmi ödeme, kalan, geri al; tedarikçi ek
 
   // gider kaydı formu görünür
   await page.goto("/giderler?sekme=kayit");
-  await expect(page.getByLabel("Gider grubu")).toBeVisible();
+  await expect(page.getByLabel("Ana grup")).toBeVisible(); // GD-1: iki seviyeli grup
+  await expect(page.getByLabel("Alt grup")).toBeVisible();
   await ekranKaydet(page, { path: `${EKRAN}/giderler-kayit.png`, fullPage: true });
   await mizanDengeli(page);
 });

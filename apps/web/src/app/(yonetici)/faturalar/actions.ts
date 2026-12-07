@@ -3,14 +3,14 @@ import { izinMesaji } from "@/lib/yetki";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
-import { faturaDogrula, faturaOku, okunamadiSonucu, type FaturaTaslagi, type FaturaTuru } from "@sitezeka/fatura";
+import { faturaDogrula, faturaOku, faturaTuruAltGrubaCoz, okunamadiSonucu, type FaturaTaslagi } from "@sitezeka/fatura";
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import { demoModuAcik } from "@/lib/veri/banka";
 import { demoVerisiniSifirla } from "@/lib/veri/demo-sifirla";
 import { faturaDagitimiFisle } from "@/lib/veri/gider-yonetim";
 import { dagitimDaireleri, mevcutFaturalar, onizlemeSeti, ORNEKLER } from "@/lib/veri/fatura";
-import { TURLER, type Anahtar, type FaturaForm, type IslemSonucu, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
+import { type Anahtar, type FaturaForm, type IslemSonucu, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
 import { tutarMetniniCevir } from "@/lib/format";
 
 const KULLANICI = "Demo yönetici";
@@ -56,6 +56,11 @@ export async function faturaOkuAction(fd: FormData): Promise<OkumaSonucu> {
     } catch {
       taslak = okunamadiSonucu("Fatura okunamadı, lütfen alanları elle girin.");
     }
+    // GD-1: OCR/DEMO eski tür değerini (ELEKTRIK/SU/DOGALGAZ/DIGER) ilgili gider alt grubunun id'sine eşler; pasif/bulunamazsa boş kalır (yönetici seçer).
+    if (taslak.faturaTuru) {
+      const c = await altGrubuCoz((await siteGetir()).id, taslak.faturaTuru);
+      taslak = { ...taslak, faturaTuru: c.grup && c.secilebilir ? c.grup.id : null };
+    }
     const onizleme = await onizlemeSeti(taslak.tutarKurus);
     return { tamam: true, ad, gorsel: gorselUrl(mime, icerik), taslak, onizleme };
   } catch {
@@ -63,11 +68,20 @@ export async function faturaOkuAction(fd: FormData): Promise<OkumaSonucu> {
   }
 }
 
+/** GD-1: fatura türü = gider alt grubu. Değer alt grup ID'si, kodu ya da eski ELEKTRIK/SU/DOGALGAZ/DIGER olabilir. */
+async function altGrubuCoz(siteId: string, deger: string | null | undefined) {
+  const tum = await db.giderGrubu.findMany({ where: { siteId } });
+  const alt = tum.filter((g) => g.ustGrupId);
+  const g = faturaTuruAltGrubaCoz(deger, alt);
+  const ana = g ? tum.find((x) => x.id === g.ustGrupId) ?? null : null;
+  return { grup: g, ana, secilebilir: !!g && g.aktif && !!ana && ana.aktif };
+}
+
 function formdanTaslak(f: FaturaForm, eski?: Pick<FaturaTaslagi, "alanGuven">): FaturaTaslagi {
   const bos = (s: string) => (s.trim() === "" ? null : s.trim());
   return {
     tedarikci: bos(f.tedarikci),
-    faturaTuru: (TURLER as readonly string[]).includes(f.faturaTuru) ? (f.faturaTuru as FaturaTuru) : null,
+    faturaTuru: f.faturaTuru.trim() === "" ? null : f.faturaTuru.trim(),
     donemBaslangic: bos(f.donemBaslangic), donemBitis: bos(f.donemBitis), sonOdemeTarihi: bos(f.sonOdemeTarihi),
     tutarKurus: tutarMetniniCevir(f.tutar), aboneNo: bos(f.aboneNo),
     alanGuven: eski?.alanGuven ?? {}, uyarilar: [],
@@ -94,9 +108,12 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
     const donemBitis = t.donemBitis;
     const donemBaslangic = t.donemBaslangic;
     const tedarikci = t.tedarikci;
-    const tur = t.faturaTuru;
-
     const site = await siteGetir();
+    const cozulen = await altGrubuCoz(site.id, t.faturaTuru);
+    if (!cozulen.grup) return { tamam: false, mesaj: "Fatura türü (alt grup) bulunamadı; yeniden seçin.", hatalar: ["Fatura türü bulunamadı."] };
+    if (!cozulen.secilebilir) return { tamam: false, mesaj: `"${cozulen.grup.ad}" alt grubu pasif; etkin bir alt grup seçin.`, hatalar: ["Alt grup pasif."] };
+    const altGrup = cozulen.grup;
+    const tur = altGrup.kalemKodu ?? "DIGER"; // kalem: alt grubun kalemi (Elektrik/Su/Doğalgaz/Yakıt), yoksa Diğer
     const kalem = await db.kalem.findFirst({ where: { siteId: site.id, kod: tur } }) ?? await db.kalem.findFirst({ where: { siteId: site.id, kod: "DIGER" } });
     if (!kalem) return { tamam: false, mesaj: "Uygun gider kalemi bulunamadı." };
     const set = await onizlemeSeti(tutarKurus);
@@ -117,13 +134,13 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
       const g = await tx.gider.create({
         data: {
           siteId: site.id, kalemId: kalem.id, tedarikci, donem, tutarKurus,
-          sonOdeme: new Date(`${sonOdeme}T00:00:00Z`), dagitimAnahtari: anahtar, durum: "ONAYLI", ocrGuven: ocr, belgeDosya: ad === "Elle girildi" ? null : ad,
+          sonOdeme: new Date(`${sonOdeme}T00:00:00Z`), giderGrubuId: altGrup.id, dagitimAnahtari: anahtar, durum: "ONAYLI", ocrGuven: ocr, belgeDosya: ad === "Elle girildi" ? null : ad,
         },
       });
       await tx.denetimIzi.create({
         data: {
           siteId: site.id, tablo: "Gider", kayitId: g.id, islem: "OLUSTUR", kullanici: KULLANICI,
-          sonraki: JSON.stringify({ tedarikci, tur, donemBaslangic, donemBitis, aboneNo: t.aboneNo ?? null, tutarKurus, anahtar, daireSayisi: dagitim.satirlar.length, belge: ad }),
+          sonraki: JSON.stringify({ tedarikci, tur, altGrup: altGrup.ad, anaGrup: cozulen.ana?.ad ?? null, giderGrubuId: altGrup.id, donemBaslangic, donemBitis, aboneNo: t.aboneNo ?? null, tutarKurus, anahtar, daireSayisi: dagitim.satirlar.length, belge: ad }),
           neden: ad === "Elle girildi" ? "Fatura elle girildi, yönetici kontrol edip onayladı" : "Fatura fotoğraftan okundu, yönetici kontrol edip onayladı",
         },
       });

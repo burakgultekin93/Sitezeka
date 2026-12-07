@@ -274,7 +274,7 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 
 ## Sıra (2026-12-08, Burak: "hepsi bitince tek yükleme")
 - ✅ SY-1 sayaç tanımlama (backend; kod+test bitti, QA/commit Müdür'de): /sayac?sekme=sayaclar (toplu, ortak, tek tek, düzenle, pasifleştir, Excel şablon+içe aktar), SiteAyar.sayacKullan + menü gizleme. Test: `pnpm --filter web test` (scripts/sy1-duman.ts), `pnpm test:e2e:izole sy1.spec --uretim`. Spec: sayac-yakit.md §11 · 🔄 SK-1 sakin portalı noktalı kod + "Sakin gözüyle bak" (backend)
-- ⏳ GD-1 gider grup/alt grup ağacı (Personel: maaş, ek mesai, prim, kıdem, ihbar, SGK…; Genel masraf: kırtasiye, ofis…; Enerji; Bakım; Hizmet; Vergi/sigorta; Hukuk/müşavirlik) + fatura türü = gider alt grubu (FATURA_TURLERI genişler) + yönetici kendi alt grubunu ekler
+- ✅ GD-1 gider grup/alt grup ağacı + fatura türü = alt grup (backend+UI 2026-12-08; commit Müdür'de): spec `docs/spec/gider-gruplari.md`; migration `20261208170000_gd1_sema` + `20261208170100_gd1_veri` (idempotent, eski 14 grup id korunarak eşlenir). Test: `pnpm test` (packages + `scripts/gd1-duman.ts`), e2e `gd1.spec.ts` (`pnpm test:e2e:izole --uretim gd1 gider-grup v203 g27`).
 - ⏳ RP-1 gelir-gider raporu: tahakkuk + tahsil edilen + kalan; gider: fatura + ödenen + borç; grup/alt grup dökümü
 - Canlı yükleme: hepsi bitince tek paket (onay: Burak "hepsini bitirince")
 - Açık: avans tazminat varsayılanı (öneri: işlemez), mobil 44px düğme (global button.tsx), davet-paneli SMS metni, sayaç Pim 6'da gerekli mi

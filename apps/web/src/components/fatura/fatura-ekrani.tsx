@@ -15,6 +15,8 @@ import { OkunanForm } from "./okunan-form";
 import { DagitimTablosu } from "./dagitim-tablosu";
 import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/format";
 import { ANAHTAR_ADI, TUR_ADI, type Anahtar, type FaturaForm, type FaturaSayfaVeri, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
+import { GrupYonetimi, useGruplar } from "@/components/gider/grup-secici";
+import type { GiderGrubuOzet } from "@/lib/veri/gider-yonetim";
 import { faturaDemoSifirla, faturaOkuAction, faturaOnayla, yenidenHesapla } from "@/app/(yonetici)/faturalar/actions";
 
 const ELLE_AD = "Elle girildi";
@@ -47,7 +49,9 @@ function Okunuyor() {
   );
 }
 
-export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
+export function FaturaEkrani({ veri, gruplar: gruplarIlk }: { veri: FaturaSayfaVeri; gruplar: GiderGrubuOzet[] }) {
+  const { gruplar, yenile: gruplariYenile } = useGruplar(gruplarIlk);
+  const [grupPenceresi, setGrupPenceresi] = React.useState(false);
   const b = useBirim();
   const router = useRouter();
   const fl = useListe(veri.giderler, (g) => `${g.tedarikci} ${TUR_ADI[g.tur] ?? g.tur} ${g.donem}`);
@@ -220,7 +224,8 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
               <CardDescription>{oku.ad === ELLE_AD ? "Faturanın üzerindeki bilgileri girin. Tutar, dönem ve dağıtım aynı kurallarla doğrulanır." : "Sarı çerçeveli alanlardan emin değiliz; lütfen kontrol edin. Her alan düzenlenebilir."}</CardDescription>
             </CardHeader>
             <CardContent>
-              <OkunanForm form={form} guven={oku.taslak.alanGuven} duzenlenen={duzenlenen} onDegis={degis} />
+              <OkunanForm form={form} guven={oku.taslak.alanGuven} duzenlenen={duzenlenen} onDegis={degis} gruplar={gruplar} yonet={() => setGrupPenceresi(true)} />
+              <GrupYonetimi acik={grupPenceresi} kapat={() => setGrupPenceresi(false)} gruplar={gruplar} yenile={gruplariYenile} eklendi={(g) => degis("faturaTuru", { faturaTuru: g.id })} />
             </CardContent>
           </Card>
         </div>
@@ -246,7 +251,7 @@ export function FaturaEkrani({ veri }: { veri: FaturaSayfaVeri }) {
             <h2 id="fatura-onay-baslik" className="text-lg font-semibold">Faturayı {b.cogulYonelme} dağıtın</h2>
             <dl className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-muted p-4 text-sm">
               <dt className="text-muted-foreground">Tedarikçi</dt><dd className="text-right font-medium">{form.tedarikci}</dd>
-              <dt className="text-muted-foreground">Tür</dt><dd className="text-right">{TUR_ADI[form.faturaTuru] ?? "-"}</dd>
+              <dt className="text-muted-foreground">Tür</dt><dd className="text-right">{(() => { const g = gruplar.find((x) => x.id === form.faturaTuru); return g ? `${g.anaGrupAd ? `${g.anaGrupAd} › ` : ""}${g.ad}` : "-"; })()}</dd>
               <dt className="text-muted-foreground">Son ödeme</dt><dd className="text-right tabular-nums">{form.sonOdemeTarihi ? tarihBicim(form.sonOdemeTarihi) : "-"}</dd>
               <dt className="text-muted-foreground">Dağıtım anahtarı</dt><dd className="text-right">{ANAHTAR_ADI[anahtar]}</dd>
               <dt className="text-muted-foreground">{b.tekil} sayısı</dt><dd className="text-right tabular-nums" data-testid="onay-daire">{onizleme?.[anahtar].ozet.dahilSayisi ?? 0}</dd>

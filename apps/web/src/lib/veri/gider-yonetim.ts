@@ -1,6 +1,6 @@
 // Tedarikçi / gider / ödenecekler (V2-S2; spec §7). Para kuruş Int. Gider tahakkuku 7xx B / 320 (personel 335) A; ödeme 320 B / kasa A.
 // Gider.odenenKurus saklanmaz: Σ GiderOdeme(AKTIF) ile türetilir. Fazla ödeme engellenir (tedarikçi avansı 159: ONAY-15, şimdilik yok).
-import { giderGrubuHesabi, borclandirmaFisi, giderOdemeFisi, giderTahakkukFisi, tersFis } from "@sitezeka/muhasebe";
+import { KALEM_ALT_GRUP_KODU, ozelGrupHesabi, borclandirmaFisi, giderOdemeFisi, giderTahakkukFisi, tersFis } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { defterEsitle } from "./borclandirma";
 import { fisDonustur } from "./cari";
@@ -11,7 +11,13 @@ import {
 } from "./finans-ortak";
 
 
-export interface GiderGrubuOzet { id: string; ad: string; hesapKod: string; kalemKodu: string | null }
+/** GD-1: ustGrupId null = ana grup. Gider/tedarikçi/fatura ALT grubu seçer (ana grup alt gruptan türetilir). */
+export interface GiderGrubuOzet {
+  id: string; ad: string; hesapKod: string; kalemKodu: string | null;
+  kod: string | null; ustGrupId: string | null; anaGrupAd: string | null; aktif: boolean; sira: number;
+  /** Bu gruba bağlı gider + tedarikçi sayısı (pasifleştirme uyarısı için). */
+  kullanimSayisi: number;
+}
 export interface TedarikciOzet {
   id: string; ad: string; tur: "FIRMA" | "PERSONEL"; giderGrubuId: string | null; giderGrubuAd: string | null;
   cariId: string | null; aktif: boolean; vergiNoSahte: string | null;
@@ -19,27 +25,140 @@ export interface TedarikciOzet {
   odenecekKurus: number;
 }
 
+/** Tüm gruplar (pasifler dahil), ana grup + altındaki alt gruplar sırasıyla. Seçim ekranları aktif olanları süzer. */
 export async function giderGruplari(): Promise<GiderGrubuOzet[]> {
   const site = await siteGetir();
-  const l = await db.giderGrubu.findMany({ where: { siteId: site.id }, orderBy: { ad: "asc" } });
-  return l.map((g) => ({ id: g.id, ad: g.ad, hesapKod: g.hesapKod, kalemKodu: g.kalemKodu }));
+  const siteId = site.id;
+  const [l, gd, td] = await Promise.all([
+    db.giderGrubu.findMany({ where: { siteId } }),
+    db.gider.groupBy({ by: ["giderGrubuId"], where: { siteId, giderGrubuId: { not: null } }, _count: { _all: true } }),
+    db.tedarikci.groupBy({ by: ["giderGrubuId"], where: { siteId, giderGrubuId: { not: null } }, _count: { _all: true } }),
+  ]);
+  const kullanim = new Map<string, number>();
+  for (const x of [...gd, ...td]) kullanim.set(x.giderGrubuId!, (kullanim.get(x.giderGrubuId!) ?? 0) + x._count._all);
+  const sirala = (a: { sira: number; ad: string }, b: { sira: number; ad: string }) => a.sira - b.sira || a.ad.localeCompare(b.ad, "tr");
+  const anaAd = new Map(l.filter((g) => !g.ustGrupId).map((g) => [g.id, g.ad]));
+  const ozet = (g: (typeof l)[number]): GiderGrubuOzet => ({
+    id: g.id, ad: g.ad, hesapKod: g.hesapKod, kalemKodu: g.kalemKodu, kod: g.kod, ustGrupId: g.ustGrupId, anaGrupAd: g.ustGrupId ? anaAd.get(g.ustGrupId) ?? null : null,
+    aktif: g.aktif, sira: g.sira, kullanimSayisi: kullanim.get(g.id) ?? 0,
+  });
+  const sonuc: GiderGrubuOzet[] = [];
+  const anaLar = l.filter((g) => !g.ustGrupId).sort(sirala);
+  for (const a of anaLar) {
+    sonuc.push(ozet(a));
+    for (const x of l.filter((g) => g.ustGrupId === a.id).sort(sirala)) sonuc.push(ozet(x));
+  }
+  for (const x of l.filter((g) => g.ustGrupId && !anaAd.has(g.ustGrupId)).sort(sirala)) sonuc.push(ozet(x)); // savunma: üstü olmayan yetim
+  return sonuc;
 }
 
-/** Özel gider grubu ekler (hesap kodu ada göre 7xx; bilinmeyen ad 770 Diğer giderler). Aynı ad (büyük/küçük harf duyarsız) reddedilir. */
-export async function giderGrubuEkle(g: { ad: string; kalemKodu?: "ELEKTRIK" | "SU" | "DOGALGAZ" | "YAKIT" | "DIGER" }): Promise<{ grup: GiderGrubuOzet }> {
-  const ad = (g?.ad ?? "").trim().slice(0, 60);
-  if (ad.length < 2) throw new FinansHatasi("Grup adı en az 2 karakter olmalı.");
+const KALEMLER = ["ELEKTRIK", "SU", "DOGALGAZ", "YAKIT", "DIGER"] as const;
+type GrupKalem = (typeof KALEMLER)[number];
+const trKucuk = (s: string) => s.toLocaleLowerCase("tr");
+function grupAdiDogrula(ham: unknown, etiket = "Grup adı"): string {
+  const ad = String(ham ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+  if (ad.length < 2) throw new FinansHatasi(`${etiket} en az 2 karakter olmalı.`);
+  return ad;
+}
+async function adCakismasi(tx: Istemci, siteId: string, ad: string, haricId?: string) {
+  const mevcut = await tx.giderGrubu.findMany({ where: { siteId }, select: { id: true, ad: true } });
+  if (mevcut.some((x) => x.id !== haricId && trKucuk(x.ad) === trKucuk(ad))) throw new FinansHatasi(`"${ad}" grubu zaten var.`);
+}
+async function hesapGecerli(tx: Istemci, siteId: string, istenen: string | undefined, anaHesap: string): Promise<string> {
+  const k = ozelGrupHesabi(istenen, anaHesap);
+  if (await tx.hesap.findFirst({ where: { siteId, kod: k } })) return k;
+  return (await tx.hesap.findFirst({ where: { siteId, kod: "770" } })) ? "770" : k;
+}
+
+/**
+ * Özel grup ekler (silme yok; pasifleştirme var). ustGrupId verilirse ALT grup eklenir (hesap kodu ana grubunkini devralır,
+ * istenirse 7xx hesaplardan biri seçilir). ustGrupId yoksa ANA grup eklenir ve ilk alt grup (altAd) birlikte açılır.
+ * Aynı ad (büyük/küçük harf duyarsız, tüm site) reddedilir. Dönen `grup` her zaman ALT gruptur (gider seçimi için).
+ */
+export async function giderGrubuEkle(g: { ad: string; ustGrupId?: string; altAd?: string; kalemKodu?: GrupKalem; hesapKod?: string }): Promise<{ grup: GiderGrubuOzet }> {
+  const ad = grupAdiDogrula(g?.ad);
+  if (g.kalemKodu && !KALEMLER.includes(g.kalemKodu)) throw new FinansHatasi("Geçersiz kalem.");
   const site = await siteGetir();
   const siteId = site.id;
-  const hesapKod = giderGrubuHesabi(ad);
   const id = await db.$transaction(async (tx) => {
-    const mevcut = await tx.giderGrubu.findMany({ where: { siteId }, select: { ad: true } });
-    if (mevcut.some((x) => x.ad.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) throw new FinansHatasi(`"${ad}" grubu zaten var.`);
-    const y = await tx.giderGrubu.create({ data: { siteId, ad, hesapKod, kalemKodu: g.kalemKodu ?? null } });
-    await tx.denetimIzi.create({ data: { siteId, tablo: "GiderGrubu", kayitId: y.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ ad, hesapKod }), neden: "Gider grubu eklendi" } });
+    await adCakismasi(tx, siteId, ad);
+    let ana: { id: string; hesapKod: string; ad: string };
+    let altAd = ad;
+    if (g.ustGrupId) {
+      const u = await tx.giderGrubu.findFirst({ where: { id: g.ustGrupId, siteId } });
+      if (!u) throw new FinansHatasi("Ana grup bulunamadı.");
+      if (u.ustGrupId) throw new FinansHatasi("Alt grubun altına grup eklenemez (en çok iki seviye).");
+      ana = u;
+    } else {
+      altAd = grupAdiDogrula(g.altAd ?? "", "İlk alt grup adı");
+      if (trKucuk(altAd) === trKucuk(ad)) throw new FinansHatasi("Alt grup adı ana grup adından farklı olmalı.");
+      await adCakismasi(tx, siteId, altAd);
+      const enSon = await tx.giderGrubu.findFirst({ where: { siteId, ustGrupId: null }, orderBy: { sira: "desc" } });
+      const hk = await hesapGecerli(tx, siteId, g.hesapKod, "770");
+      const y = await tx.giderGrubu.create({ data: { siteId, ad, hesapKod: hk, sira: (enSon?.sira ?? 0) + 10 } });
+      await tx.denetimIzi.create({ data: { siteId, tablo: "GiderGrubu", kayitId: y.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ ad, hesapKod: hk, seviye: "ANA" }), neden: "Gider ana grubu eklendi" } });
+      ana = y;
+    }
+    const hesapKod = await hesapGecerli(tx, siteId, g.hesapKod, ana.hesapKod);
+    const enSonAlt = await tx.giderGrubu.findFirst({ where: { siteId, ustGrupId: ana.id }, orderBy: { sira: "desc" } });
+    const y = await tx.giderGrubu.create({ data: { siteId, ad: altAd, hesapKod, kalemKodu: g.kalemKodu ?? null, ustGrupId: ana.id, sira: (enSonAlt?.sira ?? 0) + 10 } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "GiderGrubu", kayitId: y.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ ad: altAd, hesapKod, ustGrupId: ana.id, ana: ana.ad, seviye: "ALT" }), neden: "Gider alt grubu eklendi" } });
     return y.id;
   }, yeniTx);
   return { grup: (await giderGruplari()).find((x) => x.id === id)! };
+}
+
+/** Yeniden adlandırma (kod, hesap ve bağlı kayıtlar değişmez). */
+export async function giderGrubuAdlandir(g: { id: string; ad: string }): Promise<{ grup: GiderGrubuOzet }> {
+  const ad = grupAdiDogrula(g?.ad);
+  const site = await siteGetir();
+  const siteId = site.id;
+  await db.$transaction(async (tx) => {
+    const mevcut = await tx.giderGrubu.findFirst({ where: { id: g.id, siteId } });
+    if (!mevcut) throw new FinansHatasi("Grup bulunamadı.");
+    if (mevcut.ad === ad) return;
+    await adCakismasi(tx, siteId, ad, mevcut.id);
+    await tx.giderGrubu.update({ where: { id: mevcut.id }, data: { ad } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "GiderGrubu", kayitId: mevcut.id, islem: "DUZELT", kullanici: KULLANICI, onceki: JSON.stringify({ ad: mevcut.ad }), sonraki: JSON.stringify({ ad }), neden: "Gider grubu yeniden adlandırıldı" } });
+  }, yeniTx);
+  return { grup: (await giderGruplari()).find((x) => x.id === g.id)! };
+}
+
+/** Pasifleştir / yeniden etkinleştir. Silme yok: pasif grubu kullanan eski kayıtlar görünmeye devam eder; yeni girişte seçilemez. */
+export async function giderGrubuDurum(g: { id: string; aktif: boolean }): Promise<{ grup: GiderGrubuOzet }> {
+  const site = await siteGetir();
+  const siteId = site.id;
+  await db.$transaction(async (tx) => {
+    const mevcut = await tx.giderGrubu.findFirst({ where: { id: g.id, siteId } });
+    if (!mevcut) throw new FinansHatasi("Grup bulunamadı.");
+    if (mevcut.aktif === !!g.aktif) return;
+    await tx.giderGrubu.update({ where: { id: mevcut.id }, data: { aktif: !!g.aktif } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "GiderGrubu", kayitId: mevcut.id, islem: "DUZELT", kullanici: KULLANICI, onceki: JSON.stringify({ aktif: mevcut.aktif }), sonraki: JSON.stringify({ aktif: !!g.aktif }), neden: g.aktif ? "Gider grubu yeniden etkinleştirildi" : "Gider grubu pasifleştirildi" } });
+  }, yeniTx);
+  return { grup: (await giderGruplari()).find((x) => x.id === g.id)! };
+}
+
+/** Fatura listesi için: giderId -> "Ana grup › Alt grup". */
+export async function giderGrupYollari(giderIds: string[]): Promise<Record<string, string>> {
+  if (giderIds.length === 0) return {};
+  const site = await siteGetir();
+  const siteId = site.id;
+  const [gl, gr] = await Promise.all([
+    db.gider.findMany({ where: { siteId, id: { in: giderIds }, giderGrubuId: { not: null } }, select: { id: true, giderGrubuId: true } }),
+    db.giderGrubu.findMany({ where: { siteId } }),
+  ]);
+  const yol = (id: string) => { const a = gr.find((x) => x.id === id); if (!a) return null; const u = a.ustGrupId ? gr.find((x) => x.id === a.ustGrupId) : null; return u ? `${u.ad} › ${a.ad}` : a.ad; };
+  const o: Record<string, string> = {};
+  for (const x of gl) { const y = yol(x.giderGrubuId!); if (y) o[x.id] = y; }
+  return o;
+}
+
+/** Fatura/kalem için varsayılan ALT grup: önce kalem eşlemesi (kod), yoksa Diğer giderler, yoksa herhangi bir alt grup. */
+export async function varsayilanAltGrup(tx: Istemci, siteId: string, kalemKod: string) {
+  const kod = KALEM_ALT_GRUP_KODU[kalemKod] ?? "DIGER.DIGER";
+  return (await tx.giderGrubu.findFirst({ where: { siteId, kod } }))
+    ?? (await tx.giderGrubu.findFirst({ where: { siteId, kod: "DIGER.DIGER" } }))
+    ?? (await tx.giderGrubu.findFirst({ where: { siteId, ustGrupId: { not: null } }, orderBy: { sira: "asc" } }));
 }
 
 // ---------------------------------------------------------------- tedarikçi
@@ -78,7 +197,7 @@ export async function tedarikciEkle(g: { ad: string; tur: "FIRMA" | "PERSONEL"; 
   const id = await db.$transaction(async (tx) => {
     const mevcut = await tx.tedarikci.findMany({ where: { siteId }, select: { ad: true } });
     if (mevcut.some((x) => x.ad.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) throw new FinansHatasi(`"${ad}" zaten kayıtlı.`);
-    if (g.giderGrubuId && !(await tx.giderGrubu.findFirst({ where: { id: g.giderGrubuId, siteId } }))) throw new FinansHatasi("Gider grubu bulunamadı.");
+    if (g.giderGrubuId) await yeniGirisGrubuDogrula(tx, siteId, g.giderGrubuId);
     const { ted } = await tedarikciOlustur(tx, siteId, { ...g, ad });
     return ted.id;
   }, yeniTx);
@@ -103,6 +222,17 @@ async function kalemBul(tx: Istemci, siteId: string, kod: string) {
   return (await tx.kalem.findUnique({ where: { siteId_kod: { siteId, kod: kod as never } } })) ?? tx.kalem.create({ data: { siteId, kod: kod as never, ad: kod } });
 }
 
+/** Yeni girişte grup: ALT grup olmalı, kendisi ve ana grubu aktif olmalı (eski kayıtların pasif grubu görünmeye devam eder; düzeltme akışı bu denetimi atlar). */
+export async function yeniGirisGrubuDogrula(tx: Istemci, siteId: string, grupId: string) {
+  const grup = await tx.giderGrubu.findFirst({ where: { id: grupId, siteId } });
+  if (!grup) throw new FinansHatasi("Gider grubu bulunamadı.");
+  if (!grup.ustGrupId) throw new FinansHatasi(`"${grup.ad}" bir ana gruptur; alt grup seçin.`);
+  if (!grup.aktif) throw new FinansHatasi(`"${grup.ad}" alt grubu pasif; etkin bir alt grup seçin.`);
+  const ana = await tx.giderGrubu.findFirst({ where: { id: grup.ustGrupId, siteId } });
+  if (ana && !ana.aktif) throw new FinansHatasi(`"${ana.ad}" ana grubu pasif; etkin bir grup seçin.`);
+  return grup;
+}
+
 /** Aidatla karşılanan (dağıtılmayan) gider: tahakkuk fişi yazılır (ödenmemiş). Dağıtımlı fatura için faturaDagitimiFisle. */
 export async function giderKaydet(g: GiderGirdi, bugun: string = BUGUN): Promise<GiderSonuc> {
   tutarDogrula(g?.tutarKurus);
@@ -110,7 +240,10 @@ export async function giderKaydet(g: GiderGirdi, bugun: string = BUGUN): Promise
   tarihDogrulaF(g.vade, "Vade");
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction((tx) => giderKaydetTx(tx, siteId, g, bugun), yeniTx);
+  return db.$transaction(async (tx) => {
+    await yeniGirisGrubuDogrula(tx, siteId, g.giderGrubuId);
+    return giderKaydetTx(tx, siteId, g, bugun);
+  }, yeniTx);
 }
 
 /** giderKaydet çekirdeği (açık transaction). fisTarihi: tahakkuk fişinin tarihi (varsayılan belge tarihi; KY-B kilitli dönem düzeltmesinde açık dönemin ilk günü). */
@@ -231,30 +364,43 @@ export async function giderOdemeIptal(giderOdemeId: string, gerekce: string, bug
 }
 
 // ---------------------------------------------------------------- ödenecekler
-export type OdenecekFiltre = { aralik?: "GECIKMIS" | "BU_HAFTA" | "BU_AY"; tedarikciId?: string };
+/** giderGrubuId: ana grup ya da alt grup (ana grup = altındaki tüm alt gruplar). */
+export type OdenecekFiltre = { aralik?: "GECIKMIS" | "BU_HAFTA" | "BU_AY"; tedarikciId?: string; giderGrubuId?: string };
 export interface OdenecekSatiri {
-  giderId: string; tedarikciId: string; tedarikci: string; giderGrubu: string | null; belgeNo: string | null; belgeTarihi: string | null;
+  giderId: string; tedarikciId: string; tedarikci: string; giderGrubu: string | null; anaGrup: string | null; belgeNo: string | null; belgeTarihi: string | null;
   vade: string | null; tutarKurus: number; odenenKurus: number; kalanKurus: number; gecikmisMi: boolean; gecikmeGun: number; durum: "ODENMEDI" | "KISMI";
 }
 export interface OdenecekListesi { satirlar: OdenecekSatiri[]; toplamKalanKurus: number; gecikmisKalanKurus: number; muhasebeyeBaglanmamisSayisi: number }
 
+function anaAdi(gr: { id: string; ad: string; ustGrupId: string | null }[], id: string | null): string | null {
+  const a = id ? gr.find((x) => x.id === id) : null;
+  return a?.ustGrupId ? gr.find((x) => x.id === a.ustGrupId)?.ad ?? null : null;
+}
 const gunFarki = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
 /** Onaylı ve kalan > 0 giderler, vade sırasıyla (vadesizler sonda). */
 export async function odenecekler(f: OdenecekFiltre = {}, bugun: string = BUGUN): Promise<OdenecekListesi> {
   const site = await siteGetir();
   const siteId = site.id;
-  const giderler = await db.gider.findMany({ where: { siteId, durum: "ONAYLI", tedarikciId: { not: null }, fisId: { not: null }, ...(f.tedarikciId ? { tedarikciId: f.tedarikciId } : {}) } });
+  const grupTum = await db.giderGrubu.findMany({ where: { siteId } });
+  let grupSet: string[] | null = null;
+  if (f.giderGrubuId) {
+    const sec = grupTum.find((x) => x.id === f.giderGrubuId);
+    grupSet = sec ? (sec.ustGrupId ? [sec.id] : [sec.id, ...grupTum.filter((x) => x.ustGrupId === sec.id).map((x) => x.id)]) : [];
+  }
+  const giderler = await db.gider.findMany({ where: { siteId, durum: "ONAYLI", tedarikciId: { not: null }, fisId: { not: null }, ...(f.tedarikciId ? { tedarikciId: f.tedarikciId } : {}), ...(grupSet ? { giderGrubuId: { in: grupSet } } : {}) } });
   const baglanmamis = await db.gider.count({ where: { siteId, durum: "ONAYLI", OR: [{ tedarikciId: null }, { fisId: null }] } });
   const od = await db.giderOdeme.groupBy({ by: ["giderId"], where: { siteId, durum: "AKTIF", giderId: { in: giderler.map((x) => x.id) } }, _sum: { tutarKurus: true } });
   const odenen = new Map(od.map((x) => [x.giderId, x._sum.tutarKurus ?? 0]));
-  const [ted, gr] = await Promise.all([db.tedarikci.findMany({ where: { siteId } }), db.giderGrubu.findMany({ where: { siteId } })]);
+  const ted = await db.tedarikci.findMany({ where: { siteId } });
+  const gr = grupTum;
   const haftaSonu = new Date(Date.parse(`${bugun}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
   let satirlar = giderler.map((x): OdenecekSatiri => {
     const o = odenen.get(x.id) ?? 0;
     const vade = x.sonOdeme ? iso(x.sonOdeme) : null;
     return {
       giderId: x.id, tedarikciId: x.tedarikciId!, tedarikci: ted.find((t) => t.id === x.tedarikciId)?.ad ?? x.tedarikci, giderGrubu: gr.find((y) => y.id === x.giderGrubuId)?.ad ?? null,
+      anaGrup: anaAdi(gr, x.giderGrubuId),
       belgeNo: x.belgeNo, belgeTarihi: x.belgeTarihi ? iso(x.belgeTarihi) : null, vade, tutarKurus: x.tutarKurus, odenenKurus: o, kalanKurus: x.tutarKurus - o,
       gecikmisMi: !!vade && vade < bugun, gecikmeGun: vade && vade < bugun ? gunFarki(vade, bugun) : 0, durum: o > 0 ? "KISMI" : "ODENMEDI",
     };
@@ -270,8 +416,6 @@ export async function odenecekler(f: OdenecekFiltre = {}, bugun: string = BUGUN)
 }
 
 // ---------------------------------------------------------------- ADAPTÖR: fatura onayı (dağıtımlı) -> muhasebe
-const KALEM_GRUP: Record<string, string> = { ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", YAKIT: "Yakıt" };
-
 export interface FaturaFisSonuc {
   giderId: string; tedarikciId: string; giderFisNo: number; dagitimFisNo?: number; tahakkukSayisi: number; ekFisSayisi: number; atlandi: boolean;
 }
@@ -293,8 +437,10 @@ export async function faturaDagitimiFisle(giderId: string, bugun: string = BUGUN
     if (gider.fisId && gider.tedarikciId) return { giderId, tedarikciId: gider.tedarikciId, giderFisNo: 0, tahakkukSayisi: 0, ekFisSayisi: 0, atlandi: true };
     if (gider.durum !== "ONAYLI") throw new FinansHatasi(`Yalnız onaylı gider muhasebeye bağlanır (durum: ${gider.durum}).`);
 
-    const grupAd = KALEM_GRUP[gider.kalem.kod] ?? "Diğer";
-    const grup = (await tx.giderGrubu.findFirst({ where: { siteId, ad: grupAd } })) ?? (await tx.giderGrubu.findFirstOrThrow({ where: { siteId, ad: "Diğer" } }));
+    // GD-1: gider zaten alt grup taşıyorsa (fatura ekranı seçtirir) o kullanılır; yoksa kalemden varsayılan alt grup.
+    const mevcutGrup = gider.giderGrubuId ? await tx.giderGrubu.findFirst({ where: { id: gider.giderGrubuId, siteId } }) : null;
+    const grup = mevcutGrup ?? (await varsayilanAltGrup(tx, siteId, gider.kalem.kod));
+    if (!grup) throw new FinansHatasi("Gider alt grubu bulunamadı.");
     let ted = gider.tedarikciId ? await tx.tedarikci.findFirst({ where: { id: gider.tedarikciId, siteId } }) : null;
     if (!ted) {
       const hepsi = await tx.tedarikci.findMany({ where: { siteId } });

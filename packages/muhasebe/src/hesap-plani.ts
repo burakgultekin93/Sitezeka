@@ -87,7 +87,7 @@ export const GIDER_GRUBU_HESABI: Readonly<Record<string, string>> = {
   "Banka masrafı": "780",
 };
 
-/** Yeni site için varsayılan gider grupları (kurulum çekirdeği + 20261207160000 migration'ı + demo seed aynı listeyi kullanır). kalem: grubun ait olduğu kalem kodu. */
+/** ESKİ düz liste (GD-1 öncesi; yalnız 20261207160000 migration'ının/eski site simülasyonunun karşılığı). Yeni kurulum VARSAYILAN_GIDER_AGACI (gider-agaci.ts) kullanır. */
 export const VARSAYILAN_GIDER_GRUPLARI: { ad: string; kalem?: "ELEKTRIK" | "SU" | "DOGALGAZ" | "YAKIT" | "DIGER" }[] = [
   { ad: "Personel" }, { ad: "Elektrik", kalem: "ELEKTRIK" }, { ad: "Su", kalem: "SU" }, { ad: "Doğalgaz", kalem: "DOGALGAZ" },
   { ad: "Yakıt", kalem: "YAKIT" }, { ad: "Asansör" }, { ad: "Bakım" }, { ad: "Temizlik" }, { ad: "Güvenlik" },

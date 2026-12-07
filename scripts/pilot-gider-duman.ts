@@ -38,23 +38,24 @@ async function main() {
     assert.equal(m.status, 0, m.stdout + m.stderr);
     const { PrismaClient } = await import("@prisma/client");
     const { pilotKur } = await import("./pilot-kur");
+    const { giderAgaciSatirlari } = await import("../packages/muhasebe/src/index");
     const ham = new PrismaClient({ datasourceUrl: `file:${dbDosya}` });
 
     adim("A. pilotKur: varsayılan gider grupları");
     const k = await pilotKur(ham, { siteAdi: "Gider Duman Sitesi", il: "Ankara", ilce: "Çankaya", bloklar: [4], aidatTL: "1000,00", yoneticiAd: "Test Yönetici", yoneticiTel: "05550009911" });
     const gr = await ham.giderGrubu.findMany({ where: { siteId: k.siteId } });
-    assert.equal(gr.length, 14, "14 varsayılan grup");
-    assert.equal(gr.find((x) => x.ad === "Elektrik")!.hesapKod, "720");
-    assert.equal(gr.find((x) => x.ad === "Elektrik")!.kalemKodu, "ELEKTRIK");
+    assert.equal(gr.length, giderAgaciSatirlari().length, "GD-1: varsayılan iki seviyeli ağaç (ana + alt gruplar)");
+    assert.equal(gr.find((x) => x.kod === "ENERJI.ELEKTRIK")!.hesapKod, "720");
+    assert.equal(gr.find((x) => x.kod === "ENERJI.ELEKTRIK")!.kalemKodu, "ELEKTRIK");
     for (const g of gr) assert.ok(await ham.hesap.findFirst({ where: { siteId: k.siteId, kod: g.hesapKod } }), `${g.ad}: ${g.hesapKod} hesap planında olmalı`);
 
     const O = await import("../apps/web/src/lib/oturum");
     assert.ok(await O.oturumAc(k.yoneticiId));
     const GA = await import("../apps/web/src/lib/veri/gider-actions");
     const g1 = await GA.giderGruplari();
-    assert.ok(g1.ok && g1.gruplar.length === 14);
-    const elk = g1.gruplar.find((x) => x.ad === "Elektrik")!;
-    const tem = g1.gruplar.find((x) => x.ad === "Temizlik")!;
+    assert.ok(g1.ok && g1.gruplar.length === giderAgaciSatirlari().length);
+    const elk = g1.gruplar.find((x) => x.kod === "ENERJI.ELEKTRIK")!;
+    const tem = g1.gruplar.find((x) => x.kod === "HIZMET.TEMIZLIK")!;
 
     adim("A2. Tedarikçi + grup atama + gider + ödeme");
     const t = await GA.tedarikciEkle({ ad: "Test Elektrik A.S.", tur: "FIRMA" }); // grupsuz
@@ -72,16 +73,17 @@ async function main() {
     assert.ok(od.ok, JSON.stringify(od));
     assert.equal(od.sonuc.kalanKurus, 23456);
     const lst = await GA.odenecekler();
-    assert.ok(lst.ok && lst.liste.satirlar.some((s) => s.giderGrubu === "Elektrik"));
+    assert.ok(lst.ok && lst.liste.satirlar.some((s) => s.giderGrubu === "Elektrik (ortak alan)" && s.anaGrup === "Enerji ve abonelik"));
     const satirlar = await ham.yevmiyeSatir.findMany({ where: { siteId: k.siteId } });
     assert.equal(satirlar.reduce((a, s) => a + s.borcKurus, 0), satirlar.reduce((a, s) => a + s.alacakKurus, 0), "defter dengeli");
     assert.ok(await ham.denetimIzi.count({ where: { siteId: k.siteId, tablo: "Tedarikci" } }) >= 2);
 
     adim("C. Özel grup ekleme + mükerrer ad");
-    const yg = await GA.giderGrubuEkle({ ad: "Peyzaj" });
-    assert.ok(yg.ok, JSON.stringify(yg)); assert.equal(yg.grup.hesapKod, "770");
-    assert.equal((await GA.giderGrubuEkle({ ad: "peyzaj" })).ok, false);
-    assert.equal((await GA.giderGrubuEkle({ ad: "x" })).ok, false);
+    const yg = await GA.giderGrubuEkle({ ad: "Havuz bakımı", ustGrupId: elk.ustGrupId! });
+    assert.ok(yg.ok, JSON.stringify(yg)); assert.equal(yg.grup.hesapKod, "720", "alt grup ana grubun hesabını devralır");
+    assert.equal((await GA.giderGrubuEkle({ ad: "havuz bakımı", ustGrupId: elk.ustGrupId! })).ok, false);
+    assert.equal((await GA.giderGrubuEkle({ ad: "x", ustGrupId: elk.ustGrupId! })).ok, false);
+    assert.equal((await GA.giderGrubuEkle({ ad: "Ana grup alt grupsuz" })).ok, false, "ana grup ilk alt grupla açılır");
     assert.ok(await ham.denetimIzi.findFirst({ where: { siteId: k.siteId, tablo: "GiderGrubu" } }));
 
     adim("B. Eski site: gruplar yok -> migration doldurur, ezmez, tekrarında değişmez");
