@@ -55,3 +55,5 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 
 [ONAY-48] Fiyat değişince mevcut abonenin yenileme fiyatı | A: yenilemede güncel fiyat / B: abone ilk fiyatını korur (iptal edene kadar) / C: korur, Burak siteye özel kaldırabilir | Önerim C — erken müşteriyi kaçırmaz, kontrol sizde | Etki: platform aktivasyonunda fiyat kilidi mantığı | 2026-12-10
 [ONAY-49] Sabit tutarlı indirim birimi | A: ödenen dönem tutarından düşer (aylıkta aylıktan, yıllıkta yıllıktan) / B: aylık tutardan düşer, yıllıkta ×12 | Önerim A — basit, panelde ne yazarsanız o düşer | Etki: indirim hesabı | 2026-12-10
+
+[ONAY-50] Yönetim planı analizi (YP-AI) için yapay zekâ | A: Claude API (PDF doğrudan okunur, yeni paket yok; belge başı tahmini birkaç TL; Anthropic hesabı + anahtar Burak açar; yalnız plan metni gider, kişi adı maskelenir) / B: AI'sız — yönetici temel alanları formdan girer, kural tabanlı öneri / C: önce B, anahtar gelince A | Önerim C — bugün çalışır, AI "geliştirme aşamasında" etiketiyle sonra açılır | Etki: para harcar + veri dışarı gider (KVKK aydınlatmaya eklenmeli) | 2026-12-12

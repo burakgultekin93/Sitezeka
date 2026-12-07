@@ -1,6 +1,6 @@
 // Tedarikçi / gider / ödenecekler (V2-S2; spec §7). Para kuruş Int. Gider tahakkuku 7xx B / 320 (personel 335) A; ödeme 320 B / kasa A.
 // Gider.odenenKurus saklanmaz: Σ GiderOdeme(AKTIF) ile türetilir. Fazla ödeme engellenir (tedarikçi avansı 159: ONAY-15, şimdilik yok).
-import { borclandirmaFisi, giderOdemeFisi, giderTahakkukFisi, tersFis } from "@sitezeka/muhasebe";
+import { giderGrubuHesabi, borclandirmaFisi, giderOdemeFisi, giderTahakkukFisi, tersFis } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { defterEsitle } from "./borclandirma";
 import { fisDonustur } from "./cari";
@@ -23,6 +23,23 @@ export async function giderGruplari(): Promise<GiderGrubuOzet[]> {
   const site = await siteGetir();
   const l = await db.giderGrubu.findMany({ where: { siteId: site.id }, orderBy: { ad: "asc" } });
   return l.map((g) => ({ id: g.id, ad: g.ad, hesapKod: g.hesapKod, kalemKodu: g.kalemKodu }));
+}
+
+/** Özel gider grubu ekler (hesap kodu ada göre 7xx; bilinmeyen ad 770 Diğer giderler). Aynı ad (büyük/küçük harf duyarsız) reddedilir. */
+export async function giderGrubuEkle(g: { ad: string; kalemKodu?: "ELEKTRIK" | "SU" | "DOGALGAZ" | "YAKIT" | "DIGER" }): Promise<{ grup: GiderGrubuOzet }> {
+  const ad = (g?.ad ?? "").trim().slice(0, 60);
+  if (ad.length < 2) throw new FinansHatasi("Grup adı en az 2 karakter olmalı.");
+  const site = await siteGetir();
+  const siteId = site.id;
+  const hesapKod = giderGrubuHesabi(ad);
+  const id = await db.$transaction(async (tx) => {
+    const mevcut = await tx.giderGrubu.findMany({ where: { siteId }, select: { ad: true } });
+    if (mevcut.some((x) => x.ad.toLocaleLowerCase("tr") === ad.toLocaleLowerCase("tr"))) throw new FinansHatasi(`"${ad}" grubu zaten var.`);
+    const y = await tx.giderGrubu.create({ data: { siteId, ad, hesapKod, kalemKodu: g.kalemKodu ?? null } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "GiderGrubu", kayitId: y.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ ad, hesapKod }), neden: "Gider grubu eklendi" } });
+    return y.id;
+  }, yeniTx);
+  return { grup: (await giderGruplari()).find((x) => x.id === id)! };
 }
 
 // ---------------------------------------------------------------- tedarikçi

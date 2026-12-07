@@ -84,6 +84,13 @@ export const GIDER_GRUBU_HESABI: Readonly<Record<string, string>> = {
   "Banka masrafı": "780",
 };
 
+/** Yeni site için varsayılan gider grupları (kurulum çekirdeği + 20261207160000 migration'ı + demo seed aynı listeyi kullanır). kalem: grubun ait olduğu kalem kodu. */
+export const VARSAYILAN_GIDER_GRUPLARI: { ad: string; kalem?: "ELEKTRIK" | "SU" | "DOGALGAZ" | "YAKIT" | "DIGER" }[] = [
+  { ad: "Personel" }, { ad: "Elektrik", kalem: "ELEKTRIK" }, { ad: "Su", kalem: "SU" }, { ad: "Doğalgaz", kalem: "DOGALGAZ" },
+  { ad: "Yakıt", kalem: "YAKIT" }, { ad: "Asansör" }, { ad: "Bakım" }, { ad: "Temizlik" }, { ad: "Güvenlik" },
+  { ad: "Sigorta" }, { ad: "Yönetim" }, { ad: "Vergi" }, { ad: "Diğer", kalem: "DIGER" }, { ad: "Banka masrafı" },
+];
+
 export function giderGrubuHesabi(grup: string): string {
   return GIDER_GRUBU_HESABI[grup] ?? "770";
 }

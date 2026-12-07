@@ -241,3 +241,8 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
   - İlk yönetici (sunucuda): `./scripts/pilot.sh platform-yonetici --eposta <e-posta> --ad "<ad soyad>"` (yerelde `pnpm platform:yonetici ...`); şifre gizli sorulur, TOTP sırrı bir kez ekrana basılır (kimlik doğrulama uygulamasına "elle anahtar gir"). İkinci yönetici `--ek` ister. `OTURUM_GIZLI` değişirse TOTP sırları çözülemez: CLI ile yeniden oluşturmak gerekir.
   - Test: `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/b6-duman.ts` (apps/web `pnpm test` içinde) · e2e: `OTURUM_GIZLI=e2e-platform-gizli-0123456789 pnpm test:e2e:izole f3-platform`.
   - Açık/sonraki: Fiyatlar düzenleme ve Kayıt günlüğü ekranları (spec bölüm 8 madde 5-6) yapılmadı; son-30-gün kayıt grafiği yok; TOTP yeniden kullanım (replay) engeli yok (30 sn pencere + hız sınırı var); menüde /platform bağlantısı bilerek yok.
+
+## YP-AI — Yönetim planı yükleme + temel bilgi çıkarma + öneri (Burak isteği 2026-12-07) — KUYRUK
+- 1) hukuk: yönetim planından çıkarılacak alanlar (aidat dağıtım esası, gecikme tazminatı, genel kurul dönemi, yönetici/denetçi, işletme projesi, ortak alan kuralları vb.) + KMK'ya aykırılık/eksiklik kontrol listesi + öneri metinleri (taslak).
+- 2) arge: spec docs/spec/yonetim-plani.md (yükleme, çıkarım, site ayarlarına öneri olarak aktarma — otomatik değil, onaylı; "geliştirme aşamasında" etiketi). ONAY-50 bekleniyor.
+- 3) backend+frontend: uygulama. Kurulum sihirbazından sonra "Yönetim planınızı yükleyin" adımı.
