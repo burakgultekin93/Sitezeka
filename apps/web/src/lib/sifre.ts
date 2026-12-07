@@ -17,10 +17,10 @@ const ZAYIF = new Set([
   "istanbul123", "ankara12345", "turkiye1234", "turkiye12345", "123456789a", "a123456789", "1q2w3e4r5t", "q1w2e3r4t5", "asdfghjkl1", "zxcvbnm123",
 ]);
 
-/** Kural: >= 10 karakter (en çok 128), en az bir harf ve bir rakam, sık kullanılan şifre değil, az çeşitli değil. Hata metni ya da null. */
-export function sifreKuraliHatasi(s: string): string | null {
+/** Kural: >= asgari (varsayılan 10; SG-1 şifre değiştirme/belirleme 8) karakter (en çok 128), en az bir harf ve bir rakam, sık kullanılan şifre değil, az çeşitli değil. Hata metni ya da null. */
+export function sifreKuraliHatasi(s: string, asgari = 10): string | null {
   const v = String(s ?? "");
-  if (v.length < 10) return "Şifre en az 10 karakter olmalı.";
+  if (v.length < asgari) return `Şifre en az ${asgari} karakter olmalı.`;
   if (v.length > 128) return "Şifre en fazla 128 karakter olabilir.";
   if (!/\p{L}/u.test(v) || !/\d/.test(v)) return "Şifre en az bir harf ve bir rakam içermeli.";
   if (new Set(v).size < 4) return "Şifre çok basit; farklı karakterler kullanın.";

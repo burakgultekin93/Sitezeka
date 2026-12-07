@@ -27,7 +27,7 @@ export default async function GirisSayfasi({ searchParams }: { searchParams: Pro
         <p className="mt-1 text-sm text-muted-foreground">
           {demoModuAcik()
             ? "Telefonunuza gelen tek kullanımlık kodla giriş yapın. Şifre gerekmez."
-            : "Telefon numaranızı yazın. Giriş kodunu site yöneticinizden alın (kod size ayrıca iletilir, SMS gönderilmez). Şifre gerekmez."}
+            : "Telefon numaranızı yazın. Giriş kodunu site yöneticinizden alın (kod size ayrıca iletilir, SMS gönderilmez). Şifreniz varsa “Şifre ile giriş” sekmesinden e-posta ya da telefonla girebilirsiniz."}
         </p>
       </div>
       <GirisSekmeleri git={git} demoKullanicilar={demoModuAcik() ? DEMO : []} baslangic={sekme === "eposta" ? "eposta" : "telefon"} />

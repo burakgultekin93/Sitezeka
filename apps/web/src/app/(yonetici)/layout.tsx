@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { UygulamaKabugu } from "@/components/yerlesim/uygulama-kabugu";
 import { siteSecimiGetir } from "@/lib/veri/site-secim";
 import { menuRozetleri } from "@/lib/veri/menu-rozet";
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function YoneticiLayout({ children }: { children: ReactNode }) {
   // B5: e-posta ile yeni kayıt olmuş, henüz sitesi olmayan kullanıcı: kabuk (menü/site seçici) yok; yalnız kurulum sihirbazı (middleware başka yolları /kurulum'a yönlendirir).
   const o = await oturumGetir();
+  if (o?.sifreDegistirmeli) redirect("/hesap/sifre"); // SG-1: geçici şifreyle girenler önce şifresini değiştirir (yönetici ekranları açılmaz)
   if (o && o.roller.length === 0) return <main className="mx-auto w-full max-w-4xl px-4 py-8" data-testid="sitesiz-kabuk">{children}</main>;
   const [{ siteler, aktif }, kullanici] = await Promise.all([siteSecimiGetir(), kullaniciGostergesi()]);
   const rozetler = await menuRozetleri().catch(() => ({}));

@@ -17,6 +17,7 @@
     "demo:sifirla": "tsx scripts/demo-sifirla.ts",
     "pilot:kur": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-kur.ts",
     "pilot:aktar": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-aktar.ts",
+    "pilot:sifre": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-sifre.ts",
     "pilot:kod": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-kod.ts",
     "pilot:yedek": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-yedek.ts",
     "pilot:geri-yukle": "tsx --tsconfig apps/web/tsconfig.json scripts/pilot-geri-yukle.ts",

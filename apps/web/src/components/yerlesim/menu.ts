@@ -1,4 +1,4 @@
-import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, CreditCard, ScrollText, type LucideIcon } from "lucide-react";
+import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, CreditCard, ScrollText, Lock, type LucideIcon } from "lucide-react";
 
 export type MenuRol = "YONETICI" | "KULLANICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
 
@@ -33,7 +33,7 @@ export interface MenuGrup {
 export const MENU_GRUPLARI: MenuGrup[] = [
   {
     id: "ana", ad: "Ana Sayfa", ikon: Home, renk: "bg-sky-500",
-    maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock }, { href: "/ay-sonu", ad: "Ay sonu paketi", ikon: PackageCheck }, { href: "/duzeltme-talepleri", ad: "Düzeltme talepleri", ikon: ClipboardCheck, rozet: "duzeltmeBekleyen" }],
+    maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock }, { href: "/ay-sonu", ad: "Ay sonu paketi", ikon: PackageCheck }, { href: "/duzeltme-talepleri", ad: "Düzeltme talepleri", ikon: ClipboardCheck, rozet: "duzeltmeBekleyen" }, { href: "/hesap/sifre", ad: "Şifremi değiştir", ikon: Lock }],
     rozet: { anahtar: "eksikYukumluluk", href: "/takvim", metin: (n) => `${n} eksik yasal yükümlülük (bu ay)` },
   },
   {

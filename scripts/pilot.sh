@@ -8,7 +8,8 @@
 #   ./scripts/pilot.sh log              web logunu izle (Ctrl+C çıkar; konteyner çalışmaya devam eder)
 #   ./scripts/pilot.sh durum            konteyner durumu
 #   ./scripts/pilot.sh platform-yonetici --eposta <e-posta> --ad <ad>   ilk platform yöneticisi (şifre gizli sorulur, TOTP sırrı bir kez basılır)
-#   ./scripts/pilot.sh kur|kod|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]   (web konteynerinde çalışır)
+#   ./scripts/pilot.sh kur|kod|sifre|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]   (web konteynerinde çalışır)
+#   ./scripts/pilot.sh sifre --telefon <tel> | --eposta <e> [--gecici]   kullanıcıya şifre belirle (terminalde gizli sorulur; --gecici: ilk girişte değiştirmeli)
 #   ./scripts/pilot.sh aktar --site <siteId|ad> --tur daireler|kisiler --dosya <yol> [--uygula]   Excel/CSV aktarımı; varsayılan KURU ÇALIŞMA (yalnız sayılar), --uygula yazar. Dosya konteynerde okunabilir olmalı (örn. /data/aktar/x.xlsx)
 #   ./scripts/pilot.sh compose <argümanlar>   herhangi bir docker compose komutu (örn. compose stop web, compose restart caddy)
 # KONTEYNER İÇİNDE (docker exec/compose run ile çağrılır): yalnız kur|kod|yedek|... alt komutları.
@@ -20,9 +21,9 @@ ICERIDE=0
 
 if [ "$ICERIDE" = 1 ]; then
   case "$c" in
-    kur|kod|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet) shift; exec node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json "scripts/pilot-$c.ts" "$@" ;;
+    kur|kod|sifre|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet) shift; exec node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json "scripts/pilot-$c.ts" "$@" ;;
     platform-yonetici) shift; exec node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json scripts/platform-yonetici.ts "$@" ;;
-    *) echo "Kullanım (konteyner içi): $0 kur|kod|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]" >&2; exit 1 ;;
+    *) echo "Kullanım (konteyner içi): $0 kur|kod|sifre|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]" >&2; exit 1 ;;
   esac
 fi
 
@@ -37,9 +38,9 @@ case "$c" in
   log) dc logs -f --tail=100 web ;;
   durum) dc --profile https ps ;;
   compose) shift; dc --profile https "$@" ;;
-  kur|kod|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici)
+  kur|kod|sifre|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici)
     shift
     t=""; [ -t 0 ] || t="-T"   # cron/ssh komutu gibi terminalsiz çağrıda TTY istenmez; etkileşimli kur için terminal gerekir
     dc exec $t web ./scripts/pilot.sh "$c" "$@" ;;
-  *) echo "Kullanım: $0 baslat|baslat-http|guncelle|log|durum|compose ...|kur|kod|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]" >&2; exit 1 ;;
+  *) echo "Kullanım: $0 baslat|baslat-http|guncelle|log|durum|compose ...|kur|kod|sifre|aktar|yedek|geri-yukle|yedek-dogrula|yedek-yas|gunluk-ozet|platform-yonetici [argümanlar]" >&2; exit 1 ;;
 esac

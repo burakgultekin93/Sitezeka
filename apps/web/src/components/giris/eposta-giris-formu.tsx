@@ -1,5 +1,5 @@
 "use client";
-// F1: e-posta + şifre girişi -> POST /api/giris. Şifremi unuttum: e-posta servisi F2'ye kadar destek yönlendirmesi.
+// F1/SG-1: e-posta ya da telefon + şifre girişi -> POST /api/giris. Şifremi unuttum: e-posta servisi F2'ye kadar destek yönlendirmesi.
 import * as React from "react";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,10 +16,10 @@ export function EpostaGirisFormu({ git }: { git?: string }) {
     e.preventDefault();
     if (bekliyor) return;
     setHata(null);
-    if (!eposta.trim() || !sifre) return setHata("E-posta ve şifrenizi yazın.");
+    if (!eposta.trim() || !sifre) return setHata("E-posta (ya da telefon) ve şifrenizi yazın.");
     setBekliyor(true);
     try {
-      const r = await fetch("/api/giris", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eposta, sifre }) });
+      const r = await fetch("/api/giris", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kimlik: eposta, sifre }) });
       const j = (await r.json().catch(() => null)) as { ok?: boolean; hata?: string; yonlendir?: string } | null;
       if (r.ok && j?.ok) {
         const hedef = git && git.startsWith("/") && !git.startsWith("//") ? git : (j.yonlendir ?? "/panel");
@@ -34,8 +34,8 @@ export function EpostaGirisFormu({ git }: { git?: string }) {
   return (
     <form onSubmit={gonder} noValidate className="space-y-4" data-testid="eposta-giris-formu">
       <div className="grid gap-1.5">
-        <label htmlFor="g-eposta" className="text-sm font-medium">E-posta</label>
-        <Input id="g-eposta" type="email" inputMode="email" autoComplete="username" value={eposta} onChange={(e) => setEposta(e.target.value)} className="h-12 text-base" />
+        <label htmlFor="g-eposta" className="text-sm font-medium">E-posta veya telefon</label>
+        <Input id="g-eposta" type="text" inputMode="email" autoComplete="username" value={eposta} onChange={(e) => setEposta(e.target.value)} className="h-12 text-base" />
       </div>
       <div className="grid gap-1.5">
         <label htmlFor="g-sifre" className="text-sm font-medium">Şifre</label>

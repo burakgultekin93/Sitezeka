@@ -261,3 +261,7 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - ⏳ Burak: eski "pim6" (125 daire, işlem yok) platformdan askıya al; Ömür Palavar + YK kullanıcıları; yönetim planı alanları.
 - 🐞 HATA-KUR1: konteyner içinde `pilot.sh kur` migrate deploy adımı başarısız (geçici çözüm --migration-atla). Backend'e.
 - 🐞 BT-1 aşama 2 ekran etiketleri + /daireler blok filtresi dinamik.
+
+## SG-1 — Şifreyle giriş (backend TAMAM, commit bekliyor, 2026-12-08)
+- Giriş kimliği e-posta ("@" varsa) ya da telefon + şifre (`lib/kimlik.ts kimlikGiris`, `/api/giris` gövde `kimlik|eposta`); aynı hız sınırı/kilit, aynı genel hata. Kullanıcılar ekranı: giriş e-postası + geçici şifre (ekle ve düzenle) -> `Kullanici.sifreDegistirmeli` (yeni migration `20261208090000_sifre_degistirmeli`). `/hesap/sifre` (menü: Ana Sayfa > Şifremi değiştir); bayrak true iken `(yonetici)/layout.tsx` buraya yönlendirir. CLI: `./scripts/pilot.sh sifre --telefon <tel> | --eposta <e> [--gecici]` (şifre terminalde gizli sorulur).
+- Test: `apps/web pnpm test` (scripts/sifre-giris-duman.ts) · e2e `pnpm test:e2e:izole giris-sifre ky ux-menu --uretim`.

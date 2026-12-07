@@ -5,6 +5,8 @@ import { aktifBaglam, telefonNormallestir } from "@/lib/oturum";
 import { IZINLER, IZIN_ACIKLAMA, ROL_PAKETI, YALNIZ_YONETICI, etkinIzinler, paketSapmasi, type Izin } from "@/lib/yetki-paket";
 import type { Rol } from "@/lib/oturum-imza";
 import { telefonMaskeleDavet } from "./sakin-davet";
+import { epostaNormallestir } from "@/lib/dogrulama";
+import { sifreKuraliHatasi, sifreOzetle } from "@/lib/sifre";
 
 export class KullaniciHatasi extends Error {}
 
@@ -14,6 +16,8 @@ export const ATANABILIR_ROLLER: readonly Rol[] = ["KULLANICI", "DENETCI", "KURUL
 export interface KullaniciOzet {
   id: string; ad: string; telefonMaskeli: string; eposta: string | null; roller: Rol[]; aktif: boolean; olusturma: string; kendisi: boolean;
   /** Paketten sapma ("özel" rozeti). */
+  /** SG-1: şifreyle giriş durumu (şifrenin kendisi/özeti asla dönmez). */
+  girisEpostaMaskeli: string | null; sifreVar: boolean; sifreDegistirmeli: boolean;
   ozelIzinler: { izin: Izin; islem: "VER" | "KALDIR" }[];
   etkinIzinler: Izin[];
 }
@@ -34,11 +38,11 @@ async function siteKullanicisi(siteId: string, kullaniciId: string) {
   return k;
 }
 
-async function ozetle(siteId: string, k: { id: string; ad: string; telefon: string | null; eposta: string | null; aktif: boolean; olusturma: Date; roller: { rol: string }[] }, aktorId: string): Promise<KullaniciOzet> {
+async function ozetle(siteId: string, k: { id: string; ad: string; telefon: string | null; eposta: string | null; girisEposta?: string | null; sifreOzeti?: string | null; sifreDegistirmeli?: boolean; aktif: boolean; olusturma: Date; roller: { rol: string }[] }, aktorId: string): Promise<KullaniciOzet> {
   const roller = k.roller.map((r) => r.rol as Rol);
   const kayitlar = await db.kullaniciIzin.findMany({ where: { siteId, kullaniciId: k.id }, select: { id: true, izin: true, islem: true, tarih: true } });
   return {
-    id: k.id, ad: k.ad, telefonMaskeli: k.telefon ? telefonMaskeleDavet(k.telefon) : "—", eposta: epostaMaske(k.eposta), roller, aktif: k.aktif, olusturma: k.olusturma.toISOString(), kendisi: k.id === aktorId,
+    id: k.id, ad: k.ad, telefonMaskeli: k.telefon ? telefonMaskeleDavet(k.telefon) : "—", eposta: epostaMaske(k.eposta), girisEpostaMaskeli: epostaMaske(k.girisEposta ?? null), sifreVar: !!k.sifreOzeti, sifreDegistirmeli: !!k.sifreDegistirmeli, roller, aktif: k.aktif, olusturma: k.olusturma.toISOString(), kendisi: k.id === aktorId,
     ozelIzinler: paketSapmasi(roller, kayitlar), etkinIzinler: [...etkinIzinler(roller, kayitlar)],
   };
 }
@@ -69,7 +73,7 @@ export async function kullaniciIzinleri(kullaniciId: string): Promise<{ kullanic
   };
 }
 
-export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: string; rol: Rol }): Promise<{ kullanici: KullaniciOzet; davetKodu: string }> {
+export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: string; rol: Rol; girisEposta?: string; geciciSifre?: string }): Promise<{ kullanici: KullaniciOzet; davetKodu: string }> {
   const ad = (g?.ad ?? "").trim();
   if (ad.length < 2 || ad.length > 100) throw new KullaniciHatasi("Ad 2-100 karakter olmalı.");
   const tel = telefonNormallestir(g.telefon);
@@ -77,17 +81,48 @@ export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: s
   const eposta = (g.eposta ?? "").trim();
   if (eposta && !epostaGecerli(eposta)) throw new KullaniciHatasi("E-posta geçersiz.");
   if (!ATANABILIR_ROLLER.includes(g.rol)) throw new KullaniciHatasi("Bu rol atanamaz (ikinci yönetici v2; sakin davet akışıyla eklenir).");
+  const sifreGirdi = girisBilgisiDogrula(g.girisEposta, g.geciciSifre);
   const { siteId, aktorId, aktorAd } = await baglam();
   const mevcut = await db.kullanici.findUnique({ where: { telefon: tel }, include: { roller: true } });
   if (mevcut) throw new KullaniciHatasi("Bu telefon zaten kayıtlı bir kullanıcıya ait.");
+  if (sifreGirdi.girisEposta && (await db.kullanici.findUnique({ where: { girisEposta: sifreGirdi.girisEposta }, select: { id: true } }))) throw new KullaniciHatasi("Bu giriş e-postası başka bir kullanıcıya ait.");
+  const ozet = sifreGirdi.geciciSifre ? await sifreOzetle(sifreGirdi.geciciSifre) : null;
   const u = await db.$transaction(async (tx) => {
-    const k = await tx.kullanici.create({ data: { telefon: tel, ad, eposta: eposta || null } });
+    const k = await tx.kullanici.create({ data: { telefon: tel, ad, eposta: eposta || null, ...(sifreGirdi.girisEposta ? { girisEposta: sifreGirdi.girisEposta } : {}), ...(ozet ? { sifreOzeti: ozet.ozet, sifreTuzu: ozet.tuz, sifreDegistirmeli: true } : {}) } });
     await tx.kullaniciRol.create({ data: { kullaniciId: k.id, siteId, rol: g.rol } });
     await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: k.id, islem: "KULLANICI_EKLENDI", kullanici: aktorAd, sonraki: JSON.stringify({ ad, rol: g.rol, telefon: telefonMaskeleDavet(tel) }), neden: "Kullanıcı eklendi" } });
+    if (ozet) await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: k.id, islem: "SIFRE_BELIRLENDI", kullanici: aktorAd, sonraki: JSON.stringify({ gecici: true, girisEposta: !!sifreGirdi.girisEposta }), neden: "Geçici şifre belirlendi (ilk girişte değiştirilecek)" } });
     return tx.kullanici.findFirstOrThrow({ where: { id: k.id }, include: { roller: { where: { siteId } } } });
   });
   // DEMO: SMS gönderilmez; kullanıcı telefonla girer (giriş kodu giriş ekranında DEMO_MODE'da gösterilir).
   return { kullanici: await ozetle(siteId, u, aktorId), davetKodu: "DEMO: giriş ekranında bu telefonla kod isteyin (SMS gönderilmez)" };
+}
+
+/** SG-1: giriş e-postası ve/veya geçici şifre doğrulaması (ikisi de isteğe bağlı). Şifre kuralı: en az 8 karakter. */
+function girisBilgisiDogrula(girisEposta?: string, geciciSifre?: string): { girisEposta: string | null; geciciSifre: string | null } {
+  const ge = (girisEposta ?? "").trim();
+  let e: string | null = null;
+  if (ge) { e = epostaNormallestir(ge); if (!e) throw new KullaniciHatasi("Giriş e-postası geçersiz."); }
+  const sf = geciciSifre ?? "";
+  if (sf) { const h = sifreKuraliHatasi(sf, 8); if (h) throw new KullaniciHatasi(h); }
+  return { girisEposta: e, geciciSifre: sf || null };
+}
+
+/** SG-1: mevcut kullanıcı için giriş e-postası ve/ya geçici şifre belirler (geçici şifre => ilk girişte değiştirmeli). Şifre/özet ASLA ize yazılmaz. Kendi hesabınız için /hesap/sifre kullanılır. */
+export async function kullaniciSifreBelirle(kullaniciId: string, g: { girisEposta?: string; geciciSifre?: string }): Promise<{ kullanici: KullaniciOzet }> {
+  const girdi = girisBilgisiDogrula(g?.girisEposta, g?.geciciSifre);
+  if (!girdi.girisEposta && !girdi.geciciSifre) throw new KullaniciHatasi("Giriş e-postası ya da geçici şifre yazın.");
+  const { siteId, aktorId, aktorAd } = await baglam();
+  const k = await siteKullanicisi(siteId, kullaniciId);
+  if (k.id === aktorId) throw new KullaniciHatasi("Kendi şifrenizi “Şifremi değiştir” sayfasından değiştirin.");
+  if (girdi.girisEposta && girdi.girisEposta !== k.girisEposta && (await db.kullanici.findUnique({ where: { girisEposta: girdi.girisEposta }, select: { id: true } }))) throw new KullaniciHatasi("Bu giriş e-postası başka bir kullanıcıya ait.");
+  if (!girdi.geciciSifre && !k.sifreOzeti) throw new KullaniciHatasi("Bu kullanıcının şifresi yok; e-posta ile birlikte geçici şifre de verin.");
+  const ozet = girdi.geciciSifre ? await sifreOzetle(girdi.geciciSifre) : null;
+  await db.$transaction(async (tx) => {
+    await tx.kullanici.update({ where: { id: k.id }, data: { ...(girdi.girisEposta ? { girisEposta: girdi.girisEposta } : {}), ...(ozet ? { sifreOzeti: ozet.ozet, sifreTuzu: ozet.tuz, sifreDegistirmeli: true } : {}) } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: k.id, islem: ozet ? "SIFRE_BELIRLENDI" : "GIRIS_EPOSTASI_BELIRLENDI", kullanici: aktorAd, sonraki: JSON.stringify({ gecici: !!ozet, girisEposta: !!girdi.girisEposta }), neden: ozet ? "Geçici şifre belirlendi (ilk girişte değiştirilecek)" : "Giriş e-postası belirlendi" } });
+  });
+  return { kullanici: await ozetle(siteId, await siteKullanicisi(siteId, kullaniciId), aktorId) };
 }
 
 export async function kullaniciRolAta(kullaniciId: string, rol: Rol): Promise<{ kullanici: KullaniciOzet }> {

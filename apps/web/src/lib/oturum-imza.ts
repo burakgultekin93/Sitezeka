@@ -83,6 +83,7 @@ export const ilkSayfa = (rol: Rol, daireKod?: string | null): string =>
 /** Rol için yol izni (sunucu tarafı; menü gizlemek yetmez). izin=false ise yonlendir hedefi verilir. */
 export function yolIzni(roller: Rol[], daireKod: string | null | undefined, yol: string): { izin: boolean; yonlendir?: string } {
   const bas = (p: string) => yol === p || yol.startsWith(p + "/");
+  if (bas("/hesap")) return { izin: true }; // SG-1: her oturumlu kullanıcı kendi şifresini değiştirebilir
   if (roller.includes("YONETICI")) return { izin: true };
   if (roller.includes("DENETCI") || roller.includes("KULLANICI")) {
     // salt okunur/sınırlı: veri aktarımı, kurulum ve kullanıcı yönetimi ekranları kapalı (action'lar ayrıca reddeder; KY-B: KULLANICI aynı okuma ekranları)

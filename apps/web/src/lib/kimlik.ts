@@ -1,4 +1,4 @@
-// Ticari sürüm B2: e-posta + şifre ile kayıt ve giriş (iş mantığı; çerez route'ta oturumAc ile yazılır). Yalnız sunucu.
+// SG-1: giriş kimliği e-posta ya da telefon (kimlikGiris). Ticari sürüm B2: e-posta + şifre ile kayıt ve giriş (iş mantığı; çerez route'ta oturumAc ile yazılır). Yalnız sunucu.
 // Pilot telefon+kod girişi (lib/oturum.ts kodDogrula) DEĞİŞMEDİ. E-posta doğrulaması F2'de (servis yok): hesap kayıt anında aktif, epostaDogrulandi=false.
 // Güvenlik: scrypt (lib/sifre.ts) · DB hız sınırı + kilit (kayit-siniri.ts) · honeypot · genel hata mesajları (kullanıcı varlığı sızdırılmaz) · loglarda e-posta maskeli.
 import { db } from "@/lib/db";
@@ -84,32 +84,47 @@ export async function kayitOl(g: KayitGirdi, ip: string, simdi = new Date()): Pr
   }
 }
 
+// Mevcut testler bu metne bağlı; telefonla girişte de AYNI metin (kullanıcı var/yok sızmaz).
 const GENEL_GIRIS_HATASI = "E-posta veya şifre hatalı.";
 
-export async function epostaGiris(epostaHam: unknown, sifreHam: unknown, ip: string, simdi = new Date()): Promise<KimlikSonuc> {
-  const eposta = epostaNormallestir(typeof epostaHam === "string" ? epostaHam : "");
-  const sifre = typeof sifreHam === "string" ? sifreHam.slice(0, 256) : "";
-  if (!eposta || !sifre) return { ok: false, durum: 401, hata: GENEL_GIRIS_HATASI };
+/** SG-1: kimlik = e-posta ("@" içerir) ya da telefon. Hız sınırı/kilit kimlik başınadır ("t:" önekli normalize telefon ya da e-posta). */
+export function girisKimligi(ham: unknown): { tur: "eposta" | "telefon"; anahtar: string } | null {
+  const s = typeof ham === "string" ? ham.trim() : "";
+  if (!s) return null;
+  if (s.includes("@")) { const e = epostaNormallestir(s); return e ? { tur: "eposta", anahtar: e } : null; }
+  const t = telefonNormallestir(s);
+  return t ? { tur: "telefon", anahtar: t } : null;
+}
 
-  const kilit = await girisKilidi(eposta, simdi);
+export async function kimlikGiris(kimlikHam: unknown, sifreHam: unknown, ip: string, simdi = new Date()): Promise<KimlikSonuc> {
+  const kim = girisKimligi(kimlikHam);
+  const sifre = typeof sifreHam === "string" ? sifreHam.slice(0, 256) : "";
+  if (!kim || !sifre) { await sahteSifreDogrula(sifre || "x"); return { ok: false, durum: 401, hata: GENEL_GIRIS_HATASI }; }
+  const kilitAnahtari = kim.tur === "eposta" ? kim.anahtar : `t:${kim.anahtar}`;
+
+  const kilit = await girisKilidi(kilitAnahtari, simdi);
   if (kilit.kilitli) {
-    await denemeYaz("GIRIS", eposta, ip, "ENGELLENDI", simdi);
+    await denemeYaz("GIRIS", kilitAnahtari, ip, "ENGELLENDI", simdi);
     const sn = Math.max(1, Math.ceil((kilit.bitis!.getTime() - simdi.getTime()) / 1000));
     return { ok: false, durum: 429, hata: `Çok fazla hatalı deneme. Güvenliğiniz için giriş geçici olarak kapatıldı; yaklaşık ${Math.ceil(sn / 60)} dakika sonra tekrar deneyin.`, beklemeSn: sn };
   }
   if (await ipSiniriAsildi("GIRIS", ip, simdi)) {
-    await denemeYaz("GIRIS", eposta, ip, "ENGELLENDI", simdi);
+    await denemeYaz("GIRIS", kilitAnahtari, ip, "ENGELLENDI", simdi);
     return { ok: false, durum: 429, hata: "Bu ağdan çok fazla hatalı giriş denemesi yapıldı. Lütfen daha sonra tekrar deneyin.", beklemeSn: SINIR.saatMs / 1000 };
   }
 
-  const k = await db.kullanici.findUnique({ where: { girisEposta: eposta }, select: { id: true, ad: true, aktif: true, sifreOzeti: true, sifreTuzu: true } });
-  const dogru = k?.sifreOzeti && k.sifreTuzu ? await sifreDogrula(sifre, k.sifreOzeti, k.sifreTuzu) : await sahteSifreDogrula(sifre); // kullanıcı yoksa da aynı maliyet
+  const sec = { id: true, ad: true, aktif: true, sifreOzeti: true, sifreTuzu: true } as const;
+  const k = kim.tur === "eposta" ? await db.kullanici.findUnique({ where: { girisEposta: kim.anahtar }, select: sec }) : await db.kullanici.findUnique({ where: { telefon: kim.anahtar }, select: sec });
+  const dogru = k?.sifreOzeti && k.sifreTuzu ? await sifreDogrula(sifre, k.sifreOzeti, k.sifreTuzu) : await sahteSifreDogrula(sifre); // kullanıcı/şifre yoksa da aynı maliyet
   if (!k || !k.aktif || !dogru) {
-    await denemeYaz("GIRIS", eposta, ip, "BASARISIZ", simdi);
-    log(`hatalı giriş ${epostaMaske(eposta)}`, "uyari");
+    await denemeYaz("GIRIS", kilitAnahtari, ip, "BASARISIZ", simdi);
+    log(`hatalı giriş ${kim.tur === "eposta" ? epostaMaske(kim.anahtar) : "telefon ***" + kim.anahtar.slice(-2)}`, "uyari");
     return { ok: false, durum: 401, hata: GENEL_GIRIS_HATASI };
   }
-  await denemeYaz("GIRIS", eposta, ip, "BASARILI", simdi);
+  await denemeYaz("GIRIS", kilitAnahtari, ip, "BASARILI", simdi);
   await db.kullanici.update({ where: { id: k.id }, data: { sonGiris: simdi } });
   return { ok: true, kullanici: { id: k.id, ad: k.ad } };
 }
+
+/** Geriye uyum: eski e-posta+şifre girişi (kimlikGiris e-postayı da kabul eder). */
+export const epostaGiris = kimlikGiris;

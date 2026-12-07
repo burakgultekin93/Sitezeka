@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Pencere } from "@/components/ui/pencere";
 import { BosDurum } from "@/components/bos-durum";
 import { ROL_PAKETI, IZIN_ACIKLAMA } from "@/lib/yetki-paket";
-import { kullaniciAktiflestir, kullaniciEkle, kullaniciIzinDegistir, kullaniciIzinleri, kullaniciListele, kullaniciPasiflestir, kullaniciRolAta } from "@/lib/veri/kullanici-actions";
+import { kullaniciAktiflestir, kullaniciEkle, kullaniciIzinDegistir, kullaniciIzinleri, kullaniciListele, kullaniciPasiflestir, kullaniciRolAta, kullaniciSifreBelirle } from "@/lib/veri/kullanici-actions";
 import type { IzinSatiri, KullaniciOzet } from "@/lib/veri/kullanici-yonetim";
 import type { Rol } from "@/lib/oturum-imza";
 
@@ -93,6 +93,8 @@ function EkleFormu({ kapat, bitti }: { kapat: () => void; bitti: (id: string) =>
   const [telefon, setTelefon] = React.useState("");
   const [eposta, setEposta] = React.useState("");
   const [rol, setRol] = React.useState<Rol>("KULLANICI");
+  const [girisEposta, setGirisEposta] = React.useState("");
+  const [geciciSifre, setGeciciSifre] = React.useState("");
   const [hata, setHata] = React.useState<string | null>(null);
   const [kod, setKod] = React.useState<{ kod: string; ad: string } | null>(null);
   const [bekliyor, basla] = React.useTransition();
@@ -104,7 +106,7 @@ function EkleFormu({ kapat, bitti }: { kapat: () => void; bitti: (id: string) =>
     if (!telefon.trim()) return setHata("Telefon numarasını yazın; giriş kodu bu numaraya gelir.");
     setHata(null);
     basla(async () => {
-      const r = await kullaniciEkle({ ad: ad.trim(), telefon: telefon.trim(), eposta: eposta.trim() || undefined, rol });
+      const r = await kullaniciEkle({ ad: ad.trim(), telefon: telefon.trim(), eposta: eposta.trim() || undefined, rol, girisEposta: girisEposta.trim() || undefined, geciciSifre: geciciSifre || undefined });
       if (!r.ok) return setHata(r.hata);
       setKod({ kod: r.davetKodu, ad: r.kullanici.ad });
       await bitti(r.kullanici.id);
@@ -124,6 +126,8 @@ function EkleFormu({ kapat, bitti }: { kapat: () => void; bitti: (id: string) =>
       <div className="space-y-1"><label htmlFor="ku-ad" className="text-sm font-medium">Ad soyad</label><Input id="ku-ad" data-testid="ku-ad" value={ad} onChange={(e) => setAd(e.target.value)} autoComplete="off" /></div>
       <div className="space-y-1"><label htmlFor="ku-tel" className="text-sm font-medium">Telefon</label><Input id="ku-tel" data-testid="ku-telefon" inputMode="tel" placeholder="0555 000 00 00" value={telefon} onChange={(e) => setTelefon(e.target.value)} autoComplete="off" /></div>
       <div className="space-y-1"><label htmlFor="ku-eposta" className="text-sm font-medium">E-posta <span className="font-normal text-muted-foreground">(isteğe bağlı)</span></label><Input id="ku-eposta" data-testid="ku-eposta" type="email" value={eposta} onChange={(e) => setEposta(e.target.value)} autoComplete="off" /></div>
+      <div className="space-y-1"><label htmlFor="ku-giris-eposta" className="text-sm font-medium">Giriş e-postası <span className="font-normal text-muted-foreground">(isteğe bağlı)</span></label><Input id="ku-giris-eposta" data-testid="ku-giris-eposta" type="email" value={girisEposta} onChange={(e) => setGirisEposta(e.target.value)} autoComplete="off" /></div>
+      <div className="space-y-1"><label htmlFor="ku-gecici" className="text-sm font-medium">Geçici şifre <span className="font-normal text-muted-foreground">(isteğe bağlı, en az 8 karakter)</span></label><Input id="ku-gecici" data-testid="ku-gecici-sifre" type="text" value={geciciSifre} onChange={(e) => setGeciciSifre(e.target.value)} autoComplete="off" /><p className="text-xs text-muted-foreground">Kişi ilk girişte kendi şifresini belirler. Geçici şifreyi ona güvenli bir yolla iletin; sistem bir daha göstermez.</p></div>
       <div className="space-y-1">
         <label htmlFor="ku-rol" className="text-sm font-medium">Rol</label>
         <select id="ku-rol" data-testid="ku-rol" value={rol} onChange={(e) => setRol(e.target.value as Rol)} className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm">
@@ -213,6 +217,32 @@ function Detay({ k, geri, yenile, bildir }: { k: KullaniciOzet; geri: () => void
           </div>
         </>
       )}
+      {!k.kendisi && <SifreBolumu k={k} yenile={yenile} bildir={bildir} />}
     </Card>
+  );
+}
+
+function SifreBolumu({ k, yenile, bildir }: { k: KullaniciOzet; yenile: () => Promise<void>; bildir: (bilgi: string | null, hata: string | null) => void }) {
+  const [girisEposta, setGirisEposta] = React.useState("");
+  const [gecici, setGecici] = React.useState("");
+  const [mesgul, basla] = React.useTransition();
+  function kaydet(e: React.FormEvent) {
+    e.preventDefault();
+    basla(async () => {
+      const r = await kullaniciSifreBelirle(k.id, { girisEposta: girisEposta.trim() || undefined, geciciSifre: gecici || undefined });
+      if (!r.ok) { bildir(null, r.hata); return; }
+      setGecici(""); setGirisEposta("");
+      bildir(`${k.ad}: giriş bilgisi kaydedildi${gecici ? "; ilk girişte şifresini değiştirecek" : ""}.`, null);
+      await yenile();
+    });
+  }
+  return (
+    <form onSubmit={kaydet} className="space-y-3 border-t border-border pt-4" data-testid="sifre-bolumu" noValidate>
+      <h3 className="text-sm font-semibold">Şifreyle giriş</h3>
+      <p className="text-xs text-muted-foreground" data-testid="sifre-durum">{k.sifreVar ? `Şifresi var${k.girisEpostaMaskeli ? ` · giriş e-postası ${k.girisEpostaMaskeli}` : ""}${k.sifreDegistirmeli ? " · ilk girişte değiştirecek" : ""}.` : "Şifresi yok; yalnız telefon + kodla girer."}</p>
+      <div className="space-y-1"><label htmlFor="sb-eposta" className="text-sm font-medium">Giriş e-postası</label><Input id="sb-eposta" data-testid="sb-eposta" type="email" value={girisEposta} onChange={(e) => setGirisEposta(e.target.value)} autoComplete="off" /></div>
+      <div className="space-y-1"><label htmlFor="sb-gecici" className="text-sm font-medium">Yeni geçici şifre</label><Input id="sb-gecici" data-testid="sb-gecici" type="text" value={gecici} onChange={(e) => setGecici(e.target.value)} autoComplete="off" /></div>
+      <div className="flex justify-end"><Button type="submit" variant="outline" data-testid="sb-kaydet" disabled={mesgul || (!gecici && !girisEposta.trim())}>{mesgul ? "Kaydediliyor…" : "Kaydet"}</Button></div>
+    </form>
   );
 }

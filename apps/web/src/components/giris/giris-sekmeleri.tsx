@@ -9,7 +9,7 @@ type Demo = { ad: string; telefon: string; not?: string };
 
 export function GirisSekmeleri({ git, demoKullanicilar, baslangic = "telefon" }: { git?: string; demoKullanicilar: Demo[]; baslangic?: "telefon" | "eposta" }) {
   const [sekme, setSekme] = React.useState<"telefon" | "eposta">(baslangic);
-  const SEKMELER = [["telefon", "Telefon ile giriş"], ["eposta", "E-posta ile giriş"]] as const;
+  const SEKMELER = [["telefon", "Telefon ile giriş"], ["eposta", "Şifre ile giriş"]] as const;
   return (
     <div className="grid gap-4">
       <div role="tablist" aria-label="Giriş yöntemi" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">

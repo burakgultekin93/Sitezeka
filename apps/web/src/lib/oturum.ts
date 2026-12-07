@@ -24,7 +24,7 @@ export class YetkiHatasi extends Error {}
 export class OturumHatasi extends Error {}
 
 export interface OturumRol { siteId: string; siteAd: string; rol: Rol; daireId: string | null; daireKod: string | null }
-export interface Oturum { kullaniciId: string; ad: string; telefon: string | null; roller: OturumRol[] }
+export interface Oturum { kullaniciId: string; ad: string; telefon: string | null; roller: OturumRol[]; /** SG-1: geçici şifre verildi; /hesap/sifre'ye zorlanır. */ sifreDegistirmeli: boolean }
 export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean }
 
 export { telefonNormallestir };
@@ -143,7 +143,7 @@ export async function oturumGetir(): Promise<Oturum | null> {
   });
   if (!k || !k.aktif) return null;
   return {
-    kullaniciId: k.id, ad: k.ad, telefon: k.telefon,
+    kullaniciId: k.id, ad: k.ad, telefon: k.telefon, sifreDegistirmeli: k.sifreDegistirmeli,
     roller: k.roller.map((x) => ({ siteId: x.siteId, siteAd: x.site.ad, rol: x.rol as Rol, daireId: x.daireId, daireKod: x.daire ? `${x.daire.blok.ad.replace(" Blok", "")}-${x.daire.no}` : null })),
   };
 }

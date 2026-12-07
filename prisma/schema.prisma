@@ -1200,6 +1200,7 @@ model Kullanici {
   epostaDogrulandi Boolean   @default(false) // F2'ye kadar e-posta doğrulama servisi yok: kayıtta false kalır, hesap yine aktiftir
   sifreOzeti       String?   // scrypt çıktısı (hex); düz şifre asla saklanmaz
   sifreTuzu        String?   // kullanıcıya özgü rastgele tuz (hex)
+  sifreDegistirmeli Boolean  @default(false) // SG-1: yönetici/CLI geçici şifre verdi; ilk girişte /hesap/sifre'ye zorlanır
   iletisimTelefon  String?   // kayıtta beyan edilen, DOĞRULANMAMIŞ telefon (telefon alanına yazılmaz: kod ile giriş kimliği çalınmasın)
   sonGiris         DateTime?
   kvkkOnayTarihi   DateTime? // aydınlatma metni onayı (kayıt anı)
