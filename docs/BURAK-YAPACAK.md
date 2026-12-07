@@ -24,3 +24,7 @@ Format: `[İŞ-xx] Ne | Neden | Nasıl | Son tarih | Durum`
 [İŞ-17] Cloudflare Email Routing: info@ ve support@dokuyonetim.com → Gmail | Gelen e-postalar şu an kayboluyor | Cloudflare → Email → Email Routing → 2 kural → MX/TXT onayla → Gmail doğrulama | Bugün
 
 [İŞ-18] Yönetim planı tavsiye metinlerinin avukat okuması (ONAY-51 e) | YP önerileri müşteriye "taslak" etiketiyle gidiyor | docs/hukuk/yonetim-plani-analizi.md bölüm 2 metinlerini avukata okutun, notları bana iletin | 2026-12-31
+
+[İŞ-19] Yasal sayfa bilgileri | Yasal metinleri yayına almak için gerekli | Unvan, açık adres, VKN, MERSİS, yürürlük tarihi (opsiyonel KEP/telefon) → Müdür'e ilet; Müdür pilot.env'e yazar ve YASAL_YAYIN=true yapar | Bu hafta
+[İŞ-20] NetGSM görüşmesi (SMS + e-posta) | Giriş kodu/şifre sıfırlama/bildirimler için | Fiyat, İYS, başlık (originator) onayı süresi; API bilgisi gelince Müdür'e (anahtar sohbete yazılmaz, pilot.env'e) | Bu hafta
+[İŞ-21] Uzak yedek: Lexar harici disk | Yedekler yalnız sunucuda | Müdür hazır olunca tek komutluk kopyalama betiği verir | Sonra
