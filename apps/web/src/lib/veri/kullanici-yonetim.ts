@@ -7,12 +7,11 @@ import type { Rol } from "@/lib/oturum-imza";
 import { telefonMaskeleDavet } from "./sakin-davet";
 import { epostaNormallestir } from "@/lib/dogrulama";
 import { smsAktif } from "@/lib/sms-durum";
-import { sifreKuraliHatasi, sifreOzetle } from "@/lib/sifre";
+import { sifreOzetle } from "@/lib/sifre";
+import { ATANABILIR_ROLLER, KullaniciHatasi, adDogrula, epostaDogrula, girisBilgisiDogrula, kullaniciKaydiYaz, rolDogrula, telefonDogrula } from "@/lib/kullanici-kurallari";
 
-export class KullaniciHatasi extends Error {}
+export { KullaniciHatasi, ATANABILIR_ROLLER };
 
-/** Yöneticinin atayabileceği roller. P6-B: YONETICI (ikinci yönetici) yalnız BU sitede (KullaniciRol.siteId) atanır. SAKIN davet akışıyla eklenir, buradan atanamaz. */
-export const ATANABILIR_ROLLER: readonly Rol[] = ["YONETICI", "KULLANICI", "DENETCI", "KURUL_UYESI"];
 
 export interface KullaniciOzet {
   id: string; ad: string; telefonMaskeli: string; eposta: string | null; roller: Rol[]; aktif: boolean; olusturma: string; kendisi: boolean;
@@ -25,7 +24,6 @@ export interface KullaniciOzet {
 export interface IzinSatiri { izin: Izin; aciklama: string; pakette: boolean; etkin: boolean; ozel: "VER" | "KALDIR" | null; degistirilebilir: boolean }
 
 const epostaMaske = (e: string | null) => (e ? e.replace(/^(.).*(@.*)$/, "$1***$2") : null);
-const epostaGecerli = (e: string) => e.length <= 100 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 async function baglam() {
   const b = await aktifBaglam();
@@ -75,39 +73,25 @@ export async function kullaniciIzinleri(kullaniciId: string): Promise<{ kullanic
 }
 
 export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: string; rol: Rol; girisEposta?: string; geciciSifre?: string }): Promise<{ kullanici: KullaniciOzet; davetKodu: string }> {
-  const ad = (g?.ad ?? "").trim();
-  if (ad.length < 2 || ad.length > 100) throw new KullaniciHatasi("Ad 2-100 karakter olmalı.");
-  const tel = telefonNormallestir(g.telefon);
-  if (!tel) throw new KullaniciHatasi("Telefon geçersiz (örn. 0555 000 00 01).");
-  const eposta = (g.eposta ?? "").trim();
-  if (eposta && !epostaGecerli(eposta)) throw new KullaniciHatasi("E-posta geçersiz.");
-  if (!ATANABILIR_ROLLER.includes(g.rol)) throw new KullaniciHatasi("Bu rol atanamaz (sakin davet akışıyla eklenir).");
+  const ad = adDogrula(g?.ad);
+  const tel = telefonDogrula(g?.telefon);
+  const eposta = epostaDogrula(g?.eposta) ?? "";
+  rolDogrula(g.rol);
   const sifreGirdi = girisBilgisiDogrula(g.girisEposta, g.geciciSifre);
   const { siteId, aktorId, aktorAd } = await baglam();
   const mevcut = await db.kullanici.findUnique({ where: { telefon: tel }, include: { roller: true } });
   if (mevcut) throw new KullaniciHatasi("Bu telefon zaten kayıtlı bir kullanıcıya ait.");
   if (sifreGirdi.girisEposta && (await db.kullanici.findUnique({ where: { girisEposta: sifreGirdi.girisEposta }, select: { id: true } }))) throw new KullaniciHatasi("Bu giriş e-postası başka bir kullanıcıya ait.");
-  const ozet = sifreGirdi.geciciSifre ? await sifreOzetle(sifreGirdi.geciciSifre) : null;
+  const ozet = sifreGirdi.geciciSifre ? true : null;
   if (!smsAktif() && !(g.geciciSifre ?? "")) throw new KullaniciHatasi("Geçici şifre yazın: SMS henüz bağlı değil, kişi geçici şifreyle girecek (en az 8 karakter, harf ve rakam).");
   const u = await db.$transaction(async (tx) => {
-    const k = await tx.kullanici.create({ data: { telefon: tel, ad, eposta: eposta || null, ...(sifreGirdi.girisEposta ? { girisEposta: sifreGirdi.girisEposta } : {}), ...(ozet ? { sifreOzeti: ozet.ozet, sifreTuzu: ozet.tuz, sifreDegistirmeli: true } : {}) } });
-    await tx.kullaniciRol.create({ data: { kullaniciId: k.id, siteId, rol: g.rol } });
+    const k = await kullaniciKaydiYaz(tx, { siteId, ad, telefon: tel, eposta, girisEposta: sifreGirdi.girisEposta, rol: g.rol, sifre: sifreGirdi.geciciSifre });
     await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: k.id, islem: "KULLANICI_EKLENDI", kullanici: aktorAd, sonraki: JSON.stringify({ ad, rol: g.rol, telefon: telefonMaskeleDavet(tel) }), neden: "Kullanıcı eklendi" } });
     if (ozet) await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: k.id, islem: "SIFRE_BELIRLENDI", kullanici: aktorAd, sonraki: JSON.stringify({ gecici: true, girisEposta: !!sifreGirdi.girisEposta }), neden: "Geçici şifre belirlendi (ilk girişte değiştirilecek)" } });
     return tx.kullanici.findFirstOrThrow({ where: { id: k.id }, include: { roller: { where: { siteId } } } });
   });
   // DEMO: SMS gönderilmez; kullanıcı telefonla girer (giriş kodu giriş ekranında DEMO_MODE'da gösterilir).
   return { kullanici: await ozetle(siteId, u, aktorId), davetKodu: "DEMO: giriş ekranında bu telefonla kod isteyin (SMS gönderilmez)" };
-}
-
-/** SG-1: giriş e-postası ve/veya geçici şifre doğrulaması (ikisi de isteğe bağlı). Şifre kuralı: en az 8 karakter. */
-function girisBilgisiDogrula(girisEposta?: string, geciciSifre?: string): { girisEposta: string | null; geciciSifre: string | null } {
-  const ge = (girisEposta ?? "").trim();
-  let e: string | null = null;
-  if (ge) { e = epostaNormallestir(ge); if (!e) throw new KullaniciHatasi("Giriş e-postası geçersiz; örnek: ad@ornek.com. İsterseniz boş bırakın, kişi telefonuyla girer."); }
-  const sf = geciciSifre ?? "";
-  if (sf) { const h = sifreKuraliHatasi(sf, 8); if (h) throw new KullaniciHatasi(h); }
-  return { girisEposta: e, geciciSifre: sf || null };
 }
 
 /** SG-1: mevcut kullanıcı için giriş e-postası ve/ya geçici şifre belirler (geçici şifre => ilk girişte değiştirmeli). Şifre/özet ASLA ize yazılmaz. Kendi hesabınız için /hesap/sifre kullanılır. */
@@ -128,7 +112,7 @@ export async function kullaniciSifreBelirle(kullaniciId: string, g: { girisEpost
 }
 
 export async function kullaniciRolAta(kullaniciId: string, rol: Rol): Promise<{ kullanici: KullaniciOzet }> {
-  if (!ATANABILIR_ROLLER.includes(rol)) throw new KullaniciHatasi("Bu rol atanamaz (sakin davet akışıyla eklenir).");
+  rolDogrula(rol);
   const { siteId, aktorId, aktorAd } = await baglam();
   const k = await siteKullanicisi(siteId, kullaniciId);
   if (k.id === aktorId) throw new KullaniciHatasi("Kendi rolünüzü değiştiremezsiniz; yöneticilikten çıkmak için başka bir yönetici sizi değiştirmelidir.");

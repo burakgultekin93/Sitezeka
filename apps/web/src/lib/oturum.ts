@@ -8,6 +8,8 @@ import { db } from "@/lib/db";
 import { telefonNormallestir } from "@/lib/telefon";
 import { yazmaKilidiMesaji } from "@/lib/abonelik-kilit";
 import { ODEME_YOLU } from "@/lib/abonelik";
+import { DESTEK_COOKIE, destekCerezleriGecerli, PLATFORM_COOKIE } from "@/lib/platform/cerez";
+import { destekBaglami, type DestekBaglami } from "@/lib/platform/destek";
 import {
   OTURUM_COOKIE, OTURUM_EPOSTA_SURESI_MS, OTURUM_SURESI_MS, ROL_ADI, SITE_COOKIE, aktifRolSec, demoModuAcik, hmacHex, jetonDogrula, jetonImzala,
   type Jeton, type Rol, type RolKaydi,
@@ -26,7 +28,7 @@ export class OturumHatasi extends Error {}
 
 export interface OturumRol { siteId: string; siteAd: string; rol: Rol; daireId: string | null; daireKod: string | null }
 export interface Oturum { kullaniciId: string; ad: string; telefon: string | null; roller: OturumRol[]; /** SG-1: geçici şifre verildi; /hesap/sifre'ye zorlanır. */ sifreDegistirmeli: boolean }
-export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean }
+export interface AktifBaglam { oturum: Oturum | null; siteId: string; roller: Rol[]; daireKod: string | null; demoYonetici: boolean; /** PL-K1: platform yöneticisi destek modunda (UI şerit gösterir). Normal oturumda false. */ destekModu: boolean }
 
 export { telefonNormallestir };
 
@@ -139,7 +141,12 @@ export async function cikis(): Promise<void> {
 // ---------------------------------------------------------------- oturum + aktif site
 
 /** Geçerli oturum (imza + DB'de aktif kullanıcı + güncel roller). Yoksa null. */
+/** PL-K1: destek modu için sentetik oturum (kimlik = platform yöneticisi, etiket "Platform: <ad>", yalnız hedef sitede YONETICI). */
+const destekOturumu = (d: DestekBaglami): Oturum => ({ kullaniciId: d.adminId, ad: d.etiket, telefon: null, sifreDegistirmeli: false, roller: [{ siteId: d.siteId, siteAd: d.siteAd, rol: "YONETICI", daireId: null, daireKod: null }] });
+
 export async function oturumGetir(): Promise<Oturum | null> {
+  const destek = await destekBaglami(); // PL-K1: geçerli platform + destek çerezi birlikte yoksa null (normal akış değişmez)
+  if (destek) return destekOturumu(destek);
   const c = await cerezler();
   const j = await jetonDogrula(c?.get(OTURUM_COOKIE)?.value);
   if (!j) return null;
@@ -162,6 +169,8 @@ async function demoSiteId(): Promise<string> {
 
 /** Aktif site + bu sitedeki roller. Oturum yoksa: DEMO_MODE açıkken Kalevar (ya da geçerli site çerezi) + demo yönetici; kapalıyken OturumHatasi. */
 export async function aktifBaglam(): Promise<AktifBaglam> {
+  const destek = await destekBaglami();
+  if (destek) return { oturum: destekOturumu(destek), siteId: destek.siteId, roller: ["YONETICI"], daireKod: null, demoYonetici: false, destekModu: true };
   const c = await cerezler();
   const sc = c?.get(SITE_COOKIE)?.value;
   const o = await oturumGetir();
@@ -169,11 +178,11 @@ export async function aktifBaglam(): Promise<AktifBaglam> {
     const sec = aktifRolSec(o.roller.map((r) => ({ s: r.siteId, r: r.rol })), sc);
     if (!sec) throw new YetkiHatasi("Hiçbir siteye yetkiniz yok.");
     const mine = o.roller.filter((r) => r.siteId === sec.siteId);
-    return { oturum: o, siteId: sec.siteId, roller: mine.map((r) => r.rol), daireKod: mine.find((r) => r.rol === "SAKIN")?.daireKod ?? null, demoYonetici: false };
+    return { oturum: o, siteId: sec.siteId, roller: mine.map((r) => r.rol), daireKod: mine.find((r) => r.rol === "SAKIN")?.daireKod ?? null, demoYonetici: false, destekModu: false };
   }
   if (!demoModuAcik()) throw new OturumHatasi("Giriş yapmanız gerekiyor.");
   const cookieSite = sc ? await db.site.findUnique({ where: { id: sc }, select: { id: true } }) : null;
-  return { oturum: null, siteId: cookieSite?.id ?? (await demoSiteId()), roller: ["YONETICI"], daireKod: null, demoYonetici: true };
+  return { oturum: null, siteId: cookieSite?.id ?? (await demoSiteId()), roller: ["YONETICI"], daireKod: null, demoYonetici: true, destekModu: false };
 }
 
 /** Tüm lib/veri dosyalarının kullandığı TEK siteId kaynağı. */
@@ -247,6 +256,8 @@ export async function sakinErisimi(daireKod: string, yazma = false): Promise<Akt
 /** Denetim izi için (db uzantısı kullanır): oturum yoksa null. DB'ye gitmez; yalnız imzalı jeton. */
 export async function denetimKullanicisi(): Promise<{ id: string; ad: string } | null> {
   const c = await cerezler();
+  const d = await destekCerezleriGecerli(c?.get(PLATFORM_COOKIE)?.value, c?.get(DESTEK_COOKIE)?.value); // PL-K1: destek modunda yazan = "Platform: <ad>"
+  if (d) return { id: d.k, ad: `Platform: ${d.a}` };
   const j = await jetonDogrula(c?.get(OTURUM_COOKIE)?.value);
   return j ? { id: j.k, ad: j.a } : null;
 }
@@ -260,12 +271,12 @@ export async function yetkiMesaji(izinli: Rol[] = ["YONETICI"]): Promise<string 
 }
 
 /** rol: menü rolü (MenuRol; KULLANICI için geçici olarak DENETCI menüsü — frontend KULLANICI menüsünü ekleyince gercekRol kullanılır). gercekRol: oturumdaki gerçek rol. */
-export interface KullaniciGostergesi { giris: boolean; demo: boolean; ad: string; rol: Exclude<Rol, "KULLANICI">; gercekRol: Rol; rolAdi: string; siteId: string; siteAd: string; telefon: string | null }
+export interface KullaniciGostergesi { giris: boolean; demo: boolean; ad: string; rol: Exclude<Rol, "KULLANICI">; gercekRol: Rol; rolAdi: string; siteId: string; siteAd: string; telefon: string | null; /** PL-K1 */ destekModu: boolean }
 
 /** Sağ üst kullanıcı/rol göstergesi için tek çağrı. Oturum yoksa (DEMO): "Demo yönetici" olarak giris=false döner. */
 export async function kullaniciGostergesi(): Promise<KullaniciGostergesi> {
   const b = await aktifBaglam();
   const site = await db.site.findUnique({ where: { id: b.siteId }, select: { ad: true } });
   const rol = (["YONETICI", "KULLANICI", "KURUL_UYESI", "DENETCI", "SAKIN"] as Rol[]).find((r) => b.roller.includes(r)) ?? "YONETICI";
-  return { giris: !!b.oturum, demo: demoModuAcik(), ad: b.oturum?.ad ?? "Demo yönetici", rol: rol === "KULLANICI" ? "DENETCI" : rol, gercekRol: rol, rolAdi: ROL_ADI[rol], siteId: b.siteId, siteAd: site?.ad ?? "", telefon: b.oturum?.telefon ?? null };
+  return { giris: !!b.oturum, demo: demoModuAcik(), ad: b.oturum?.ad ?? "Demo yönetici", rol: rol === "KULLANICI" ? "DENETCI" : rol, gercekRol: rol, rolAdi: ROL_ADI[rol], siteId: b.siteId, siteAd: site?.ad ?? "", telefon: b.oturum?.telefon ?? null, destekModu: b.destekModu };
 }

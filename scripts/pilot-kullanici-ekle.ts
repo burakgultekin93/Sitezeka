@@ -4,20 +4,18 @@
 // Çıktıda telefon/şifre/ad YOKTUR. DenetimIzi kaynağı "pilot:kullanici-ekle". Ortam: DATABASE_URL.
 // Not: ekrandaki kullaniciEkle oturum bağlamı (aktifBaglam) ister, CLI'da yok; aynı doğrulama/yazma kuralları burada uygulanır.
 import { PrismaClient } from "@prisma/client";
-import { sifreKuraliHatasi, sifreOzetle } from "../apps/web/src/lib/sifre";
-import { telefonNormallestir } from "../apps/web/src/lib/telefon";
+import { adDogrula, kullaniciKaydiYaz, rolDogrula, telefonDogrula } from "../apps/web/src/lib/kullanici-kurallari";
+import { sifreKuraliHatasi } from "../apps/web/src/lib/sifre";
 import { argumanlar, dbUrl, dbYoluOku } from "./pilot-ortak";
 
-const ROLLER = ["YONETICI", "KULLANICI", "DENETCI", "KURUL_UYESI"] as const; // ekrandaki ATANABILIR_ROLLER ile aynı
+// PL-K1: doğrulama ve kayıt kuralları apps/web/src/lib/kullanici-kurallari.ts (ekran + platform paneli ile ORTAK).
 export type EkleSonuc = { kullaniciId: string; siteId: string; rol: string; durum: "yeni" | "mevcut"; bilgi?: string; kuru: boolean };
 
 /** Çekirdek (testte doğrudan çağrılır). Tek transaction; kuru=true hiçbir şey yazmaz. */
 export async function pilotKullaniciEkle(p: PrismaClient, g: { siteId: string; ad: string; rol: string; gecici: boolean; kuru: boolean; telefon: string; sifre: string }): Promise<EkleSonuc> {
-  const ad = g.ad.trim();
-  if (ad.length < 2 || ad.length > 100) throw new Error("Ad 2-100 karakter olmalı.");
-  if (!(ROLLER as readonly string[]).includes(g.rol)) throw new Error(`Rol geçersiz (${ROLLER.join("|")}).`);
-  const tel = telefonNormallestir(g.telefon);
-  if (!tel) throw new Error("Telefon numarası geçersiz (örn. 0555 000 00 01).");
+  const ad = adDogrula(g.ad);
+  const rol = rolDogrula(g.rol);
+  const tel = telefonDogrula(g.telefon);
   if (!(await p.site.findUnique({ where: { id: g.siteId }, select: { id: true } }))) throw new Error("Site bulunamadı.");
   const mevcut = await p.kullanici.findUnique({ where: { telefon: tel }, include: { roller: { where: { siteId: g.siteId } } } });
   if (mevcut) {
@@ -31,10 +29,8 @@ export async function pilotKullaniciEkle(p: PrismaClient, g: { siteId: string; a
   const h = sifreKuraliHatasi(g.sifre, 8);
   if (h) throw new Error(h);
   if (g.kuru) return { kullaniciId: "(kuru-calisma)", siteId: g.siteId, rol: g.rol, durum: "yeni", kuru: true };
-  const o = await sifreOzetle(g.sifre);
   const id = await p.$transaction(async (tx) => {
-    const k = await tx.kullanici.create({ data: { telefon: tel, ad, sifreOzeti: o.ozet, sifreTuzu: o.tuz, sifreDegistirmeli: g.gecici } });
-    await tx.kullaniciRol.create({ data: { kullaniciId: k.id, siteId: g.siteId, rol: g.rol } });
+    const k = await kullaniciKaydiYaz(tx, { siteId: g.siteId, ad, telefon: tel, rol, sifre: g.sifre, gecici: g.gecici });
     await tx.denetimIzi.create({ data: { siteId: g.siteId, tablo: "Kullanici", kayitId: k.id, islem: "KULLANICI_EKLENDI", kullanici: "pilot:kullanici-ekle", sonraki: JSON.stringify({ rol: g.rol, gecici: g.gecici }), neden: "Kullanıcı sunucu komutuyla eklendi" } });
     await tx.denetimIzi.create({ data: { siteId: g.siteId, tablo: "Kullanici", kayitId: k.id, islem: "SIFRE_BELIRLENDI", kullanici: "pilot:kullanici-ekle", sonraki: JSON.stringify({ gecici: g.gecici }), neden: "Şifre sunucudan belirlendi" } });
     return k.id;

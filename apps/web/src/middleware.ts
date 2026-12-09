@@ -7,7 +7,7 @@ import { erisimKapisi } from "@/lib/erisim";
 import { acikKayit, erisimKapisiUygulanir, sitesizYolu, ziyaretciYolu } from "@/lib/yol-kapi";
 import { kokAlanMi, kokAlanYolu, uygulamaUrl } from "@/lib/alan";
 import { cspUret, nonceUret } from "@/lib/csp";
-import { PLATFORM_COOKIE, platformCikisYolu, platformGirisYolu, platformJetonDogrula, platformYolu } from "@/lib/platform/cerez";
+import { DESTEK_COOKIE, destekCerezleriGecerli, PLATFORM_COOKIE, platformCikisYolu, platformGirisYolu, platformJetonDogrula, platformYolu } from "@/lib/platform/cerez";
 import { OTURUM_COOKIE, OTURUM_EPOSTA_SURESI_MS, OTURUM_YENILEME_ESIGI_MS, SITE_COOKIE, aktifRolSec, demoModuAcik, jetonDogrula, jetonImzala, yolIzni } from "@/lib/oturum-imza";
 
 export async function middleware(istek: NextRequest) {
@@ -61,6 +61,8 @@ async function kapiIslem(istek: NextRequest, devam: () => NextResponse): Promise
   }
   if (yol === "/giris" || yol.startsWith("/giris/")) return devam();
   if (yol.startsWith("/d/")) return devam(); // P1-1: sakin davet bağlantısı herkese açık (oturumsuz); jeton + OTP sayfada doğrulanır
+  // PL-K1: destek modu = geçerli platform çerezi + geçerli destek çerezi (aynı yönetici). Site yönetici yetkisiyle devam; DB doğrulaması aktifBaglam'da.
+  if (await destekCerezleriGecerli(istek.cookies.get(PLATFORM_COOKIE)?.value, istek.cookies.get(DESTEK_COOKIE)?.value)) return devam();
   const jeton = await jetonDogrula(istek.cookies.get(OTURUM_COOKIE)?.value);
   if (!jeton) {
     const oturumsuzIzin = acikKayit() ? ziyaretciYolu(yol) : yol === "/api/giris" || yol === "/api/kayit"; // kayıt kapalıyken yalnız kimlik API'leri (kayıt zaten 403 döner)

@@ -78,3 +78,27 @@ Burak /platform'a girer (sahte 2. faktör) → 4 site, 1 sarı uyarı ("12 günd
 | Ayrı alt alan | A) var / B) yalnız yol | Üretimde A; demo'da yol yeter (alan/barındırma kararı ONAY-35 sonrası) |
 | Yedek durumu göstergesi | Şimdi alan ekle / v2 | v2; önce yedek mekanizması netleşsin |
 | Duyuru gönderimi | A) panelde "Yenilikler" kutusu / B) SMS/e-posta de | A (dışarı giden = onay + maliyet) |
+
+## PL-K1 (2026-12-09): kullanıcı yönetimi + destek modu
+
+**Karar (Burak, 2026-12-09):** Platform panelinde kişisel veriler (ad, telefon, e-posta) TAM görünür. Yukarıdaki "KVKK sınırı" bölümündeki "platform kişi verisi görmez" kısıtı kullanıcı ekranları ve destek modu için KALKTI (siteler/ödemeler ekranlarındaki veri minimizasyonu değişmedi). KVKK metinleri sonra güncellenecek. **İz zorunlu kalır:** her platform işlemi ve destek girişi PlatformIzi + ilgili sitenin DenetimIzi'ne yazılır (DenetimIzi.kullanici = "Platform: <admin adı>", kullaniciId = admin). Neden isteğe bağlı; boşsa "Platform yönetimi". Şifre/özet ize yazılmaz.
+
+**Kod:** `apps/web/src/lib/platform/kullanici.ts` (veri+eylem), `lib/platform/destek.ts` + `cerez.ts` (destek çerezi), `lib/kullanici-kurallari.ts` (ortak kural: site içi ekran, platform, `pilot-kullanici-ekle` aynı yardımcıyı kullanır), server action'lar `app/platform/kullanici-actions.ts`. Sade sayfalar: `/platform/kullanicilar`, `/platform/kullanicilar/[id]` (frontend güzelleştirecek).
+
+**Okuma**
+- `platformKullaniciListesi({ara?, siteId?, rol?, durum?: "AKTIF"|"PASIF"}) → PlatformKullaniciSatir[]` = `{id, ad, telefon, eposta, girisEposta, aktif, sifreVar, sifreDegistirmeli, platformYonetici, sonGiris, olusturma, roller:[{rolId, siteId, siteAd, rol, daireKodu?}]}`. Arama: ad / e-posta / telefon (biçimden bağımsız, >=3 rakam).
+- `platformKullaniciDetay(id) → (satır + izler[{zaman, kaynak:"PLATFORM"|"SITE", eylem, siteId, kullanici, neden}] son 20) | null`.
+
+**Eylemler** (hepsi `(adminId, {...})`, tek transaction + iz; hata = `PlatformIslemHatasi`; ortak seçenek `IslemSecenek = {neden?: string; zorla?: boolean}`)
+- `rolEkle(adminId, {kullaniciId, siteId, rol})` → `{rolId}`; `rolKaldir(adminId, {rolId})`; `rolDegistir(adminId, {rolId, yeniRol})`; `siteyeTasi(adminId, {rolId, hedefSiteId})` (hedefte herhangi bir rol varsa hata; iz iki siteye de düşer).
+- `geciciSifreBelirle(adminId, {kullaniciId, sifre})` (>=8, sifreDegistirmeli=true); `aktiflik(adminId, {kullaniciId, aktif})`; `kullaniciOlustur(adminId, {ad, telefon, eposta?, siteId, rol, geciciSifre}) → {kullaniciId, durum:"yeni"|"mevcut"}` (telefon kayıtlıysa yeni açmaz, rol ekler).
+- Roller: YONETICI, KULLANICI, DENETCI, KURUL_UYESI. SAKIN rolü buradan değişmez/taşınmaz. Platform yöneticisi hesabı pasifleştirilemez, şifresi buradan değişmez.
+- **Son yönetici uyarısı:** sitede başka aktif YONETICI kalmıyorsa (kaldır/değiştir/taşı/pasifleştir) `SonYoneticiUyarisi` (hata alt sınıfı; `.siteler`) fırlar; `zorla: true` ile geçer. Server action'larda `{ok:false, uyari:true, hata}` döner; UI onay alıp aynı çağrıyı `zorla` ile tekrarlar.
+- Server action'lar (`kullanici-actions.ts`): `rolEkleAction(kullaniciId, siteId, rol, s?)`, `rolKaldirAction(rolId, s?)`, `rolDegistirAction(rolId, yeniRol, s?)`, `siteyeTasiAction(rolId, hedefSiteId, s?)`, `geciciSifreAction(kullaniciId, sifre, s?)`, `aktiflikAction(kullaniciId, aktif, s?)`, `kullaniciOlusturAction({...})`; dönüş `{ok:true, mesaj, yonlendir?} | {ok:false, hata, uyari?}`.
+
+**Destek modu ("Siteye yönetici olarak gir")**
+- `destekGirisiAction(siteId, neden?)` → destek çerezi `sz_destek` (httpOnly, imzalı, 8 saat, lax) + site çerezi; sonuç `yonlendir: "/panel"`. `destekCikisAction(neden?)` → çerezi siler, iz yazar, `yonlendir: "/platform"`. Platform oturumu açık kalır.
+- Yetki: destek çerezi TEK BAŞINA işe yaramaz; geçerli platform çerezi (aynı yönetici) + DB'de aktif PlatformYonetici + site var gerekir. Süresi geçen/imzası bozuk/başka kullanıcıya ait çerez reddedilir. Middleware ve `aktifBaglam`/`oturumGetir` bunu uygular; destek yalnız hedef sitede tam YONETICI izni verir; normal kullanıcıların site izolasyonu değişmedi.
+- UI için alan: `AktifBaglam.destekModu: boolean` (ve `kullaniciGostergesi().destekModu`); destek modunda `oturum.ad = "Platform: <ad>"`. Şerit/çıkış butonu frontend'de (ilgili kabuk bileşeni bu görevde değiştirilmedi).
+- İz: giriş/çıkış `DESTEK_GIRIS` / `DESTEK_CIKIS` (PlatformIzi + site DenetimIzi); destek içindeki tüm site yazmaları DenetimIzi'ne "Platform: <ad>" ile düşer.
+- Test: `pnpm exec tsx --tsconfig apps/web/tsconfig.json scripts/pl-k1-duman.ts`.
