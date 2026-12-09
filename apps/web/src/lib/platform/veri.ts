@@ -54,6 +54,8 @@ export interface SiteSatiri {
   id: string; ad: string; il: string | null; ilce: string | null; daireSayisi: number; kayitTarihi: string; uyeGun: number;
   durum: AbonelikDurum | null; planKodu: string | null; donem: string | null; pilot: boolean;
   bitis: string | null; kalanGun: number | null; yoneticiEposta: string[]; bekleyenOdeme: number;
+  /** PL-G: sitedeki kullanıcı rolü sayısı ve yöneticilerin en son girişi (ISO). */
+  kullaniciSayisi: number; sonGiris: string | null;
 }
 
 async function yoneticiEpostalari(siteIdler?: string[]): Promise<Map<string, string[]>> {
@@ -67,13 +69,21 @@ async function yoneticiEpostalari(siteIdler?: string[]): Promise<Map<string, str
 }
 
 export type SiteSirala = "kayit" | "ad" | "kalan";
-export async function siteListesi(o: { durum?: string; sirala?: SiteSirala } = {}, simdi = new Date()): Promise<SiteSatiri[]> {
-  const [siteler, daireler, epostalar, bekleyen] = await Promise.all([
+export async function siteListesi(o: { durum?: string; sirala?: SiteSirala; ara?: string } = {}, simdi = new Date()): Promise<SiteSatiri[]> {
+  const [siteler, daireler, epostalar, bekleyen, roller] = await Promise.all([
     db.site.findMany({ select: { id: true, ad: true, il: true, ilce: true, olusturma: true, pilot: true, abonelik: { select: { durum: true, planKodu: true, donem: true, denemeBitis: true, donemBitis: true, notPlatform: true } } } }),
     db.daire.groupBy({ by: ["siteId"], _count: { _all: true } }),
     yoneticiEpostalari(),
     db.odemeKaydi.groupBy({ by: ["siteId"], where: { durum: "BEKLIYOR" }, _count: { _all: true } }),
+    db.kullaniciRol.findMany({ select: { siteId: true, rol: true, kullanici: { select: { sonGiris: true } } } }),
   ]);
+  const ksay = new Map<string, number>();
+  const sgiris = new Map<string, string>();
+  for (const r of roller) {
+    ksay.set(r.siteId, (ksay.get(r.siteId) ?? 0) + 1);
+    const g = r.kullanici.sonGiris?.toISOString();
+    if (r.rol === "YONETICI" && g && g > (sgiris.get(r.siteId) ?? "")) sgiris.set(r.siteId, g);
+  }
   const dsay = new Map(daireler.map((d) => [d.siteId, d._count._all]));
   const bsay = new Map(bekleyen.map((d) => [d.siteId, d._count._all]));
   const bugunT = istanbulTarihi(simdi);
@@ -85,8 +95,11 @@ export async function siteListesi(o: { durum?: string; sirala?: SiteSirala } = {
       id: s.id, ad: s.ad, il: s.il, ilce: s.ilce, daireSayisi: dsay.get(s.id) ?? 0, kayitTarihi: s.olusturma.toISOString(),
       uyeGun: Math.max(0, gunFarki(istanbulTarihi(s.olusturma), bugunT)), durum: d.durum, planKodu: a?.planKodu ?? null, donem: a?.donem ?? null, pilot: s.pilot,
       bitis: bitis?.toISOString() ?? null, kalanGun: d.kalanGun, yoneticiEposta: epostalar.get(s.id) ?? [], bekleyenOdeme: bsay.get(s.id) ?? 0,
+      kullaniciSayisi: ksay.get(s.id) ?? 0, sonGiris: sgiris.get(s.id) ?? null,
     };
   });
+  const ara = o.ara?.trim().toLocaleLowerCase("tr");
+  if (ara) satirlar = satirlar.filter((s) => [s.ad, s.il, s.ilce, ...s.yoneticiEposta].some((v) => v?.toLocaleLowerCase("tr").includes(ara)));
   if (o.durum && (DURUMLAR as readonly string[]).includes(o.durum)) satirlar = satirlar.filter((s) => s.durum === o.durum);
   const sirala = o.sirala ?? "kayit";
   satirlar.sort(sirala === "ad" ? (a, b) => a.ad.localeCompare(b.ad, "tr") : sirala === "kalan" ? (a, b) => (a.kalanGun ?? 9999) - (b.kalanGun ?? 9999) : (a, b) => b.kayitTarihi.localeCompare(a.kayitTarihi));
@@ -189,4 +202,82 @@ export async function siteDetayi(siteId: string, simdi = new Date()): Promise<Si
 function fiyatKilidiOzeti(j: string | null | undefined): { donem: string; daireBasiKurus: number; tabanKurus: number; tarih: string | null } | null {
   if (!j) return null;
   try { const k = JSON.parse(j); if (!Number.isInteger(k?.daireBasiKurus)) return null; return { donem: String(k.donem ?? ""), daireBasiKurus: k.daireBasiKurus, tabanKurus: k.tabanKurus ?? 0, tarih: k.kilitTarihi ?? null }; } catch { return null; }
+}
+
+
+// ---- PL-G: kontrol merkezi (yalnız okuma) ----
+export interface DikkatSatiri { siteId: string; siteAd: string; tur: "GIRISSIZ" | "ASKIDA" | "SURESI_DOLDU" | "DENEME_BITIYOR"; metin: string }
+export interface PlatformKontrol {
+  toplamBolum: number; toplamKullanici: number; son7GunGiris: number;
+  dikkat: DikkatSatiri[];
+  yedek: { mesaj: string; eski: boolean } | null;
+  sonIslemler: { zaman: string; eylem: string; siteId: string | null; siteAd: string | null; yapan: string; neden: string | null }[];
+}
+
+/** YEDEK_DIZIN tanımlıysa son yedeğin yaşı (pilot:yedek-yas ile aynı ad kalıbı ve 26 saat eşiği). Tanımsızsa null: uyarı üretilmez. */
+async function yedekDurumu(simdi: Date): Promise<{ mesaj: string; eski: boolean } | null> {
+  const dizin = process.env.YEDEK_DIZIN;
+  if (!dizin) return null;
+  try {
+    const { readdir } = await import("node:fs/promises");
+    let en: Date | null = null;
+    for (const ad of await readdir(dizin)) {
+      const m = ad.match(/^sitezeka-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.db\.gz\.enc$/);
+      if (!m) continue;
+      const z = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +m[6]!));
+      if (!en || z > en) en = z;
+    }
+    if (!en) return { mesaj: "Yedek klasöründe hiç yedek yok.", eski: true };
+    const saat = Math.round(((simdi.getTime() - en.getTime()) / 3_600_000) * 10) / 10;
+    return saat > 26 ? { mesaj: `Son yedek ${saat} saat önce alındı (eşik 26 saat).`, eski: true } : { mesaj: `Son yedek ${saat} saat önce.`, eski: false };
+  } catch { return { mesaj: "Yedek klasörü okunamadı.", eski: true }; }
+}
+
+export async function platformKontrol(simdi = new Date()): Promise<PlatformKontrol> {
+  const yediGun = new Date(simdi.getTime() - 7 * 86_400_000);
+  const [toplamBolum, toplamKullanici, son7GunGiris, siteler, izler, yedek] = await Promise.all([
+    db.daire.count(),
+    db.kullanici.count({ where: { aktif: true } }),
+    db.kullanici.count({ where: { sonGiris: { gte: yediGun } } }),
+    siteListesi({}, simdi),
+    db.platformIzi.findMany({ orderBy: { zaman: "desc" }, take: 8, select: { zaman: true, eylem: true, hedefSiteId: true, neden: true, platformKullaniciId: true } }),
+    yedekDurumu(simdi),
+  ]);
+  const dikkat: DikkatSatiri[] = [];
+  for (const s of siteler) {
+    if (s.durum === "ASKIDA") { dikkat.push({ siteId: s.id, siteAd: s.ad, tur: "ASKIDA", metin: "Site askıda." }); continue; }
+    if (s.durum === "IPTAL") continue;
+    if (s.durum === "SURESI_DOLDU") dikkat.push({ siteId: s.id, siteAd: s.ad, tur: "SURESI_DOLDU", metin: "Abonelik süresi doldu." });
+    else if ((s.durum === "DENEME") && s.kalanGun !== null && s.kalanGun <= 3) dikkat.push({ siteId: s.id, siteAd: s.ad, tur: "DENEME_BITIYOR", metin: s.kalanGun === 0 ? "Deneme bugün bitiyor." : `Deneme ${s.kalanGun} gün sonra bitiyor.` });
+    const gun = s.sonGiris ? gunFarki(istanbulTarihi(new Date(s.sonGiris)), istanbulTarihi(simdi)) : null;
+    if (gun === null && s.uyeGun >= 14) dikkat.push({ siteId: s.id, siteAd: s.ad, tur: "GIRISSIZ", metin: `Yönetici henüz hiç giriş yapmadı (${s.uyeGun} gündür üye).` });
+    else if (gun !== null && gun >= 14) dikkat.push({ siteId: s.id, siteAd: s.ad, tur: "GIRISSIZ", metin: `Yönetici ${gun} gündür girişsiz.` });
+  }
+  const siteIdler = [...new Set(izler.map((i) => i.hedefSiteId).filter((x): x is string => !!x))];
+  const yapanIdler = [...new Set(izler.map((i) => i.platformKullaniciId))];
+  const [adlar, yapanlar] = await Promise.all([
+    db.site.findMany({ where: { id: { in: siteIdler } }, select: { id: true, ad: true } }),
+    db.kullanici.findMany({ where: { id: { in: yapanIdler } }, select: { id: true, ad: true } }),
+  ]);
+  const siteAd = new Map(adlar.map((x) => [x.id, x.ad]));
+  const yapanAd = new Map(yapanlar.map((x) => [x.id, x.ad]));
+  return {
+    toplamBolum, toplamKullanici, son7GunGiris, dikkat, yedek,
+    sonIslemler: izler.map((i) => ({ zaman: i.zaman.toISOString(), eylem: i.eylem, siteId: i.hedefSiteId, siteAd: i.hedefSiteId ? siteAd.get(i.hedefSiteId) ?? null : null, yapan: yapanAd.get(i.platformKullaniciId) ?? "Platform", neden: i.neden })),
+  };
+}
+
+export const ROL_ADI: Record<string, string> = { YONETICI: "Yönetici", KURUL_UYESI: "Kurul üyesi", DENETCI: "Denetçi", SAKIN: "Sakin", KULLANICI: "Personel" };
+export interface SiteKullanicisi { id: string; ad: string; telefon: string | null; eposta: string | null; rol: string; daire: string | null; aktif: boolean; sonGiris: string | null }
+/** Burak tüm veriyi görmek ister (kısıt yok): sitenin tüm kullanıcı rolleri. */
+export async function siteKullanicilari(siteId: string): Promise<SiteKullanicisi[]> {
+  const r = await db.kullaniciRol.findMany({
+    where: { siteId },
+    select: { id: true, rol: true, daire: { select: { no: true, blok: { select: { ad: true } } } }, kullanici: { select: { ad: true, telefon: true, iletisimTelefon: true, girisEposta: true, eposta: true, aktif: true, sonGiris: true } } },
+  });
+  const sira: Record<string, number> = { YONETICI: 0, KURUL_UYESI: 1, DENETCI: 2, KULLANICI: 3, SAKIN: 4 };
+  return r.map((x) => ({
+    id: x.id, ad: x.kullanici.ad, telefon: x.kullanici.telefon ?? x.kullanici.iletisimTelefon, eposta: x.kullanici.girisEposta ?? x.kullanici.eposta, rol: x.rol,
+    daire: x.daire ? `${x.daire.blok.ad}-${x.daire.no}` : null, aktif: x.kullanici.aktif, sonGiris: x.kullanici.sonGiris?.toISOString() ?? null,
+  })).sort((a, b) => (sira[a.rol] ?? 9) - (sira[b.rol] ?? 9) || a.ad.localeCompare(b.ad, "tr"));
 }
