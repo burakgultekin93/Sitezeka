@@ -188,6 +188,16 @@ async function main() {
     const ekle = ok(await KA.kullaniciEkle({ ad: "Sahte Kullanıcı", telefon: "0555 000 00 95", eposta: "sahte.kullanici@ornek.test", rol: "KULLANICI", geciciSifre: "Gecici-Duman-2026" }), "ekle");
     assert.ok(ekle.kullanici.etkinIzinler.includes("talep.olustur"));
     red(await KA.kullaniciEkle({ ad: "Aynı Telefon", telefon: "05550000095", rol: "KULLANICI", geciciSifre: "Gecici-Duman-2026" }), /zaten kayıtlı/, "mükerrer telefon");
+    // KUL-F: telefon başka sitede kayıtlıysa mevcut hesaba bu site için rol eklenir; şifre/ad değişmez; geçici şifre yok sayılır ve bildirilir.
+    const sBaska = await db.site.create({ data: { ad: "Başka Site (sahte)" } });
+    const bk = await db.kullanici.create({ data: { ad: "Başka Sitede Kişi", telefon: "05550000097", roller: { create: { siteId: sBaska.id, rol: "KULLANICI" } } } });
+    const mv = ok(await KA.kullaniciEkle({ ad: "Farklı Ad", telefon: "0555 000 00 97", rol: "DENETCI", geciciSifre: "Gecici-Duman-2026" }), "mevcut hesaba rol");
+    assert.equal(mv.mevcutHesap, true); assert.equal(mv.sifreYokSayildi, true); assert.equal(mv.kullanici.id, bk.id); assert.deepEqual(mv.kullanici.roller, ["DENETCI"]);
+    const bk2 = await db.kullanici.findUniqueOrThrow({ where: { id: bk.id } });
+    assert.equal(bk2.ad, "Başka Sitede Kişi"); assert.equal(bk2.sifreOzeti, null, "şifre/ad değişmedi");
+    assert.equal(await db.kullaniciRol.count({ where: { kullaniciId: bk.id } }), 2, "diğer sitedeki rol korunur");
+    assert.ok(await db.denetimIzi.findFirst({ where: { siteId, kayitId: bk.id, islem: "KULLANICI_ROL_EKLENDI" } }), "iz");
+    red(await KA.kullaniciEkle({ ad: "Farklı Ad", telefon: "0555 000 00 97", rol: "KULLANICI" }), /bu sitede zaten kayıtlı/, "aynı sitede ikinci kez");
     // P6-B: YONETICI artık atanabilir (ayrıntı scripts/p6b-duman.ts); SAKIN yalnız davet akışıyla eklenir.
     red(await KA.kullaniciEkle({ ad: "Sakin X", telefon: "05550000096", rol: "SAKIN" }), /atanamaz/, "SAKIN buradan atanamaz");
     red(await KA.kullaniciEkle({ ad: "X", telefon: "123", rol: "KULLANICI" }), /geçersiz|2-100/, "geçersiz girdi");

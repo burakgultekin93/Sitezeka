@@ -23,7 +23,7 @@ const ROL_NOT: Record<string, string> = {
 const ATANABILIR: Rol[] = ["YONETICI", "KULLANICI", "DENETCI", "KURUL_UYESI"];
 const baslangic = (ad: string) => ad.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]!.toLocaleUpperCase("tr")).join("");
 
-export function KullaniciPaneli({ ilk, smsAktif = false, uygulamaUrl = "" }: { ilk: KullaniciOzet[]; smsAktif?: boolean; uygulamaUrl?: string }) {
+export function KullaniciPaneli({ ilk, smsAktif = false, uygulamaUrl = "", siteAd = "" }: { ilk: KullaniciOzet[]; smsAktif?: boolean; uygulamaUrl?: string; siteAd?: string }) {
   const [liste, setListe] = React.useState<KullaniciOzet[]>(ilk);
   const [seciliId, setSeciliId] = React.useState<string | null>(null);
   const [ekleAcik, setEkleAcik] = React.useState(false);
@@ -83,7 +83,7 @@ export function KullaniciPaneli({ ilk, smsAktif = false, uygulamaUrl = "" }: { i
       </div>
 
       <Pencere acik={ekleAcik} kapat={() => setEkleAcik(false)} baslik="Kullanıcı ekle" testid="kullanici-ekle-pencere">
-        {ekleAcik && <EkleFormu smsAktif={smsAktif} girisUrl={girisAdresi(uygulamaUrl)} kapat={() => setEkleAcik(false)} bitti={async (id) => { await yenile(); setSeciliId(id); }} />}
+        {ekleAcik && <EkleFormu siteAd={siteAd} smsAktif={smsAktif} girisUrl={girisAdresi(uygulamaUrl)} kapat={() => setEkleAcik(false)} bitti={async (id) => { await yenile(); setSeciliId(id); }} />}
       </Pencere>
     </div>
   );
@@ -117,7 +117,7 @@ function PaylasKarti({ p, girisUrl, kapat }: { p: Paylas; girisUrl: string; kapa
   );
 }
 
-function EkleFormu({ smsAktif, girisUrl, kapat, bitti }: { smsAktif: boolean; girisUrl: string; kapat: () => void; bitti: (id: string) => Promise<void> }) {
+function EkleFormu({ siteAd, smsAktif, girisUrl, kapat, bitti }: { siteAd: string; smsAktif: boolean; girisUrl: string; kapat: () => void; bitti: (id: string) => Promise<void> }) {
   const [ad, setAd] = React.useState("");
   const [telefon, setTelefon] = React.useState("");
   const [eposta, setEposta] = React.useState("");
@@ -125,6 +125,7 @@ function EkleFormu({ smsAktif, girisUrl, kapat, bitti }: { smsAktif: boolean; gi
   const [girisEposta, setGirisEposta] = React.useState("");
   const [geciciSifre, setGeciciSifre] = React.useState("");
   const [hata, setHata] = React.useState<string | null>(null);
+  const [mevcut, setMevcut] = React.useState(false);
   const [kod, setKod] = React.useState<{ kod: string; ad: string } | null>(null);
   const [paylas, setPaylas] = React.useState<Paylas | null>(null);
   const [bekliyor, basla] = React.useTransition();
@@ -134,7 +135,7 @@ function EkleFormu({ smsAktif, girisUrl, kapat, bitti }: { smsAktif: boolean; gi
     e.preventDefault();
     if (!ad.trim()) return setHata("Ad soyad yazın.");
     if (!telefon.trim()) return setHata(smsAktif ? "Telefon numarasını yazın; giriş kodu bu numaraya gelir." : "Telefon numarasını yazın; kişi bu numarayla girer.");
-    if (!smsAktif) {
+    if (!smsAktif && geciciSifre) { // boşsa sunucu karar verir: telefon başka sitede kayıtlıysa şifre gerekmez
       if (geciciSifre.length < 8) return setHata("Geçici şifre en az 8 karakter olmalı.");
       if (!/\p{L}/u.test(geciciSifre) || !/\d/.test(geciciSifre)) return setHata("Geçici şifre en az bir harf ve bir rakam içermeli.");
     }
@@ -142,10 +143,19 @@ function EkleFormu({ smsAktif, girisUrl, kapat, bitti }: { smsAktif: boolean; gi
     basla(async () => {
       const r = await kullaniciEkle({ ad: ad.trim(), telefon: telefon.trim(), eposta: eposta.trim() || undefined, rol, girisEposta: girisEposta.trim() || undefined, geciciSifre: geciciSifre || undefined });
       if (!r.ok) return setHata(r.hata);
-      if (smsAktif) setKod({ kod: r.davetKodu, ad: r.kullanici.ad });
+      if (r.mevcutHesap) setMevcut(true);
+      else if (smsAktif) setKod({ kod: r.davetKodu, ad: r.kullanici.ad });
       else setPaylas({ ad: r.kullanici.ad, kimlik: girisEposta.trim() || telefon.trim(), sifre: geciciSifre });
       await bitti(r.kullanici.id);
     });
+  }
+  if (mevcut) {
+    return (
+      <div className="mt-3 space-y-4" data-testid="mevcut-hesap-sonuc">
+        <p role="status" className="flex items-start gap-2 rounded-lg bg-success-soft p-3 text-sm text-success-text"><CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />Mevcut hesaba bu site için yetki verildi; şifresi değişmedi.</p>
+        <div className="flex justify-end"><Button onClick={kapat}>Tamam</Button></div>
+      </div>
+    );
   }
   if (paylas) return <div className="mt-3"><PaylasKarti p={paylas} girisUrl={girisUrl} kapat={() => { setPaylas(null); kapat(); }} /></div>;
   if (kod) {
@@ -159,6 +169,7 @@ function EkleFormu({ smsAktif, girisUrl, kapat, bitti }: { smsAktif: boolean; gi
   }
   return (
     <form onSubmit={gonder} className="mt-3 max-h-[72vh] space-y-3 overflow-y-auto pr-1" noValidate>
+      {siteAd && <p className="rounded-lg bg-muted px-3 py-2 text-sm" data-testid="ku-site">Eklenecek site: <strong>{siteAd}</strong></p>}
       {!smsAktif && <p className="rounded-lg bg-accent-soft p-3 text-sm" data-testid="sms-yok-not">SMS henüz bağlı değil: kişi telefon (ya da e-posta) + geçici şifreyle girer, ilk girişte kendi şifresini belirler.</p>}
       <div className="space-y-1"><label htmlFor="ku-ad" className="text-sm font-medium">Ad soyad</label><Input id="ku-ad" data-testid="ku-ad" value={ad} onChange={(e) => setAd(e.target.value)} autoComplete="off" /></div>
       <div className="space-y-1"><label htmlFor="ku-tel" className="text-sm font-medium">Telefon</label><Input id="ku-tel" data-testid="ku-telefon" inputMode="tel" placeholder="0555 000 00 00" value={telefon} onChange={(e) => setTelefon(e.target.value)} autoComplete="off" /></div>

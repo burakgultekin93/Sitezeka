@@ -151,6 +151,7 @@ model Site {
 
   // ---- Ticari sürüm B1: site profili (hepsi opsiyonel; mevcut siteler bozulmaz). VKN/IBAN doğrulaması uygulama katmanında (lib/dogrulama.ts).
   durum           SiteDurumu @default(AKTIF)
+  deneme          Boolean    @default(false) // PL-SIL (ONAY-56 A): yalnız deneme=true siteler platform panelinden kalıcı silinebilir
   pilot           Boolean    @default(false) // Pim 6 gibi ücretsiz pilot; abonelik planKodu=PILOT, salt-okunura düşmez
   il              String?
   ilce            String?

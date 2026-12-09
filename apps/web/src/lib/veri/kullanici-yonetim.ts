@@ -72,15 +72,26 @@ export async function kullaniciIzinleri(kullaniciId: string): Promise<{ kullanic
   };
 }
 
-export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: string; rol: Rol; girisEposta?: string; geciciSifre?: string }): Promise<{ kullanici: KullaniciOzet; davetKodu: string }> {
+export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: string; rol: Rol; girisEposta?: string; geciciSifre?: string }): Promise<{ kullanici: KullaniciOzet; davetKodu: string; mevcutHesap: boolean; sifreYokSayildi: boolean }> {
   const ad = adDogrula(g?.ad);
   const tel = telefonDogrula(g?.telefon);
   const eposta = epostaDogrula(g?.eposta) ?? "";
   rolDogrula(g.rol);
   const sifreGirdi = girisBilgisiDogrula(g.girisEposta, g.geciciSifre);
   const { siteId, aktorId, aktorAd } = await baglam();
-  const mevcut = await db.kullanici.findUnique({ where: { telefon: tel }, include: { roller: true } });
-  if (mevcut) throw new KullaniciHatasi("Bu telefon zaten kayıtlı bir kullanıcıya ait.");
+  const mevcut = await db.kullanici.findUnique({ where: { telefon: tel }, include: { roller: { select: { siteId: true } } } });
+  if (mevcut) {
+    // KUL-F: telefon başka sitede kayıtlıysa yeni hesap açılmaz; mevcut hesaba bu site için rol eklenir (şifre/giriş e-postası/ad değişmez).
+    if (mevcut.roller.some((r) => r.siteId === siteId)) throw new KullaniciHatasi("Bu telefon bu sitede zaten kayıtlı; rolünü kullanıcı listesinden değiştirin.");
+    if (!mevcut.aktif) throw new KullaniciHatasi("Bu telefona ait hesap pasif; platform yönetimiyle iletişime geçin.");
+    const sifreYokSayildi = !!(sifreGirdi.geciciSifre || sifreGirdi.girisEposta);
+    const u = await db.$transaction(async (tx) => {
+      await tx.kullaniciRol.create({ data: { kullaniciId: mevcut.id, siteId, rol: g.rol } });
+      await tx.denetimIzi.create({ data: { siteId, tablo: "Kullanici", kayitId: mevcut.id, islem: "KULLANICI_ROL_EKLENDI", kullanici: aktorAd, sonraki: JSON.stringify({ rol: g.rol, telefon: telefonMaskeleDavet(tel), mevcutHesap: true, sifreYokSayildi }), neden: "Mevcut hesaba bu site için rol verildi (şifre değişmedi)" } });
+      return tx.kullanici.findFirstOrThrow({ where: { id: mevcut.id }, include: { roller: { where: { siteId } } } });
+    });
+    return { kullanici: await ozetle(siteId, u, aktorId), davetKodu: "Mevcut hesaba bu site için yetki verildi; şifresi değişmedi.", mevcutHesap: true, sifreYokSayildi };
+  }
   if (sifreGirdi.girisEposta && (await db.kullanici.findUnique({ where: { girisEposta: sifreGirdi.girisEposta }, select: { id: true } }))) throw new KullaniciHatasi("Bu giriş e-postası başka bir kullanıcıya ait.");
   const ozet = sifreGirdi.geciciSifre ? true : null;
   if (!smsAktif() && !(g.geciciSifre ?? "")) throw new KullaniciHatasi("Geçici şifre yazın: SMS henüz bağlı değil, kişi geçici şifreyle girecek (en az 8 karakter, harf ve rakam).");
@@ -91,7 +102,7 @@ export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: s
     return tx.kullanici.findFirstOrThrow({ where: { id: k.id }, include: { roller: { where: { siteId } } } });
   });
   // DEMO: SMS gönderilmez; kullanıcı telefonla girer (giriş kodu giriş ekranında DEMO_MODE'da gösterilir).
-  return { kullanici: await ozetle(siteId, u, aktorId), davetKodu: "DEMO: giriş ekranında bu telefonla kod isteyin (SMS gönderilmez)" };
+  return { kullanici: await ozetle(siteId, u, aktorId), davetKodu: "DEMO: giriş ekranında bu telefonla kod isteyin (SMS gönderilmez)", mevcutHesap: false, sifreYokSayildi: false };
 }
 
 /** SG-1: mevcut kullanıcı için giriş e-postası ve/ya geçici şifre belirler (geçici şifre => ilk girişte değiştirmeli). Şifre/özet ASLA ize yazılmaz. Kendi hesabınız için /hesap/sifre kullanılır. */

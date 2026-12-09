@@ -29,7 +29,7 @@ export async function kullaniciIzinleri(kullaniciId: string): Promise<Sonuc<{ ku
   return sar("kullaniciIzinleri", () => izinleriCekirdek(kullaniciId));
 }
 /** Atanabilir roller: KULLANICI, DENETCI, KURUL_UYESI. Demo: SMS gitmez. */
-export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: string; rol: Rol; girisEposta?: string; geciciSifre?: string }): Promise<Sonuc<{ kullanici: KullaniciOzet; davetKodu: string }>> {
+export async function kullaniciEkle(g: { ad: string; telefon: string; eposta?: string; rol: Rol; girisEposta?: string; geciciSifre?: string }): Promise<Sonuc<{ kullanici: KullaniciOzet; davetKodu: string; mevcutHesap: boolean; sifreYokSayildi: boolean }>> {
   return sar("kullaniciEkle", () => ekleCekirdek(g));
 }
 export async function kullaniciRolAta(kullaniciId: string, rol: Rol): Promise<Sonuc<{ kullanici: KullaniciOzet }>> {
