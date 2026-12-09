@@ -11,6 +11,7 @@ import { PrismaClient } from "@prisma/client";
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { resolve } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
 import { KOK, argumanlar, dbUrl, dbYoluOku } from "./pilot-ortak";
 import { siteKurCekirdek } from "../apps/web/src/lib/veri/kurulum-cekirdek";
 import { tumunuDogrula, type KurulumGirdi } from "../apps/web/src/lib/veri/kurulum-tipler";
@@ -70,13 +71,31 @@ async function sor(rl: ReturnType<typeof createInterface>, soru: string, varsayi
   return c || varsayilan || "";
 }
 
+/** Diskteki migration klasörleri ile _prisma_migrations (bitmiş) farkı. Tablo/DB yoksa hepsi bekleyen sayılır. */
+export async function bekleyenMigrationlar(yol: string): Promise<string[]> {
+  const klasorler = readdirSync(resolve(KOK, "prisma/migrations"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  if (!existsSync(yol)) return klasorler;
+  const p = new PrismaClient({ datasourceUrl: dbUrl(yol) });
+  try {
+    const sat = await p.$queryRawUnsafe<{ migration_name: string }[]>("SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL");
+    const bitti = new Set(sat.map((x) => x.migration_name));
+    return klasorler.filter((k) => !bitti.has(k));
+  } catch { return klasorler; } finally { await p.$disconnect(); }
+}
+
 async function main() {
   const { secenek: o } = argumanlar();
   const yol = dbYoluOku();
   if (!o["migration-atla"]) {
-    console.log(`[kur] migration uygulanıyor: ${yol}`);
-    const r = spawnSync(resolve(KOK, "node_modules/.bin/prisma"), ["migrate", "deploy"], { cwd: KOK, stdio: "inherit", env: { ...process.env, DATABASE_URL: dbUrl(yol) } });
-    if (r.status !== 0) throw new Error("prisma migrate deploy başarısız.");
+    // KÖK NEDEN (HATA-KUR1): konteynerde web süreci DB'yi (WAL) açık tutar; `prisma migrate deploy` bu durumda bekleyen migration olmasa bile "database is locked" verir.
+    // Açılışta (pilot-baslat.sh) migration zaten uygulandığı için önce bekleyen var mı bakılır; yoksa atlanır, varsa AYNI komut (node_modules/.bin/prisma migrate deploy, cwd=KOK) çalışır.
+    const bekleyen = await bekleyenMigrationlar(yol);
+    if (bekleyen.length === 0) console.log("[kur] migration güncel (bekleyen yok), atlandı.");
+    else {
+      console.log(`[kur] migration uygulanıyor (${bekleyen.length} bekleyen): ${yol}`);
+      const r = spawnSync(resolve(KOK, "node_modules/.bin/prisma"), ["migrate", "deploy"], { cwd: KOK, stdio: "inherit", env: { ...process.env, DATABASE_URL: dbUrl(yol) } });
+      if (r.status !== 0) throw new Error(`prisma migrate deploy başarısız (çıkış=${r.status}, sinyal=${r.signal ?? "-"}${r.error ? `, hata=${r.error.message}` : ""}). Web süreci DB'yi kilitliyorsa: ./scripts/pilot.sh compose stop web, sonra tekrar.`);
+    }
   }
   const str = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : undefined);
   const rl = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stdout }) : null;
