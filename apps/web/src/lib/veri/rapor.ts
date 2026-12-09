@@ -59,14 +59,15 @@ export async function raporBaglamiKur(): Promise<RaporVeriKaynagi> {
 
 async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promise<RaporVeriKaynagi> {
   const siteId = site.id;
-  const [fisSatirlari, kasalar, cariRows, daireRows, odemeler, giderler, daireler] = await Promise.all([
+  const [fisSatirlari, kasalar, cariRows, daireRows, odemeler, giderler, daireler, giderGruplari] = await Promise.all([
     db.yevmiyeFis.findMany({ where: { siteId }, include: { satirlar: true }, orderBy: [{ tarih: "asc" }, { no: "asc" }] }),
     db.kasaHesap.findMany({ where: { siteId }, orderBy: { sira: "asc" } }),
     db.cariHesap.findMany({ where: { siteId } }),
     db.daire.findMany({ where: { siteId }, include: { blok: true } }),
     db.giderOdeme.groupBy({ by: ["giderId"], where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }),
-    db.gider.findMany({ where: { siteId, fisId: { not: null } }, select: { id: true, fisId: true } }),
+    db.gider.findMany({ where: { siteId, fisId: { not: null } }, select: { id: true, fisId: true, giderGrubuId: true } }),
     daireleriGetir(),
+    db.giderGrubu.findMany({ where: { siteId }, select: { id: true, ad: true, ustGrupId: true, sira: true } }),
   ]);
   const fisler: Fis[] = fisSatirlari.map(fisDonustur);
   const kodOf = new Map(daireRows.map((d) => [d.id, dairKodu(d.blok.ad, d.no)]));
@@ -82,6 +83,16 @@ async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promi
   const giderOdenen: Record<string, number> = {};
   for (const g of giderler) if (g.fisId && odenenGider.has(g.id)) giderOdenen[g.fisId] = odenenGider.get(g.id)!;
 
+  // RP-2: gider fişi -> ana/alt grup (Gider.giderGrubuId alt grubu seçer; üst grup yoksa grubun kendisi ana grup)
+  const grupById = new Map(giderGruplari.map((g) => [g.id, g]));
+  const giderFisGrubu: NonNullable<RaporBaglam["giderFisGrubu"]> = {};
+  for (const g of giderler) {
+    const alt = g.giderGrubuId ? grupById.get(g.giderGrubuId) : undefined;
+    if (!g.fisId || !alt) continue;
+    const ust = alt.ustGrupId ? grupById.get(alt.ustGrupId) : undefined;
+    giderFisGrubu[g.fisId] = ust ? { grup: ust.ad, altGrup: alt.ad, grupSira: ust.sira, altSira: alt.sira } : { grup: alt.ad, grupSira: alt.sira };
+  }
+
   const malik = new Map(cariler.filter((c) => c.tur === "UYE_MALIK" && c.daireKod).map((c) => [c.daireKod!, c.ad]));
   const borclu: BorcluGirdi[] = daireler.map((d) => ({
     daireKod: d.id, blok: d.blok, cariAd: malik.get(d.id) ?? d.sakin, rol: "MALIK", kalemler: d.bakiye.kalemBakiyeleri, avansKurus: d.bakiye.alacakBakiyesiKurus,
@@ -94,7 +105,7 @@ async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promi
   return {
     baglam: {
       siteAdi: site.ad, uretimTarihi: BUGUN, hazirlayanYonetici: HAZIRLAYAN, yoneticiUnvan: YONETICI_UNVAN,
-      fisler, kasalar: kasalar.map((k) => ({ id: k.id, ad: k.ad, hesapKod: k.hesapKod as "100" | "102" })), cariler, motorBakiyeleri, uzlastirmaFisleri, giderOdenen,
+      fisler, kasalar: kasalar.map((k) => ({ id: k.id, ad: k.ad, hesapKod: k.hesapKod as "100" | "102" })), cariler, motorBakiyeleri, uzlastirmaFisleri, giderOdenen, giderFisGrubu,
     },
     borclu,
     yasBorclar: daireler.flatMap((d) => d.bakiye.borclar.map((b) => ({ daireKod: d.id, anaparaKurus: b.anaparaKurus, vade: b.vade }))),

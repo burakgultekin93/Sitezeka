@@ -51,6 +51,15 @@ async function main() {
     assert.equal(topla("Gider", "donem"), r.ozet.toplamGider, "gider fatura toplamı");
     assert.equal(topla("Gider", "tahsil"), r.ozet.odenen, "gider ödenen toplamı");
     assert.equal(r.ozet.giderOdenmemis, r.ozet.toplamGider - r.ozet.odenen);
+    // RP-2: ana grup satırları (grup "Gider") toplamı korunur; alt grup satırları ana grup ara toplamını verir
+    const anaS = r.satirlar.filter((s) => s.seviye === "ana"), altS = r.satirlar.filter((s) => s.seviye === "alt");
+    assert.equal(anaS.length, r.satirlar.filter((s) => s.grup === "Gider").length, "gider satırları ana grup");
+    for (const a of anaS) {
+      const idx = r.satirlar.indexOf(a); const alt: typeof altS = [];
+      for (let j = idx + 1; j < r.satirlar.length && r.satirlar[j]!.seviye === "alt"; j++) alt.push(r.satirlar[j]!);
+      if (alt.length) for (const k of ["donem", "tahsil", "onceki"]) assert.equal(alt.reduce((t, s) => t + (s[k] as number), 0), a[k], `ana grup ${a.ad}: alt toplam (${k})`);
+    }
+    console.log(`   ana grup ${anaS.length}, alt grup ${altS.length}`);
     // her satırda kalan = tahakkuk − tahsil
     for (const s of r.satirlar) assert.equal(s.kalan, (s.donem as number) - (s.tahsil as number), `${s.kod}: kalan`);
     // nakit esaslı görünüm işletme defteriyle aynı kaynaktan

@@ -60,6 +60,8 @@ export interface RaporBaglam {
   giderOdenen?: Record<string, number>;
   /** GD-1 hazırlığı: gider hesap kodu -> ana grup / alt grup (gelir-gider tablosunda kırılım sütunları). Yoksa kırılım görünmez. */
   giderGrupHaritasi?: Record<string, { grup: string; altGrup?: string }>;
+  /** RP-2: GIDER_TAHAKKUK (veya doğrudan masraf) fiş id → ana/alt grup (Gider.giderGrubuId'den). Verilirse gelir-gider tablosunda gider bölümü ana grup + alt grup satırlarıyla gösterilir; haritada olmayan fiş "Sınıflandırılmamış". */
+  giderFisGrubu?: Record<string, { grup: string; altGrup?: string; grupSira?: number; altSira?: number }>;
 }
 
 export const RAPOR_TASLAK_NOTU =

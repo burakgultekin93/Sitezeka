@@ -210,6 +210,41 @@ export function gelirGiderToplam(fisler: Fis[], d: RaporDonem): GelirGiderHesap 
   return { gelirKurus: gelir, giderKurus: gider };
 }
 
+const SINIFSIZ = "Sınıflandırılmamış";
+interface GrupToplam { donem: number; onceki: number; tahsil: number }
+interface AnaGrupSatir extends GrupToplam { ad: string; sira: number; alt: (GrupToplam & { ad: string; sira: number })[] }
+
+/** Gider fişlerini (7xx net) ve ödenenleri fiş -> ana/alt grup haritasına göre toplar. Haritada olmayan fiş "Sınıflandırılmamış". */
+function giderGrupSatirlari(b: RaporBaglam, d: RaporDonem, onceki: RaporDonem, odenenFis: Map<string, number>, eslesmeyen: number): AnaGrupSatir[] {
+  const harita = b.giderFisGrubu ?? {};
+  const ana = new Map<string, AnaGrupSatir>();
+  const kayit = (fisId: string) => {
+    const h = fisId ? harita[fisId] : undefined;
+    const grupAd = h?.grup ?? SINIFSIZ, altAd = h ? (h.altGrup ?? "") : "";
+    let a = ana.get(grupAd);
+    if (!a) { a = { ad: grupAd, sira: h ? (h.grupSira ?? 1000) : 1_000_000, donem: 0, onceki: 0, tahsil: 0, alt: [] }; ana.set(grupAd, a); }
+    let x = a.alt.find((y) => y.ad === altAd);
+    if (!x) { x = { ad: altAd, sira: h?.altSira ?? 1000, donem: 0, onceki: 0, tahsil: 0 }; a.alt.push(x); }
+    return { a, x };
+  };
+  const topla = (donem: RaporDonem, alan: "donem" | "onceki") => {
+    for (const f of b.fisler) {
+      if (!icinde(f.tarih, donem)) continue;
+      let net = 0;
+      for (const s of f.satirlar) if (hesapTuru(s.hesapKod) === "GIDER") net += s.borcKurus - s.alacakKurus;
+      if (net === 0) continue;
+      const { a, x } = kayit(f.tersiOlanFisId ?? f.id ?? "");
+      a[alan] += net; x[alan] += net;
+    }
+  };
+  topla(d, "donem"); topla(onceki, "onceki");
+  for (const [fisId, v] of odenenFis) { if (v === 0) continue; const { a, x } = kayit(fisId); a.tahsil += v; x.tahsil += v; }
+  if (eslesmeyen !== 0) { const { a, x } = kayit(""); a.tahsil += eslesmeyen; x.tahsil += eslesmeyen; }
+  const sonuc = [...ana.values()].filter((a) => a.donem || a.onceki || a.tahsil).sort((p, q) => p.sira - q.sira || p.ad.localeCompare(q.ad, "tr"));
+  for (const a of sonuc) { a.alt = a.alt.filter((x) => x.donem || x.onceki || x.tahsil).sort((p, q) => p.sira - q.sira || p.ad.localeCompare(q.ad, "tr")); }
+  return sonuc;
+}
+
 export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
   const d = donemDogrula(donem);
   const onceki = oncekiDonem(d);
@@ -227,6 +262,23 @@ export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
   let altGrupVar = false;
   for (const tur of ["GELIR", "GIDER"] as const) {
     const baslangicIdx = r.satirlar.length;
+    if (tur === "GIDER" && b.giderFisGrubu) {
+      // RP-2: gider bölümü ana grup (ara toplam) + alt grup satırları; toplam hesap bazlı toplamla aynıdır.
+      const gs = giderGrupSatirlari(b, d, onceki, det.odenenFis, det.eslesmeyenOdeme);
+      for (const a of gs) {
+        toplam.GIDER[0] += a.donem; toplam.GIDER[1] += a.onceki; toplam.GIDER[2] += a.tahsil;
+        const satirYaz = (ad: string, seviye: string, x: { donem: number; onceki: number; tahsil: number }) =>
+          r.satirlar.push({ grup: seviye === "ana" ? "Gider" : "Gider alt grup", kod: "", ad, seviye, donem: x.donem, tahsil: x.tahsil, kalan: x.donem - x.tahsil, onceki: x.onceki, fark: x.donem - x.onceki, yuzde: yuzdeDegisim(x.donem, x.onceki) });
+        satirYaz(a.ad, "ana", a);
+        kalin.push(r.satirlar.length - 1);
+        if (a.alt.length > 1 || (a.alt.length === 1 && a.alt[0]!.ad !== "")) for (const x of a.alt) satirYaz(`   ${x.ad || "(alt grup yok)"}`, "alt", x);
+      }
+      if (r.satirlar.length === baslangicIdx) continue;
+      kalin.push(r.satirlar.length);
+      const [a0, o0, t0] = toplam.GIDER;
+      r.satirlar.push({ grup: "TOPLAM GİDER", kod: "", ad: "", donem: a0, tahsil: t0, kalan: a0 - t0, onceki: o0, fark: a0 - o0, yuzde: yuzdeDegisim(a0, o0) });
+      continue;
+    }
     for (const kod of kodlar.filter((k) => hesapTuru(k) === tur)) {
       const isaret = tur === "GELIR" ? -1 : 1;
       const a = isaret * (simdi.get(kod) ?? 0), o = isaret * (once.get(kod) ?? 0);
@@ -246,6 +298,7 @@ export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
     const [a, o, t] = toplam[tur];
     r.satirlar.push({ grup: tur === "GELIR" ? "TOPLAM GELİR" : "TOPLAM GİDER", kod: "", ad: "", donem: a, tahsil: t, kalan: a - t, onceki: o, fark: a - o, yuzde: yuzdeDegisim(a, o) });
   }
+  if (b.giderFisGrubu) r.sutunlar = r.sutunlar.map((c) => (c.anahtar === "ad" ? { ...c, ad: "Hesap adı / Gider grubu" } : c));
   if (altGrupVar) {
     // GD-1 alt grup kırılımı: gider satırlarına ana grup / alt grup sütunları eklenir (harita yoksa sütun görünmez).
     r.sutunlar = [...r.sutunlar.slice(0, 1), { anahtar: "anaGrup", ad: "Gider grubu", tur: "METIN" }, { anahtar: "altGrup", ad: "Alt grup", tur: "METIN" }, ...r.sutunlar.slice(1)];

@@ -9,6 +9,8 @@ export interface GelirGiderDetay {
   tahsil: Map<string, number>;
   /** Gider hesabı (7xx) -> dönemde ödenen, kuruş (fatura ödemeleri faturanın gider hesaplarına dağıtılır). */
   odenen: Map<string, number>;
+  /** RP-2: kaynak fiş id (fatura / doğrudan masraf; ters fiş aslına bağlanır; yoksa "") -> ödenen, kuruş. Σ = odenen toplamı. */
+  odenenFis: Map<string, number>;
   /** Faturası bulunamayan gider ödemeleri (ör. önceki sistemden devir) toplamı. */
   eslesmeyenOdeme: number;
   /** Gelir olmayan alacakların tahsili (devir borcu, işletme avansı vb.). */
@@ -54,6 +56,7 @@ export function oranlaDagit(tutar: number, paylar: [string, number][]): [string,
 export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
   const tahsil = new Map<string, number>();
   const odenen = new Map<string, number>();
+  const odenenFis = new Map<string, number>();
   const ekle = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
   let eslesmeyen = 0, gelirDisi = 0, avans = 0;
 
@@ -100,7 +103,7 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
       }
       // 3) Doğrudan masraf: kasa/banka karşılıklı 7xx borç aynı anda ödemedir
       for (const s of f.satirlar) {
-        if (hesapTuru(s.hesapKod) === "GIDER") ekle(odenen, s.hesapKod, s.borcKurus - s.alacakKurus);
+        if (hesapTuru(s.hesapKod) === "GIDER") { const v = s.borcKurus - s.alacakKurus; ekle(odenen, s.hesapKod, v); ekle(odenenFis, f.tersiOlanFisId ?? f.id ?? "", v); }
       }
     }
 
@@ -114,9 +117,9 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
         if (!fatura) { eslesmeyen += net; continue; }
         const paylar = gider7(fatura);
         if (!paylar.length) continue; // fatura demirbaş (255) vb.: gider değil
-        for (const [k, v] of oranlaDagit(net, paylar)) ekle(odenen, k, v);
+        for (const [k, v] of oranlaDagit(net, paylar)) { ekle(odenen, k, v); ekle(odenenFis, fatura.id ?? "", v); }
       }
     }
   }
-  return { tahsil, odenen, eslesmeyenOdeme: eslesmeyen, gelirDisiTahsil: gelirDisi, avansAlinan: avans };
+  return { tahsil, odenen, odenenFis, eslesmeyenOdeme: eslesmeyen, gelirDisiTahsil: gelirDisi, avansAlinan: avans };
 }

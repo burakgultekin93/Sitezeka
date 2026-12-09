@@ -106,3 +106,57 @@ describe("RP-1 gelir-gider: tahakkuk / tahsil / kalan", () => {
     expect(oranlaDagit(5, [])).toEqual([]);
   });
 });
+
+describe("RP-2 gider ana grup / alt grup kırılımı", () => {
+  const fisler = () => numarala([
+    giderTahakkukFisi({ tarih: "2026-11-05", giderHesapKod: "710", tedarikciCariId: "t1", tutarKurus: 1_000_001, belgeNo: "M-1", karsiTaraf: "Firma" }), // F1 maaş
+    giderTahakkukFisi({ tarih: "2026-11-06", giderHesapKod: "710", tedarikciCariId: "t1", tutarKurus: 500_000, belgeNo: "P-1", karsiTaraf: "Firma" }), // F2 prim
+    giderTahakkukFisi({ tarih: "2026-11-07", giderHesapKod: "750", tedarikciCariId: "t1", tutarKurus: 20_033, belgeNo: "K-1", karsiTaraf: "Firma" }), // F3 kırtasiye
+    giderTahakkukFisi({ tarih: "2026-11-08", giderHesapKod: "720", tedarikciCariId: "t1", tutarKurus: 70_000, belgeNo: "X-1", karsiTaraf: "Firma" }), // F4 grupsuz
+    giderOdemeFisi({ tarih: "2026-11-20", kasa: BANKA, tedarikciCariId: "t1", tutarKurus: 400_000, belgeNo: "M-1", karsiTaraf: "Firma" }),
+  ]);
+  const harita = { F1: { grup: "Personel", altGrup: "Maaş", grupSira: 1, altSira: 1 }, F2: { grup: "Personel", altGrup: "Prim", grupSira: 1, altSira: 3 }, F3: { grup: "Genel masraflar", altGrup: "Kırtasiye", grupSira: 2, altSira: 1 } };
+  const ad = (r: ReturnType<typeof gelirGiderTablosu>, a: string) => r.satirlar.find((s) => String(s.ad).trim() === a)!;
+
+  it("ana ve alt grup ara toplamları, sınıflandırılmamış, toplam korunumu", () => {
+    const b = baglam(fisler());
+    const eski = gelirGiderTablosu(b, AY);
+    const r = gelirGiderTablosu({ ...b, giderFisGrubu: harita }, AY);
+    const p = ad(r, "Personel");
+    expect([p.donem, p.tahsil, p.kalan]).toEqual([1_500_001, 400_000, 1_100_001]);
+    expect(ad(r, "Maaş")).toMatchObject({ donem: 1_000_001, tahsil: 400_000, kalan: 600_001 });
+    expect(ad(r, "Prim")).toMatchObject({ donem: 500_000, tahsil: 0 });
+    expect(ad(r, "Genel masraflar").donem).toBe(20_033);
+    expect(ad(r, "Sınıflandırılmamış").donem).toBe(70_000);
+    // sıra: Personel, Genel masraflar, Sınıflandırılmamış (en sonda)
+    const anaAd = r.satirlar.filter((s) => s.seviye === "ana").map((s) => s.ad);
+    expect(anaAd).toEqual(["Personel", "Genel masraflar", "Sınıflandırılmamış"]);
+    // toplam korunumu
+    const anaToplam = r.satirlar.filter((s) => s.seviye === "ana").reduce((t, s) => t + (s.donem as number), 0);
+    const altToplam = r.satirlar.filter((s) => s.seviye === "alt").reduce((t, s) => t + (s.donem as number), 0);
+    expect(anaToplam).toBe(eski.ozet.toplamGider);
+    expect(altToplam).toBe(anaToplam - 70_000); // sınıflandırılmamışın alt satırı yok
+    expect(r.ozet).toEqual(eski.ozet);
+    expect(r.satirlar.find((s) => s.grup === "TOPLAM GİDER")!.tahsil).toBe(eski.ozet.odenen);
+  });
+
+  it("ters fiş aslının grubuna bağlanır; faturası bulunamayan ödeme sınıflandırılmamışta, toplam değişmez", () => {
+    const l = fisler();
+    const ters = { ...tersFis(l[0]!, "iptal", "2026-11-15").ters, id: "F9", no: 9 };
+    const orphan = { ...giderOdemeFisi({ tarih: "2026-11-25", kasa: NAKIT, tedarikciCariId: "t9", tutarKurus: 5_000, belgeNo: "YOK", karsiTaraf: "Baska" }), id: "F10", no: 10 };
+    const b = baglam([...l, ters, orphan]);
+    const eski = gelirGiderTablosu(b, AY);
+    const r = gelirGiderTablosu({ ...b, giderFisGrubu: harita }, AY);
+    expect(r.ozet).toEqual(eski.ozet);
+    expect(ad(r, "Sınıflandırılmamış").tahsil).toBe(5_000);
+    const t = (k: string) => r.satirlar.filter((s) => s.seviye === "ana").reduce((x, s) => x + (s[k] as number), 0);
+    expect(t("donem")).toBe(eski.ozet.toplamGider);
+    expect(t("tahsil")).toBe(eski.ozet.odenen);
+  });
+
+  it("sıfır dönem ve harita yok: eski davranış", () => {
+    expect(gelirGiderTablosu({ ...baglam([]), giderFisGrubu: {} }, AY).satirlar).toHaveLength(0);
+    const r = gelirGiderTablosu(baglam(fisler()), AY);
+    expect(r.satirlar.some((s) => s.seviye)).toBe(false);
+  });
+});
