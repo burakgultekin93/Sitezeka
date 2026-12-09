@@ -1,6 +1,7 @@
 // F-3 AI ay sonu paketi: kapanış kontrolü + paket verisi. SALT OKUR: para/fiş/yevmiye kaydı oluşturmaz, yeni hesap yazmaz.
 // Sayılar menü rozeti / panel ile aynı kaynaklardan; mizan/gelir-gider/borçlu mevcut rapor fonksiyonlarından (R5, R4, R9).
 import { createHash } from "node:crypto";
+import { istanbulTarihi } from "@/lib/bugun";
 import type { Rapor } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
@@ -70,7 +71,7 @@ export async function kapanisKontrolu(donem: string): Promise<KapanisKontrolu> {
   const kilit = ayar?.kilitTarihi ?? null;
   return {
     donem: d.donem, satirlar, uyariSayisi, tamam: uyariSayisi === 0,
-    donemKilidi: { kilitli: !!kilit && kilit.toISOString().slice(0, 10) >= d.bitis, kilitTarihi: kilit ? kilit.toISOString().slice(0, 10) : null },
+    donemKilidi: { kilitli: !!kilit && istanbulTarihi(kilit) >= d.bitis, kilitTarihi: kilit ? istanbulTarihi(kilit) : null },
   };
 }
 

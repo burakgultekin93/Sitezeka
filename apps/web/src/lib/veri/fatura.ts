@@ -1,4 +1,5 @@
 import { Decimal } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { dagitimOnizle, type MevcutFatura } from "@sitezeka/fatura";
 import { db } from "@/lib/db";
@@ -88,7 +89,7 @@ export async function faturaSayfaVeri(): Promise<FaturaSayfaVeri> {
     where: { siteId: site.id, durum: { not: "IPTAL" }, ...FATURA_KAYNAKLI }, include: { kalem: true }, orderBy: { olusturma: "desc" },
   });
   const liste: GiderOzet[] = giderler.map((g) => ({
-    id: g.id, tarih: g.olusturma.toISOString().slice(0, 10), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,
+    id: g.id, tarih: istanbulTarihi(g.olusturma), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,
     tutarKurus: g.tutarKurus, anahtar: g.dagitimAnahtari,
   }));
   return { giderler: liste, demoMode: demoModuAcik(), ornekler: demoModuAcik() ? ORNEKLER : [], eksikSayisi: await eksikFaturaSayisi() };

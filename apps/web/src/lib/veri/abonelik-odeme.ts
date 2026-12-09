@@ -2,6 +2,7 @@
 // Tutar İSTEMCİDEN ALINMAZ: PlanFiyat + sitenin daire sayısından hesaplanır (packages/hesap fiyatHesapla/kdvHesapla). Para = kuruş Int.
 // Onay platform panelindedir; burada yalnız BEKLIYOR kaydı açılır. İkinci açık bildirim engellenir. Fatura/unvan yazılmaz.
 import { kdvHesapla } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
 import { siteAbonelikFiyati } from "@/lib/abonelik-fiyat";
 import { db } from "@/lib/db";
 import { bugun } from "@/lib/bugun";
@@ -70,7 +71,7 @@ export async function abonelikEkraniOku(siteId: string): Promise<AbonelikEkrani>
     aciklamaKodu: aciklamaKoduUret(siteId),
     secilenDonem: ab?.donem ?? "AYLIK",
     odeme: odemeBilgisi(),
-    bekleyen: bekleyen ? { id: bekleyen.id, tutarKurus: bekleyen.tutarKurus, havaleTarihi: bekleyen.havaleTarihi?.toISOString().slice(0, 10) ?? null, bildirimTarihi: bekleyen.bildirimTarihi.toISOString() } : null,
+    bekleyen: bekleyen ? { id: bekleyen.id, tutarKurus: bekleyen.tutarKurus, havaleTarihi: bekleyen.havaleTarihi ? istanbulTarihi(bekleyen.havaleTarihi) : null, bildirimTarihi: bekleyen.bildirimTarihi.toISOString() } : null,
     sonRed: !bekleyen && red ? { redNedeni: red.redNedeni, tarih: (red.onayTarihi ?? red.bildirimTarihi).toISOString() } : null,
     bugun: bugun(),
   };

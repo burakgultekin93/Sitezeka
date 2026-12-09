@@ -4,6 +4,7 @@
  * KVKK: siteSeffafligi() başka dairenin kodu/adı/borcu döndürmez; sakinOzeti() yalnız verilen dairenin verisini döndürür.
  */
 import { bakiyeHesapla, tahsilatOrani as tahsilatOraniHesapla } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu, kodNorm, kodBicimiGecerli } from "@/lib/daire-kod";
 import { eksikListesi } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
@@ -92,7 +93,7 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   });
 
   const bildirimler = await db.odemeBildirimi.findMany({ where: { siteId: site.id, daireId: daireSatiri.id, durum: "BEKLIYOR" }, orderBy: [{ olusturma: "desc" }, { id: "desc" }] });
-  const bekleyenBildirimler = bildirimler.map((b) => ({ tarih: b.tarih.toISOString().slice(0, 10), tutarKurus: b.tutarKurus, not: b.not }));
+  const bekleyenBildirimler = bildirimler.map((b) => ({ tarih: istanbulTarihi(b.tarih), tutarKurus: b.tutarKurus, not: b.not }));
 
   return {
     daire: kod, sakin: d.sakin, borcKurus: d.borcKurus, alacakKurus: d.bakiye.alacakBakiyesiKurus,

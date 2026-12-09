@@ -7,6 +7,7 @@
  * Yetki: yönetici ekranı çağıranı okumaYetkisi() ile korumalıdır (ileri-tarihli-actions.ts); yaklasanOdemeler yalnız verilen daireyi döndürür (sakinOzeti ile aynı model).
  */
 import { ileriTarihliBorc, odemePlani as planUret, ayEkle, kurusToplam, type IleriFiltre as HesapFiltre, type IleriKalem, type IleriTarihliSonuc, type OdemePlani } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import type { ListeExcelIstegi } from "@/lib/liste-excel";
 import { db } from "@/lib/db";
@@ -18,7 +19,7 @@ import { donemAdi, kalemAdi, kodGecerliMi } from "./sakin";
 export type IleriFiltre = HesapFiltre & { daire?: string };
 export type { IleriKalem, IleriTarihliSonuc, OdemePlani };
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 
 /** "Asansör yenileme 3/6" -> { ad: "Asansör yenileme", no: 3, adet: 6 }. */
 export function taksitAyir(aciklama: string | null | undefined): { ad?: string; no?: number; adet?: number } {

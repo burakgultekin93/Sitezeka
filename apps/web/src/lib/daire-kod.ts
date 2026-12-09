@@ -10,6 +10,13 @@ export function blokKisa(blokAd: string): string {
   return (s || "X").toUpperCase();
 }
 
+/** Ekranda GÖRÜNEN blok adı: sondaki "Blok" ve nokta atılır, harf büyüklüğü/Türkçe karakter korunur ("Gül Blok"->"Gül", "Ana Bina"->"Ana Bina"). Kod üretmek için KULLANMA (blokKisa). */
+export function blokGorunen(blokAd: string): string {
+  const o = String(blokAd ?? "");
+  const s = o.trim().replace(/\s+blok$/iu, "").replace(/\.+$/u, "").trim();
+  return s || o;
+}
+
 /** Bölüm no'sundan güvenli parça ("4"->"4", "4/A"->"4_A"). */
 function noParca(no: string): string {
   return String(no ?? "").trim().replace(TEMIZ, "_").replace(/^_+|_+$/g, "") || "0";

@@ -5,7 +5,7 @@
  * Not: Site modelinde adres alanı yok; demo adresi hukuk belgeleriyle aynı sahte sabittir (SITE_ADRES).
  */
 import { db } from "@/lib/db";
-import { daireKodu } from "@/lib/daire-kod";
+import { blokKisa, daireKodu } from "@/lib/daire-kod";
 import { daireleriGetir, siteGetir } from "./daireler";
 import { SITE_ADRES } from "./hukuk";
 
@@ -54,7 +54,7 @@ export async function adresEtiketiVerisi(secim: EtiketSecimi = {}, yerlesim: { s
     if (yok.length) throw new EtiketHatasi(`Daire bulunamadı: ${yok.join(", ")}`);
     kodlar = istenen;
   }
-  if (secim.blok) kodlar = kodlar.filter((k) => k.startsWith(`${secim.blok!.trim().toUpperCase()}-`));
+  if (secim.blok) kodlar = kodlar.filter((k) => k.startsWith(`${blokKisa(secim.blok!)}-`));
   if (secim.borclu) kodlar = kodlar.filter((k) => gecikmis.has(k));
   kodlar.sort(kodKars);
 

@@ -6,6 +6,7 @@
  * TASLAK — AVUKAT ONAYI BEKLİYOR; ürün icra başlatmaz, yalnız takip listesidir.
  */
 import { HesapHatasi, kurusToplam, tamsayiKurus, tarihAyristir } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
@@ -17,7 +18,7 @@ export class IcraHatasi extends Error {
 export type IcraDurumu = "ACIK" | "KAPANDI" | "IPTAL";
 const DURUMLAR: IcraDurumu[] = ["ACIK", "KAPANDI", "IPTAL"];
 const KULLANICI = "yonetici";
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const kodDaire = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.ad, d.no)}`;
 

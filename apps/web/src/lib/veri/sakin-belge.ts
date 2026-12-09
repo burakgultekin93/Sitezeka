@@ -1,6 +1,7 @@
 // P1-1-B: site belgeleri (sakine açık karar/bilanço) + duyurular. Varsayılan KAPALI (ONAY-21/U6); açma/kapama ve her sakin açışı DenetimIzi'ne yazılır.
 // Kapalı belge sakine 404 (varlık sızdırma yok). Sunucu tarafında kişisel veri maskelenir (U7). Kayıt silinmez.
 import { readFile } from "node:fs/promises";
+import { istanbulTarihi } from "@/lib/bugun";
 import path from "node:path";
 import { soruMaskele, tarihTR } from "@sitezeka/asistan";
 import { db } from "@/lib/db";
@@ -11,7 +12,7 @@ import { FinansHatasi, KULLANICI } from "./finans-ortak";
 import { BulunamadiHatasi } from "./sakin-erisim";
 import { davetTaban } from "./sakin-davet";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 export const BELGE_TURLERI = ["KARAR", "BILANCO", "DIGER"] as const;
 const TUR_AD: Record<string, string> = { KARAR: "Genel kurul kararı", BILANCO: "Bilanço / gelir-gider", DIGER: "Diğer belge" };
 /** Belge dosyaları yalnız bu klasörden okunur (yol kaçışı engellenir). */

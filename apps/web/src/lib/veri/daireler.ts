@@ -1,4 +1,5 @@
-import { daireKodu, kodNorm } from "@/lib/daire-kod";
+import { blokGorunen, daireKodu, kodNorm } from "@/lib/daire-kod";
+import { istanbulTarihi } from "@/lib/bugun";
 import { cache } from "react";
 import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
 import { db } from "@/lib/db";
@@ -18,7 +19,7 @@ if (!demoModuAcik()) {
 }
 export const SITE_ADI = DEMO_SITE_ADI;
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 type BakiyeSonuc = ReturnType<typeof bakiyeHesapla>;
 
 export interface DaireOzet {
@@ -76,7 +77,7 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
     const odemeler = d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus }));
     const bakiye = bakiyeHesapla(borclar, odemeler, BUGUN, ayar);
     const oturan = d.kisiler.find((k) => k.rol === "KIRACI") ?? d.kisiler.find((k) => k.rol === "MALIK");
-    const blok = d.blok.ad.replace(" Blok", "");
+    const blok = blokGorunen(d.blok.ad);
     return {
       id: daireKodu(d.blok.ad, d.no),
       blok,

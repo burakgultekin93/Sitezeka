@@ -1,5 +1,6 @@
 import { nisapAyari } from "./genel-kurul-ayar";
-import { daireKodu } from "@/lib/daire-kod";
+import { istanbulTarihi } from "@/lib/bugun";
+import { blokGorunen, daireKodu } from "@/lib/daire-kod";
 import { nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { demoModuAcik } from "@/lib/oturum-imza";
@@ -7,7 +8,7 @@ import { siteGetir } from "./daireler";
 
 const D = demoModuAcik();
 const BOS = "________________";
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 const trTarih = (d: Date) => iso(d).split("-").reverse().join(".");
 const kodOf = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.ad, d.no)}`;
 const siraAnahtari = (k: string) => { const [b, n] = k.split("-"); return [b!, Number(n)] as const; };
@@ -67,7 +68,7 @@ export async function malikListesi(): Promise<MalikSatiri[]> {
     include: { blok: true, kisiler: { where: { rol: "MALIK", bitis: null }, include: { kisi: true } } },
   });
   return daireler.map((d) => ({
-    daireId: d.id, kod: kodOf(d), blok: d.blok.ad.replace(" Blok", ""), malikler: d.kisiler.map((k) => k.kisi.ad),
+    daireId: d.id, kod: kodOf(d), blok: blokGorunen(d.blok.ad), malikler: d.kisiler.map((k) => k.kisi.ad),
     arsaPayi: d.arsaPayi, payda: d.arsaPayiPayda, payli: d.kisiler.length > 1,
   })).sort((a, b) => kodSirala(a.kod, b.kod));
 }

@@ -2,6 +2,7 @@
 // Genel arama (komut çubuğu). Sunucuda, aktif siteId'ye ve role göre süzülür.
 // Sonuçta yalnız daire kodu, kişi adı ve rolü döner: TCKN / telefon / e-posta ASLA.
 import { db } from "@/lib/db";
+import { daireKodu } from "@/lib/daire-kod";
 import { aktifBaglam } from "@/lib/oturum";
 import { ISLEMLER, eslesir, kodSadelestir, norm, type AramaSonucu } from "@/lib/arama";
 import { menuRoleGore, ustCubukRoleGore, type MenuRol } from "@/components/yerlesim/menu";
@@ -25,7 +26,7 @@ export async function genelAra(sorgu: string): Promise<AramaSonucu[]> {
       db.daire.findMany({ where: { siteId: b.siteId }, select: { no: true, blok: { select: { ad: true } } } }),
       db.daireKisi.findMany({ where: { siteId: b.siteId, bitis: null }, select: { rol: true, kisi: { select: { ad: true } }, daire: { select: { no: true, blok: { select: { ad: true } } } } } }),
     ]);
-    const kodu = (blok: string, no: string) => `${blok.replace(/ Blok$/, "")}-${no}`;
+    const kodu = (blok: string, no: string) => daireKodu(blok, no);
     daireler
       .map((d) => kodu(d.blok.ad, d.no))
       .filter((k) => kod.length >= 2 && kodSadelestir(k).startsWith(kod))

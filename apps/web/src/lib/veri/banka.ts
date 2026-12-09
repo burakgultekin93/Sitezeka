@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { eslestir, ekstreOku, type AcikTahakkuk, type Baglam, type DaireBilgi, type EkstreSatiri, type SatirSonucu } from "@sitezeka/eslestirme";
 import { db } from "@/lib/db";
@@ -6,7 +7,7 @@ import { siteGetir } from "./daireler";
 import type { BankaSatir, BankaVeri } from "./banka-tipler";
 
 export const demoModuAcik = () => process.env.DEMO_MODE !== "false";
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 
 /** Eşleştirme bağlamı DB'den kurulur (packages/eslestirme/tests/fixture.ts ile aynı mantık). */
 async function baglamlariKur(siteId: string, tarihler: string[]) {

@@ -2,6 +2,7 @@
 // Durumlar yalnız SIMULE_EDILDI / BASARISIZ_SIM / ZAMANLANDI / IPTAL (+ onay bekleyen asistan kuyruğu için TASLAK); "gönderildi" yazılmaz.
 // Para yok; kredi = SMS adedi (SiteAyar.smsKredi, demo 500). Hesap/dil kuralları packages/iletisim'de (saf); burada yalnız DB.
 import type { Prisma } from "@prisma/client";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { yasDilimi } from "@sitezeka/muhasebe";
 import {
@@ -411,7 +412,7 @@ export async function gidenKutusu(): Promise<GidenKutusu> {
   return {
     krediKalan: site.ayar!.smsKredi,
     gonderimler: liste.map((g) => ({
-      id: g.id, ad: g.ad, kanal: g.kanal, durum: g.durum, tarih: (g.islemTarihi ?? g.olusturma).toISOString(), zamanlama: g.zamanlama ? g.zamanlama.toISOString().slice(0, 10) : null,
+      id: g.id, ad: g.ad, kanal: g.kanal, durum: g.durum, tarih: (g.islemTarihi ?? g.olusturma).toISOString(), zamanlama: g.zamanlama ? istanbulTarihi(g.zamanlama) : null,
       aliciSayisi: g.aliciSayisi, atlananSayisi: g.atlananSayisi, smsAdedi: g.smsAdedi, sablonKod: g.sablonKod,
       alicilar: g.alicilar.map((a) => ({ id: a.id, daire: a.daireKod, ad: a.kisiAd, rol: a.rol, kanal: a.kanal, hedef: a.hedef, durum: a.durum, kredi: a.kredi, parca: a.parca, hata: a.hata, onizleme: a.metin.slice(0, 90), metin: a.metin })),
     })),

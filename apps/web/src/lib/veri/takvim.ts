@@ -1,10 +1,11 @@
 import { dogrulanmamisSablonlar, eksikListesi, VARSAYILAN_YUKUMLULUKLER, type Kayit, type Yukumluluk } from "@sitezeka/takvim";
+import { istanbulTarihi } from "@/lib/bugun";
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "./daireler";
 import { demoModuAcik } from "./banka";
 import type { SablonSatiri, TakvimVeri, YukumlulukSatiri } from "./takvim-tipler";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 /** Ay görünümünde gezilebilen son ay. */
 export const SON_AY = "2027-12";
 /** Demo takip başlangıcı: bundan önceki dönemler taranmaz. */

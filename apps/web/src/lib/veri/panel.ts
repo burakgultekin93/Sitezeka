@@ -1,4 +1,5 @@
 import { tahsilatOrani } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
@@ -97,10 +98,10 @@ export async function panelVeri(): Promise<PanelVeri> {
   const grafik = aylar.map((ay) => ({
     ay,
     tahakkukKurus: tahakkuklar.filter((t) => t.donem === ay).reduce((s, t) => s + t.tutarKurus, 0),
-    tahsilKurus: odemeler.filter((o) => o.tarih.toISOString().slice(0, 7) === ay).reduce((s, o) => s + o.tutarKurus, 0),
+    tahsilKurus: odemeler.filter((o) => istanbulTarihi(o.tarih).slice(0, 7) === ay).reduce((s, o) => s + o.tutarKurus, 0),
   }));
   const buAy = BUGUN.slice(0, 7);
-  const buAyOdemeleri = odemeler.filter((o) => o.tarih.toISOString().slice(0, 7) === buAy);
+  const buAyOdemeleri = odemeler.filter((o) => istanbulTarihi(o.tarih).slice(0, 7) === buAy);
   // Tek tanım (packages/hesap tahsilatOrani): son 6 ay, vadesi gelmiş anapara, tazminat hariç. Sakin portalıyla aynı.
   const oranSonuc = tahsilatOrani(
     daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id, anaparaKurus: b.anaparaKurus, vade: b.vade }))),
@@ -116,7 +117,7 @@ export async function panelVeri(): Promise<PanelVeri> {
     borclular: [...daireler].sort((a, b) => b.borcKurus - a.borcKurus).filter((d) => d.borcKurus > 0).slice(0, 5).map((d) => ({ id: d.id, sakin: d.sakin, borcKurus: d.borcKurus })),
     sonIslemler: sonOdemeler.map((o) => ({
       id: o.id, tur: o.kaynak === "BANKA" ? "Banka onayı" : "Ödeme", daire: `${daireKodu(o.daire.blok.ad, o.daire.no)}`,
-      tutarKurus: o.tutarKurus, tarih: o.tarih.toISOString().slice(0, 10),
+      tutarKurus: o.tutarKurus, tarih: istanbulTarihi(o.tarih),
     })),
     gecikenDaire: daireler.filter((d) => d.gecikmis).length,
     daireSayisi: daireler.length,

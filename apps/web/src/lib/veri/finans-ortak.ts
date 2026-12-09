@@ -1,6 +1,7 @@
 // V2-S2 ortak yardımcılar (tahsilat / kasa / gider). Sunucu tarafı; para kuruş Int.
 // Kurallar: tek transaction; fiş silinmez (ters fiş); her yazma DenetimIzi'ne.
 import type { Prisma } from "@prisma/client";
+import { istanbulTarihi } from "@/lib/bugun";
 import { fisHatalari, MuhasebeHatasi, type Fis, type KasaRef } from "@sitezeka/muhasebe";
 import { BorclandirmaHatasi } from "./borclandirma";
 import { YetkiHatasi, okumaYetkisi } from "@/lib/oturum";
@@ -9,7 +10,7 @@ import { izinGerekli, type Izin } from "@/lib/yetki";
 export type Istemci = Prisma.TransactionClient;
 export const KULLANICI = "yonetici";
 export const INT32_MAX = 2_147_483_647;
-export const iso = (d: Date) => d.toISOString().slice(0, 10);
+export const iso = (d: Date) => istanbulTarihi(d);
 export const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
 export const gecerliTarih = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(gun(s)) === s;
 

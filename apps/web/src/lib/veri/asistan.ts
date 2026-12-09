@@ -1,4 +1,5 @@
 import type { Kayit, Yukumluluk } from "@sitezeka/takvim";
+import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import type { AsistanVeri } from "@sitezeka/asistan";
 import { db } from "@/lib/db";
@@ -6,7 +7,7 @@ import { cagriKontrol } from "@sitezeka/genel-kurul";
 import { hazirunDurumu, kararAlinmazMi, toplantiGetir } from "./genel-kurul";
 import { ayarDonustur, BUGUN, daireleriGetir, siteGetir } from "./daireler";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 
 /**
  * Asistan girdisi DB'den kurulur. Bakiye ham girdilerden (tahakkuk + ödeme) hesaplanır; DB Mahsup kullanılmaz

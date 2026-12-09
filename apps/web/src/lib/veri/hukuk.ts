@@ -3,7 +3,8 @@
 // Tüm belgeler TASLAK — AVUKAT ONAYI BEKLİYOR. Ürün hiçbir şey göndermez / icra başlatmaz. ONAY-14: ihtar yalnız borçlu malike (kiracıya kopya YOK).
 // Şablonlar: docs/hukuk/sablonlar/{ihtar-toplu,icra-takip-on-bilgi,vekaletname-genel-kurul}.md (K-01, K-19, K-20, K-23..K-29; hepsi DOĞRULANMADI).
 import { createHash } from "node:crypto";
-import { daireKodu } from "@/lib/daire-kod";
+import { istanbulTarihi } from "@/lib/bugun";
+import { blokGorunen, daireKodu } from "@/lib/daire-kod";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { Decimal, gunFarki, ihtarKademesi, type IhtarKademe } from "@sitezeka/hesap";
@@ -28,7 +29,7 @@ export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordproc
 
 export type HukukAsamaKodu = "IHTAR" | "ICRA_HAZIRLIK" | "ICRADA" | "KAPANDI";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 const trTarih = (t: string) => t.split("-").reverse().join(".");
 const tl = (kurus: number) => `${kurus < 0 ? "-" : ""}${String(Math.floor(Math.abs(kurus) / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${String(Math.abs(kurus) % 100).padStart(2, "0")}`;
 const yuzde = (oran: string) => `%${new Decimal(oran).mul(100).toDecimalPlaces(2).toString().replace(".", ",")}`;
@@ -72,7 +73,7 @@ async function baglamKur(): Promise<Baglam> {
   ]);
   const dbDaire: Baglam["dbDaire"] = new Map();
   for (const d of satirlar) {
-    const blok = d.blok.ad.replace(" Blok", "");
+    const blok = blokGorunen(d.blok.ad);
     dbDaire.set(daireKodu(d.blok.ad, d.no), {
       id: d.id, blok, no: d.no, arsaPayi: d.arsaPayi, payda: d.arsaPayiPayda,
       malikler: d.kisiler.filter((k) => k.rol === "MALIK").map((k) => k.kisi.ad), kiraciVar: d.kisiler.some((k) => k.rol === "KIRACI"),

@@ -18,6 +18,18 @@ async function main() {
   assert.equal(gecti("2026-12-08T21:00:00Z"), true, "ertesi TR günü geçti");
   // Geçerlilik: bugün (TR) girilen tarih reddedilmez
   assert.equal(t("2026-12-07T21:30:00Z") < "2026-12-08", false, "TR 8 Aralık'ta 8 Aralık tarihi geçmiş değil");
+  // TZ-2: fatura/iletişim/ay-sonu tarih biçimi (istanbulTarihi ile) + blok kodu
+  const gece = new Date("2026-12-07T21:30:00Z"); // TR 00:30
+  assert.equal(gece.toISOString().slice(0, 10), "2026-12-07", "eski kalıp bir gün geri");
+  assert.equal(istanbulTarihi(gece), "2026-12-08", "fatura/iletişim/ay-sonu: doğru gün");
+  const { daireKodu, blokKisa, blokGorunen } = await import("../apps/web/src/lib/daire-kod");
+  assert.equal(daireKodu("1. Blok", "4"), "1-4");
+  assert.equal(blokKisa("1. Blok"), "1");
+  assert.equal(daireKodu("A Blok", "4"), "A-4");
+  assert.equal(blokGorunen("A Blok"), "A");
+  assert.equal(blokGorunen("1. Blok"), "1");
+  assert.equal(blokGorunen("Ana Bina"), "Ana Bina");
+  assert.equal(blokGorunen("Gül Blok"), "Gül");
   console.log("TZ duman testi: TÜM KONTROLLER GEÇTİ");
 }
 main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });

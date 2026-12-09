@@ -2,7 +2,8 @@
 // Kurallar: tek transaction; tahakkuk/fiş silinmez (IPTAL + ters fiş); otomatik plan yalnız TASLAK üretir.
 // Uygula/geri al sonrası defter motorla uzlaşır: gecikme tazminatı farkı + avans mahsup/sınıflama fişleri (daire düzeyinde).
 import type { Prisma } from "@prisma/client";
-import { daireKodu } from "@/lib/daire-kod";
+import { istanbulTarihi } from "@/lib/bugun";
+import { blokKisa, daireKodu } from "@/lib/daire-kod";
 import { agirlikliDagit, avansTutari, bakiyeHesapla, HesapHatasi, m2BirimDagit, m2EksikBolumler, type Borc } from "@sitezeka/hesap";
 import {
   borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tersFis, type Fis,
@@ -14,7 +15,7 @@ import { fisDonustur } from "./cari";
 import { hazirTutarNormalle, hazirTutarPaylari, type HazirTutarSatiri } from "./borclandirma-hazir";
 
 type Istemci = Prisma.TransactionClient;
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const gecerliTarih = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(gun(s)) === s;
 const gecerliDonem = (s: unknown): s is string => typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
@@ -154,7 +155,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
     if (ist.length === 0) throw new BorclandirmaHatasi("Blok seçilmedi.");
     const secili = new Set<string>();
     for (const x of ist) {
-      const b = daireler.find((d) => d.blok.id === x || d.blok.ad === x || d.blok.ad.replace(" Blok", "") === x)?.blok;
+      const b = daireler.find((d) => d.blok.id === x || d.blok.ad === x || blokKisa(d.blok.ad) === blokKisa(x))?.blok;
       if (!b) throw new BorclandirmaHatasi(`Blok bulunamadı: ${x}`);
       secili.add(b.id);
     }
