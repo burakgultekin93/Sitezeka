@@ -22,7 +22,7 @@ export function PlatformKabugu({ kullaniciAd, bekleyenOdeme, children }: { kulla
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-[var(--color-sidebar)] text-[var(--color-sidebar-foreground)] lg:flex" aria-label="Platform menüsü">
         <div className="flex items-center gap-2.5 px-5 py-5">
           <span className="flex size-9 items-center justify-center rounded-xl bg-white/15"><ShieldCheck className="size-5" aria-hidden /></span>
-          <div className="leading-tight"><p className="text-sm font-semibold">SiteZeka</p><p className="text-xs text-[var(--color-sidebar-muted)]">Kontrol merkezi</p></div>
+          <div className="leading-tight"><p className="text-sm font-semibold">Doku Yönetim</p><p className="text-xs text-[var(--color-sidebar-muted)]">Kontrol merkezi</p></div>
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-3 py-2">
           {MENU.map((m) => {
@@ -43,9 +43,9 @@ export function PlatformKabugu({ kullaniciAd, bekleyenOdeme, children }: { kulla
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="flex items-center gap-3 px-4 py-2.5 lg:px-8">
           <span className="flex items-center gap-2 text-sm font-semibold lg:hidden"><ShieldCheck className="size-5 text-primary" aria-hidden />Platform</span>
-          <form action="/platform/siteler" method="get" role="search" className="relative ml-auto flex-1 sm:max-w-md lg:ml-0">
+          <form action="/platform/ara" method="get" role="search" className="relative ml-auto flex-1 sm:max-w-md lg:ml-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <input name="ara" type="search" aria-label="Site ara" placeholder="Site, il veya yönetici e-postası ara" data-testid="platform-arama"
+            <input name="ara" type="search" aria-label="Site veya kullanıcı ara" placeholder="Site, kullanıcı, telefon veya e-posta ara" data-testid="platform-arama"
               className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary" />
           </form>
           <form action="/api/platform/cikis" method="post" className="ml-auto flex items-center gap-3 lg:ml-auto">

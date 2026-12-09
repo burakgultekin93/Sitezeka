@@ -9,6 +9,7 @@ import { TemaSecici } from "./tema";
 import { cikisAction } from "@/lib/oturum-actions";
 import type { KullaniciGostergesi } from "@/lib/oturum";
 import { KomutCubugu } from "./komut-cubugu";
+import { DestekSeridi } from "@/components/platform/destek-seridi";
 import { siteSec } from "@/lib/veri/kurulum-actions";
 import { YetkiSaglayici } from "@/components/duzeltme/yetki-baglami";
 import { GizlilikKapisi } from "@/components/duzeltme/gizlilik-kapisi";
@@ -241,6 +242,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
   }, [acik]);
   return (
     <YetkiSaglayici deger={{ rol, izinler }}>
+    <DestekSeridi destekModu={kullanici.destekModu} siteAd={aktif.ad} />
     <div className="min-h-screen lg:flex">
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
       <aside className="hidden print:!hidden w-72 shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 lg:block">

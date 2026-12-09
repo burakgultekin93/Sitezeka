@@ -9,8 +9,10 @@ import { paraBicim } from "@/lib/format";
 import { EYLEM_ADI, kalanMetni, tarihSaatTR, tarihTR } from "@/lib/platform/bicim";
 import { ROL_ADI, siteDetayi, siteKullanicilari } from "@/lib/platform/veri";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Clock, LayoutGrid, LogIn, MapPin, ShieldCheck, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Clock, LayoutGrid, LogIn, MapPin, Users } from "lucide-react";
+import { DestekGirisi } from "@/components/platform/destek-giris";
+import { DenemeBolumu } from "@/components/platform/deneme-bolumu";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ const Satir = ({ e, d, id }: { e: string; d: React.ReactNode; id?: string }) => 
 
 export default async function SiteDetaySayfasi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [x, kullanicilar] = await Promise.all([siteDetayi(id), siteKullanicilari(id)]);
+  const [x, kullanicilar, dn] = await Promise.all([siteDetayi(id), siteKullanicilari(id), db.site.findUnique({ where: { id }, select: { deneme: true } })]);
   if (!x) notFound();
   const a = x.abonelik;
   const sekmeler = [["genel", "Genel"], ["kullanicilar", `Kullanıcılar (${kullanicilar.length})`], ["abonelik", "Abonelik"], ["gecmis", "Geçmiş"]] as const;
@@ -37,10 +39,7 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
               <span>{x.yoneticiEposta.join(", ") || "Yönetici e-postası yok"}</span>
             </p>
           </div>
-          <div className="flex flex-col items-start gap-1 sm:items-end">
-            <Button disabled aria-describedby="destek-not" data-testid="destek-girisi"><ShieldCheck className="size-4" aria-hidden />Siteye yönetici olarak gir</Button>
-            <span id="destek-not" className="text-xs text-muted-foreground">Yakında</span>
-          </div>
+          <DestekGirisi siteId={x.site.id} />
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {([[LayoutGrid, "Bölüm", String(x.metrik.daireSayisi)], [Users, "Kullanıcı", String(kullanicilar.length)], [Clock, "Kalan", kalanMetni(a?.kalanGun ?? null)], [LogIn, "Yönetici son giriş", tarihSaatTR(x.metrik.sonGiris)]] as const).map(([Ik, e, d]) => (
@@ -130,6 +129,11 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
           </CardContent>
         </Card>
       )}
+
+      <Card id="deneme" className="scroll-mt-4">
+        <CardHeader><CardTitle>Deneme sitesi</CardTitle></CardHeader>
+        <CardContent><DenemeBolumu siteId={x.site.id} siteAd={x.site.ad} deneme={!!dn?.deneme} pilot={x.site.pilot} /></CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>Ödeme kayıtları</CardTitle></CardHeader>
