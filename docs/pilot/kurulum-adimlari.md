@@ -188,3 +188,7 @@ Veri `sitezeka-data` volume'ünde kalır; migration açılışta uygulanır. **�
 
 ## Bilinen kısıtlar (pilot)
 SQLite tek yazar: 1 site, birkaç eşzamanlı kullanıcı için yeterli; ikinci site ya da gerçek ödeme entegrasyonundan önce PostgreSQL'e geçilir. SMS/e-posta **gitmez** (iletişim ekranı simülasyondur). AI kapalı. `demo sıfırla` ve örnek veri düğmeleri DEMO_MODE=false'ta çalışmaz (kodla engelli).
+
+### Yönetici kullanıcı ekleme (KUL-CLI)
+`printf '%s\n%s\n' "<telefon>" "<şifre>" | ./scripts/pilot.sh kullanici-ekle --site <siteId> --ad "<Ad Soyad>" --rol YONETICI [--gecici] [--kuru]` (terminalde `printf` yerine komutu yalnız yazın; telefon ve şifre gizli sorulur, argümanla verilmez, geçmişe düşmesin diye `printf` yerine tercih edin).
+Telefon kayıtlıysa yeni kullanıcı açılmaz, o siteye rol eklenir; rolü zaten varsa bilgi verilir, değiştirilmez. `--gecici`: ilk girişte şifre değiştirilir; `--kuru`: hiçbir şey yazmaz. Çıktı yalnız kullanıcı/site/rol/yeni|mevcut içerir; iz `pilot:kullanici-ekle` kaynağıyla DenetimIzi'ne yazılır.
