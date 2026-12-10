@@ -2,9 +2,10 @@
 import { izinMesaji } from "@/lib/yetki";
 import { demoModuAcik } from "@/lib/oturum-imza";
 
-import { nisapHesapla, vekaletKontrol } from "@sitezeka/genel-kurul";
+import { gundemeBagliMi, oyKullanabilirMi, vekaletKontrol } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { siteGetir } from "./daireler";
+import { iptalYukumluluguEkle } from "./genel-kurul-gk5";
 import {
   hazirunDurumu, kararAlinmazMi, kararMetni, kodSirala, malikListesi, motorDaireleri, motorKatilimlari, toplantiGetir, type KatilimSatiri,
 } from "./genel-kurul";
@@ -58,7 +59,13 @@ export async function oyKaydet(girdi: { gundemId: string; daireKod: string; dege
   const site = await siteGetir();
   const t = await toplantiGetir();
   if (!["KABUL", "RET", "CEKIMSER"].includes(girdi.deger)) return { ok: false, hata: "Geçersiz oy değeri" };
-  if (!t.gundem.some((g) => g.id === girdi.gundemId)) return { ok: false, hata: "Gündem maddesi bulunamadı" };
+  // GK-5 (GK-08): karar yalnız gündem maddesine bağlı alınır; gündem dışı öneri "dilek ve temenni" olarak kaydedilir.
+  const gb = gundemeBagliMi(girdi.gundemId, t.gundem.map((g) => g.id));
+  if (!gb.ok) return { ok: false, hata: gb.hata };
+  // GK-5 (ONAY-60): ibra edilen yönetici/denetçi malik ibra maddesinde oy kullanamaz.
+  const gd = t.gundem.find((g) => g.id === girdi.gundemId)!;
+  const oyHak = oyKullanabilirMi({ ibra: gd.ibra, ibraEdilenDaireler: gd.ibraEdilenDaireKodlari }, girdi.daireKod);
+  if (!oyHak.ok) return { ok: false, hata: `${girdi.daireKod}: ${oyHak.yazi}.` };
   if (!t.katilimlar.some((k) => k.daireKod === girdi.daireKod)) return { ok: false, hata: "Önce katılım kaydı gerekli" };
   const d = await daireBul(site.id, girdi.daireKod);
   if (!d) return { ok: false, hata: "Daire bulunamadı" };
@@ -158,6 +165,8 @@ export async function kararlariOlustur(): Promise<IslemSonucu> {
       where: { gundemId: g.gundemId }, create: { siteId: site.id, toplantiId: t.id, gundemId: g.gundemId, ...veri }, update: veri,
     });
     await db.denetimIzi.create({ data: { siteId: site.id, tablo: "Karar", kayitId: k.id, islem: "OLUSTUR", kullanici: "demo-yonetici", sonraki: JSON.stringify({ sira: gd.sira, sonuc: g.sonuc }) } });
+    // GK-5: iptal süresi hatırlatması takvime (yalnız bilgi).
+    await iptalYukumluluguEkle(site.id, `${t.birinciTarih.slice(0, 4)}/${gd.sira}`, t.birinciTarih, "demo-yonetici");
   }
   return { ok: true, mesaj: `${adet} karar üretildi` };
 }

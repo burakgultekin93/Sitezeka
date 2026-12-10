@@ -344,6 +344,9 @@ importers:
 
   packages/genel-kurul:
     dependencies:
+      '@sitezeka/hesap':
+        specifier: workspace:*
+        version: link:../hesap
       docx:
         specifier: ^9.16.1
         version: 9.16.1

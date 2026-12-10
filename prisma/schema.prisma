@@ -192,6 +192,8 @@ model Site {
   gundemMaddeleri  GundemMaddesi[]
   katilimlar       Katilim[]
   oylar            Oy[]
+  cagriTebligleri  CagriTebligi[]
+  dilekTemennileri DilekTemenni[]
   kararlar         Karar[]
   denetimIzleri    DenetimIzi[]
   taslakMesajlar   TaslakMesaj[]
@@ -252,6 +254,8 @@ model SiteAyar {
   nisapOzelYuzde      Int?           // OZEL_ORAN: en az % kaç (1-100)
   sayacOrtakYuzde     String?        // V2-08 / ONAY-16: ısı sayacı ortak alan payı % — VARSAYILANSIZ (null = ayarlanmadı; DOĞRULANMADI, İŞ-07)
   sayacKullan         Boolean        @default(true)  // SY-1: "Binada ortak sayaç/ısınma dağıtımı var mı?" Mevcut siteler true; yeni kurulumda false (kurulum-cekirdek). false: /sayac menüde gizli.
+  planElektronikCagri Boolean        @default(false) // GK-5: yönetim planında elektronik çağrı hükmü var (e-posta çağrısı yalnız bu işaretliyse seçilebilir)
+  katMulkiyetiDurumu  String         @default("KAT_MULKIYETI") // GK-5: KAT_MULKIYETI | KAT_IRTIFAKI | PAYLI_BILINMIYOR (KAT_MULKIYETI dışı = genel kurul çıktıları bilgi amaçlı)
   otomatikTaslak      Boolean        @default(false) // BR-3: açıksa yeni ayın aidat TASLAĞI hazırlanır (tahakkuk YAZILMAZ; yönetici onayı gerekir)
   guncelleme          DateTime       @updatedAt
 }
@@ -568,6 +572,8 @@ model Toplanti {
   katilimlar Katilim[]
   oylar      Oy[]
   kararlar   Karar[]
+  tebligler  CagriTebligi[]
+  dilekler   DilekTemenni[]
 
   @@index([siteId])
 }
@@ -581,6 +587,8 @@ model GundemMaddesi {
   sira       Int
   baslik     String
   nisapTuru  NisapTuru @default(BASIT)
+  ibra       Boolean   @default(false) // GK-5: ibra maddesi; ibraEdilenDaireIds bu maddede oy kullanamaz (ONAY-60)
+  ibraEdilenDaireIds String @default("[]") // JSON dizi: Daire.id
 
   oylar   Oy[]
   karar   Karar?
@@ -640,6 +648,37 @@ model Karar {
   kabulPay   Int
   retPay     Int
   cekimserPay Int
+
+  @@index([siteId])
+}
+
+// GK-5: çağrı tebliğ kanıtı (her malik için yöntem + tarih + isteğe bağlı belge ekleri). Silinmez; düzeltme yeni kayıt + DenetimIzi.
+model CagriTebligi {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  toplantiId String
+  toplanti   Toplanti @relation(fields: [toplantiId], references: [id])
+  daireId    String
+  kisiId     String // malik (Kisi.id)
+  yontem     String // ELDEN_IMZALI | IADELI_TAAHHUTLU | EPOSTA | DIGER
+  tarih      DateTime
+  ekler      String   @default("[]") // JSON dizi: belge adı/referansı (isteğe bağlı)
+  olusturma  DateTime @default(now())
+
+  @@unique([toplantiId, kisiId])
+  @@index([siteId])
+}
+
+// GK-5: gündem dışı öneri = dilek ve temenni; karar sonucu ÜRETMEZ.
+model DilekTemenni {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  toplantiId String
+  toplanti   Toplanti @relation(fields: [toplantiId], references: [id])
+  metin      String
+  olusturma  DateTime @default(now())
 
   @@index([siteId])
 }

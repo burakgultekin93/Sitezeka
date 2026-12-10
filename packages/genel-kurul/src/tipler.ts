@@ -32,6 +32,9 @@ export interface Oy {
 export interface GundemTanimi {
   id: string;
   nisapTuru: NisapTuru;
+  /** GK-5 (ONAY-60): ibra maddesi. true ise ibraEdilenDaireler (ibra edilen yönetici/denetçi maliklerin bölümleri) bu maddede oy kullanamaz. */
+  ibra?: boolean;
+  ibraEdilenDaireler?: string[];
 }
 
 export interface ToplantiBilgisi {
@@ -137,6 +140,8 @@ export interface GundemSonucu {
   /** BASIT maddede iki taban modelinin sonucu; farklıysa uyarı eklenir (ONAY-GK-3). */
   modeller: { TOPLAM: boolean; KATILAN: boolean } | null;
   uyarilar: string[];
+  /** GK-5: bu maddede oy kullanamayan (ibra edilen) bölümler; paydadan da çıkarılmıştır. Boş/yok = kısıt yok. */
+  oyDisiDaireler?: string[];
 }
 
 export interface NisapSonucu {

@@ -1,7 +1,7 @@
 import { nisapAyari } from "./genel-kurul-ayar";
 import { istanbulTarihi } from "@/lib/bugun";
 import { blokGorunen, daireKodu } from "@/lib/daire-kod";
-import { nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
+import { bilgiAmacliCiktiNotu, ibraMaddesiMi, nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { demoModuAcik } from "@/lib/oturum-imza";
 import { siteGetir } from "./daireler";
@@ -14,7 +14,11 @@ const kodOf = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.a
 const siraAnahtari = (k: string) => { const [b, n] = k.split("-"); return [b!, Number(n)] as const; };
 export const kodSirala = (a: string, b: string) => { const x = siraAnahtari(a), y = siraAnahtari(b); return x[0].localeCompare(y[0]) || x[1] - y[1]; };
 
-export interface GundemSatiri { id: string; sira: number; baslik: string; nisapTuru: "BASIT" | "NITELIKLI" | "OYBIRLIGI" }
+export interface GundemSatiri {
+  id: string; sira: number; baslik: string; nisapTuru: "BASIT" | "NITELIKLI" | "OYBIRLIGI";
+  /** GK-5: ibra maddesi (işaretli ya da başlıkta "ibra") ve bu maddede oy kullanamayan bölüm kodları (ONAY-60). */
+  ibra: boolean; ibraEdilenDaireKodlari: string[];
+}
 export interface KatilimSatiri {
   daireKod: string; katilanAd: string | null; vekilMi: boolean; vekaletVerenAd: string | null; vekaletBelgeNo: string | null;
 }
@@ -30,6 +34,8 @@ export interface ToplantiVeri {
 }
 export interface MalikSatiri { daireId: string; kod: string; blok: string; malikler: string[]; arsaPayi: number; payda: number; payli: boolean }
 
+function idDizisi(j: string): string[] { try { const a = JSON.parse(j) as unknown; return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : []; } catch { return []; } }
+
 /** Sahte demo vekil adı sütunu için. */
 export async function toplantiGetir(): Promise<ToplantiVeri> {
   const site = await siteGetir();
@@ -44,10 +50,16 @@ export async function toplantiGetir(): Promise<ToplantiVeri> {
   });
   const kisiler = await db.kisi.findMany({ where: { siteId: site.id } });
   const ad = new Map(kisiler.map((k) => [k.id, k.ad]));
+  const ibraIdleri = t.gundem.flatMap((g) => idDizisi(g.ibraEdilenDaireIds));
+  const ibraDaireler = ibraIdleri.length ? await db.daire.findMany({ where: { siteId: site.id, id: { in: ibraIdleri } }, include: { blok: true } }) : [];
+  const ibraKod = new Map(ibraDaireler.map((d) => [d.id, kodOf(d)]));
   return {
     id: t.id, siteId: site.id, siteAd: site.ad, tur: t.tur, birinciTarih: iso(t.birinciTarih),
     ikinciTarih: t.ikinciTarih ? iso(t.ikinciTarih) : null, saat: t.saat, yer: t.yer, durum: t.durum,
-    gundem: t.gundem.map((g) => ({ id: g.id, sira: g.sira, baslik: g.baslik, nisapTuru: g.nisapTuru })),
+    gundem: t.gundem.map((g) => {
+      const ibra = g.ibra || ibraMaddesiMi(g.baslik);
+      return { id: g.id, sira: g.sira, baslik: g.baslik, nisapTuru: g.nisapTuru, ibra, ibraEdilenDaireKodlari: ibra ? idDizisi(g.ibraEdilenDaireIds).map((id) => ibraKod.get(id)).filter((x): x is string => !!x) : [] };
+    }),
     katilimlar: t.katilimlar.map((k) => ({
       daireKod: kodOf(k.daire), katilanAd: k.katilanAd, vekilMi: k.vekilMi,
       vekaletVerenAd: k.vekaletVerenKisiId ? (ad.get(k.vekaletVerenKisiId) ?? null) : null, vekaletBelgeNo: k.vekaletBelgeNo,
@@ -85,7 +97,7 @@ export const motorOylari = (o: OySatiri[]): Oy[] => o.map((x) => ({ gundemId: x.
 export async function hazirunDurumu(katilimlar?: KatilimSatiri[], oylar?: OySatiri[]): Promise<NisapSonucu> {
   const [m, t, nAyar] = await Promise.all([malikListesi(), toplantiGetir(), nisapAyari()]);
   return nisapHesapla(motorDaireleri(m), motorKatilimlari(katilimlar ?? t.katilimlar), motorOylari(oylar ?? t.oylar), nAyar, {
-    sira: 1, gundem: t.gundem.map((g) => ({ id: g.id, nisapTuru: g.nisapTuru })),
+    sira: 1, gundem: t.gundem.map((g) => ({ id: g.id, nisapTuru: g.nisapTuru, ibra: g.ibra, ibraEdilenDaireler: g.ibraEdilenDaireKodlari })),
   });
 }
 
@@ -93,6 +105,7 @@ export async function hazirunDurumu(katilimlar?: KatilimSatiri[], oylar?: OySati
 export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: ToplantiVeri }> {
   const [m, t] = await Promise.all([malikListesi(), toplantiGetir()]);
   const r = await hazirunDurumu(t.katilimlar, t.oylar);
+  const bilgiDurumu = (await db.siteAyar.findUnique({ where: { siteId: t.siteId }, select: { katMulkiyetiDurumu: true } }))?.katMulkiyetiDurumu;
   const katilim = new Map(t.katilimlar.map((k) => [k.daireKod, k]));
   const dusen = new Set(r.vekalet.dusenDaireler);
   const malikler: BelgeVeri[] = m.map((x, i) => {
@@ -133,6 +146,7 @@ export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: Top
     divan_baskan: D ? "Demo Malik 1" : BOS, divan_yazman: D ? "Demo Malik 2" : BOS, divan_oy_toplayici: D ? "Demo Malik 3" : BOS, divan_oylama_sonucu: "Oybirliğiyle kabul edildi",
     sayfa_sayisi: "3", nusha_sayisi: "2", hazirun_sayfa: "2", iptal_sure_hatirlatma: "karar tarihinden itibaren 1 ay (bilgi)",
     ...nisapAlanlari(r),
+    ...((): BelgeVeri => { const n = bilgiAmacliCiktiNotu(bilgiDurumu); return n ? { bilgi_amacli_notu: n } : {}; })(),
     malikler, maddeler, kararlar: maddeler.filter((m) => m.sonuc !== "KARAR ALINMAZ"),
     imzalar: malikler.filter((x) => x.katildi === "Evet").map((x) => ({ daire_kodu: x.daire_kodu, ad: x.vekil_ad !== "—" ? x.vekil_ad : x.malik_ad })),
   };

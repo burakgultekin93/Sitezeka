@@ -110,7 +110,11 @@ export async function belgeUretDetay(tur: BelgeTuru, veri: BelgeVeri, secenek: B
   if (tur === "HAZIRUN") hazirunKontrol(veri);
   const dosya = resolve(secenek.sablonDizini ?? VARSAYILAN_DIZIN, DOSYA[tur]);
   const sablon = readFileSync(dosya, "utf8");
-  const { metin, uyarilar } = sablonDoldur(sablon, veri);
+  const dolu = sablonDoldur(sablon, veri);
+  const uyarilar = dolu.uyarilar;
+  // GK-5: kat mülkiyeti dışı yapılarda tutanak ve karar çıktısına "bilgi amaçlı" notu eklenir (veri.bilgi_amacli_notu).
+  const bilgiNotu = typeof veri.bilgi_amacli_notu === "string" ? veri.bilgi_amacli_notu.trim() : "";
+  const metin = (tur === "TUTANAK" || tur === "KARAR_DEFTERI") && bilgiNotu ? `${dolu.metin}\n\n> ${bilgiNotu}\n` : dolu.metin;
   const yatay = tur === "HAZIRUN";
   const doc = new Document({
     creator: "Doku Yönetim", title: tur,

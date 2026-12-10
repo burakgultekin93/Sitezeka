@@ -4,9 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LinkButton } from "@/components/ui/button";
 import { tarihBicim } from "@/lib/format";
 import type { AdimProps } from "./sihirbaz";
+import { TebligKarti } from "./teblig-karti";
 import { DogrulanmadiRozeti, NISAP_ADI, NISAP_TON, sayi } from "./ortak";
 
-export function AdimHazirlik({ veri }: Pick<AdimProps, "veri">) {
+export function AdimHazirlik(props: AdimProps) {
+  const { veri } = props;
   const { toplanti: t, malikler, nisap, cagri } = veri;
   const malikSayisi = malikler.reduce((n, m) => n + m.malikler.length, 0);
   const payli = malikler.filter((m) => m.payli);
@@ -65,6 +67,12 @@ export function AdimHazirlik({ veri }: Pick<AdimProps, "veri">) {
           </CardContent>
         </Card>
       </section>
+
+      <section aria-label="Çağrı tebliğ kanıtı"><TebligKarti {...props} /></section>
+
+      {veri.gk5.iptalHatirlatmalari.length > 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="iptal-bilgi">Karar iptal süresi hatırlatması (yalnız bilgi): {veri.gk5.iptalHatirlatmalari[0]!.bilgiSatiri}</p>
+      )}
 
       <section aria-label="Gündem" >
         <Card>

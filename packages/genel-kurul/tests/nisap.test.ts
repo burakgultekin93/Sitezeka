@@ -274,7 +274,7 @@ import { genelKurulAyariDogrula, nisapAyariOlustur } from "../src/index.js";
 describe("P6-B genel kurul ayar doğrulama", () => {
   const k = { genelKurulPeriyot: "YILLIK" as const, nisapModu: "KANUNI" as const, nisapSabitSayi: null, nisapOzelYuzde: null };
   it("KANUNI: sabit sayı/oran temizlenir", () => {
-    expect(genelKurulAyariDogrula({ ...k, nisapSabitSayi: 5, nisapOzelYuzde: 40 }, 31)).toEqual({ ok: true, ayar: k });
+    expect(genelKurulAyariDogrula({ ...k, nisapSabitSayi: 5, nisapOzelYuzde: 40 }, 31)).toEqual({ ok: true, ayar: { ...k, planElektronikCagri: false, katMulkiyetiDurumu: "KAT_MULKIYETI" } });
   });
   it("SABIT_SAYI: 1..toplam; dışı ret", () => {
     expect(genelKurulAyariDogrula({ ...k, nisapModu: "SABIT_SAYI", nisapSabitSayi: 10 }, 31)).toMatchObject({ ok: true, ayar: { nisapSabitSayi: 10, nisapOzelYuzde: null } });

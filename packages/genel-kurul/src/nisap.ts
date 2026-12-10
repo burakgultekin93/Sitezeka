@@ -117,15 +117,30 @@ export function nisapHesapla(
 
   const gundem = gundemler.map((g) => {
     const t = { kabulOy: 0, retOy: 0, cekimserOy: 0, kabulPay: 0, retPay: 0, cekimserPay: 0 };
+    // GK-5 / ONAY-60: ibra maddesinde ibra edilenlerin oyu sayılmaz; payda (toplam ve hazır) bu bölümler düşülerek hesaplanır.
+    // Payda dışı tutma HUKUK ÖNERİSİ/ürün varsayımıdır: DOĞRULANMADI (avukat teyidi gerekir; belgede payda hükmü yok).
+    const oyDisi = new Set<string>(g.ibra ? (g.ibraEdilenDaireler ?? []).filter((id) => daireMap.has(id)) : []);
+    let gN = N, gT = T, gHO = hazirOy, gHP = hazirPay;
+    for (const id of oyDisi) {
+      const d = daireMap.get(id)!;
+      gN -= agirlik(d); gT -= d.arsaPayi;
+      if (sayilan.has(id)) { gHO -= agirlik(d); gHP -= d.arsaPayi; }
+    }
     for (const [key, o] of oyMap) {
       if (!key.startsWith(`${g.id}|`)) continue;
+      if (oyDisi.has(o.daireId)) continue;
       const d = daireMap.get(o.daireId)!;
       const w = agirlik(d);
       if (o.deger === "KABUL") { t.kabulOy += w; t.kabulPay += d.arsaPayi; }
       else if (o.deger === "RET") { t.retOy += w; t.retPay += d.arsaPayi; }
       else { t.cekimserOy += w; t.cekimserPay += d.arsaPayi; }
     }
-    return gundemSonucu(g, t, { N, T, hazirOy, hazirPay, ikinci, ayar, tn });
+    const sonuc = gundemSonucu(g, t, { N: gN, T: gT, hazirOy: gHO, hazirPay: gHP, ikinci, ayar, tn });
+    if (oyDisi.size) {
+      sonuc.oyDisiDaireler = [...oyDisi];
+      sonuc.uyarilar.push(`İbra maddesi: ${oyDisi.size} bölümün (${[...oyDisi].join(", ")}) oyu sayılmadı ve nisap paydasından düşüldü (ONAY-60; payda yöntemi DOĞRULANMADI, avukat teyidi).`);
+    }
+    return sonuc;
   });
 
   return { toplamOy: N, toplamPay: T, hazirOy, hazirPay, toplanti: tn, gundem, vekalet, uyarilar };

@@ -80,6 +80,11 @@ export function AdimOylama({ veri, bekliyor, calistir }: AdimProps) {
                     Sayı çoğunluğu var ({g.sayi!.deger}/{g.sayi!.taban}), arsa payı çoğunluğu yok ({g.pay!.deger}/{g.pay!.taban}): karar kabul edilmedi.
                   </p>
                 )}
+                {gd && gd.ibraEdilenDaireKodlari.length > 0 && (
+                  <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm" data-testid="ibra-oy-yasagi">
+                    {gd.ibraEdilenDaireKodlari.join(", ")}: <span className="font-semibold">Bu maddede oy kullanamaz</span> (ibra edilen; oyu sayılmaz ve nisap paydasından düşülür). Hukuki dayanak DOĞRULANMADI.
+                  </p>
+                )}
                 <details className="mt-2 text-sm">
                   <summary className="cursor-pointer select-none py-1 font-medium text-primary">Hesap açıklaması</summary>
                   <p className="mt-1 text-muted-foreground">{g.aciklama}</p>

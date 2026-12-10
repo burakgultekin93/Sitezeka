@@ -1,16 +1,17 @@
 // P6-B: genel kurul site ayarları (olağan toplantı periyodu + toplantı nisabı modu). Her sorgu siteId ile; değişiklik DenetimIzi'ne yazılır.
 // Hukuk: yönetim planına dayanan sayı/oran = TASLAK — AVUKAT ONAYI BEKLİYOR; emredici kanun hükümleri saklıdır.
-import { genelKurulAyariDogrula, nisapAyariOlustur, type GenelKurulSiteAyari } from "@sitezeka/genel-kurul";
+import { genelKurulAyariDogrula, katMulkiyetiDurumuCoz, nisapAyariOlustur, type GenelKurulSiteAyari } from "@sitezeka/genel-kurul";
 import { GENEL_KURUL_AD } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { aktifBaglam } from "@/lib/oturum";
 
 export class GenelKurulAyarHatasi extends Error {}
 
-const oku = (a: { genelKurulPeriyot: string; nisapModu: string; nisapSabitSayi: number | null; nisapOzelYuzde: number | null } | null): GenelKurulSiteAyari => ({
+const oku = (a: { genelKurulPeriyot: string; nisapModu: string; nisapSabitSayi: number | null; nisapOzelYuzde: number | null; planElektronikCagri: boolean; katMulkiyetiDurumu: string } | null): GenelKurulSiteAyari => ({
   genelKurulPeriyot: a?.genelKurulPeriyot === "IKI_YILLIK" ? "IKI_YILLIK" : "YILLIK",
   nisapModu: a?.nisapModu === "SABIT_SAYI" || a?.nisapModu === "OZEL_ORAN" ? a.nisapModu : "KANUNI",
   nisapSabitSayi: a?.nisapSabitSayi ?? null, nisapOzelYuzde: a?.nisapOzelYuzde ?? null,
+  planElektronikCagri: a?.planElektronikCagri === true, katMulkiyetiDurumu: katMulkiyetiDurumuCoz(a?.katMulkiyetiDurumu),
 });
 
 export async function genelKurulAyariOku(siteId?: string): Promise<{ siteId: string; ayar: GenelKurulSiteAyari; bolumSayisi: number }> {
@@ -36,8 +37,8 @@ export async function genelKurulAyariKaydet(girdi: Partial<GenelKurulSiteAyari>)
   const eskiSatir = await db.siteAyar.findUniqueOrThrow({ where: { siteId } });
   const eski = oku(eskiSatir);
   await db.$transaction(async (tx) => {
-    await tx.siteAyar.update({ where: { siteId }, data: { genelKurulPeriyot: yeni.genelKurulPeriyot, nisapModu: yeni.nisapModu, nisapSabitSayi: yeni.nisapSabitSayi, nisapOzelYuzde: yeni.nisapOzelYuzde } });
-    await tx.denetimIzi.create({ data: { siteId, tablo: "SiteAyar", kayitId: eskiSatir.id, islem: "DUZELT", kullanici: aktorAd, onceki: JSON.stringify(eski), sonraki: JSON.stringify(yeni), neden: "Genel kurul ayarı değişti (olağan toplantı sıklığı / toplantı nisabı)" } });
+    await tx.siteAyar.update({ where: { siteId }, data: { genelKurulPeriyot: yeni.genelKurulPeriyot, nisapModu: yeni.nisapModu, nisapSabitSayi: yeni.nisapSabitSayi, nisapOzelYuzde: yeni.nisapOzelYuzde, planElektronikCagri: yeni.planElektronikCagri, katMulkiyetiDurumu: yeni.katMulkiyetiDurumu } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "SiteAyar", kayitId: eskiSatir.id, islem: "DUZELT", kullanici: aktorAd, onceki: JSON.stringify(eski), sonraki: JSON.stringify(yeni), neden: "Genel kurul ayarı değişti (olağan toplantı sıklığı / toplantı nisabı / elektronik çağrı hükmü / kat mülkiyeti durumu)" } });
     if (eski.genelKurulPeriyot !== yeni.genelKurulPeriyot) {
       const yuk = await tx.yukumluluk.findMany({ where: { siteId, ad: GENEL_KURUL_AD, aktif: true } });
       for (const y of yuk) {

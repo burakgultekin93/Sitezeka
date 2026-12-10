@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { useBirim } from "@/components/birim-baglam";
 import { genelKurulAyariKaydetAction } from "@/app/(yonetici)/ayarlar/genel-kurul/actions";
-import type { GenelKurulSiteAyari } from "@sitezeka/genel-kurul";
+import { BILGI_AMACLI_SERIT, KAT_MULKIYETI_DURUMLARI, KAT_MULKIYETI_ETIKET, type GenelKurulSiteAyari } from "@sitezeka/genel-kurul";
 
 const NISAP_UYARISI = "Yönetim planınızda yazılı olmalı. TASLAK — AVUKAT ONAYI BEKLİYOR; emredici kanun hükümleri saklıdır.";
 const PERIYOT_UYARISI = "Kanun olağan toplantıyı yılda bir öngörür; 2 yılda bir seçimi yönetim planınıza dayanmalıdır. TASLAK — AVUKAT ONAYI BEKLİYOR; emredici kanun hükümleri saklıdır.";
@@ -89,6 +89,22 @@ export function GenelKurulAyarKarti({ ilk, bolumSayisi }: { ilk: GenelKurulSiteA
             )}
           </Secenek>
         </fieldset>
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-sm font-semibold">Elektronik (e-posta) çağrı</legend>
+          <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-3">
+            <input type="checkbox" checked={a.planElektronikCagri} onChange={(e) => setA({ ...a, planElektronikCagri: e.target.checked })} className="mt-1 size-4 shrink-0" data-testid="gk-plan-elektronik" />
+            <span className="text-sm"><span className="block font-medium">Yönetim planında elektronik çağrı hükmü var</span><span className="block text-muted-foreground">İşaretli değilse çağrı yöntemi olarak e-posta seçilemez.</span></span>
+          </label>
+        </fieldset>
+
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-sm font-semibold">Yapının durumu</legend>
+          <select value={a.katMulkiyetiDurumu} onChange={(e) => setA({ ...a, katMulkiyetiDurumu: e.target.value as GenelKurulSiteAyari["katMulkiyetiDurumu"] })} className="h-10 rounded-md border border-border bg-card px-2 text-sm" aria-label="Yapının kat mülkiyeti durumu" data-testid="gk-kat-mulkiyeti">
+            {KAT_MULKIYETI_DURUMLARI.map((d) => <option key={d} value={d}>{KAT_MULKIYETI_ETIKET[d]}</option>)}
+          </select>
+          {a.katMulkiyetiDurumu !== "KAT_MULKIYETI" && uyari(BILGI_AMACLI_SERIT)}
+        </fieldset>
+
         <p className="text-xs text-muted-foreground">Bu ayar yalnız toplantının açılması içindir; karar çoğunluğu değişmez. Yönetim planınızı <a className="underline" href="/ayarlar/yonetim-plani">buradan</a> yükleyip kontrol edebilirsiniz.</p>
 
         <div className="flex flex-wrap items-center gap-3">
