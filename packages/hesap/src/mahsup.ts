@@ -40,6 +40,8 @@ export interface Borc {
   vade: Tarih;
   /** Dönem kiracının kira süresiyle kesişiyor mu (KR-16). Yalnız kiracı ödemesi mahsubunda kullanılır. */
   kiraDonemi?: boolean;
+  /** ONAY-63: kesinleşmemiş cezai şart; otomatik mahsup dışı (yalnız Odeme.borcId ile açıkça seçilirse düşer). */
+  mahsupDisi?: boolean;
 }
 
 export interface Odeme {

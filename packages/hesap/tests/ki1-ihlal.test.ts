@@ -156,3 +156,26 @@ describe("KI-1 itiraz süresi ve aktarım (R-11)", () => {
     expect(aktarimHatasi("KESINLESTI")).toBeNull();
   });
 });
+
+describe("ONAY-63: kesinleşmemiş ceza avanstan otomatik düşmez", () => {
+  const aidat = { id: "a", kalem: "AIDAT", anaparaKurus: 100000, vade: "2026-01-10" };
+  const ceza = (mahsupDisi: boolean) => ({ id: "c", kalem: "CEZAI_SART", anaparaKurus: 50000, vade: "2026-03-01", mahsupDisi });
+  const od = [{ tarih: "2026-02-01", tutarKurus: 130000 }];
+  it("avanslı dairede ceza kesilince avans aynen kalır, ceza açık görünür", () => {
+    const r = bakiyeHesapla([aidat, ceza(true)], od, "2026-04-01");
+    expect(r.alacakBakiyesiKurus).toBeGreaterThan(0);
+    expect(r.borclar.find((b) => b.id === "c")!.toplamKurus).toBe(50000);
+    expect(r.mahsuplar.some((m) => m.borcId === "c")).toBe(false);
+  });
+  it("kesinleşince (bayrak kalkar) avans cezaya mahsup edilir", () => {
+    const a = bakiyeHesapla([aidat, ceza(true)], od, "2026-04-01");
+    const b = bakiyeHesapla([aidat, ceza(false)], od, "2026-04-01");
+    const avans = a.alacakBakiyesiKurus;
+    expect(b.alacakBakiyesiKurus).toBe(0);
+    expect(b.borclar.find((x) => x.id === "c")!.toplamKurus).toBe(50000 - avans);
+  });
+  it("açık borcId ile seçilen ceza kesinleşmeden de mahsup edilir", () => {
+    const r = bakiyeHesapla([aidat, ceza(true)], [{ ...od[0]!, borcId: "c" }], "2026-04-01");
+    expect(r.mahsuplar.some((m) => m.borcId === "c")).toBe(true);
+  });
+});

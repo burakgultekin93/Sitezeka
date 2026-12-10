@@ -281,8 +281,17 @@ async function main() {
   const c5 = ok(await A.cezaKes({ ihlalId: k5.ihlalId, dayanakTuru: "KURUL_KARARI", kararTarihi: BUGUN, tutarKurus: 50000 }), "D1 ceza").sonuc;
   const odeme = b0.borcBakiyesiKurus + 10000; // eski borç + tazminat tam, ceza için 100,00 TL fazla
   ok(await TA.tahsilatKaydet({ daireKod: D1.kod, tutarKurus: odeme, tarih: BUGUN, kasaId: kasa.id, odeyenSifat: "MALIK" }), "tahsilat");
+  // ONAY-63: kesinleşmemiş ceza avanstan otomatik düşmez; ceza açık, avans aynen
+  const b4 = await bakiye(D1.kod);
+  assert.equal(b4.kalemBakiyeleri.CEZAI_SART!.toplamKurus, 50000, "ONAY-63: ceza açık (500)");
+  assert.equal(b4.alacakBakiyesiKurus, 10000, "ONAY-63: avans aynen kalır (100)");
+  assert.equal(b4.borcBakiyesiKurus, 50000);
+  kontrol("avans + bekleyen ceza (D1)");
+  // kesinleşince avans cezaya mahsup edilir
+  ok(await A.itirazKaydet(c5.cezaId, { gerekce: "Test itirazı" }), "itiraz");
+  ok(await A.cezaSonuclandir(c5.cezaId, { sonuc: "KESINLESTI", gerekce: "İtiraz reddedildi; test" }), "kesinleşti");
   const b5 = await bakiye(D1.kod);
-  assert.equal(b5.kalemBakiyeleri.CEZAI_SART!.toplamKurus, 40000, "ceza en son düşüldü: 500 - 100 = 400");
+  assert.equal(b5.kalemBakiyeleri.CEZAI_SART!.toplamKurus, 40000, "kesinleşince avans düştü: 500 - 100 = 400");
   assert.equal(b5.borcBakiyesiKurus, 40000, "diğer kalemlerin hepsi kapandı");
   assert.equal(b5.borclar.find((b) => b.id === c5.tahakkukId)!.toplamTazminatTahakkuku, 0);
   assert.equal(b5.alacakBakiyesiKurus, 0);

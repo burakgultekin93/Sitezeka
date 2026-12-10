@@ -40,8 +40,9 @@ async function main() {
   let fark = 0;
   const vadesiGecmisBorclu: string[] = [];
   const motorDaire = new Map<string, { borc: number; alacak: number }>();
+  const cezaDis = new Set((await prisma.cezaKarari.findMany({ where: { durum: { in: ["AKTIF", "ITIRAZLI"] }, tahakkukId: { not: null } }, select: { tahakkukId: true } })).map((x) => x.tahakkukId!));
   for (const d of daireler) {
-    const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade) }));
+    const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), mahsupDisi: cezaDis.has(t.id) }));
     const r = bakiyeHesapla(borclar, d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus })), HESAP_TARIHI, ayar);
     motorDaire.set(d.id, { borc: r.borcBakiyesiKurus, alacak: r.alacakBakiyesiKurus });
     // DB tarafı: tahakkuk - mahsup (kalem bazında)

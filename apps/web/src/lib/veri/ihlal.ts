@@ -19,6 +19,7 @@ import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { aktifSiteId, denetimKullanicisi } from "@/lib/oturum";
 import { defterEsitle } from "./borclandirma";
+import { mahsupYenile } from "./tahsilat";
 import { fisDonustur } from "./cari";
 import { FinansHatasi, fisYaz, gecerliTarih, gun, iso, kilitGetir, yeniTx, type Istemci } from "./finans-ortak";
 import { BulunamadiHatasi } from "./sakin-erisim";
@@ -503,7 +504,12 @@ async function sonuclandirYaz(cezaId: string, g: SonucGirdisi) {
       await tx.ihlalKaydi.update({ where: { id: x.id }, data: { durum: "KAPANDI", kapanis: gun(bg) } });
       await tx.ihlalAdimi.create({ data: { siteId, ihlalId: x.id, cezaId: c.id, tur: "SONUC", tarih: gun(bg), sonuc: "KESINLESTI", gerekce, olusturan: kullanici } });
       await iz(tx, siteId, "CezaKarari", c.id, "DUZELT", itirazVar ? "İtiraz reddedildi; karar kesinleşti" : "İtiraz süresi doldu; karar kesinleşti", { durum: c.durum }, { durum: "KESINLESTI", gerekce });
-      return { cezaId: c.id, ihlalId: x.id, itirazVar, durum: "KESINLESTI" as const, tersFisNo: null, ekFisSayisi: 0 };
+      // ONAY-63: kesinleşen ceza artık otomatik mahsuba girer; avans varsa düşer (DB mahsup + defter 340/120).
+      const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
+      const kilit = await kilitGetir(tx, siteId);
+      await mahsupYenile(tx, siteId, [c.daireId], ayarSatiri);
+      const ek = await defterEsitle(tx, siteId, [c.daireId], bg, c.id, ayarSatiri, kilit, "CezaKarari");
+      return { cezaId: c.id, ihlalId: x.id, itirazVar, durum: "KESINLESTI" as const, tersFisNo: null, ekFisSayisi: ek };
     }
 
     // IPTAL = ters kayıt

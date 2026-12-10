@@ -1,6 +1,7 @@
 // Tahsilat (V2-S2; spec §6, defter-rapor §5.6). Para kuruş Int; hesap motoru/muhasebe paketleri saf, burada yalnız DB yazımı.
 // Akış (tek transaction): Odeme + Mahsup (motor, ESKI_BORC_ONCE) + TAHSILAT fişi (fazla ödeme -> 340 avans) + Makbuz + DenetimIzi,
 // ardından defter motorla eşitlenir (tazminat farkı, avans). İptal = ters fiş + IPTAL damgası (hiçbir kayıt silinmez).
+import { cezaMahsupDisiSeti } from "./ceza-mahsup";
 import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
 import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { tahsilatFisi, tazminatFarkFisi, tersFis, type Fis, type KasaRef, type TahsilatKirilim } from "@sitezeka/muhasebe";
@@ -76,7 +77,7 @@ export interface TahsilatSonuc {
 
 // ---------------------------------------------------------------- planlama (saf hesap)
 interface OdemeSatiri { id: string; tarih: string; tutarKurus: number }
-interface TahSatiri { id: string; kalem: string; tutarKurus: number; vade: string; donem: string; cariId: string }
+interface TahSatiri { mahsupDisi?: boolean; id: string; kalem: string; tutarKurus: number; vade: string; donem: string; cariId: string }
 interface Plan {
   kirilim: KirilimSatiri[];
   mahsuplar: { tahakkukId: string; tur: "ANAPARA" | "TAZMINAT"; tutarKurus: number; kalem: string; cariId: string }[];
@@ -90,7 +91,7 @@ function planla(tah: TahSatiri[], odemeler: OdemeSatiri[], yeniId: string, ayar:
   const k = sirali.findIndex((o) => o.id === yeniId);
   if (k < 0) throw new FinansHatasi("Ödeme planlanamadı.");
   const tarih = sirali[k]!.tarih;
-  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade }));
+  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, mahsupDisi: t.mahsupDisi }));
   const m = (x: OdemeSatiri) => ({ tarih: x.tarih, tutarKurus: x.tutarKurus });
   const r1 = bakiyeHesapla(borclar, sirali.slice(0, k).map(m), tarih, ayar);
   const r2 = bakiyeHesapla(borclar, sirali.slice(0, k + 1).map(m), tarih, ayar);
@@ -157,8 +158,9 @@ function cariSec(b: DaireBaglam, g: { cariId?: string; adinaOdenen?: "MALIK" | "
 async function motorGirdileri(c: Istemci | typeof db, b: DaireBaglam) {
   const tah = await c.tahakkuk.findMany({ where: { siteId: b.siteId, daireId: b.daireId, durum: "AKTIF" }, include: { kalem: true } });
   const od = await c.odeme.findMany({ where: { siteId: b.siteId, daireId: b.daireId, durum: "AKTIF" } });
+  const dis = await cezaMahsupDisiSeti(c, b.siteId, b.daireId);
   return {
-    tah: tah.map((t): TahSatiri => ({ id: t.id, kalem: t.kalem.kod, tutarKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, cariId: t.cariId ?? b.malikCariId })),
+    tah: tah.map((t): TahSatiri => ({ mahsupDisi: dis.has(t.id), id: t.id, kalem: t.kalem.kod, tutarKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, cariId: t.cariId ?? b.malikCariId })),
     od: od.map((o): OdemeSatiri => ({ id: o.id, tarih: iso(o.tarih), tutarKurus: o.tutarKurus })),
   };
 }
@@ -219,7 +221,7 @@ interface CekirdekGirdi {
 async function mahsupSenkronla(tx: Istemci, siteId: string, b: DaireBaglam, ayarSatiri: Parameters<typeof ayarDonustur>[0]): Promise<number> {
   const { tah, od } = await motorGirdileri(tx, b);
   const sirali = od.map((o, i) => ({ o, i })).sort((x, y) => (x.o.tarih < y.o.tarih ? -1 : x.o.tarih > y.o.tarih ? 1 : x.i - y.i)).map((x) => x.o);
-  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade }));
+  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, mahsupDisi: t.mahsupDisi }));
   const ayar = ayarDonustur(ayarSatiri);
   let onceki = 0;
   let degisen = 0;
@@ -305,7 +307,7 @@ async function tahsilatCekirdek(tx: Istemci, g: CekirdekGirdi): Promise<{ fisId:
 
 async function kalanBorc(c: Istemci | typeof db, b: DaireBaglam, ayarSatiri: Parameters<typeof ayarDonustur>[0], bugun: string): Promise<number> {
   const { tah, od } = await motorGirdileri(c, b);
-  const r = bakiyeHesapla(tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade })), od.map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus })), bugun, ayarDonustur(ayarSatiri));
+  const r = bakiyeHesapla(tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, mahsupDisi: t.mahsupDisi })), od.map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus })), bugun, ayarDonustur(ayarSatiri));
   return r.borcBakiyesiKurus;
 }
 

@@ -112,6 +112,7 @@ export function bakiyeHesapla(
       // KR-08: açık belirleme ayardan önce.
       sira = [...sira.filter((d) => d.borc.id === o.borcId), ...sira.filter((d) => d.borc.id !== o.borcId)];
     }
+    sira = sira.filter((d) => !d.borc.mahsupDisi || d.borc.id === o.borcId); // ONAY-63
     for (const d of sira) {
       for (const tur of turler) {
         if (kalan <= 0) break;

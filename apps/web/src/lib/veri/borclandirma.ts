@@ -1,6 +1,7 @@
 // Borçlandırma (V2-S1; spec §5, ONAY-14/15). Para kuruş Int; hesap motoru/muhasebe paketleri saf, burada yalnız DB yazımı.
 // Kurallar: tek transaction; tahakkuk/fiş silinmez (IPTAL + ters fiş); otomatik plan yalnız TASLAK üretir.
 // Uygula/geri al sonrası defter motorla uzlaşır: gecikme tazminatı farkı + avans mahsup/sınıflama fişleri (daire düzeyinde).
+import { cezaMahsupDisiSeti } from "./ceza-mahsup";
 import type { Prisma } from "@prisma/client";
 import { istanbulTarihi } from "@/lib/bugun";
 import { blokKisa, daireKodu } from "@/lib/daire-kod";
@@ -351,7 +352,8 @@ export async function defterEsitle(tx: Istemci, siteId: string, daireIds: string
     if (!malik) continue;
     const tah = await tx.tahakkuk.findMany({ where: { siteId, daireId, durum: "AKTIF" }, include: { kalem: true } });
     const od = await tx.odeme.findMany({ where: { siteId, daireId, durum: "AKTIF" } });
-    const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade) }));
+    const dis = await cezaMahsupDisiSeti(tx, siteId, daireId);
+    const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), mahsupDisi: dis.has(t.id) }));
     const r = bakiyeHesapla(borclar, od.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus })), bugun, ayar);
 
     const motorTaz = new Map<string, number>(cariler.map((x) => [x.id, 0]));

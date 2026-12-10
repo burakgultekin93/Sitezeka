@@ -1,4 +1,5 @@
 import { blokGorunen, daireKodu, kodNorm } from "@/lib/daire-kod";
+import { cezaMahsupDisiSeti } from "./ceza-mahsup";
 import { istanbulTarihi } from "@/lib/bugun";
 import { cache } from "react";
 import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
@@ -72,8 +73,9 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
     },
   });
 
+  const dis = await cezaMahsupDisiSeti(db, site.id);
   const liste = satirlar.map((d): DaireOzet => {
-    const borclar = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, tutarKurus: t.tutarKurus }));
+    const borclar = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, tutarKurus: t.tutarKurus, mahsupDisi: dis.has(t.id) }));
     const odemeler = d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus }));
     const bakiye = bakiyeHesapla(borclar, odemeler, BUGUN, ayar);
     const oturan = d.kisiler.find((k) => k.rol === "KIRACI") ?? d.kisiler.find((k) => k.rol === "MALIK");
