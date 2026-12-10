@@ -4,7 +4,7 @@
 import type { Prisma } from "@prisma/client";
 import { istanbulTarihi } from "@/lib/bugun";
 import { blokKisa, daireKodu } from "@/lib/daire-kod";
-import { agirlikliDagit, avansTutari, bakiyeHesapla, HesapHatasi, m2BirimDagit, m2EksikBolumler, type Borc } from "@sitezeka/hesap";
+import { agirlikliDagit, avansTutari, bakiyeHesapla, HesapHatasi, m2BirimDagit, m2EksikBolumler, tutarYuvarla, yuvarlamaEtiketi, type Borc, type Yuvarlama } from "@sitezeka/hesap";
 import {
   borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tersFis, type Fis,
 } from "@sitezeka/muhasebe";
@@ -61,6 +61,8 @@ export interface BorclandirmaGirdi {
   kararNo?: string;
   /** ISLETME_AVANSI: kaç aylık aidat tutarında (1-24). Tutar = N × aylık aidat (yöntem SABIT ya da M2_BIRIM; tutarKurus = AYLIK birim). */
   avansAySayisi?: number;
+  /** BR-1: bölüm tutarını TL adımına yuvarlar (varsayılan YOK = eski davranış). Yuvarlama varken kuruş artığı dağıtılmaz; fark özette görünür. */
+  yuvarlama?: Yuvarlama;
 }
 
 export interface OnizlemeSatiri {
@@ -69,7 +71,16 @@ export interface OnizlemeSatiri {
   cariId: string;
   cariAd: string;
   sorumlu: "MALIK" | "KIRACI";
+  /** Uygulanacak (yuvarlanmış) tutar. */
   tutarKurus: number;
+  /** BR-1: yuvarlamasız tutar; yuvarlama yoksa tutarKurus ile aynı. */
+  hamKurus: number;
+  /** BR-1: tutarKurus ile aynı (yuvarlanmış), istemci kolaylığı için. */
+  kurus: number;
+  /** BR-1: bölüm m² (Daire.m2). */
+  m2: number | null;
+  /** BR-1: arsa payı (pay; payda ayrı). */
+  arsaPayi: number | null;
   mukerrer: boolean;
 }
 
@@ -77,6 +88,14 @@ export interface Onizleme {
   girdi: BorclandirmaGirdi;
   satirlar: OnizlemeSatiri[];
   toplamKurus: number;
+  /** BR-1: yuvarlamasız toplam. */
+  toplamHam: number;
+  /** BR-1: yuvarlanmış toplam (= toplamKurus). */
+  toplam: number;
+  /** BR-1: toplam - toplamHam (yuvarlamanın toplamı değiştirdiği miktar, kuruş; işaretli). */
+  fark: number;
+  /** BR-1: önizlenen satırların m² toplamı. */
+  m2Toplam: number;
   daireSayisi: number;
   uyarilar: string[];
   /** Doluysa uygulanamaz. */
@@ -118,6 +137,10 @@ export function girdiNormalle(g: BorclandirmaGirdi): BorclandirmaGirdi {
   if (!["TUMU", "BLOK", "DAIRELER"].includes(g.hedef)) throw new BorclandirmaHatasi("Hedef TUMU, BLOK ya da DAIRELER olmalı.");
   if (!["MALIK", "KIRACI", "KIRACI_YOKSA_MALIK"].includes(g.sorumlu)) throw new BorclandirmaHatasi("Sorumlu MALIK, KIRACI ya da KIRACI_YOKSA_MALIK olmalı.");
   if (g.uygulamaTarihi !== undefined && g.uygulamaTarihi !== "" && !gecerliTarih(g.uygulamaTarihi)) throw new BorclandirmaHatasi("Uygulama tarihi geçerli bir tarih olmalı.");
+  if (g.yuvarlama !== undefined) {
+    const y = g.yuvarlama as Partial<Yuvarlama> | null;
+    if (!y || !["YOK", "KURUS_YOK", "BES", "ON"].includes(y.adim as string) || !["YAKIN", "YUKARI"].includes(y.yontem as string)) throw new BorclandirmaHatasi("Yuvarlama adımı YOK/KURUS_YOK/BES/ON, yöntemi YAKIN/YUKARI olmalı.");
+  }
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200) || varsayilanAciklama(g.tur, g.donem, g.avansAySayisi);
   return {
     tur: g.tur, donem: g.donem, vade: g.vade, yontem: g.yontem,
@@ -127,6 +150,7 @@ export function girdiNormalle(g: BorclandirmaGirdi): BorclandirmaGirdi {
     ...(g.hedef === "DAIRELER" ? { dairelerIds: [...new Set(g.dairelerIds ?? [])] } : {}),
     aciklama, sorumlu: g.sorumlu,
     ...(g.tur === "ISLETME_AVANSI" ? { avansAySayisi: g.avansAySayisi } : {}),
+    ...(g.yuvarlama && g.yuvarlama.adim !== "YOK" ? { yuvarlama: { adim: g.yuvarlama.adim, yontem: g.yuvarlama.yontem } } : {}),
     ...(g.uygulamaTarihi ? { uygulamaTarihi: g.uygulamaTarihi } : {}),
     ...(g.kararNo?.trim() ? { kararNo: g.kararNo.trim().slice(0, 60) } : {}),
   };
@@ -176,6 +200,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
   const birimAdiKucuk = birimEtiketi(site).kucukTekil;
   // Dağıtım
   let paylar: number[];
+  let hamPaylar: number[] = [];
   try {
     if (girdi.yontem === "AIDAT_GRUBU") {
       const grupsuz = hedefler.filter((d) => !d.aidatGrubu).map(kod);
@@ -207,6 +232,9 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
     }
     // P6-B: işletme avansı = N × aylık aidat (aylık bölüm tutarı kuruşa yuvarlanmış; sabit ya da m² başına)
     if (girdi.tur === "ISLETME_AVANSI") paylar = paylar.map((p) => avansTutari(p, girdi.avansAySayisi!));
+    // BR-1: yuvarlama (bölüm bazında; artık dağıtılmaz, fark özette)
+    hamPaylar = [...paylar];
+    if (girdi.yuvarlama && girdi.yuvarlama.adim !== "YOK") paylar = paylar.map((p) => tutarYuvarla(p, girdi.yuvarlama!.adim, girdi.yuvarlama!.yontem));
   } catch (e) {
     if (e instanceof HesapHatasi) throw new BorclandirmaHatasi(`Dağıtım hesaplanamadı: ${e.message}`);
     throw e;
@@ -240,7 +268,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
       cari = kiraci; rol = "KIRACI";
     }
     if (!cari) { cariYok.push(kod(d)); return; }
-    satirlar.push({ daireId: d.id, daireKod: kod(d), cariId: cari.id, cariAd: cari.ad, sorumlu: rol, tutarKurus: tutar, mukerrer: mukerrerSet.has(d.id) });
+    satirlar.push({ daireId: d.id, daireKod: kod(d), cariId: cari.id, cariAd: cari.ad, sorumlu: rol, tutarKurus: tutar, hamKurus: hamPaylar[i]!, kurus: tutar, m2: d.m2 ?? null, arsaPayi: d.arsaPayi ?? null, mukerrer: mukerrerSet.has(d.id) });
   });
   if (cariYok.length) engeller.push(`Cari hesabı olmayan daire: ${cariYok.join(", ")}.`);
   if (kiraciYok.length) engeller.push(`Aktif kiracı carisi olmayan daire (sorumlu=KIRACI): ${kiraciYok.join(", ")}. "Kiracı yoksa malik" seçeneğini kullanın ya da kiracı kaydı açın.`);
@@ -248,7 +276,11 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
   if (satirlar.length === 0 && engeller.length === 0) engeller.push("Borçlandırılacak tutar yok.");
 
   const toplam = satirlar.reduce((s, x) => s + x.tutarKurus, 0);
-  if (girdi.yontem !== "SABIT" && girdi.yontem !== "M2_BIRIM" && girdi.yontem !== "AIDAT_GRUBU" && girdi.yontem !== "HAZIR_TUTAR" && sifir.length === 0 && cariYok.length === 0 && kiraciYok.length === 0 && toplam !== girdi.tutarKurus)
+  const toplamHam = satirlar.reduce((s, x) => s + x.hamKurus, 0);
+  const m2Toplam = satirlar.reduce((s, x) => s + (x.m2 ?? 0), 0);
+  const yuvarlamaVar = !!girdi.yuvarlama && girdi.yuvarlama.adim !== "YOK";
+  if (yuvarlamaVar) uyarilar.push(`${yuvarlamaEtiketi(girdi.yuvarlama)}: toplam ${toplam - toplamHam >= 0 ? "+" : "-"}${Math.abs(toplam - toplamHam)} kuruş değişti.`);
+  if (!yuvarlamaVar && girdi.yontem !== "SABIT" && girdi.yontem !== "M2_BIRIM" && girdi.yontem !== "AIDAT_GRUBU" && girdi.yontem !== "HAZIR_TUTAR" && sifir.length === 0 && cariYok.length === 0 && kiraciYok.length === 0 && toplam !== girdi.tutarKurus)
     engeller.push(`Dağıtım toplamı (${toplam}) girilen tutarla (${girdi.tutarKurus}) uyuşmuyor.`);
 
   const mukerrerDaireler = satirlar.filter((x) => x.mukerrer).map((x) => x.daireKod);
@@ -274,7 +306,7 @@ async function onizleHesapla(c: Istemci | typeof db, siteId: string, ham: Borcla
   if (kilit && uygTarih < kilit) engeller.push(`Dönem kilitli (${kilit} öncesi); uygulama tarihi ${uygTarih}.`);
 
   return {
-    girdi, satirlar, toplamKurus: toplam, daireSayisi: satirlar.length, uyarilar, engeller,
+    girdi, satirlar, toplamKurus: toplam, toplamHam, toplam, fark: toplam - toplamHam, m2Toplam, daireSayisi: satirlar.length, uyarilar, engeller,
     uygulanabilir: engeller.length === 0, mukerrerDaireler,
     zamanlanacak: !!girdi.uygulamaTarihi && girdi.uygulamaTarihi > bugun,
   };
@@ -372,7 +404,7 @@ const KALEM_AD: Record<string, string> = { ISLETME_AVANSI: "İşletme avansı", 
 async function islemKaydiYaz(tx: Istemci, siteId: string, o: Onizleme, durum: "TASLAK" | "ZAMANLANDI" | "UYGULANDI", uygTarih: string, planId?: string, mevcutId?: string) {
   const g = o.girdi;
   const veri = {
-    ad: g.aciklama, kalem: g.tur, yontem: DB_YONTEM(g.yontem) as never, donem: g.donem,
+    ad: g.yuvarlama && g.yuvarlama.adim !== "YOK" ? `${g.aciklama} (${yuvarlamaEtiketi(g.yuvarlama)})` : g.aciklama, kalem: g.tur, yontem: DB_YONTEM(g.yontem) as never, donem: g.donem,
     toplamKurus: g.yontem === "SABIT" || g.yontem === "M2_BIRIM" || g.yontem === "AIDAT_GRUBU" || g.yontem === "HAZIR_TUTAR" ? o.toplamKurus : g.tutarKurus,
     birimKurus: g.yontem === "SABIT" || g.yontem === "M2_BIRIM" ? g.tutarKurus : null,
     vade: gun(g.vade), sorumluKural: g.sorumlu, kapsam: JSON.stringify({ surum: 1, girdi: g }), durum, uygulamaTarihi: gun(uygTarih), kararNo: g.kararNo ?? null,
@@ -418,7 +450,7 @@ async function uygulaCekirdek(girdi: BorclandirmaGirdi, secenek: { islemId?: str
     await tx.borclandirmaIslem.update({ where: { id: islem.id }, data: { fisId: yazilan.id } });
     await tx.denetimIzi.createMany({
       data: [
-        { siteId, tablo: "BorclandirmaIslem", kayitId: islem.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ durum: "UYGULANDI", fisNo: yazilan.no, toplamKurus: o.toplamKurus, tahakkukSayisi: tahIds.length }), neden: "Borçlandırma uygulandı" },
+        { siteId, tablo: "BorclandirmaIslem", kayitId: islem.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ durum: "UYGULANDI", fisNo: yazilan.no, toplamKurus: o.toplamKurus, tahakkukSayisi: tahIds.length, ...(g.yuvarlama && g.yuvarlama.adim !== "YOK" ? { yuvarlama: yuvarlamaEtiketi(g.yuvarlama), toplamHam: o.toplamHam } : {}) }), neden: g.yuvarlama && g.yuvarlama.adim !== "YOK" ? `Borçlandırma uygulandı (${yuvarlamaEtiketi(g.yuvarlama)})` : "Borçlandırma uygulandı" },
         ...tahIds.map((id, i) => ({ siteId, tablo: "Tahakkuk", kayitId: id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daireKod: o.satirlar[i]!.daireKod, tutarKurus: o.satirlar[i]!.tutarKurus, donem: g.donem, kalem: g.tur, islemId: islem.id }), neden: g.aciklama })),
       ],
     });
