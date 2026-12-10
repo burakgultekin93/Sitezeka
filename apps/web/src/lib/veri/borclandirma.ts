@@ -4,7 +4,7 @@
 import type { Prisma } from "@prisma/client";
 import { istanbulTarihi } from "@/lib/bugun";
 import { blokKisa, daireKodu } from "@/lib/daire-kod";
-import { agirlikliDagit, avansTutari, bakiyeHesapla, HesapHatasi, m2BirimDagit, m2EksikBolumler, tutarYuvarla, yuvarlamaEtiketi, type Borc, type Yuvarlama } from "@sitezeka/hesap";
+import { agirlikliDagit, avansTutari, ayEkle, bakiyeHesapla, donemEkle, donemFarki, HesapHatasi, m2BirimDagit, m2EksikBolumler, tutarYuvarla, yuvarlamaEtiketi, type Borc, type Yuvarlama } from "@sitezeka/hesap";
 import {
   borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tersFis, type Fis,
 } from "@sitezeka/muhasebe";
@@ -697,4 +697,107 @@ export async function islemOnizle(islemId: string, bugun: string = BUGUN): Promi
   const islem = await db.borclandirmaIslem.findFirst({ where: { id: islemId, siteId: site.id } });
   if (!islem) throw new BorclandirmaHatasi("İşlem bulunamadı.");
   return onizleHesapla(db, site.id, girdiOku(islem), bugun, islemId);
+}
+
+// ---------------------------------------------------------------- BR-3: geçen ayın aynısı + aylık otomatik taslak
+export interface GecenAySonuc {
+  girdi: BorclandirmaGirdi;
+  kaynakIslemId: string;
+  kaynakDonem: string;
+  /** Hedef dönem için zaten uygulanmış/bekleyen işlem vb. */
+  uyarilar: string[];
+}
+
+/** Açıklamadaki "Aralık 2026" ifadesini yeni dönemin ay adıyla değiştirir; bulunamazsa varsayılan açıklama. */
+export function aciklamaDonemGuncelle(aciklama: string, eskiDonem: string, yeniDonem: string, tur: BorcTuru): string {
+  const eski = ayAdi(eskiDonem);
+  return aciklama.includes(eski) ? aciklama.split(eski).join(ayAdi(yeniDonem)) : varsayilanAciklama(tur, yeniDonem);
+}
+
+/**
+ * Son UYGULANMIŞ aidat borçlandırmasının girdisini bir ay ileri alarak döndürür (yöntem, tutar/oran, kapsam, yuvarlama, sorumlu, vade günü).
+ * hedefDonem verilmezse son dönem + 1 ay. Hiç uygulanmış aidat yoksa null. Hiçbir şey yazmaz.
+ */
+export async function gecenAyinAynisi(siteId: string, hedefDonem?: string): Promise<GecenAySonuc | null> {
+  if (hedefDonem !== undefined && !gecerliDonem(hedefDonem)) throw new BorclandirmaHatasi("Dönem YYYY-AA biçiminde olmalı.");
+  const kaynak = await db.borclandirmaIslem.findFirst({ where: { siteId, kalem: "AIDAT", durum: "UYGULANDI" }, orderBy: [{ donem: "desc" }, { olusturma: "desc" }] });
+  if (!kaynak) return null;
+  const eski = girdiOku(kaynak);
+  const yeniDonem = hedefDonem ?? donemEkle(eski.donem, 1);
+  const fark = donemFarki(eski.donem, yeniDonem);
+  const { uygulamaTarihi: _u, ...kalan } = eski;
+  const girdi: BorclandirmaGirdi = {
+    ...kalan, donem: yeniDonem, vade: ayEkle(eski.vade, fark),
+    aciklama: aciklamaDonemGuncelle(eski.aciklama, eski.donem, yeniDonem, eski.tur),
+  };
+  const uyarilar: string[] = [];
+  const var_ = await db.borclandirmaIslem.findMany({ where: { siteId, kalem: "AIDAT", donem: yeniDonem, durum: { in: ["UYGULANDI", "TASLAK", "ZAMANLANDI"] } }, select: { durum: true } });
+  if (var_.some((x) => x.durum === "UYGULANDI")) uyarilar.push(`${ayAdi(yeniDonem)} için aidat zaten borçlandırılmış; yeniden yazarsanız mükerrer olur.`);
+  const bekleyen = var_.filter((x) => x.durum !== "UYGULANDI").length;
+  if (bekleyen) uyarilar.push(`${ayAdi(yeniDonem)} için bekleyen ${bekleyen} aidat taslağı/zamanlanmış işlem var.`);
+  return { girdi, kaynakIslemId: kaynak.id, kaynakDonem: eski.donem, uyarilar };
+}
+
+export async function gecenAyinAynisiSite(): Promise<GecenAySonuc | null> {
+  return gecenAyinAynisi((await siteGetir()).id);
+}
+
+export interface OtomatikTaslakSonuc {
+  durum: "KAPALI" | "KAYNAK_YOK" | "ZATEN_VAR" | "ENGEL" | "TASLAK_URETILDI";
+  islemId?: string;
+  donem?: string;
+  neden?: string;
+}
+
+/**
+ * Ayar açıksa bugunun ayı için aidat TASLAĞI üretir (UYGULAMAZ; tahakkuk/fiş yazılmaz).
+ * Dönem başına en fazla 1 kez: o dönem için herhangi bir aidat işlemi (taslak, zamanlanmış, uygulanmış, geri alınmış) varsa üretmez.
+ */
+export async function otomatikTaslakHazirla(bugun: string = BUGUN): Promise<OtomatikTaslakSonuc> {
+  if (!gecerliTarih(bugun)) throw new BorclandirmaHatasi("Geçersiz tarih.");
+  const site = await siteGetir();
+  const siteId = site.id;
+  const donem = bugun.slice(0, 7);
+  const ayar = await db.siteAyar.findUnique({ where: { siteId }, select: { otomatikTaslak: true } });
+  if (!ayar?.otomatikTaslak) return { durum: "KAPALI" };
+  const kaynak = await gecenAyinAynisi(siteId, donem);
+  if (!kaynak) return { durum: "KAYNAK_YOK", donem };
+  if (kaynak.kaynakDonem >= donem) return { durum: "ZATEN_VAR", donem, neden: "Bu ay (ya da sonrası) için aidat zaten borçlandırılmış." };
+  let o: Onizleme;
+  try { o = await onizleHesapla(db, siteId, kaynak.girdi, bugun); } catch (e) { return { durum: "ENGEL", donem, neden: (e as Error).message }; }
+  if (!o.uygulanabilir) return { durum: "ENGEL", donem, neden: o.engeller.join(" ") };
+  return db.$transaction(async (tx) => {
+    const mevcut = await tx.borclandirmaIslem.findFirst({ where: { siteId, kalem: "AIDAT", donem }, orderBy: { olusturma: "asc" } });
+    if (mevcut) return { durum: "ZATEN_VAR" as const, donem, islemId: mevcut.id };
+    const i = await islemKaydiYaz(tx, siteId, o, "TASLAK", bugun);
+    await tx.denetimIzi.create({ data: { siteId, tablo: "BorclandirmaIslem", kayitId: i.id, islem: "OLUSTUR", kullanici: "otomatik-taslak", sonraki: JSON.stringify({ durum: "TASLAK", donem, toplamKurus: o.toplamKurus, kaynakIslemId: kaynak.kaynakIslemId }), neden: "Aylık otomatik aidat taslağı; yönetici onayı bekliyor (tahakkuk yazılmadı)" } });
+    return { durum: "TASLAK_URETILDI" as const, donem, islemId: i.id };
+  });
+}
+
+export async function otomatikTaslakAyari(): Promise<boolean> {
+  const site = await siteGetir();
+  return !!(await db.siteAyar.findUnique({ where: { siteId: site.id }, select: { otomatikTaslak: true } }))?.otomatikTaslak;
+}
+
+export async function otomatikTaslakAyarla(acik: boolean): Promise<boolean> {
+  if (typeof acik !== "boolean") throw new BorclandirmaHatasi("Geçersiz değer.");
+  const site = await siteGetir();
+  const onceki = await otomatikTaslakAyari();
+  if (onceki === acik) return acik;
+  await db.$transaction([
+    db.siteAyar.update({ where: { siteId: site.id }, data: { otomatikTaslak: acik } }),
+    db.denetimIzi.create({ data: { siteId: site.id, tablo: "SiteAyar", kayitId: site.id, islem: "DUZELT", kullanici: KULLANICI, onceki: JSON.stringify({ otomatikTaslak: onceki }), sonraki: JSON.stringify({ otomatikTaslak: acik }), neden: "Aylık otomatik aidat taslağı ayarı" } }),
+  ]);
+  return acik;
+}
+
+/** Ekranda gösterilecek: bu dönemin otomatik taslağı (varsa). */
+export async function bekleyenOtomatikTaslak(bugun: string = BUGUN): Promise<{ islemId: string; ad: string; donem: string } | null> {
+  const site = await siteGetir();
+  const donem = bugun.slice(0, 7);
+  const i = await db.borclandirmaIslem.findFirst({ where: { siteId: site.id, kalem: "AIDAT", donem, durum: "TASLAK", planId: null }, orderBy: { olusturma: "desc" } });
+  if (!i) return null;
+  const iz = await db.denetimIzi.findFirst({ where: { siteId: site.id, tablo: "BorclandirmaIslem", kayitId: i.id, kullanici: "otomatik-taslak" } });
+  return iz ? { islemId: i.id, ad: i.ad, donem } : null;
 }

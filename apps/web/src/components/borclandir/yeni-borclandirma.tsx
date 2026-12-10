@@ -10,8 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Pencere } from "@/components/ui/pencere";
-import { paraBicim, tutarMetniniCevir } from "@/lib/format";
-import { borclandirmaOnizle, borclandirmaUygula } from "@/lib/veri/borclandirma-actions";
+import { paraBicim, tutarMetni, tutarMetniniCevir } from "@/lib/format";
+import { borclandirmaOnizle, borclandirmaUygula, gecenAyinAynisiAl } from "@/lib/veri/borclandirma-actions";
 import type { BorclandirmaGirdi, BorcHedef, BorcTuru, BorcYontemi, Onizleme, SorumluSecim, UygulaSonuc } from "@/lib/veri/borclandirma";
 import { Alan, HedefSecici, SORUMLU_ADI, TUR_ACIKLAMA, TUR_ADI, YONTEM_ACIKLAMA, YONTEM_ADI, tutarEtiketi, type DaireKisa } from "./ortak";
 import { OnizlemeTablosu, OnizlemeOzeti } from "./onizleme-tablosu";
@@ -29,7 +29,7 @@ const TURLER: BorcTuru[] = ["AIDAT", "ISLETME_AVANSI", "YAKIT", "DEMIRBAS", "EK_
 const ADIMLAR: YuvarlamaAdim[] = ["YOK", "KURUS_YOK", "BES", "ON"];
 const YONTEMLER: BorcYontemi[] = ["SABIT", "ARSA_PAYI", "M2", "M2_BIRIM", "KISI_BASI", "ESIT", "AIDAT_GRUBU"];
 
-export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
+export function YeniBorclandirma({ daireler, gecenAyVar = false }: { daireler: DaireKisa[]; gecenAyVar?: boolean }) {
   const router = useRouter();
   const [f, setF] = React.useState<Form>(ILK);
   const [on, setOn] = React.useState<Onizleme | null>(null);
@@ -51,6 +51,25 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
     });
     setOn(null); setHata(null);
   };
+  const [gecenUyari, setGecenUyari] = React.useState<string[]>([]);
+  // BR-3: son uygulanmış aidatın bir ay ileri alınmış girdisiyle formu doldurur; önizleme/onay akışı değişmez.
+  function gecenAyiDoldur() {
+    setGecenUyari([]);
+    basla(async () => {
+      const s = await gecenAyinAynisiAl();
+      if (!s.ok) { setHata(s.hata); return; }
+      if (!s.sonuc) { setHata("Daha önce uygulanmış bir aidat borçlandırması yok."); return; }
+      const g = s.sonuc.girdi;
+      if (g.yontem === "HAZIR_TUTAR") { setHata("Geçen ay hazır tutar listesiyle borçlandırılmış; bu yöntem formda doldurulamaz."); return; }
+      setSonuc(null); setOn(null); setHata(null);
+      setF({
+        ...ILK, tur: g.tur, donem: g.donem, vade: g.vade, yontem: g.yontem, tutar: g.yontem === "AIDAT_GRUBU" ? "" : tutarMetni(g.tutarKurus),
+        hedef: g.hedef, blokIds: g.blokIds ?? [], dairelerIds: g.dairelerIds ?? [], sorumlu: g.sorumlu, aciklama: g.aciklama, kararNo: g.kararNo ?? "",
+        yuvarlama: g.yuvarlama ?? ILK.yuvarlama,
+      });
+      setGecenUyari(s.sonuc.uyarilar);
+    });
+  }
   const tutarKutusu = tutarEtiketi(f.yontem, f.tur);
   const m2Goster = f.yontem === "M2" || f.yontem === "M2_BIRIM";
   const secili = daireler.filter((d) => f.hedef === "TUMU" || (f.hedef === "BLOK" && f.blokIds.includes(d.blok)) || (f.hedef === "DAIRELER" && f.dairelerIds.includes(d.id)));
@@ -126,6 +145,13 @@ export function YeniBorclandirma({ daireler }: { daireler: DaireKisa[] }) {
           <CardDescription>Önce türü seçin, sonra bilgileri doldurup “Önizle”ye basın. Önizlemede hiçbir şey kaydedilmez.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5">
+          {gecenAyVar && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="outline" onClick={gecenAyiDoldur} disabled={bekliyor} data-testid="gecen-ayin-aynisi">Geçen ayın aynısı</Button>
+              <span className="text-sm text-muted-foreground">Son uygulanan aidatı bir ay ileri alıp forma doldurur; siz kontrol edip önizlersiniz.</span>
+            </div>
+          )}
+          {gecenUyari.length > 0 && <ul role="alert" data-testid="gecen-ay-uyari" className="list-disc rounded-lg border border-warning/40 bg-warning-soft p-3 pl-7 text-sm">{gecenUyari.map((u) => <li key={u}>{u}</li>)}</ul>}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3" data-testid="yuvarlama-alani">
             <div className="flex flex-wrap items-center gap-2">
               <span id="yuv-etiket" className="text-sm font-medium">Yuvarlama:</span>

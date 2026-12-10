@@ -142,7 +142,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar, de
         </div>
         {kilitli && !salt && <p className="border-b border-border bg-muted px-4 py-2 text-sm text-muted-foreground">Bu dönem borçlandırıldı; okumalar kilitli. Düzeltmek için önce aşağıdan dağıtımı geri alın.</p>}
         {liste.satirlar.length === 0 ? (
-          <div className="p-4"><BosDurum ikon={Info} baslik="Henüz sayaç tanımlı değil" aciklama={`${b.cogul} için ısı sayacı eklendiğinde okumalar burada listelenir.`} /></div>
+          <div className="p-4"><BosDurum ikon={Info} baslik="Henüz sayaç tanımlı değil" aciklama={`${b.cogul} için ısı sayacı eklendiğinde okumalar burada listelenir.`} eylem={{ href: "/sayac?sekme=sayaclar", etiket: "Sayaç tanımla" }} /></div>
         ) : (<>
           <div className="px-4 pt-3"><ListeAraclari liste={ol} aramaYer={`${b.tekil} no ara…`} excel={{ baslik: `Sayaç okumaları ${donemAdi(donem)}`, dosya: `sayac-okumalari-${donem}`, sutunlar: [{ ad: b.tekil, tur: "METIN" }, { ad: "Önceki okuma", tur: "METIN" }, { ad: "Yeni okuma", tur: "METIN" }, { ad: "Tüketim", tur: "METIN" }], satirlar: ol.suzulen.map((x) => [x.daireKod, okumaGoster(x.onceki), x.yeni !== null ? okumaGoster(x.yeni) : "", x.tuketim !== null ? okumaGoster(x.tuketim) : ""]) }} /></div>
           <div className="max-h-[32rem] overflow-auto">

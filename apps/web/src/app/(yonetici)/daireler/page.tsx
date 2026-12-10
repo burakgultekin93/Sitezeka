@@ -88,7 +88,9 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
         })}
       </nav>}
 
-      {aranan.length === 0 ? (
+      {tumDaireler.length === 0 ? (
+        <BosDurum ikon={Building2} baslik={`Henüz ${b.kucukTekil} eklenmedi`} aciklama={`İlk adım ${b.cogulBelirtme} tanımlamak: Excel listenizi yükleyin ya da kurulum sihirbazını izleyin.`} eylem={{ href: "/aktarim", etiket: "Excel'den aktar" }} ikincil={{ href: "/kurulum", etiket: "Kurulum sihirbazı" }} />
+      ) : aranan.length === 0 ? (
         <BosDurum ikon={Building2} baslik={`Bu blokta ${b.kucukTekil} yok`} aciklama="Başka bir blok seçin ya da filtreyi kaldırın." eylem={{ href: "/daireler", etiket: "Tümünü göster" }} />
       ) : (
         <Card className="overflow-hidden">

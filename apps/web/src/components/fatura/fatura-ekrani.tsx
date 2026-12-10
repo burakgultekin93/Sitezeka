@@ -9,6 +9,7 @@ import { AlertCircle, CheckCircle2, FileText, Info, RotateCcw, ScanLine, Sparkle
 import type { FaturaAlani, FaturaTaslagi } from "@sitezeka/fatura";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
 import { BosDurum } from "@/components/bos-durum";
 import { YuklemeAlani } from "./yukleme-alani";
 import { OkunanForm } from "./okunan-form";
@@ -281,9 +282,9 @@ export function FaturaEkrani({ veri, gruplar: gruplarIlk }: { veri: FaturaSayfaV
           {veri.giderler.length === 0 ? (
             <BosDurum ikon={FileText} baslik="Henüz fatura girilmedi" aciklama="Yukarıdan fotoğraf yükleyin, elle girin ya da örnek faturayı deneyin." />
           ) : (
-            <div className="overflow-x-auto">
+            <div>
               <ListeAraclari liste={fl} aramaYer="Tedarikçi veya tür ara…" excel={{ baslik: "Girilen faturalar", dosya: "faturalar", sutunlar: [{ ad: "Tedarikçi", tur: "METIN" }, { ad: "Tür", tur: "METIN" }, { ad: "Dönem", tur: "METIN" }, { ad: "Dağıtım", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }], satirlar: fl.suzulen.map((g) => [g.tedarikci, TUR_ADI[g.tur] ?? g.tur, g.donem.split("-").reverse().join("."), ANAHTAR_ADI[g.anahtar] ?? "", g.tutarKurus]) }} />
-              <table data-testid="gider-tablosu" className="w-full text-sm">
+              <KaydirmaliTablo etiket="Girilen faturalar" tabloTestId="gider-tablosu" tabloClassName="text-sm">
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr><th className="py-2 pr-3 font-medium">Tedarikçi</th><th className="py-2 pr-3 font-medium">Tür</th><th className="py-2 pr-3 font-medium">Dönem</th><th className="py-2 pr-3 font-medium">Dağıtım</th><th className="py-2 text-right font-medium">Tutar</th></tr>
                 </thead>
@@ -298,7 +299,7 @@ export function FaturaEkrani({ veri, gruplar: gruplarIlk }: { veri: FaturaSayfaV
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </KaydirmaliTablo>
               <ListeAltBilgi liste={fl} toplamlar={[{ etiket: "Tutar", kurus: topla(fl.suzulen, (g) => g.tutarKurus) }]} />
             </div>
           )}

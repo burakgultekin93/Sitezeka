@@ -252,6 +252,7 @@ model SiteAyar {
   nisapOzelYuzde      Int?           // OZEL_ORAN: en az % kaç (1-100)
   sayacOrtakYuzde     String?        // V2-08 / ONAY-16: ısı sayacı ortak alan payı % — VARSAYILANSIZ (null = ayarlanmadı; DOĞRULANMADI, İŞ-07)
   sayacKullan         Boolean        @default(true)  // SY-1: "Binada ortak sayaç/ısınma dağıtımı var mı?" Mevcut siteler true; yeni kurulumda false (kurulum-cekirdek). false: /sayac menüde gizli.
+  otomatikTaslak      Boolean        @default(false) // BR-3: açıksa yeni ayın aidat TASLAĞI hazırlanır (tahakkuk YAZILMAZ; yönetici onayı gerekir)
   guncelleme          DateTime       @updatedAt
 }
 

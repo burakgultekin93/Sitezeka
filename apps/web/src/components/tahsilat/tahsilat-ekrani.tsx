@@ -14,7 +14,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Pencere } from "@/components/ui/pencere";
 import { Select } from "@/components/ui/select";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { BosDurum } from "@/components/bos-durum";
+import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
+import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Alan } from "@/components/borclandir/ortak";
 import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
@@ -181,7 +183,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
           </CardHeader>
           <CardContent className="grid gap-4">
             {on.kirilim.length === 0 ? <p className="text-sm text-muted-foreground">Açık borç yok; tutarın tamamı avans olarak hesapta tutulur.</p> : (
-              <Table>
+              <KaydirmaliTablo etiket="Ödemenin dağılımı">
                 <THead><TR className="hover:bg-transparent"><TH>Dönem</TH><TH>Kalem</TH><TH>Ne için</TH><TH>Vade</TH><TH align="right">Düşen tutar</TH></TR></THead>
                 <TBody>
                   {on.kirilim.map((k, i) => (
@@ -193,7 +195,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
                     </TR>
                   ))}
                 </TBody>
-              </Table>
+              </KaydirmaliTablo>
             )}
             <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div><dt className="text-muted-foreground">Ödenen</dt><dd className="font-semibold" data-testid="onizleme-tutar"><Tutar kurus={on.tutarKurus} tur="notr" /></dd></div>
@@ -211,7 +213,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
         <CardHeader><CardTitle>Son makbuzlar</CardTitle><CardDescription>Makbuz silinmez; iptal edilirse üzeri “İPTAL” damgalı kalır ve borç geri yazılır.</CardDescription></CardHeader>
         <CardContent className="px-0 pb-2">
           {iptalMesaj && <p role="status" data-testid="iptal-sonuc" className="mx-5 mb-3 rounded-lg border border-border bg-muted p-3 text-sm">{iptalMesaj}</p>}
-          {makbuzlar.length === 0 ? <p className="px-5 pb-4 text-sm text-muted-foreground">Henüz makbuz kesilmedi. İlk tahsilatı yukarıdan girebilirsiniz.</p> : (<>
+          {makbuzlar.length === 0 ? <div className="px-5 pb-4"><BosDurum ikon={Receipt} baslik="Henüz tahsilat yok" aciklama="Bir ödeme aldığınızda yukarıdan tutarı girin; makbuz burada listelenir. Banka ekstresinden de eşleştirebilirsiniz." eylem={{ href: "/banka", etiket: "Banka ekstresine git" }} /></div> : (<>
             <div className="px-5">
               <ListeAraclari liste={ml} aramaYer={`Makbuz no veya ${b.kucukTekil} ara…`} excel={{ baslik: "Makbuzlar", dosya: "makbuzlar", sutunlar: [{ ad: "Makbuz no", tur: "METIN" }, { ad: "Tarih", tur: "TARIH" }, { ad: b.tekil, tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }, { ad: "Durum", tur: "METIN" }], satirlar: ml.suzulen.map((m) => [m.makbuzNo, m.tarih, m.daireKod, m.tutarKurus, m.durum === "IPTAL" ? "İptal" : "Geçerli"]) }}>
                 <select aria-label="Durum süzgeci" value={durumSuzgec} onChange={(e) => setDurumSuzgec(e.target.value as typeof durumSuzgec)} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" data-testid="makbuz-durum">
@@ -219,7 +221,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
                 </select>
               </ListeAraclari>
             </div>
-            <Table>
+            <KaydirmaliTablo etiket="Tahsilat listesi" ilkSutunSabit>
               <THead><TR className="hover:bg-transparent"><TH>Makbuz no</TH><TH className="hidden md:table-cell">Tarih</TH><TH className="hidden md:table-cell">{b.tekil}</TH><TH align="right">Tutar</TH><TH className="hidden md:table-cell">Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
               <TBody>
                 {ml.gorunen.map((m) => (
@@ -240,7 +242,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
                   </TR>
                 ))}
               </TBody>
-            </Table>
+            </KaydirmaliTablo>
             <div className="px-5"><ListeAltBilgi liste={ml} toplamlar={[{ etiket: "Geçerli makbuz tutarı", kurus: topla(ml.suzulen.filter((m) => m.durum === "AKTIF"), (m) => m.tutarKurus) }]} /></div>
           </>)}
         </CardContent>

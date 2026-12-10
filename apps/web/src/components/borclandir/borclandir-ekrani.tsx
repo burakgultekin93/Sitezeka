@@ -7,20 +7,27 @@ import { Taslaklar } from "./taslaklar";
 import { Planlar } from "./planlar";
 import { Gecmis } from "./gecmis";
 import type { DaireKisa } from "./ortak";
+import { OtomatikTaslakAnahtari, OtomatikTaslakKarti } from "./otomatik-taslak";
 
 type Sekme = "yeni" | "taslak" | "plan" | "gecmis";
 
-export function BorclandirEkrani({ islemler, planlar, daireler }: { islemler: IslemOzet[]; planlar: PlanKaydi[]; daireler: DaireKisa[] }) {
+export function BorclandirEkrani({ islemler, planlar, daireler, otomatikAcik, otomatikTaslak, gecenAyVar }: { islemler: IslemOzet[]; planlar: PlanKaydi[]; daireler: DaireKisa[]; otomatikAcik: boolean; otomatikTaslak: { islemId: string; ad: string; donem: string } | null; gecenAyVar: boolean }) {
   const [sekme, setSekme] = React.useState<Sekme>("yeni");
   const bekleyen = islemler.filter((i) => i.durum === "TASLAK" || i.durum === "ZAMANLANDI").length;
   return (
     <div className="grid gap-5">
+      {otomatikTaslak && <OtomatikTaslakKarti taslak={otomatikTaslak} onKontrol={() => setSekme("taslak")} />}
       <div className="max-w-full overflow-x-auto">
         <Tabs label="Borçlandırma bölümleri" value={sekme} onChange={(v) => setSekme(v as Sekme)}
           items={[{ value: "yeni", label: "Yeni borçlandırma" }, { value: "taslak", label: `Bekleyen taslaklar${bekleyen ? ` (${bekleyen})` : ""}` }, { value: "plan", label: "Otomatik planlar" }, { value: "gecmis", label: "İşlem geçmişi" }]} />
       </div>
       <div role="tabpanel" aria-labelledby={`tab-${sekme}`}>
-        {sekme === "yeni" && <YeniBorclandirma daireler={daireler} />}
+        {sekme === "yeni" && (
+          <div className="grid gap-4">
+            <OtomatikTaslakAnahtari acik={otomatikAcik} />
+            <YeniBorclandirma daireler={daireler} gecenAyVar={gecenAyVar} />
+          </div>
+        )}
         {sekme === "taslak" && <Taslaklar islemler={islemler} />}
         {sekme === "plan" && <Planlar planlar={planlar} daireler={daireler} />}
         {sekme === "gecmis" && <Gecmis islemler={islemler} />}

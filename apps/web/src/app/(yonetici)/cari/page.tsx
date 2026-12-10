@@ -5,7 +5,8 @@ import { BosDurum } from "@/components/bos-durum";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
+import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Sayfalama } from "@/components/liste/liste-cubugu";
 import { ExcelYazdir } from "@/components/liste/excel-dugmesi";
@@ -71,7 +72,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
       ) : (
         <Card className="overflow-hidden">
           <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground" data-testid="cari-sayi">{liste.length} hesap · {tedarik ? "ödenecek" : "net bakiye"} toplamı <Tutar kurus={toplam} tur={tedarik ? "borc" : "borc"} /></p>
-          <Table>
+          <KaydirmaliTablo etiket="Cari hesap listesi" ilkSutunSabit>
             <THead>
               <TR className="hover:bg-transparent"><TH>{tedarik ? "Firma / kişi" : "Ad"}</TH><TH className="hidden sm:table-cell">{b.tekil}</TH><TH align="right">{tedarik ? "Ödenecek" : "Bakiye (borç)"}</TH>{!tedarik && <TH align="right" className="hidden sm:table-cell">Avans</TH>}{!tedarik && <TH align="right">Net</TH>}<TH><span className="sr-only">Ekstre</span></TH></TR>
             </THead>
@@ -87,7 +88,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
                 </TR>
               ))}
             </TBody>
-          </Table>
+          </KaydirmaliTablo>
         </Card>
       )}
       <ToplamCubugu adet={liste.length} toplamlar={[{ etiket: tedarik ? "Ödenecek" : "Bakiye", kurus: kurusToplam(liste.map((c) => c.bakiyeKurus)) }, ...(tedarik ? [] : [{ etiket: "Avans", kurus: kurusToplam(liste.map((c) => c.avansKurus)) }, { etiket: "Net", kurus: toplam }])]} />

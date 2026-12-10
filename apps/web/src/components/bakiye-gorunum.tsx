@@ -2,7 +2,8 @@
 import * as React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs } from "@/components/ui/tabs";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
+import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 
 export interface KalemKart {
@@ -111,7 +112,7 @@ export function BakiyeGorunum({
           {acikBorclar.length === 0 ? (
             <p className="px-5 pb-6 text-sm text-success-text">Bu dairenin ödenmemiş borcu yok.</p>
           ) : (
-            <Table>
+            <KaydirmaliTablo etiket="Ödenmemiş borçlar">
               <THead>
                 <TR className="hover:bg-transparent">
                   <TH>Kalem</TH>
@@ -132,7 +133,7 @@ export function BakiyeGorunum({
                   </TR>
                 ))}
               </TBody>
-            </Table>
+            </KaydirmaliTablo>
           )}
         </CardContent>
       </Card>

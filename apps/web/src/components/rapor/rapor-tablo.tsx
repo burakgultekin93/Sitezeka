@@ -3,6 +3,7 @@ import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import type { Rapor, RaporSutun } from "@sitezeka/muhasebe";
 import { paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
+import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
 import { cn } from "@/lib/utils";
 
 const sagaMi = (s: RaporSutun) => s.tur === "TUTAR" || s.tur === "SAYI" || s.tur === "YUZDE";
@@ -27,8 +28,7 @@ export function RaporTablo({ rapor }: { rapor: Rapor }) {
   return (
     <>
     {uzun && <ListeAraclari liste={rl} aramaYer="Raporda ara…" eylemsiz />}
-    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border bg-card print:rounded-none print:border-0">
-      <table className="w-full border-collapse text-[13px]" data-testid="rapor-tablo">
+    <KaydirmaliTablo etiket="Rapor tablosu" tabloTestId="rapor-tablo" maxYukseklik="70vh" className="border border-border bg-card print:rounded-none print:border-0">
         <caption className="sr-only">{rapor.baslik}</caption>
         <thead>
           <tr className="border-b border-border bg-muted/60">
@@ -58,8 +58,7 @@ export function RaporTablo({ rapor }: { rapor: Rapor }) {
             </tr>
           </tfoot>
         )}
-      </table>
-    </div>
+      </KaydirmaliTablo>
     {uzun && <ListeAltBilgi liste={rl} />}
     </>
   );

@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
+import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { KALEM_ADI, paraBicim, tarihBicim } from "@/lib/format";
 import { BUGUN, siteGetir } from "@/lib/veri/daireler";
@@ -81,7 +82,7 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
         <BosDurum ikon={FileText} baslik="Bu aralıkta hareket yok" aciklama="Seçtiğiniz tarihlerde bu hesaba borç ya da ödeme yazılmamış. Tarih aralığını genişletin." eylem={{ href: `/cari/${id}`, etiket: "Tüm dönemi göster" }} />
       ) : (
         <Card className="overflow-hidden print:rounded-none print:shadow-none">
-          <Table>
+          <KaydirmaliTablo etiket="Hesap ekstresi">
             <THead>
               <TR className="hover:bg-transparent"><TH>Tarih</TH><TH>Fiş no</TH><TH>Belge no</TH><TH>Açıklama</TH><TH align="right">Borç</TH><TH align="right">Alacak</TH><TH align="right">Bakiye</TH></TR>
             </THead>
@@ -100,7 +101,7 @@ export default async function EkstreSayfasi({ params, searchParams }: { params: 
               ))}
               <TR className="bg-muted/50 font-semibold hover:bg-muted/50"><TD colSpan={4}>Kapanış bakiyesi</TD><TD align="right"><Tutar kurus={e.toplamBorcKurus} tur="notr" /></TD><TD align="right"><Tutar kurus={e.toplamAlacakKurus} tur="notr" /></TD><TD align="right" className="whitespace-nowrap">{paraBicim(Math.abs(e.kapanisBakiyeKurus))} <span className="text-xs">{e.kapanisYonu === "-" ? "" : e.kapanisYonu}</span></TD></TR>
             </TBody>
-          </Table>
+          </KaydirmaliTablo>
         </Card>
       )}
       <p className="mt-2 text-xs text-muted-foreground">B: borç, A: alacak. Bakiye, ödemeler mahsup edildikten sonraki kalan tutardır.</p>

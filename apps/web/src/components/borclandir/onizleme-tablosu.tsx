@@ -1,6 +1,7 @@
 import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
+import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { paraBicim } from "@/lib/format";
 import type { Onizleme } from "@/lib/veri/borclandirma";
@@ -37,9 +38,9 @@ export function OnizlemeTablosu({ o: ham, pencere = false }: { o: Onizleme; penc
     </>
   );
   const tablo = (
-    <div className={pencere ? "rounded-lg border border-border" : "max-h-[32rem] overflow-auto rounded-lg border border-border"}>
-      <Table>
-        <THead className="sticky top-0 bg-card">
+    <div className="rounded-lg border border-border">
+      <KaydirmaliTablo etiket="Borçlandırma önizlemesi" ilkSutunSabit maxYukseklik={pencere ? "calc(100dvh - 24rem)" : "32rem"}>
+        <THead>
           <TR className="hover:bg-transparent">
             <TH>Bölüm</TH><TH>Malik / Sakin</TH>
             {m2Satirlari && <TH align="right">m²</TH>}
@@ -58,7 +59,7 @@ export function OnizlemeTablosu({ o: ham, pencere = false }: { o: Onizleme; penc
             </TR>
           ))}
         </TBody>
-      </Table>
+      </KaydirmaliTablo>
       {satir === 0 && <p className="p-4 text-sm text-muted-foreground">Borç yazılacak satır yok.</p>}
     </div>
   );

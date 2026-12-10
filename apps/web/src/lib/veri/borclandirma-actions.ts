@@ -8,7 +8,8 @@ import {
   borclandirmaGeriAl as geriAlCekirdek, borclandirmaOnizle as onizleCekirdek, borclandirmaUygula as uygulaCekirdek,
   BorclandirmaHatasi, islemGecmisi as gecmisCekirdek, islemOnizle as islemOnizleCekirdek, planCalistir as planCalistirCekirdek,
   planKaydet as planKaydetCekirdek, planlariListele as planlarCekirdek, taslakOnayla as taslakOnaylaCekirdek,
-  zamanlanmisCalistir as zamanlanmisCekirdek,
+  zamanlanmisCalistir as zamanlanmisCekirdek, gecenAyinAynisiSite, otomatikTaslakAyarla as ayarlaCekirdek,
+  type GecenAySonuc,
   type BorclandirmaGirdi, type GeriAlSonuc, type IslemOzet, type Onizleme, type PlanCalistirSonuc, type PlanGirdi, type PlanKaydi, type UygulaSonuc,
 } from "./borclandirma";
 
@@ -57,4 +58,14 @@ export async function zamanlanmisCalistir(bugun?: string): Promise<Sonuc<{ sonuc
 }
 export async function islemGecmisi(): Promise<Sonuc<{ islemler: IslemOzet[] }>> {
   return sar(async () => ({ islemler: await gecmisCekirdek() }));
+}
+
+/** BR-3: son uygulanmış aidatın bir ay ileri alınmış girdisi (yazmaz). Yoksa girdi null. */
+export async function gecenAyinAynisiAl(): Promise<Sonuc<{ sonuc: GecenAySonuc | null }>> {
+  return sar(async () => ({ sonuc: await gecenAyinAynisiSite() }));
+}
+
+/** BR-3: aylık otomatik taslak anahtarı. */
+export async function otomatikTaslakAyarla(acik: boolean): Promise<Sonuc<{ acik: boolean }>> {
+  return sarY(async () => ({ acik: await ayarlaCekirdek(acik) }));
 }
