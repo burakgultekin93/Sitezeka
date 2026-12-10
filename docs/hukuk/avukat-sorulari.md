@@ -91,6 +91,9 @@ Biçim: her soruda ürünün **şu anki varsayımı** yazılıdır; avukat "uygu
 | S-Y06 | İbra oylamasında yönetici-malikin oyu, kendi hesabını ibrada sayılır mı? Yönetim planı değişikliği, faydalı/lüks yenilik, ortak yer kiralama, kamera için doğru nisap? | Ayar; ibra dahil+uyarı |
 | S-Y07 | İptal davası süresi (1 ay/6 ay), "öğrenme" tarihinin ispatı ve ay sonu hesabı (31 Ocak+1 ay); yok/mutlak butlan istisnası; kararın tebliği yükümlüsü ve yöntemi | Yalnız hatırlatma |
 | S-Y08 | Kat mülkiyeti kurulmamış/paylı mülkiyetli küçük işyeri yapısında (Pim 6 olasılığı) KMK genel kurul kuralları uygulanır mı; modül nasıl etiketlenmeli? | "Bilgi amaçlı" etiket |
+| S-Y09 ⭐ | (HK-13) Plan'da cezai şart olsa da ihlal eden kiracı ise muhatap kim; plan kiracıyı bağlar mı; malike tahakkuk + rücu doğru mu (KMK m.18 vb., DOĞRULANMADI)? | Varsayılan muhatap malik; kiracıya doğrudan tahakkuk ayar kapalı |
+| S-Y10 ⭐ | (HK-13, ONAY-59 değişti) Plan dayanağı olmadan kurul/yönetim kararıyla cezai şart tahakkuku, "dayanak yok; dava yolu açık, iptal edilebilir" bilgi metniyle sunulursa sorumluluk (haksız fiil/tazminat) doğar mı; metin koruma sağlar mı? | Modül dayanaksız açılır; zorunlu bilgi metni gizlenemez |
+| S-Y11 | (HK-13) Bilgi metnindeki "kararın iptali için dava açabilir" ifadesi ve süre (KMK m.33 mi genel hükümler mi) doğru mu; önerilen ifade? | Süre metinde yazılmaz; avukata danışın notu |
 
 ## Mevzuat teyidi (İŞ-07 ile birlikte yapılacak)
 - Ek (HK-12): KMK m.18/19/24/25/28-33 madde numaraları; Kabahatler Kanunu m.2/4/16/17/22/27; TBK m.179-182.
