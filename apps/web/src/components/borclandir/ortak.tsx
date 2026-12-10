@@ -44,7 +44,7 @@ export function Alan({ etiket, ipucu, children, htmlFor }: { etiket: string; ipu
   );
 }
 
-export interface DaireKisa { id: string; blok: string }
+export interface DaireKisa { id: string; blok: string; m2?: number }
 
 /** Hedef: tüm site / blok / seçili daireler. */
 export function HedefSecici({ daireler, hedef, blokIds, dairelerIds, onChange }: {
