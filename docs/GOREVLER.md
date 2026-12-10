@@ -288,3 +288,10 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 ## KI-1 (backend) — kural ihlali ve cezai şart veri/eylem katmanı (2026-12-10) — TASLAK, commit yok
 - Yapıldı: şema+migration `20261210193256_ki1_kural_ihlali` (IhlalKaydi, IhlalAdimi, CezaKarari, KalemKodu.CEZAI_SART, SiteAyar: ihlalModulu/uyariZorunlu/cezaUstSinirKurus/itirazGun); saf kurallar `packages/hesap/src/ihlal.ts` (+ bakiye.ts: CEZAI_SART mahsupta en son, tazminatsız); 7 metin `packages/genel-kurul/src/ihlal-belge.ts`; `lib/veri/ihlal.ts` + `ihlal-actions.ts`; docx yolu `/api/ihlal/belge`; izin anahtarı `ihlal`.
 - Test: `pnpm --filter @sitezeka/hesap test` (tests/ki1-ihlal.test.ts: T-01..T-16), `genel-kurul` (tests/ki1-ihlal-belge.test.ts), duman `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/ki1-duman.ts` (scratch DB; T-17 karar gereği kalktı, T-18 duman 5. adım).
+
+## KALDIĞIMIZ YER (2026-12-11 gece)
+- Canlı = c2c27c0 + QA (3a94161 GitHub'da). Pim 6: 31 işyeri, 51 kişi, 2 yönetici; henüz tahakkuk/ödeme yok.
+- Bitti (canlı): platform paneli (kullanıcılar, destek modu, deneme sitesi silme), KUL-F, BR-1/2/3 (yuvarlama, m², önizleme penceresi, geçen ayın aynısı, otomatik taslak), UX-1/FX-1, GK-5, KI-1/1b/2 + ONAY-63 (kural ihlali modülü), RP-2, TZ-2, HATA-KUR1.
+- Sıradaki: (1) ödemeyi elle cezaya mahsup düğmesi (motor hazır, UI yok) (2) panel "bu hafta yapılacaklar" + kurulum çubuğu (3) mobil hızlı tahsilat (4) ay sonu kontrol listesi + AI dikkat özeti (5) b6-duman hex flake (6) ihlal fotoğraflarını şifrele (7) platform iz eylem adları Türkçe (8) adres etiketi "Ana Bina Blok".
+- Burak: Pim 6 tapu (kat mülkiyeti/irtifakı), Kalevar demo randevusu, 1213 + Dolu site'yi platformdan sil, eski pim6 askıya al, İŞ-19 yasal bilgiler, İŞ-20 NetGSM, İŞ-21 Lexar uzak yedek (gerçek borç girilmeden önce).
+- Onay bekleyen yok (58-63 onaylandı).
