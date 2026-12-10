@@ -18,7 +18,7 @@ const SIFATLAR: OdeyenSifat[] = ["MALIK", "KIRACI", "DIGER"];
 const YONTEMLER: OdemeYontemi[] = ["NAKIT", "HAVALE_EFT", "KART", "CEK"];
 const YONTEM_ETIKET: Record<OdemeYontemi, string> = { NAKIT: "Nakit", HAVALE_EFT: "Havale/EFT", KART: "Kart", CEK: "Çek" };
 const KALEM_AD: Record<string, string> = {
-  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer", EK_BUTCE: "Ek bütçe", DEVIR: "Devir", ISLETME_AVANSI: "İşletme avansı",
+  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer", EK_BUTCE: "Ek bütçe", DEVIR: "Devir", ISLETME_AVANSI: "İşletme avansı", CEZAI_SART: "Cezai şart (kural ihlali bedeli)",
 };
 
 export interface TahsilatGirdi {

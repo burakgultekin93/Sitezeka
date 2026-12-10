@@ -60,6 +60,7 @@ export function kalemHesabi(kalem: string): string {
     case "EK_BUTCE":
       return "603";
     case "DIGER":
+    case "CEZAI_SART": // KI-1: kural ihlali bedeli (cezai şart) = diğer gelirler; aidat/gecikme tazminatından ayrı kalem kodu
       return "602";
     case "ISLETME_AVANSI": // P6-B: gelir değil, üyelerden alınan işletme avansı (pasif 341)
       return "341";

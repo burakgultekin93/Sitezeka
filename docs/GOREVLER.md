@@ -284,3 +284,7 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - Push yapılmadı (Burak onayı gerekir); çok sayıda commit yerelde.
 - Burak: Ömür Palavar'ı Yönetici ekle (geçici şifre + WhatsApp kartı), eski "pim6" askıya al, yönetim planı kaydet, sayaçları ekle, İŞ-19 yasal bilgiler, İŞ-20 NetGSM, İŞ-21 Lexar yedek, ilk ödemeler gelince banka ekstresi (BK-1).
 - Sıradaki: BK-1 banka aktarımı sağlamlaştırma (gerçek ekstreyle), YP Aşama 2 AI (ONAY-50, anahtar), dosyadan kurulum ürünleşmesi, kalan `replace(" Blok","")` yerleri (borclandirma/daireler/hukuk/genel-kurul görünen adlar), gece tarih görüntüsü (fatura/iletisim/ay-sonu), davet-paneli SMS metni, dosya yükleme e2e hidrasyon yarışı taraması, sırları yenile (OTURUM_GIZLI/YEDEK_PAROLA).
+
+## KI-1 (backend) — kural ihlali ve cezai şart veri/eylem katmanı (2026-12-10) — TASLAK, commit yok
+- Yapıldı: şema+migration `20261210193256_ki1_kural_ihlali` (IhlalKaydi, IhlalAdimi, CezaKarari, KalemKodu.CEZAI_SART, SiteAyar: ihlalModulu/uyariZorunlu/cezaUstSinirKurus/itirazGun); saf kurallar `packages/hesap/src/ihlal.ts` (+ bakiye.ts: CEZAI_SART mahsupta en son, tazminatsız); 7 metin `packages/genel-kurul/src/ihlal-belge.ts`; `lib/veri/ihlal.ts` + `ihlal-actions.ts`; docx yolu `/api/ihlal/belge`; izin anahtarı `ihlal`.
+- Test: `pnpm --filter @sitezeka/hesap test` (tests/ki1-ihlal.test.ts: T-01..T-16), `genel-kurul` (tests/ki1-ihlal-belge.test.ts), duman `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/ki1-duman.ts` (scratch DB; T-17 karar gereği kalktı, T-18 duman 5. adım).

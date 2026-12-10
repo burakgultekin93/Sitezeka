@@ -14,3 +14,4 @@ export * from "./fiyat";
 export * from "./indirim";
 export * from "./birim-fiyat";
 export * from "./yuvarla";
+export * from "./ihlal";

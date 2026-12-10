@@ -33,12 +33,20 @@ function siraliBorclar(durumlar: Durum[], ayar: HesapAyar): Durum[] {
   } else {
     d.sort((a, b) => vadeKars(a, b) || kalemNo(a.borc.kalem) - kalemNo(b.borc.kalem));
   }
-  return d; // sort kararlı: eşitlikte giriş sırası
+  return cezaSona(d); // sort kararlı: eşitlikte giriş sırası
+}
+
+/** KI-1: cezai şart (kural ihlali bedeli) mahsupta HER ZAMAN en sonda ve gecikme tazminatı HİÇ işlemez (ayardan bağımsız; R-10). */
+export const CEZAI_SART_KALEMI = "CEZAI_SART";
+
+/** Kararlı: CEZAI_SART borçları sona taşır, diğerlerinin göreli sırası korunur. */
+function cezaSona(durumlar: Durum[]): Durum[] {
+  return [...durumlar.filter((d) => d.borc.kalem !== CEZAI_SART_KALEMI), ...durumlar.filter((d) => d.borc.kalem === CEZAI_SART_KALEMI)];
 }
 
 function tazminatIsle(d: Durum, tarih: Tarih, ayar: HesapAyar): void {
   if (tarih <= d.son) return;
-  if ((ayar.tazminatsizKalemler ?? ["DEVIR"]).includes(d.borc.kalem)) {
+  if (d.borc.kalem === CEZAI_SART_KALEMI || (ayar.tazminatsizKalemler ?? ["DEVIR"]).includes(d.borc.kalem)) {
     d.son = tarih; // tazminat işlemez; yalnız tarih ilerler
     return;
   }
@@ -99,6 +107,7 @@ export function bakiyeHesapla(
       // KR-17/Q-2: kiracı ödemesi önce kira dönemine (ONAY-18 (2026-12-04) onaylı varsayılan); kararlı sıralama, kendi içinde normal sıra korunur.
       sira = [...sira.filter((d) => d.borc.kiraDonemi), ...sira.filter((d) => !d.borc.kiraDonemi)];
     }
+    sira = cezaSona(sira); // KI-1: kiracı kira-dönemi önceliği de cezai şartı öne alamaz
     if (o.borcId) {
       // KR-08: açık belirleme ayardan önce.
       sira = [...sira.filter((d) => d.borc.id === o.borcId), ...sira.filter((d) => d.borc.id !== o.borcId)];

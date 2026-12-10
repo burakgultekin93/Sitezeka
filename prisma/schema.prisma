@@ -51,6 +51,7 @@ enum KalemKodu {
   EK_BUTCE
   DEVIR
   ISLETME_AVANSI // P6-B: tek seferlik işletme avansı (aidattan ayrı kalem; hesap 341)
+  CEZAI_SART // KI-1: kural ihlali bedeli (görünen ad: "Cezai şart (kural ihlali bedeli)"); mahsupta en son, gecikme tazminatı işlemez; hesap 602
 }
 
 /// BT-1: bağımsız bölüm türü (Daire.tur). Site.birimAdi arayüz etiketidir ("Daire" | "İşyeri" | "Bölüm").
@@ -226,6 +227,9 @@ model Site {
   duyurular        Duyuru[]
   yonetimPlanlari  YonetimPlani[]
   yonetimPlaniOnerileri YonetimPlaniOneri[]
+  ihlalKayitlari   IhlalKaydi[]
+  ihlalAdimlari    IhlalAdimi[]
+  cezaKararlari    CezaKarari[]
 }
 
 model SiteAyar {
@@ -257,6 +261,11 @@ model SiteAyar {
   planElektronikCagri Boolean        @default(false) // GK-5: yönetim planında elektronik çağrı hükmü var (e-posta çağrısı yalnız bu işaretliyse seçilebilir)
   katMulkiyetiDurumu  String         @default("KAT_MULKIYETI") // GK-5: KAT_MULKIYETI | KAT_IRTIFAKI | PAYLI_BILINMIYOR (KAT_MULKIYETI dışı = genel kurul çıktıları bilgi amaçlı)
   otomatikTaslak      Boolean        @default(false) // BR-3: açıksa yeni ayın aidat TASLAĞI hazırlanır (tahakkuk YAZILMAZ; yönetici onayı gerekir)
+  // ---- KI-1: kural ihlali ve cezai şart (TASLAK — AVUKAT ONAYI BEKLİYOR; KARARLAR 2026-12-10, ONAY-59/62)
+  ihlalModulu         Boolean        @default(false) // modül açık/kapalı (dayanak zorunluluğu YOK)
+  uyariZorunlu        Boolean        @default(true)  // ceza öncesi yazılı uyarı; gerekçeyle atlanabilir (DenetimIzi)
+  cezaUstSinirKurus   Int?                           // boş = üst sınır yok
+  itirazGun           Int            @default(15)    // itiraz süresi (gün)
   guncelleme          DateTime       @updatedAt
 }
 
@@ -299,6 +308,8 @@ model Daire {
   hukukDosyalari HukukDosyasi[]
   icraDosyalari  IcraDosyasi[]
   sakinDavetleri SakinDavet[]
+  ihlalKayitlari IhlalKaydi[]
+  cezaKararlari  CezaKarari[]
 
   @@unique([siteId, blokId, no])
   @@index([siteId])
@@ -373,6 +384,7 @@ model Tahakkuk {
   olusturma DateTime @default(now())
 
   mahsuplar Mahsup[]
+  ceza      CezaKarari?
 
   @@index([siteId])
   @@index([siteId, daireId, donem])
@@ -1788,4 +1800,134 @@ model KayitDenemesi {
   @@index([tur, epostaOzeti, zaman])
   @@index([tur, ipOzeti, zaman])
   @@index([zaman])
+}
+
+// ---- KI-1: kural ihlali ve cezai şart (spec: docs/spec/kural-ihlali.md). TASLAK — AVUKAT ONAYI BEKLİYOR.
+// Kayıt silinmez: iptal = ters kayıt (IhlalAdimi SONUC / ters fiş). Tanık adı ve foto yalnız yönetici/avukat; sakin portalında görünmez.
+enum IhlalTuru {
+  GURULTU
+  OTOPARK
+  COP_CEVRE
+  EVCIL_HAYVAN
+  ORTAK_ALAN_HASAR
+  TADILAT
+  CEPHE_BALKON
+  YANGIN_RISK
+  GUVENLIK
+  ORTAK_ALAN_KULLANIM
+  KULLANIM_AMACI
+  DIGER_PLAN_IHLALI
+}
+
+enum IhlalAdimTuru {
+  UYARI
+  IHTAR
+  CEZA
+  ITIRAZ
+  SONUC
+}
+
+enum DayanakTuru {
+  YP_MADDESI
+  KURUL_KARARI
+  YONETIM_KARARI
+  YOK
+}
+
+enum CezaDurumu {
+  AKTIF
+  ITIRAZLI
+  KESINLESTI
+  IPTAL
+}
+
+model IhlalKaydi {
+  id          String     @id @default(cuid())
+  siteId      String
+  site        Site       @relation(fields: [siteId], references: [id])
+  daireId     String
+  daire       Daire      @relation(fields: [daireId], references: [id])
+  tur         IhlalTuru
+  tarih       DateTime   // olay günü
+  saat        String?    // "HH:MM"
+  yer         String
+  aciklama    String
+  ihlalEden   String     @default("MALIK") // MALIK | KIRACI | MISAFIR (bilgi; muhatap CezaKarari.muhatap)
+  tutanakNo   String?    // R-04: boşsa ceza kararı yok. "IHL-<yıl>-<sıra>"
+  tutanakTutan String?   // tutanağı tutan (kullanıcı adı)
+  taniklar    String     @default("[]") // JSON dizi (kimlik minimum); yalnız yönetici/avukat
+  fotolar     String     @default("[]") // JSON [{yol, ad, boyut}]; dosyalar planKoku()/ihlal-dosyalari/<siteId>/ altında (0600); sakine gösterilmez
+  durum       String     @default("ACIK") // ACIK | KAPANDI (ceza kesinleşti/iptal) | IPTAL (kayıt geçersiz; silme yok)
+  kapanis     DateTime?  // saklama: kapanış + 2 yıl sonra foto silinir, kayıt maskelenir (ayrı iş)
+  olusturan   String?
+  olusturma   DateTime   @default(now())
+
+  adimlar IhlalAdimi[]
+  cezalar CezaKarari[]
+
+  @@unique([siteId, tutanakNo])
+  @@index([siteId])
+  @@index([siteId, daireId])
+}
+
+model IhlalAdimi {
+  id         String        @id @default(cuid())
+  siteId     String
+  site       Site          @relation(fields: [siteId], references: [id])
+  ihlalId    String
+  ihlal      IhlalKaydi    @relation(fields: [ihlalId], references: [id])
+  cezaId     String?       // CEZA/ITIRAZ/SONUC adımlarında ilgili karar
+  ceza       CezaKarari?   @relation(fields: [cezaId], references: [id])
+  tur        IhlalAdimTuru
+  tarih      DateTime
+  sonuc      String?       // SONUC: KESINLESTI | IPTAL | IHLAL_IPTAL; ITIRAZ: KAYNAK SAKIN | YONETICI
+  gerekce    String?
+  sureGun    Int?          // İHTAR: ihlalin giderilmesi için verilen süre
+  atlama     Boolean       @default(false) // CEZA adımında uyarı gerekçeyle atlandı
+  yontem     String?       // İHTAR gönderim yöntemi (yönetici seçimi; ürün göndermez)
+  metin      String?       // üretilen belgenin ad içermeyen dökümü (denetim)
+  metinHash  String?
+  olusturan  String?
+  olusturma  DateTime      @default(now())
+
+  @@index([siteId])
+  @@index([ihlalId])
+  @@index([cezaId])
+}
+
+model CezaKarari {
+  id           String      @id @default(cuid())
+  siteId       String
+  site         Site        @relation(fields: [siteId], references: [id])
+  ihlalId      String
+  ihlal        IhlalKaydi  @relation(fields: [ihlalId], references: [id])
+  daireId      String
+  daire        Daire       @relation(fields: [daireId], references: [id])
+  dayanakTuru  DayanakTuru
+  ypMadde      String?     // YP_MADDESI için zorunlu (R-02)
+  kararTarihi  DateTime
+  kararNo      String?
+  tutarKurus   Int
+  muhatap      String      @default("MALIK") // MALIK | KIRACI (varsayılan malik)
+  cariId       String?     // tahakkukun işlendiği üye carisi
+  gerekce      String?
+  bilgiMetni   String      // R-01: sabit bilgi metni (yazdırma biçimi); ceza bildirimi ve portal satırı bunu basar
+  durum        CezaDurumu  @default(AKTIF)
+  uyariAtlandi Boolean     @default(false)
+  tahakkukId   String?     @unique
+  tahakkuk     Tahakkuk?   @relation(fields: [tahakkukId], references: [id])
+  fisId        String?
+  tersFisId    String?     // iptalde ters fiş
+  bildirimTarihi DateTime  // itiraz süresinin başladığı gün (cezanın kaydedilip bildirildiği gün)
+  itirazGun    Int         // karar anındaki ayar değeri (sonradan ayar değişse de bu karar için sabit)
+  itirazSonTarih DateTime  // bildirimTarihi + itirazGun
+  olusturan    String?
+  olusturma    DateTime    @default(now())
+  kapanis      DateTime?
+
+  adimlar IhlalAdimi[]
+
+  @@index([siteId])
+  @@index([ihlalId])
+  @@index([siteId, daireId])
 }

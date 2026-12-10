@@ -52,3 +52,6 @@ prisma/log/
 
 # YP-AI: yüklenen yönetim planı dosyaları (demo/yerel; pilotta DB ile aynı dizin altında)
 prisma/yonetim-planlari/
+
+# KI-1: ihlal fotoğrafları (planKoku()/ihlal-dosyalari/<siteId>/; pilotta DB ile aynı dizin)
+prisma/ihlal-dosyalari/

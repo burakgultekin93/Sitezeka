@@ -4,7 +4,7 @@ import type { Rol } from "./oturum-imza";
 
 export const IZINLER = [
   "okuma.mali", "okuma.kisi", "talep.olustur", "tahsilat.gir", "gider.gir", "gider.onayla", "borclandir",
-  "iletisim.gonder", "ayar.degistir", "kullanici.yonet", "donem.kilitle", "duzeltme.karar",
+  "iletisim.gonder", "ayar.degistir", "kullanici.yonet", "donem.kilitle", "duzeltme.karar", "ihlal",
 ] as const;
 export type Izin = (typeof IZINLER)[number];
 
@@ -24,6 +24,7 @@ export const IZIN_ACIKLAMA: Record<Izin, string> = {
   "kullanici.yonet": "Kullanıcı ve izin yönetimi (yalnız yönetici)",
   "donem.kilitle": "Dönem kilidi (yalnız yönetici)",
   "duzeltme.karar": "Düzeltme talebi onay/red, kayıt iptali (yalnız yönetici)",
+  ihlal: "Kural ihlali kaydı, uyarı/ihtar, cezai şart kararı ve tahakkuku, itiraz sonucu (yönetici paketi; kişiye ayrıca verilebilir)",
 };
 
 /** Rol -> hazır izin paketi (kodda sabit). */
