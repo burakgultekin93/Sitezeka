@@ -80,7 +80,20 @@ Biçim: her soruda ürünün **şu anki varsayımı** yazılıdır; avukat "uygu
 | S-K13 | TCKN hangi aşamada toplanmalı (yalnız icra aşaması mı)? | Yalnız takip açılacaksa |
 | S-K14 | Kamera, plaka tanıma, biyometrik giriş ürün kapsamına alınırsa ayrı aydınlatma/rıza | Kapsam dışı |
 
+## G. Genel kurul güçlendirme ve yaptırım/ceza — YENİ (HK-12, 2026-12-10; `genel-kurul-guclendirme.md`, `yaptirim-ceza.md`)
+| No | Soru | Ürün varsayımı |
+|---|---|---|
+| S-Y01 ⭐ | Yönetim planında açık hüküm varsa, aidat dışı kural ihlallerine (gürültü, otopark, evcil hayvan vb.) para cezası/cezai şart uygulanabilir mi; geçerlilik şartları, tutar sınırı ve TBK indirim riski? (Y18.HD 2010/7759 E., 2010/12174 K. teyit.) | Plan dayanağı yoksa KAPALI; var ise yönetici onayıyla ihlal bedeli kalemi |
+| S-Y02 ⭐ | Kurul/yönetici "idari para cezası" kesemez teyidi; ürün terimi kullanmasın doğru mu? | Terim yasak |
+| S-Y03 ⭐ | Borç ödemeyen malike ısınma/su/asansör/ortak alan erişimi kısıtlamasına dair güncel Yargıtay yaklaşımı (Y5.HD 2021/2517 E., 2021/6034 K. özeti doğru mu?) | Ürün hiç sunmaz |
+| S-Y04 | Genel kurul toplantı ve karar nisabı: sıkı (toplam) model; ikinci toplantıda taban katılan; nitelikli maddede ikinci toplantı kolaylığı yok (m.30, m.28, m.19 madde/oran teyidi, 7579 etkisi) | Onaylı model |
+| S-Y05 | Elektronik çağrı ve çevrim içi genel kurul: KMK'da dayanak var mı; plan hükmü ve malik beyanı yeterli mi; e-imza | Yalnız not+kanıt; ürün yönetmez |
+| S-Y06 | İbra oylamasında yönetici-malikin oyu, kendi hesabını ibrada sayılır mı? Yönetim planı değişikliği, faydalı/lüks yenilik, ortak yer kiralama, kamera için doğru nisap? | Ayar; ibra dahil+uyarı |
+| S-Y07 | İptal davası süresi (1 ay/6 ay), "öğrenme" tarihinin ispatı ve ay sonu hesabı (31 Ocak+1 ay); yok/mutlak butlan istisnası; kararın tebliği yükümlüsü ve yöntemi | Yalnız hatırlatma |
+| S-Y08 | Kat mülkiyeti kurulmamış/paylı mülkiyetli küçük işyeri yapısında (Pim 6 olasılığı) KMK genel kurul kuralları uygulanır mı; modül nasıl etiketlenmeli? | "Bilgi amaçlı" etiket |
+
 ## Mevzuat teyidi (İŞ-07 ile birlikte yapılacak)
+- Ek (HK-12): KMK m.18/19/24/25/28-33 madde numaraları; Kabahatler Kanunu m.2/4/16/17/22/27; TBK m.179-182.
 - 634 KMK: m.20, m.22, işletme projesi maddesi, 7579 değişikliği.
 - 6698 KVKK: m.5, m.6, m.9 (7499 sonrası), m.10–m.14; Aydınlatma ve Başvuru Tebliğleri; İmha Yönetmeliği (6 ay periyot); ihlal bildirimi 72 saat Kurul kararı.
 - TBK m.117/2, m.146, m.147/1; İİK m.58, m.68/1.
