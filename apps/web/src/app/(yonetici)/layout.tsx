@@ -8,7 +8,8 @@ import { AbonelikBandi } from "@/components/abonelik/abonelik-bandi";
 import { aktifAbonelikOzeti } from "@/lib/veri/abonelik";
 import { BirimSaglayici } from "@/components/birim-baglam";
 import { siteGetir } from "@/lib/veri/daireler";
-import { SAYAC_GIZLI } from "@/components/yerlesim/menu";
+import { IHLAL_GIZLI, SAYAC_GIZLI } from "@/components/yerlesim/menu";
+import { ihlalAyariOku } from "@/lib/veri/ihlal";
 import { IZINLER, kullaniciEtkinIzinleri } from "@/lib/yetki";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ export default async function YoneticiLayout({ children }: { children: ReactNode
   const izinler: string[] = await aktifBaglam().then(async (b) => (b.roller.includes("YONETICI") ? [...IZINLER] : b.oturum ? [...(await kullaniciEtkinIzinleri(b.siteId, b.oturum.kullaniciId, b.roller))] : [])).catch(() => []);
   const sayacKapali = await siteGetir().then((s) => s.ayar?.sayacKullan === false).catch(() => false); // SY-1
   if (sayacKapali) izinler.push(SAYAC_GIZLI);
+  if (!(await ihlalAyariOku().then((a) => a.ihlalModulu).catch(() => false))) izinler.push(IHLAL_GIZLI); // KI-2
   const abonelik = await aktifAbonelikOzeti().catch(() => null);
   const birimAdi = await siteGetir().then((s) => s.birimAdi).catch(() => "Daire");
   return <BirimSaglayici birimAdi={birimAdi}><AbonelikBandi ozet={abonelik} /><UygulamaKabugu siteler={siteler} aktif={aktif} kullanici={kullanici} rozetler={rozetler} izinler={izinler}>{children}</UygulamaKabugu></BirimSaglayici>;

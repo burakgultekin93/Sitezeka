@@ -24,7 +24,7 @@ export const ASAMA: Record<HukukAsamaKodu, { ad: string; tone: "warning" | "prim
   ICRADA: { ad: "İcrada", tone: "warning" },
   KAPANDI: { ad: "Kapandı", tone: "neutral" },
 };
-const SEKMELER = [["adaylar", "İhtar adayları"], ["dosyalar", "Hukuk dosyaları"], ["antetli", "Antetli evrak"]] as const;
+const SEKMELER = [["adaylar", "İhtar adayları"], ["dosyalar", "Hukuk dosyaları"], ["ceza", "Ceza dosyaları"], ["antetli", "Antetli evrak"]] as const;
 type Sekme = (typeof SEKMELER)[number][0];
 
 function Haber({ tur, children, testid }: { tur: "ok" | "hata"; children: React.ReactNode; testid?: string }) {
@@ -39,20 +39,24 @@ function Haber({ tur, children, testid }: { tur: "ok" | "hata"; children: React.
 export function HukukEkrani({ adaylar, dosyalar, bugun, ilkSekme }: { adaylar: IhtarAdayi[]; dosyalar: HukukDosyaOzeti[]; bugun: string; ilkSekme?: string }) {
   const [sekme, setSekme] = React.useState<Sekme>(SEKMELER.some(([k]) => k === ilkSekme) ? (ilkSekme as Sekme) : "adaylar");
   const [haber, setHaber] = React.useState<{ tur: "ok" | "hata"; metin: string } | null>(null);
-  const acik = dosyalar.filter((d) => d.asama !== "KAPANDI");
+  const aidatDosyalari = dosyalar.filter((d) => d.konu !== "CEZA");
+  const cezaDosyalari = dosyalar.filter((d) => d.konu === "CEZA");
+  const acik = aidatDosyalari.filter((d) => d.asama !== "KAPANDI");
+  const cezaAcik = cezaDosyalari.filter((d) => d.asama !== "KAPANDI");
   return (
     <div data-testid="hukuk-ekrani">
       <div role="tablist" aria-label="Hukuk bölümleri" className="mb-5 inline-flex flex-wrap gap-1 rounded-lg bg-muted p-1">
         {SEKMELER.map(([k, ad]) => (
           <button key={k} role="tab" type="button" aria-selected={sekme === k} onClick={() => { setSekme(k); setHaber(null); }} data-testid={`sekme-${k}`}
             className={cn("h-10 rounded-md px-4 text-sm font-medium", sekme === k ? "bg-card shadow-card" : "text-muted-foreground hover:text-foreground")}>
-            {ad}{k === "adaylar" && adaylar.filter((a) => a.gecikmeAy >= 3).length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({adaylar.filter((a) => a.gecikmeAy >= 3).length})</span>}{k === "dosyalar" && acik.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({acik.length})</span>}
+            {ad}{k === "adaylar" && adaylar.filter((a) => a.gecikmeAy >= 3).length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({adaylar.filter((a) => a.gecikmeAy >= 3).length})</span>}{k === "dosyalar" && acik.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({acik.length})</span>}{k === "ceza" && cezaAcik.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">({cezaAcik.length})</span>}
           </button>
         ))}
       </div>
       {haber && <Haber tur={haber.tur}>{haber.metin}</Haber>}
       {sekme === "adaylar" && <Adaylar adaylar={adaylar} bugun={bugun} haber={setHaber} />}
-      {sekme === "dosyalar" && <Dosyalar dosyalar={dosyalar} haber={setHaber} />}
+      {sekme === "dosyalar" && <Dosyalar dosyalar={aidatDosyalari} haber={setHaber} />}
+      {sekme === "ceza" && <Dosyalar dosyalar={cezaDosyalari} haber={setHaber} ceza />}
       {sekme === "antetli" && <Antetli haber={setHaber} />}
     </div>
   );
@@ -174,7 +178,7 @@ function Sonuc({ sonuc }: { sonuc: TopluIhtarSonucu }) {
 }
 
 // ------------------------------------------------------------------ hukuk dosyaları
-function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h: { tur: "ok" | "hata"; metin: string } | null) => void }) {
+function Dosyalar({ dosyalar, haber, ceza = false }: { dosyalar: HukukDosyaOzeti[]; haber: (h: { tur: "ok" | "hata"; metin: string } | null) => void; ceza?: boolean }) {
   const b = useBirim();
   const router = useRouter();
   const [bekliyor, basla] = React.useTransition();
@@ -198,7 +202,9 @@ function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h:
     sonraYenile(router);
   });
 
-  if (dosyalar.length === 0) return <BosDurum ikon={FileText} baslik="Henüz hukuk dosyası yok" aciklama={`İhtar hazırladığınızda her ${b.kucukTekil} için bir dosya açılır ve burada izlenir.`} />;
+  if (dosyalar.length === 0) return ceza
+    ? <BosDurum ikon={FileText} baslik="Henüz ceza dosyası yok" aciklama="Kesinleşen kural ihlali cezalarını ihlal kaydından hukuka aktardığınızda burada görünür. Aidat dosyalarından ayrı tutulur." eylem={{ href: "/ihlaller", etiket: "Kural ihlallerine git" }} />
+    : <BosDurum ikon={FileText} baslik="Henüz hukuk dosyası yok" aciklama={`İhtar hazırladığınızda her ${b.kucukTekil} için bir dosya açılır ve burada izlenir.`} />;
   return (
     <>
       <ul className="space-y-3" data-testid="dosya-listesi">
@@ -208,14 +214,14 @@ function Dosyalar({ dosyalar, haber }: { dosyalar: HukukDosyaOzeti[]; haber: (h:
             <li key={d.id} data-testid="dosya-kart" data-daire={d.daireKod} data-asama={d.asama} className="rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-card">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">{d.daireKod} <Badge tone={a.tone} data-testid="asama-rozet">{a.ad}</Badge></p>
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">{d.daireKod} <Badge tone={a.tone} data-testid="asama-rozet">{a.ad}</Badge>{ceza && <Badge tone="neutral">Kural ihlali cezası</Badge>}</p>
                   <p className="text-sm text-muted-foreground">{d.malikAd} · açılış {tarihBicim(d.acilis)} · açılıştaki borç {paraBicim(d.borcAcilisKurus)}{d.avukatAd && <> · avukat {d.avukatAd}</>}</p>
                   {d.not && <p className="mt-1 text-sm">Not: {d.not}</p>}
                 </div>
                 {d.asama !== "KAPANDI" && (
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" onClick={() => icraOn(d)} disabled={bekliyor} data-testid="icra-on-bilgi">İcra ön bilgi formu</Button>
-                    {d.asama !== "ICRADA" && <Button variant="outline" size="sm" onClick={() => setIslem({ dosya: d, hedef: "ICRADA" })} data-testid="icrada-isaretle">İcrada olarak işaretle</Button>}
+                    {!ceza && <Button variant="outline" size="sm" onClick={() => icraOn(d)} disabled={bekliyor} data-testid="icra-on-bilgi">İcra ön bilgi formu</Button>}
+                    {!ceza && d.asama !== "ICRADA" && <Button variant="outline" size="sm" onClick={() => setIslem({ dosya: d, hedef: "ICRADA" })} data-testid="icrada-isaretle">İcrada olarak işaretle</Button>}
                     <Button variant="ghost" size="sm" onClick={() => setIslem({ dosya: d, hedef: "KAPANDI" })} data-testid="dosya-kapat">Dosyayı kapat</Button>
                   </div>
                 )}

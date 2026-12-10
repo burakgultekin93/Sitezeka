@@ -17,6 +17,8 @@ import { GizlilikKarti } from "@/components/sakin/gizlilik-karti";
 import { OdemeBildirFormu } from "@/components/sakin/odeme-bildir-formu";
 import { YaklasanOdemelerKarti } from "@/components/sakin/yaklasan-odemeler";
 import { yaklasanOdemeler } from "@/lib/veri/ileri-tarihli";
+import { SakinCezaKarti } from "@/components/sakin/ceza-karti";
+import { sakinIhlalListesi } from "@/lib/veri/ihlal-actions";
 import { OnizlemeSeridi } from "@/components/sakin/onizleme-seridi";
 import { onizlemeModu } from "@/lib/veri/sakin-erisim";
 import { donemAdi, sakinOzeti, siteSeffafligi } from "@/lib/veri/sakin";
@@ -40,6 +42,7 @@ export default async function SakinSayfasi({ params, searchParams }: { params: P
   const duyurular = await sakinDuyurulari(siteKvkk, 2);
   const onizleme = await onizlemeModu(q.onizleme === "1"); // SK-1: yönetici salt okunur önizleme
   const oturumluSakin = !!(await aktifBaglam().catch(() => null))?.oturum; // gerçek sakin girişinde "daire değiştir" gösterilmez
+  const ihlalVeri = await sakinIhlalListesi(o.daire).catch(() => null); // KI-2: kayıt yoksa kart gizli
   const oz = onizleme ? "?onizleme=1" : "";
   const s = await siteSeffafligi();
   const enBuyuk = Math.max(1, ...s.giderKategorileri.map((k) => k.tutarKurus));
@@ -115,6 +118,8 @@ export default async function SakinSayfasi({ params, searchParams }: { params: P
           </Link>
         ))}
       </nav>
+
+      {ihlalVeri?.ok && <SakinCezaKarti daire={o.daire} cezalar={ihlalVeri.cezalar} salt={onizleme} />}
 
       <YaklasanOdemelerKarti veri={yaklasan} />
 

@@ -340,7 +340,7 @@ export async function durumGuncelle(dosyaId: string, asama: "ICRADA" | "KAPANDI"
 }
 
 export interface HukukDosyaOzeti {
-  id: string; daireKod: string; malikAd: string; asama: HukukAsamaKodu; acilis: string; avukatAd: string | null; not: string | null;
+  id: string; daireKod: string; malikAd: string; /** AIDAT (ihtar/icra) | CEZA (kural ihlali cezası; KI-2) */ konu: string; asama: HukukAsamaKodu; acilis: string; avukatAd: string | null; not: string | null;
   borcAcilisKurus: number; belgeler: { id: string; tur: string; no: string | null; olusturma: string; hash: string; indirUrl: string }[];
 }
 export async function hukukDosyalari(): Promise<HukukDosyaOzeti[]> {
@@ -349,7 +349,7 @@ export async function hukukDosyalari(): Promise<HukukDosyaOzeti[]> {
   return l.map((d) => {
     const kod = `${daireKodu(d.daire.blok.ad, d.daire.no)}`;
     return {
-      id: d.id, daireKod: kod, malikAd: b.dbDaire.get(kod)?.malikler.join("; ") || "—", asama: d.tur, acilis: iso(d.acilis), avukatAd: d.avukatAd, not: d.not,
+      id: d.id, daireKod: kod, malikAd: b.dbDaire.get(kod)?.malikler.join("; ") || "—", konu: d.konu, asama: d.tur, acilis: iso(d.acilis), avukatAd: d.avukatAd, not: d.not,
       borcAcilisKurus: (JSON.parse(d.borcAnlik) as BorcAnlik).genelToplamKurus,
       belgeler: d.belgeler.map((x) => ({ id: x.id, tur: x.tur, no: x.no, olusturma: iso(x.olusturma), hash: x.icerikHash, indirUrl: `/api/hukuk/belge/${x.tur === "IHTAR" ? "ihtar" : "icra-on-bilgi"}?id=${x.id}` })),
     };

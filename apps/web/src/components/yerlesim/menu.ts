@@ -1,12 +1,14 @@
-import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, CreditCard, ScrollText, Lock, type LucideIcon } from "lucide-react";
+import { Flame, MessageSquare, Scale, FileSpreadsheet, BarChart3, BookUser, Building2, CalendarClock, FileText, HandCoins, Landmark, LayoutDashboard, PiggyBank, PlusCircle, Receipt, ReceiptText, Settings, Sparkles, Users, Wallet, Home, Gavel, BellRing, CalendarPlus, Send, PackageCheck, BookOpen, Siren, MailOpen, ShieldCheck, UserPlus, FolderOpen, ClipboardCheck, UserCog, CreditCard, ScrollText, Lock, ShieldAlert, type LucideIcon } from "lucide-react";
 
 export type MenuRol = "YONETICI" | "KULLANICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
 
 /** SY-1: izin listesine eklenen işaret; /sayac menü maddesini gizler (izin anahtarı değildir). */
 export const SAYAC_GIZLI = "-menu:sayac";
+/** KI-2: kural ihlali modülü kapalıyken /ihlaller menü maddesi gizlenir (aynı mekanizma). */
+export const IHLAL_GIZLI = "-menu:ihlal";
 
 /** Denetçi salt okunur: bu yazma/veri girişi menüleri ona gösterilmez (yetkiyi sunucu ayrıca denetler). */
-const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar", "/ayarlar/yonetim-plani"]);
+const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ihlaller", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar", "/ayarlar/yonetim-plani"]);
 /** KY-F: KULLANICI menüsü: yazma sayfası yalnız ilgili izni etkinse görünür (izni olmayan madde görünmez; asıl yetki sunucuda). */
 const YAZMA_IZNI: Record<string, string> = {
   "/borclandir": "borclandir", "/sayac": "borclandir", "/ileri-tarihli": "borclandir",
@@ -14,7 +16,7 @@ const YAZMA_IZNI: Record<string, string> = {
   "/giderler": "gider.gir", "/faturalar": "gider.gir", "/talimat": "gider.onayla",
   "/iletisim": "iletisim.gonder", "/ayarlar/davet": "iletisim.gonder",
   "/ayarlar/tahsilat": "ayar.degistir", "/aktarim": "ayar.degistir", "/kurulum": "ayar.degistir", "/hukuk": "ayar.degistir", "/hukuk/icra-dosyalari": "ayar.degistir", "/ayarlar/kvkk": "ayar.degistir", "/ayarlar/belgeler": "ayar.degistir", "/ayarlar/yonetim-plani": "ayar.degistir",
-  "/ayarlar/kullanicilar": "kullanici.yonet",
+  "/ayarlar/kullanicilar": "kullanici.yonet", "/ihlaller": "ihlal",
 };
 /** Kurul üyesi yalnız rapor ve genel kurul görür (middleware yolIzni ile aynı). */
 const KURUL_MENUSU = new Set(["/raporlar", "/genel-kurul"]);
@@ -61,7 +63,7 @@ export const MENU_GRUPLARI: MenuGrup[] = [
   { id: "rapor", ad: "Raporlar", ikon: BarChart3, renk: "bg-blue-500", maddeler: [{ href: "/raporlar", ad: "Raporlar", ikon: BarChart3 }] },
   {
     id: "hukuk", ad: "Hukuk ve Genel Kurul", ikon: Gavel, renk: "bg-indigo-500",
-    maddeler: [{ href: "/hukuk", ad: "Hukuk", ikon: Scale }, { href: "/genel-kurul", ad: "Genel Kurul", ikon: Users }, { href: "/hukuk/bilgi-bankasi", ad: "Bilgi bankası", ikon: BookOpen }, { href: "/hukuk/icra-dosyalari", ad: "İcra dosyaları", ikon: Siren }, { href: "/hukuk/adres-etiketi", ad: "Adres etiketi", ikon: MailOpen }],
+    maddeler: [{ href: "/hukuk", ad: "Hukuk", ikon: Scale }, { href: "/genel-kurul", ad: "Genel Kurul", ikon: Users }, { href: "/hukuk/bilgi-bankasi", ad: "Bilgi bankası", ikon: BookOpen }, { href: "/hukuk/icra-dosyalari", ad: "İcra dosyaları", ikon: Siren }, { href: "/hukuk/adres-etiketi", ad: "Adres etiketi", ikon: MailOpen }, { href: "/ihlaller", ad: "Kural ihlalleri", ikon: ShieldAlert }],
   },
   {
     id: "ayar", ad: "Ayarlar", ikon: Settings, renk: "bg-slate-500",
@@ -80,6 +82,7 @@ function izinli(rol: MenuRol, adres: string, izinler?: readonly string[]): boole
   const href = adres.split("?")[0]!;
   const var_ = (i: string) => !!izinler?.includes(i);
   if (href === "/sayac" && var_(SAYAC_GIZLI)) return false; // SY-1: site ayarı "sayaç kullanılmıyor" (layout bu işareti izinlere ekler)
+  if (href === "/ihlaller" && var_(IHLAL_GIZLI)) return false; // KI-2: modül kapalı
   if (rol === "SAKIN") return true;
   if (href === "/abonelik") return rol === "YONETICI";
   if (href === "/duzeltme-talepleri") return rol === "YONETICI" ? true : rol !== "KURUL_UYESI" && (var_("talep.olustur") || var_("duzeltme.karar"));
