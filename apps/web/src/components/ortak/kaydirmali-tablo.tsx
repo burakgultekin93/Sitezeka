@@ -31,10 +31,12 @@ export function KaydirmaliTablo({
   const kap = React.useRef<HTMLDivElement>(null);
   const [kenar, setKenar] = React.useState({ sol: false, sag: false, ust: false, alt: false });
   const [dokundu, setDokundu] = React.useState(false);
+  const [satir, setSatir] = React.useState(0);
 
   const olc = React.useCallback(() => {
     const el = kap.current;
     if (!el) return;
+    setSatir(el.querySelectorAll("tbody tr").length);
     const e = 2;
     setKenar({
       sol: el.scrollLeft > e,
@@ -56,7 +58,7 @@ export function KaydirmaliTablo({
 
   const yatayTasma = kenar.sol || kenar.sag;
   return (
-    <div className={cn("relative rounded-lg", className)} data-testid="kaydirmali-tablo">
+    <div className={cn("relative min-w-0 max-w-full rounded-lg", className)} data-testid="kaydirmali-tablo">
       <div
         ref={kap}
         role="region"
@@ -77,8 +79,8 @@ export function KaydirmaliTablo({
       {kenar.sol && !ilkSutunSabit && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-40 w-8 rounded-l-lg bg-gradient-to-r from-foreground/15 to-transparent" />}
       {kenar.alt && <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-8 rounded-b-lg bg-gradient-to-t from-foreground/15 to-transparent" />}
       {kenar.ust && <span aria-hidden className="pointer-events-none absolute inset-x-0 top-10 z-40 h-4 bg-gradient-to-b from-foreground/10 to-transparent" />}
-      {yatayTasma && !dokundu && (
-        <p aria-hidden data-testid="kaydir-ipucu" className="pointer-events-none absolute bottom-2 left-1/2 z-50 -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 text-xs font-medium text-background sm:hidden">← kaydırın →</p>
+      {(yatayTasma || kenar.alt) && !dokundu && (
+        <p aria-hidden data-testid="kaydir-ipucu" className="pointer-events-none absolute bottom-2 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-foreground/80 px-3 py-1 text-xs font-medium text-background sm:hidden">{yatayTasma ? "← kaydırın →" : `${satir} satır · aşağı kaydırın`}</p>
       )}
     </div>
   );

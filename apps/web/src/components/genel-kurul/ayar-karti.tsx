@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { useBirim } from "@/components/birim-baglam";
 import { genelKurulAyariKaydetAction } from "@/app/(yonetici)/ayarlar/genel-kurul/actions";
-import { BILGI_AMACLI_SERIT, KAT_MULKIYETI_DURUMLARI, KAT_MULKIYETI_ETIKET, type GenelKurulSiteAyari } from "@sitezeka/genel-kurul";
+import { BILGI_AMACLI_SERIT, KAT_MULKIYETI_DURUMLARI, KAT_MULKIYETI_ETIKET } from "@sitezeka/genel-kurul/src/gk5";
+import type { GenelKurulSiteAyari } from "@sitezeka/genel-kurul/src/ayar";
 
 const NISAP_UYARISI = "Yönetim planınızda yazılı olmalı. TASLAK — AVUKAT ONAYI BEKLİYOR; emredici kanun hükümleri saklıdır.";
 const PERIYOT_UYARISI = "Kanun olağan toplantıyı yılda bir öngörür; 2 yılda bir seçimi yönetim planınıza dayanmalıdır. TASLAK — AVUKAT ONAYI BEKLİYOR; emredici kanun hükümleri saklıdır.";

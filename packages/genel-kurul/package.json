@@ -17,5 +17,9 @@
   "dependencies": {
     "docx": "^9.16.1",
     "@sitezeka/hesap": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./src/*": "./src/*.ts"
   }
 }

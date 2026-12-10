@@ -1,4 +1,4 @@
-import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, ArrowDown, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
 import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -35,6 +35,7 @@ export function OnizlemeTablosu({ o: ham, pencere = false }: { o: Onizleme; penc
           <ul className="mt-1.5 list-disc pl-5">{o.uyarilar.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
+      {satir > 5 && <p data-testid="onizleme-kaydir-notu" className="flex items-center gap-1.5 text-sm font-medium text-primary sm:hidden"><ArrowDown className="size-4" aria-hidden /> {satir} satır · aşağı kaydırın</p>}
     </>
   );
   const tablo = (

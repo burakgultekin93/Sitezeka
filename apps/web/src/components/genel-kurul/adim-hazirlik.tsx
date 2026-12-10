@@ -5,6 +5,7 @@ import { LinkButton } from "@/components/ui/button";
 import { tarihBicim } from "@/lib/format";
 import type { AdimProps } from "./sihirbaz";
 import { TebligKarti } from "./teblig-karti";
+import { IbraKarti } from "./ibra-karti";
 import { DogrulanmadiRozeti, NISAP_ADI, NISAP_TON, sayi } from "./ortak";
 
 export function AdimHazirlik(props: AdimProps) {
@@ -95,6 +96,8 @@ export function AdimHazirlik(props: AdimProps) {
           </CardContent>
         </Card>
       </section>
+
+      <IbraKarti {...props} />
 
       <section aria-label="Malik listesi özeti">
         <Card>

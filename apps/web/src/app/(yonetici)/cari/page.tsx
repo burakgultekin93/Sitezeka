@@ -79,11 +79,11 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
             <TBody>
               {sayfa.satirlar.map((c) => (
                 <TR key={c.cariId} data-testid="cari-satir" data-daire={c.daireKod} data-net={c.netKurus} data-bakiye={c.bakiyeKurus}>
-                  <TD><Link href={`/cari/${c.cariId}`} className="flex min-h-11 items-center font-medium hover:underline">{c.ad}</Link></TD>
+                  <TD><Link href={`/cari/${c.cariId}`} className="flex min-h-11 min-w-[9rem] items-center font-medium hover:underline"><span className="line-clamp-2">{c.ad}</span></Link></TD>
                   <TD className="hidden whitespace-nowrap sm:table-cell">{c.daireKod ?? "—"}</TD>
-                  <TD align="right"><Tutar kurus={c.bakiyeKurus} tur="borc" /></TD>
-                  {!tedarik && <TD align="right" className="hidden sm:table-cell"><Tutar kurus={c.avansKurus} tur="alacak" /></TD>}
-                  {!tedarik && <TD align="right"><Tutar kurus={c.netKurus} tur={c.netKurus < 0 ? "alacak" : "borc"} /></TD>}
+                  <TD align="right" className="whitespace-nowrap"><Tutar kurus={c.bakiyeKurus} tur="borc" /></TD>
+                  {!tedarik && <TD align="right" className="hidden whitespace-nowrap sm:table-cell"><Tutar kurus={c.avansKurus} tur="alacak" /></TD>}
+                  {!tedarik && <TD align="right" className="whitespace-nowrap"><Tutar kurus={c.netKurus} tur={c.netKurus < 0 ? "alacak" : "borc"} /></TD>}
                   <TD align="right"><Link href={`/cari/${c.cariId}`} aria-label={`${c.ad} ekstresi`} className="inline-flex size-11 items-center justify-center text-muted-foreground"><ChevronRight className="size-4" aria-hidden /></Link></TD>
                 </TR>
               ))}

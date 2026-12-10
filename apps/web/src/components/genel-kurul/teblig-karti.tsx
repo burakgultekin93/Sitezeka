@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { tebligKaydet } from "@/lib/veri/genel-kurul-gk5-actions";
-import { CAGRI_YONTEMI_ETIKET, CAGRI_YONTEMLERI } from "@sitezeka/genel-kurul";
+import { CAGRI_YONTEMI_ETIKET, CAGRI_YONTEMLERI } from "@sitezeka/genel-kurul/src/gk5";
 import type { AdimProps } from "./sihirbaz";
 
 export function TebligKarti({ veri, bekliyor, calistir }: AdimProps) {
