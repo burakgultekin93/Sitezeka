@@ -115,9 +115,17 @@ export interface DaireHukukDurumu { dosyaId: string; asama: HukukAsamaKodu; acil
  * Kapanmamış, iptal edilmemiş dosyası olan daireler (kod -> durum). Daire listesindeki "icrada" işareti: asama === "ICRADA".
  * İki kaynak birleşir: HukukDosyasi (AKTIF, KAPANDI değil) + IcraDosyasi (durum ACIK). Açık icra dosyası daireyi her zaman ICRADA yapar.
  */
+/** Ceza (kural ihlali) hukuk dosyası olan daireler (kod -> dosya). Aidat hukuk işaretinden AYRI; UI sonra eklenecek. */
+export async function daireCezaHukukDurumlari(): Promise<Map<string, { dosyaId: string; asama: HukukAsamaKodu; acilis: string }>> {
+  const site = await siteGetir();
+  const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, konu: "CEZA", durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
+  const m = new Map<string, { dosyaId: string; asama: HukukAsamaKodu; acilis: string }>();
+  for (const d of dosyalar) m.set(`${daireKodu(d.daire.blok.ad, d.daire.no)}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis) });
+  return m;
+}
 export async function daireHukukDurumlari(): Promise<Map<string, DaireHukukDurumu>> {
   const site = await siteGetir();
-  const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
+  const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, konu: "AIDAT", durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
   const m = new Map<string, DaireHukukDurumu>();
   for (const d of dosyalar) m.set(`${daireKodu(d.daire.blok.ad, d.daire.no)}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis), kaynak: "HUKUK" });
   const icralar = await db.icraDosyasi.findMany({ where: { siteId: site.id, durum: "ACIK" }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
@@ -237,7 +245,7 @@ export async function topluIhtarOlustur(
     const borc = borcAnlik(b, d);
     if (borc.genelToplamKurus <= 0) { atlanan.push({ daireKod: kod, neden: "Borç yok." }); continue; }
     if (!dd.malikler.length) { atlanan.push({ daireKod: kod, neden: "Aktif malik kaydı yok; ihtar muhatabı belirlenemedi." }); continue; }
-    const mevcut = await db.hukukDosyasi.findFirst({ where: { siteId, daireId: dd.id, durum: "AKTIF", tur: { not: "KAPANDI" } } });
+    const mevcut = await db.hukukDosyasi.findFirst({ where: { siteId, daireId: dd.id, konu: "AIDAT", durum: "AKTIF", tur: { not: "KAPANDI" } } });
     if (mevcut && mevcut.tur !== "IHTAR") { atlanan.push({ daireKod: kod, neden: `Açık hukuk dosyası var (${mevcut.tur}); yeni ihtar üretilmedi.` }); continue; }
 
     const ihtarNo = `IHT-${yil}-${String(++no).padStart(4, "0")}`;

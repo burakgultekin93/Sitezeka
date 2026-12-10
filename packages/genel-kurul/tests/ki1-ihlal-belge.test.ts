@@ -30,7 +30,11 @@ describe("KI-1 bilgi metinleri", () => {
     expect(m).toContain("yönetim kararıyla");
     expect(m).toContain("UYARI: Bilgi:");
     expect(m).not.toContain("⚠️");
-    expect(bilgiMetni(bg({ dayanakTuru: "YOK" }))).toContain("yönetim kararıyla");
+    const y = bilgiMetni(bg({ dayanakTuru: "YOK" }));
+    expect(y).toContain("tarihli yönetim kararıyla");
+    expect(y).toContain("⚠️ " + YARGI_YOLU_CUMLESI_DAYANAKSIZ);
+    // karar tarihi yoksa kesim tarihi
+    expect(bilgiMetni(bg({ dayanakTuru: "YOK", kararTarihi: "", kesimTarihi: "2026-12-09" }))).toContain("09.12.2026 tarihli yönetim kararıyla");
   });
   it("T-02: YP maddesi 12 -> 4.1-a metni, 'Yargı yolu açık' etiketi, 4.1-b yok", () => {
     const m = bilgiMetni(bg({ dayanakTuru: "YP_MADDESI", ypMadde: "12" }));

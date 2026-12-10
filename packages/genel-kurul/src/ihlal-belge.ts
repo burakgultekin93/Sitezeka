@@ -23,6 +23,8 @@ export interface BilgiMetniGirdi {
   ypMadde?: string | null;
   /** YYYY-AA-GG */
   kararTarihi: string;
+  /** Dayanak YOK ve karar tarihi boşsa kullanılan ceza kesim tarihi (YYYY-AA-GG). */
+  kesimTarihi?: string;
   ihlalTarihi: string;
   ihlalYeri: string;
   ihlalAciklamasi: string;
@@ -48,7 +50,7 @@ export function bilgiMetni(g: BilgiMetniGirdi, secenek: { yazdirma?: boolean } =
     return `${IDARI_CEZA_DEGILDIR_CUMLESI} ${g.siteAdi} Yönetim Planı'nın ${String(g.ypMadde).trim()} maddesi uyarınca kararlaştırılmış cezai şart olarak, ${olay} nedeniyle ${tutar} TL tahakkuk ettirilmiştir. İhlal tutanağı ektedir. ${YARGI_YOLU_CUMLESI_DAYANAKLI}`;
   }
   const isaret = secenek.yazdirma ? "UYARI:" : "⚠️";
-  return `${IDARI_CEZA_DEGILDIR_CUMLESI} ${trTarih(g.kararTarihi)} tarihli ${kararOrganiAdi(g.dayanakTuru)} kararıyla ${olay} nedeniyle ${tutar} TL tahakkuk ettirilmiştir. İhlal tutanağı ektedir. ${isaret} ${YARGI_YOLU_CUMLESI_DAYANAKSIZ}`;
+  return `${IDARI_CEZA_DEGILDIR_CUMLESI} ${trTarih(g.kararTarihi || g.kesimTarihi || "")} tarihli ${kararOrganiAdi(g.dayanakTuru)} kararıyla ${olay} nedeniyle ${tutar} TL tahakkuk ettirilmiştir. İhlal tutanağı ektedir. ${isaret} ${YARGI_YOLU_CUMLESI_DAYANAKSIZ}`;
 }
 
 /** 4.1-c kısa etiket (tutarın yanında; tam metin yerine geçmez). */

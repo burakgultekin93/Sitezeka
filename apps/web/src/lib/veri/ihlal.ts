@@ -359,7 +359,9 @@ export const uyariVer = (ihlalId: string, g: { tarih?: string } = {}) => adimYaz
 export const ihtarVer = (ihlalId: string, g: { sureGun?: number; yontem?: string; tarih?: string } = {}) => adimYaz("IHTAR", ihlalId, g);
 
 // ---------------------------------------------------------------- ceza kes (tahakkuk yazar)
-export async function cezaKes(g: CezaKesGirdisi): Promise<CezaKesSonuc> {
+export async function cezaKes(g0: CezaKesGirdisi): Promise<CezaKesSonuc> {
+  // Dayanak YOK ve karar tarihi boşsa ceza kesim tarihi (bugün) kullanılır.
+  const g: CezaKesGirdisi = g0.dayanakTuru === "YOK" && !String(g0.kararTarihi ?? "").trim() ? { ...g0, kararTarihi: bugun() } : g0;
   const siteId = await aktifSiteId();
   const ayar = await modulAcik(siteId);
   if (!(DAYANAK_TURLERI as readonly string[]).includes(g.dayanakTuru)) throw new FinansHatasi(`Geçersiz dayanak türü: ${g.dayanakTuru}.`);
@@ -547,7 +549,7 @@ export async function ihlalIptalEt(ihlalId: string, gerekce: string): Promise<{ 
 }
 
 // ---------------------------------------------------------------- hukuk dosyasına aktar
-/** Yalnız KESINLESTI ve açık itiraz yok (R-11). Mevcut HukukDosyasi'na ICRA_HAZIRLIK aşamasında taslak açar; takip başlatmaz, avukat yürütür. */
+/** Yalnız KESINLESTI ve açık itiraz yok (R-11). Ayrı konu="CEZA" HukukDosyasi'nı ICRA_HAZIRLIK aşamasında taslak açar (aidat hukuk akışını etkilemez); takip başlatmaz, avukat yürütür. */
 export async function hukukaAktar(cezaId: string, g: { not?: string; avukatAd?: string } = {}): Promise<{ dosyaId: string }> {
   const siteId = await aktifSiteId();
   await modulAcik(siteId);
@@ -559,8 +561,8 @@ export async function hukukaAktar(cezaId: string, g: { not?: string; avukatAd?: 
     if (!c) throw new FinansHatasi("Ceza kaydı bulunamadı.");
     const h = aktarimHatasi(c.durum);
     if (h) throw new FinansHatasi(h);
-    const acik = await tx.hukukDosyasi.findFirst({ where: { siteId, daireId: c.daireId, durum: "AKTIF", tur: { not: "KAPANDI" } } });
-    if (acik) throw new FinansHatasi(`Bu bölümde açık hukuk dosyası var (${acik.tur}); önce onu kapatın ya da avukata iletin.`);
+    const acik = await tx.hukukDosyasi.findFirst({ where: { siteId, daireId: c.daireId, konu: "CEZA", durum: "AKTIF", tur: { not: "KAPANDI" } } });
+    if (acik) throw new FinansHatasi(`Bu bölümde açık ceza hukuk dosyası var (${acik.tur}); önce onu kapatın ya da avukata iletin.`);
     const kod = kodlar.get(c.daireId) ?? "?";
     const cari = c.cariId ? await tx.cariHesap.findFirst({ where: { id: c.cariId, siteId } }) : null;
     const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
@@ -575,7 +577,7 @@ export async function hukukaAktar(cezaId: string, g: { not?: string; avukatAd?: 
     };
     const not = `KURAL İHLALİ / CEZAİ ŞART DOSYASI (${c.ihlal.tutanakNo}). Bu bir taslaktır; ihlal bedeli için takip önerilmez, avukat değerlendirir.${g.not ? " " + g.not.trim() : ""}`;
     const d = await tx.hukukDosyasi.create({
-      data: { siteId, daireId: c.daireId, cariId: cari?.id ?? null, tur: "ICRA_HAZIRLIK", acilis: gun(bg), borcAnlik: JSON.stringify(borcAnlik), avukatAd: g.avukatAd?.trim() || null, not },
+      data: { siteId, daireId: c.daireId, cariId: cari?.id ?? null, konu: "CEZA", tur: "ICRA_HAZIRLIK", acilis: gun(bg), borcAnlik: JSON.stringify(borcAnlik), avukatAd: g.avukatAd?.trim() || null, not },
     });
     await iz(tx, siteId, "HukukDosyasi", d.id, "OLUSTUR", "Kural ihlali cezası hukuk dosyasına aktarıldı (taslak)", undefined, { cezaId: c.id, ihlalId: c.ihlalId, tutarKurus: c.tutarKurus, tur: "ICRA_HAZIRLIK", aktaran: kullanici });
     return { dosyaId: d.id };

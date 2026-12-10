@@ -1220,6 +1220,7 @@ model HukukDosyasi {
   daireId    String
   daire      Daire      @relation(fields: [daireId], references: [id])
   cariId     String?    // üye (malik) carisi
+  konu       String     @default("AIDAT") // AIDAT | CEZA (kural ihlali cezai şart); ceza dosyası aidat ihtar/hukuk işaretini etkilemez
   tur        HukukAsama @default(IHTAR) // aşama: IHTAR | ICRA_HAZIRLIK | ICRADA | KAPANDI
   acilis     DateTime
   borcAnlik  String     // JSON: açılış anındaki kalem bazlı borç + tazminat (motor çıktısı); değişmez

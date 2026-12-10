@@ -224,7 +224,26 @@ async function main() {
   const hd = await db.hukukDosyasi.findUniqueOrThrow({ where: { id: ak.dosyaId } });
   assert.equal(hd.tur, "ICRA_HAZIRLIK"); assert.ok(hd.not?.includes("taslak"));
   assert.equal(JSON.parse(hd.borcAnlik).genelToplamKurus, 30000);
-  red(await A.hukukaAktar(c2.cezaId), /açık hukuk dosyası/, "ikinci aktarım");
+  assert.equal((hd as { konu?: string }).konu, "CEZA");
+  red(await A.hukukaAktar(c2.cezaId), /açık ceza hukuk dosyası/, "ikinci aktarım");
+  {
+    // ceza dosyası aidat hukuk akışını etkilemez: daire listesi işareti yok, ceza haritasında var
+    const hk = await import("../apps/web/src/lib/veri/hukuk");
+    assert.equal([...(await hk.daireHukukDurumlari()).values()].some((v) => v.dosyaId === ak.dosyaId), false, "ceza dosyası aidat hukuk işareti vermemeli");
+    assert.equal([...(await hk.daireCezaHukukDurumlari()).values()].some((v) => v.dosyaId === ak.dosyaId), true, "ceza hukuk bilgisi dönmeli");
+    const bd = await db.hukukDosyasi.count({ where: { siteId: hd.siteId, daireId: hd.daireId, konu: "AIDAT", durum: "AKTIF", tur: { not: "KAPANDI" } } });
+    assert.equal(bd, 0, "aynı dairede aidat dosyası açılmamış; aidat ihtarı engellenmez");
+    const ih = await hk.topluIhtarOlustur([D2.kod], { tarih: BUGUN });
+    assert.ok(!JSON.stringify(ih).includes("Açık hukuk dosyası var"), "ceza aktarımı sonrası aidat ihtarı engellenmemeli: " + JSON.stringify(ih).slice(0, 300));
+  }
+  {
+    const ykIhlal = (ok(await A.ihlalKaydet({ daireKod: D2.kod, tur: "EVCIL_HAYVAN", tarih: BUGUN, yer: "Otopark", aciklama: "YOK dayanak denemesi", ihlalEden: "MALIK" }), "ihlalYOK")).ihlalId;
+    const yk = ok(await A.cezaKes({ ihlalId: ykIhlal, dayanakTuru: "YOK", kararTarihi: "", tutarKurus: 1000, uyariAtlaGerekce: "dayanak YOK metin testi" }), "YOK ceza").sonuc;
+    assert.match(yk.bilgiMetni, /tarihli yönetim kararıyla/);
+    assert.match(yk.bilgiMetni, /UYARI: Bilgi: Bu ceza yönetim planında açık bir dayanağa sahip değildir; karara karşı dava yolu açık/);
+    assert.ok(yk.bilgiMetni.includes(BUGUN.split("-").reverse().join(".") + " tarihli yönetim kararıyla"), "karar tarihi yoksa kesim tarihi");
+    ok(await A.cezaSonuclandir(yk.cezaId, { sonuc: "IPTAL", gerekce: "YOK metin testi temizliği" }), "YOK ceza iptal (demo rakamlarını bozmasın)");
+  }
   red(await A.ihlalIptalEt(k1.ihlalId, "yanlış kayıt"), /Geçerli bir ceza var/, "cezalı ihlal iptali");
 
   adim("8) T-11 kiracı muhatap (kiracı carisine tahakkuk, malike de bildirim); kiracısız dairede ret");
