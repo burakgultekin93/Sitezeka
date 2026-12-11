@@ -295,3 +295,7 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 - Sıradaki: (1) ödemeyi elle cezaya mahsup düğmesi (motor hazır, UI yok) (2) panel "bu hafta yapılacaklar" + kurulum çubuğu (3) mobil hızlı tahsilat (4) ay sonu kontrol listesi + AI dikkat özeti (5) b6-duman hex flake (6) ihlal fotoğraflarını şifrele (7) platform iz eylem adları Türkçe (8) adres etiketi "Ana Bina Blok".
 - Burak: Pim 6 tapu (kat mülkiyeti/irtifakı), Kalevar demo randevusu, 1213 + Dolu site'yi platformdan sil, eski pim6 askıya al, İŞ-19 yasal bilgiler, İŞ-20 NetGSM, İŞ-21 Lexar uzak yedek (gerçek borç girilmeden önce).
 - Onay bekleyen yok (58-63 onaylandı).
+
+## DA-1 (2026-12-11) ✅ commit 08cb685
+- Daireler: m², hisse, malik/kiracı sütunları; yönetici düzenler (izin `daire.duzenle`); hissedar ekle/değiştir/çıkar; kayıt silinmez, DenetimIzi. QA: docs/qa/DA-1.md.
+- Açık: web2-tanitim e2e 4 test kırık (DA-1 dışı; 76f469a/220dc08/e6dc853 middleware/kayıt şüphesi) · b6-duman flake (base64 dolgu biti) · hissedar diyaloğunda Payda kutusu taşma (düşük) · Cari.kisiId malik değişiminde güncellenmiyor (Burak kararı bekliyor) · kişi seçme/arama kutusu yok.
