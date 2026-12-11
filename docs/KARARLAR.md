@@ -78,3 +78,4 @@
 | 2026-12-11 | Malik devrinde yeni malike geçmeyen borçlar eski malik adına ayrı carisinde takip edilir. Cari hesaplarda eski malik / yeni (aktif) malik / eski kiracı / yeni (aktif) kiracı sekmeleri; devir işlemleri oradan yürür. | Burak | Burak |
 | 2026-12-11 | Kurulum v2'de "sanal üyelerle deneme sitesi" seçeneği şimdilik YOK. | Burak | Burak |
 | 2026-12-11 | Push: kuyruk (DA-2, AR-1, MN-1, daire kartı tur 2, HR-2) bitip tam QA yeşil olunca; çok uzarsa biten işlerle ara push. Kurulum v2 ve malik devri ayrı tur. | Burak ("tüm işleri bitirince push et") | Burak |
+| 2026-12-11 | Kurulum v2 spec (docs/spec/kurulum-v2.md) onaylandı, 5 öneriyle: taslak sunucuda (KurulumTaslagi, 30 gün); "ÖRNEK" 3 satır; vade günü sorulur, gecikme sorulmaz (varsayılan); pay toplamı uyuşmazlığı uyarı; devir tutanağı zorunlu değil. Açılış bakiyesine tazminat varsayılan işlemez (Burak hukuk teyidi bekleniyor). | Burak onayı | Burak |
