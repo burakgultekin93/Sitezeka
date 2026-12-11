@@ -13,6 +13,7 @@ import { DEMO_SITE_ADI, aktifSiteId } from "@/lib/oturum";
  * ES "canlı bağlama" (export let) olduğundan içe aktaran her dosya güncel değeri görür; süreç gece yarısını aşarsa
  * 30 sn'lik zamanlayıcı tarihi yeniler (PIL-A ara çözümü; tam `bugun()` refaktörü sonraya).
  */
+const enGec = (t: Date[]): string | null => (t.length ? new Date(Math.max(...t.map((x) => x.getTime()))).toISOString().slice(0, 10) : null);
 export let BUGUN: string = bugun();
 if (!demoModuAcik()) {
   const t = setInterval(() => { BUGUN = bugun(); }, 30_000);
@@ -29,6 +30,20 @@ export interface DaireOzet {
   no: string;
   tur: "KONUT" | "ISYERI" | "DEPO" | "OTOPARK" | "DIGER"; // BT-1
   sakin: string;
+  /** DA-1: veritabanı kimliği (daire-actions daireId olarak hem bunu hem `id` kodunu kabul eder). */
+  dbId: string;
+  m2: number;
+  arsaPayi: number;
+  arsaPayiPayda: number;
+  /** Aktif malik(ler) adı (telefon YOK: okuma.kisi dar). */
+  malikler: string[];
+  /** DA-1b: aktif malikler (seçim için kisiId + ad; telefon yok). */
+  malikListesi: { kisiId: string; ad: string }[];
+  /** Aktif kiracı adı; yoksa null. */
+  kiraci: string | null;
+  /** Aktif kiracı / malik kaydının başlangıcı (yyyy-aa-gg); yeni kişi bundan sonra başlamalı. */
+  kiraciBaslangic: string | null;
+  malikBaslangic: string | null;
   borcKurus: number;
   gecikmis: boolean;
   bakiye: BakiyeSonuc;
@@ -86,6 +101,15 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
       no: d.no,
       tur: d.tur,
       sakin: oturan?.kisi.ad ?? "Sakin kaydı yok",
+      dbId: d.id,
+      m2: d.m2,
+      arsaPayi: d.arsaPayi,
+      arsaPayiPayda: d.arsaPayiPayda,
+      malikler: d.kisiler.filter((k) => k.rol === "MALIK").map((k) => k.kisi.ad),
+      malikListesi: d.kisiler.filter((k) => k.rol === "MALIK").map((k) => ({ kisiId: k.kisiId, ad: k.kisi.ad })),
+      kiraci: d.kisiler.find((k) => k.rol === "KIRACI")?.kisi.ad ?? null,
+      kiraciBaslangic: enGec(d.kisiler.filter((k) => k.rol === "KIRACI").map((k) => k.baslangic)),
+      malikBaslangic: enGec(d.kisiler.filter((k) => k.rol === "MALIK").map((k) => k.baslangic)),
       borcKurus: bakiye.borcBakiyesiKurus,
       gecikmis: bakiye.borclar.some((b) => b.anaparaKurus > 0 && b.vade < BUGUN),
       bakiye,
@@ -94,6 +118,29 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
     };
   });
   return liste.sort((x, y) => x.blok.localeCompare(y.blok) || Number(x.no) - Number(y.no));
+});
+
+export interface HisseOzeti {
+  /** Hisse girilmiş (arsaPayi > 0) bölümlerin pay toplamı. */
+  toplamPay: number;
+  /** Ortak payda (paydalar farklıysa en büyüğü; `paydaTutarli` false). */
+  payda: number;
+  paydaTutarli: boolean;
+  /** Hissesi girilmemiş bölüm sayısı. */
+  hisseGirilmeyen: number;
+  /** payda - toplamPay (pozitif = eksik, negatif = fazla, 0 = tam). */
+  fark: number;
+}
+
+/** DA-1: site toplam hisse özeti (liste üstü şeridi). Para hesabı değildir. */
+export const hisseOzetiGetir = cache(async (): Promise<HisseOzeti> => {
+  const site = await siteGetir();
+  const l = await db.daire.findMany({ where: { siteId: site.id }, select: { arsaPayi: true, arsaPayiPayda: true } });
+  const girilen = l.filter((x) => x.arsaPayi > 0);
+  const paydalar = [...new Set(girilen.map((x) => x.arsaPayiPayda))];
+  const payda = paydalar.length ? Math.max(...paydalar) : 0;
+  const toplamPay = girilen.reduce((t, x) => t + x.arsaPayi, 0);
+  return { toplamPay, payda, paydaTutarli: paydalar.length <= 1, hisseGirilmeyen: l.length - girilen.length, fark: payda - toplamPay };
 });
 
 export async function daireBul(id: string): Promise<DaireOzet | undefined> {
