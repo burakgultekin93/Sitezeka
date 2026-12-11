@@ -324,6 +324,7 @@ model Kisi {
   ad     String // SAHTE veri
   telefon String? // SAHTE
   eposta  String? // SAHTE
+  adres   String? // KK-1b: posta/tebligat adresi (SAHTE veri; ≤300 karakter)
   iletisimTercihi String @default("IKISI") // V2-07 K8: SMS | EPOSTA | IKISI | YOK
 
   daireler DaireKisi[]

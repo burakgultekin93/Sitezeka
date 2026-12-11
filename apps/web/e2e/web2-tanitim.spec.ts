@@ -3,6 +3,8 @@
 import http from "node:http";
 import { test, expect } from "./yardimci/test";
 
+test.skip(process.env.ACIK_KAYIT !== "true" || !process.env.KOK_ALAN_ADI, "ACIK_KAYIT=true ve KOK_ALAN_ADI ile koşar");
+
 const SIFRE = "Deneme-Sifre-2026x"; // sahte
 const PORT = Number(process.env.PORT ?? 3000);
 const benzersiz = () => `web2-${Date.now()}-${Math.floor(Math.random() * 1e6)}@ornek.test`;

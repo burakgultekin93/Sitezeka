@@ -629,7 +629,7 @@ export async function planKaydet(p: PlanGirdi): Promise<PlanKaydi> {
   return planDonustur(satir);
 }
 
-function planDonustur(s: { id: string; ad: string; kalem: string; yontem: string; parametre: string; gun: number; vadeGunu: number; aktif: boolean; sonCalisanDonem: string | null }): PlanKaydi {
+export function planDonustur(s: { id: string; ad: string; kalem: string; yontem: string; parametre: string; gun: number; vadeGunu: number; aktif: boolean; sonCalisanDonem: string | null }): PlanKaydi {
   const x = JSON.parse(s.parametre) as { tutarKurus: number; hedef: BorcHedef; blokIds?: string[]; dairelerIds?: string[]; sorumlu: SorumluSecim; aciklama?: string; kararNo?: string };
   return {
     id: s.id, ad: s.ad, tur: s.kalem as BorcTuru, yontem: UI_YONTEM(s.yontem), tutarKurus: x.tutarKurus, gun: s.gun, vadeGunu: s.vadeGunu,

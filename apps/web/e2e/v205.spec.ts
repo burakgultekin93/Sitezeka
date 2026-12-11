@@ -6,11 +6,11 @@ const EKRAN = "../../demo-ekran/v205";
 const TURLER = ["gelir-gider", "mizan", "bilanco", "isletme-defteri", "butce", "tahsilat", "borclu", "yaslandirma", "cari-ekstre", "kasa-defteri", "gider", "denetim", "faaliyet"];
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-test("V2-05 rapor listesi: 4 grup, 13 kart", async ({ page }) => {
+test("V2-05 rapor listesi: 5 başlık, 13 kart", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/raporlar");
   await expect(page.getByRole("heading", { name: "Raporlar", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("rapor-grubu")).toHaveCount(4);
+  await expect(page.getByTestId("rapor-grubu")).toHaveCount(5);
   for (const t of TURLER) await expect(page.getByTestId(`rapor-karti-${t}`)).toBeVisible();
   await ekranKaydet(page, { path: `${EKRAN}/rapor-listesi.png`, fullPage: true });
 });

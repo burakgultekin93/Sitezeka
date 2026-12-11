@@ -29,9 +29,19 @@ const TURLER: BorcTuru[] = ["AIDAT", "ISLETME_AVANSI", "YAKIT", "DEMIRBAS", "EK_
 const ADIMLAR: YuvarlamaAdim[] = ["YOK", "KURUS_YOK", "BES", "ON"];
 const YONTEMLER: BorcYontemi[] = ["SABIT", "ARSA_PAYI", "M2", "M2_BIRIM", "KISI_BASI", "ESIT", "AIDAT_GRUBU"];
 
-export function YeniBorclandirma({ daireler, gecenAyVar = false }: { daireler: DaireKisa[]; gecenAyVar?: boolean }) {
+/** KR-2: kurulumdan gelen pasif aidat planı (kurulumPlaniGetir) — formu ön doldurur; uygulama yine önizle + onay ile. */
+export interface KurulumOnDolum { girdi: BorclandirmaGirdi; aylikToplamKurus: number; daireSayisi: number; vadeGecmiste: boolean }
+
+export function YeniBorclandirma({ daireler, gecenAyVar = false, kurulumPlani = null }: { daireler: DaireKisa[]; gecenAyVar?: boolean; kurulumPlani?: KurulumOnDolum | null }) {
   const router = useRouter();
-  const [f, setF] = React.useState<Form>(ILK);
+  const [f, setF] = React.useState<Form>(() => {
+    const g = kurulumPlani?.girdi;
+    if (!g || g.yontem === "HAZIR_TUTAR") return ILK;
+    return {
+      ...ILK, tur: g.tur, donem: g.donem, vade: g.vade, yontem: g.yontem, tutar: g.yontem === "AIDAT_GRUBU" ? "" : tutarMetni(g.tutarKurus),
+      hedef: g.hedef, blokIds: g.blokIds ?? [], dairelerIds: g.dairelerIds ?? [], sorumlu: g.sorumlu, aciklama: g.aciklama ?? "",
+    };
+  });
   const [on, setOn] = React.useState<Onizleme | null>(null);
   const [hata, setHata] = React.useState<string | null>(null);
   const [sonuc, setSonuc] = React.useState<{ s: UygulaSonuc; ad: string; daire: number } | null>(null);
@@ -137,6 +147,12 @@ export function YeniBorclandirma({ daireler, gecenAyVar = false }: { daireler: D
   return (
     <div className="grid gap-6">
       {!pencere && sonucKarti}
+      {kurulumPlani && !sonuc && (
+        <p role="status" data-testid="kurulum-on-dolum" className="rounded-lg border border-primary/30 bg-primary-soft p-3 text-sm text-primary">
+          Form, kurulumda girdiğiniz aidat bilgileriyle dolduruldu: {kurulumPlani.daireSayisi} daire, aylık toplam {paraBicim(kurulumPlani.aylikToplamKurus)}. Kontrol edip “Önizle”ye basın; onaylamadan hiçbir şey yazılmaz.
+          {kurulumPlani.vadeGecmiste ? " Vade günü bu ay için geçmiş görünüyor; isterseniz vadeyi değiştirin." : ""}
+        </p>
+      )}
       {geriMesaj && <p role="status" data-testid="geri-al-sonuc" className="rounded-lg border border-border bg-muted p-3 text-sm">{geriMesaj}</p>}
 
       <Card>

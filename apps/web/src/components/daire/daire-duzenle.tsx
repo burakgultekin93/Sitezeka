@@ -28,7 +28,7 @@ export interface DaireDuzenleVeri {
 
 const ertesi = (iso: string) => new Date(new Date(`${iso}T00:00:00.000Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
 /** Varsayılan başlangıç: bugün; mevcut kayıt bugün (ya da sonra) başlıyorsa ertesi gün. */
-function varsayilanBaslangic(bugun: string, mevcut?: string | null) {
+export function varsayilanBaslangic(bugun: string, mevcut?: string | null) {
   if (mevcut && mevcut >= bugun) return { tarih: ertesi(mevcut), ipucu: `Mevcut kayıt ${mevcut.split("-").reverse().join(".")} tarihinde başladığı için yeni kayıt en erken ertesi gün başlayabilir.` };
   return { tarih: bugun, ipucu: mevcut ? "Eski kayıt, yeni başlangıçtan bir gün önce kapanır; yeni başlangıç eski kaydın başlangıcından sonra olmalı." : undefined };
 }

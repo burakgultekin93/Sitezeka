@@ -1,5 +1,7 @@
 import { Lock } from "lucide-react";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
+import { KisiKartiKatmani } from "@/components/kisi/kisi-karti-katmani";
+import { kasaHesaplari } from "@/lib/veri/kasa";
 import { CariListe } from "@/components/cari/cari-liste";
 import { Sayfalama } from "@/components/liste/liste-cubugu";
 import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
@@ -18,7 +20,7 @@ export const dynamic = "force-dynamic";
 const DURUMLAR: CariDurum[] = ["AKTIF_MALIK", "AKTIF_KIRACI", "ESKI_MALIK", "ESKI_KIRACI", "TEDARIKCI", "PERSONEL"];
 const ESKI_TUR: Record<string, CariDurum> = { MALIK: "AKTIF_MALIK", KIRACI: "AKTIF_KIRACI", TEDARIKCI: "TEDARIKCI" }; // eski bağlantılar (?tur=)
 
-export default async function CariSayfasi({ searchParams }: { searchParams: Promise<{ sekme?: string; tur?: string; bakiye?: string; borclu?: string; q?: string; sayfa?: string; adet?: string }> }) {
+export default async function CariSayfasi({ searchParams }: { searchParams: Promise<{ sekme?: string; tur?: string; bakiye?: string; borclu?: string; q?: string; sayfa?: string; adet?: string; kisi?: string }> }) {
   const sp = await searchParams;
   const b = birimEtiketi(await siteGetir());
   const ld = listeDurumu(sp);
@@ -39,6 +41,8 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
   ];
   const sekmeAdlari: [string, string][] = [["TUMU", "Tümü"], ["AKTIF_MALIK", "Aktif malik"], ["AKTIF_KIRACI", "Aktif kiracı"], ["ESKI_MALIK", "Eski malik"], ["ESKI_KIRACI", "Eski kiracı"], ["TEDARIKCI", "Tedarikçi"], ["PERSONEL", "Personel"]];
   const sekmeler = sekmeAdlari.map(([kod, ad]) => ({ kod, ad, sayi: sekmeSayilari[kod as keyof typeof sekmeSayilari] }));
+  const kasalar = (await kasaHesaplari()).hesaplar.filter((k) => k.aktif).map((k) => ({ id: k.id, ad: k.ad, tur: k.tur }));
+  const kisiId = sp.kisi && /^[\w-]{1,64}$/.test(sp.kisi) ? sp.kisi : null;
   const korunan = { sekme, bakiye: bakiyeMetni || undefined, q: ld.q || undefined, adet: sp.adet };
   return (
     <>
@@ -46,6 +50,7 @@ export default async function CariSayfasi({ searchParams }: { searchParams: Prom
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5" aria-hidden /> Kişi adlarını yalnızca yönetici görür</span>
       </SayfaBasligi>
       <CariListe satirlar={sayfa.satirlar} sekmeler={sekmeler} aktifSekme={sekme ?? "TUMU"} bakiye={bakiyeMetni} arama={ld.q} ozetler={ozetler} filtredeAdet={satirlar.length} bugun={BUGUN} birim={b.tekil} />
+      <KisiKartiKatmani kisiId={kisiId} kasalar={kasalar} bugun={BUGUN} />
       <ToplamCubugu adet={satirlar.length} toplamlar={[...(uye.length ? [{ etiket: "Üye borcu", kurus: borcT }, { etiket: "Üye alacağı", kurus: alT }] : []), ...(odenecek.length ? [{ etiket: "Ödenecek", kurus: odT }] : [])]} />
       <Sayfalama yol="/cari" korunan={korunan} s={sayfa} />
     </>

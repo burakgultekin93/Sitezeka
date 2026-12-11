@@ -325,6 +325,21 @@ async function main() {
   const dl = await daireleriGetir();
   assert.equal(dl.length, 5, "Daireler ekranı yeni siteyi (5 daire) gösterir; demo siteyi değil (#7)");
 
+  adim("12b. kurulumPlaniGetir: pasif plandan Borçlandır ön dolumu (kriter 11); önizleme toplamı = Σ daire aidatı; DB'ye yazmaz");
+  const KP = await import("../apps/web/src/lib/veri/kurulum-plani");
+  const BM = await import("../apps/web/src/lib/veri/borclandirma");
+  const tahSay0 = await db.tahakkuk.count({ where: { siteId } }), islSay0 = await db.borclandirmaIslem.count({ where: { siteId } });
+  const kp = await KP.kurulumPlaniGetir("2026-12-11");
+  assert.ok(kp.var && kp.girdi); assert.equal(kp.kural, "SABIT");
+  assert.equal(kp.girdi!.tur, "AIDAT"); assert.equal(kp.girdi!.yontem, "AIDAT_GRUBU"); assert.equal(kp.girdi!.donem, "2026-12");
+  assert.equal(kp.girdi!.vade, "2026-12-10", "vade günü 10"); assert.equal(kp.vadeGecmiste, true); assert.equal(kp.girdi!.hedef, "TUMU");
+  assert.equal(kp.aylikToplamKurus, ok.aylikAidatToplamKurus); assert.equal(kp.daireSayisi, 5);
+  assert.equal((await KP.kurulumPlaniGetir("2026-12-05")).vadeGecmiste, false, "vade henüz gelmedi");
+  const onz = await BM.borclandirmaOnizle({ ...kp.girdi!, aciklama: "Aidat ön dolum testi" }, "2026-12-11");
+  assert.equal(onz.engeller.length, 0, JSON.stringify(onz.engeller));
+  assert.equal(onz.toplamKurus, kp.aylikToplamKurus, "önizleme toplamı = Σ daire aidatı"); assert.equal(onz.daireSayisi, 5);
+  assert.equal(await db.tahakkuk.count({ where: { siteId } }), tahSay0, "ön dolum borç üretmez"); assert.equal(await db.borclandirmaIslem.count({ where: { siteId } }), islSay0);
+
   adim("13. siteKurV2: aynı ad ikinci kez reddedilir; ek site (EK_SITE) işareti; kurulum sonrası taslak yok");
   const ikinci = await KA.siteKurV2(durum); assert.equal(ikinci.tamam, false); assert.match((ikinci as { mesaj: string }).mesaj, /zaten var/);
   const ek = await KA.siteKurV2({ ...durum, site: { ...durum.site, ad: "Ek Site (sahte)" }, satirlar: [S({ no: "1", malikAd: "Boş Kişi" })], aidat: { kural: "SONRA" } });
@@ -337,6 +352,9 @@ async function main() {
   const apEksik = await KA.siteKurV2({ ...apDurum, satirlar: [...apDurum.satirlar.slice(0, 3), S({ blok: "B Blok", no: "1" })] });
   assert.equal(apEksik.tamam, false); assert.match((apEksik as { mesaj: string }).mesaj, /arsa payı gerekli/);
   const ap = await KA.siteKurV2(apDurum); assert.ok(ap.tamam, JSON.stringify(ap));
+  const kpAp = await KP.kurulumPlaniGetir("2026-12-11");
+  assert.ok(kpAp.var && kpAp.kural === "ARSA_PAYI" && kpAp.girdi!.tutarKurus === 500000 && kpAp.aylikToplamKurus === 500000, "arsa payı planı ön dolumu (yeni aktif site)");
+  assert.equal(kpAp.girdi!.vade, "2026-12-05");
   assert.equal((ap as { aylikAidatToplamKurus: number }).aylikAidatToplamKurus, 500000);
   const apPlan = await db.borclandirmaPlan.findFirstOrThrow({ where: { siteId: (ap as { siteId: string }).siteId } });
   assert.equal(apPlan.yontem, "ARSA_PAYI"); assert.equal(JSON.parse(apPlan.parametre).tutarKurus, 500000); assert.equal(apPlan.vadeGunu, 5);

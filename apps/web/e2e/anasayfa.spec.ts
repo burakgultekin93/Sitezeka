@@ -34,7 +34,7 @@ test("bakiye: B-3 ve B-7 toplam borcu hesap motoruyla aynı", async ({ page }) =
   for (const [daire, tutar] of [["B-3", "18.241,33 ₺"], ["B-7", "4.589,78 ₺"]]) {
     await page.goto(`/bakiye/${daire}`);
     await page.getByRole("tab", { name: "Birleşik" }).click();
-    await expect(page.getByText(tutar, { exact: true })).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Birleşik" }).getByText(tutar, { exact: true })).toBeVisible();
   }
 });
 

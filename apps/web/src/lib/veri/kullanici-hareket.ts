@@ -20,10 +20,14 @@ export interface HareketSatiri {
   islem: string;
   islemEtiket: string;
   kayitEtiket: string;
+  /** HR-2v: kayda uygulama içi bağlantı (Gider → /giderler?id=, Ödeme/Makbuz → /makbuz/YYYY-NNNNNN, Daire → /daireler?daire=A-3, Kişi → /daireler?kisi=<id>, Tahakkuk → /bakiye/A-3). Bulunamazsa alan yok. */
+  baglanti?: string;
   neden: string | null;
   degisiklikler: HareketDegisiklik[];
 }
-export interface HareketSonuc { kapsam: "TUM" | "KENDI"; satirlar: HareketSatiri[]; toplam: number; kullanicilar: { id: string; ad: string }[]; tablolar: { kod: string; etiket: string }[] }
+/** HR-2v: filtreye uyan TÜM kayıtların (yalnız sayfanın değil) özeti. */
+export interface HareketOzet { toplam: number; kullaniciBasi: { ad: string; sayi: number }[]; islemBasi: { etiket: string; sayi: number }[] }
+export interface HareketSonuc { kapsam: "TUM" | "KENDI"; satirlar: HareketSatiri[]; toplam: number; ozet: HareketOzet; kullanicilar: { id: string; ad: string }[]; tablolar: { kod: string; etiket: string }[] }
 
 export const ISLEM_ETIKET: Record<string, string> = {
   OLUSTUR: "Oluşturdu", DUZELT: "Düzeltti", IPTAL: "İptal etti/Sildi", GERI_ALINDI: "Geri aldı",
@@ -47,7 +51,7 @@ export const TABLO_ETIKET: Record<string, string> = {
 const ALAN_ETIKET: Record<string, string> = {
   tutarKurus: "Tutar", tedarikci: "Tedarikçi", tedarikciId: "Tedarikçi", grup: "Grup", altGrup: "Alt grup", anaGrup: "Ana grup", tarih: "Tarih", vade: "Vade", belgeNo: "Belge no", fisNo: "Fiş no",
   aciklama: "Açıklama", donem: "Dönem", durum: "Durum", daire: "Daire", m2: "m²", arsaPayi: "Arsa payı", arsaPayiPayda: "Arsa payı paydası", kisiSayisi: "Kişi sayısı", ad: "Ad", telefon: "Telefon",
-  eposta: "E-posta", girisEposta: "Giriş e-postası", rol: "Rol", roller: "Roller", aktif: "Aktif", izin: "İzin", islem: "İşlem", kalem: "Kalem", yontem: "Yöntem", kaynak: "Kaynak",
+  eposta: "E-posta", adres: "Adres", girisEposta: "Giriş e-postası", rol: "Rol", roller: "Roller", aktif: "Aktif", izin: "İzin", islem: "İşlem", kalem: "Kalem", yontem: "Yöntem", kaynak: "Kaynak",
   tersFisNo: "Ters fiş no", gerekce: "Gerekçe", tahakkukSayisi: "Tahakkuk sayısı", giderFisNo: "Gider fiş no", dagitimFisNo: "Dağıtım fiş no", daireSayisi: "Daire sayısı", anahtar: "Dağıtım anahtarı",
   baslangic: "Başlangıç", bitis: "Bitiş", sonOdeme: "Son ödeme", belgeTarihi: "Belge tarihi", kalan: "Kalan", odenenKurus: "Ödenen", kalanKurus: "Kalan", kilitTarihi: "Kilit tarihi",
   talepEden: "Talep eden", onaylayan: "Onaylayan", neden: "Neden", giderId: "Gider", kasaHesapId: "Kasa hesabı", tur: "Tür", belge: "Belge",
@@ -125,24 +129,36 @@ export function aktarimOzetMetni(sonrakiJson: string | null): string | null {
   return parcalar.length ? parcalar.join("; ") : null;
 }
 
-async function kayitEtiketleri(siteId: string, satirlar: { tablo: string; kayitId: string }[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
+const makbuzNoMetni = (yil: number, no: number) => `${yil}-${String(no).padStart(6, "0")}`;
+
+/** Kayıt etiketi + uygulama içi bağlantı (bulunamayan/silinmiş kayıt için bağlantı yok). */
+async function kayitEtiketleri(siteId: string, satirlar: { tablo: string; kayitId: string }[]): Promise<{ etiket: Map<string, string>; baglanti: Map<string, string> }> {
+  const out = new Map<string, string>(), bag = new Map<string, string>();
   const ids = (t: string) => [...new Set(satirlar.filter((s) => s.tablo === t).map((s) => s.kayitId))];
   const anahtar = (t: string, id: string) => `${t}:${id}`;
   const daireKod = (d: { no: string; blok: { ad: string } }) => `${d.blok.ad.replace(/ Blok$/i, "")}-${d.no}`;
   const giderId = ids("Gider");
-  if (giderId.length) for (const g of await db.gider.findMany({ where: { siteId, id: { in: giderId } } })) out.set(anahtar("Gider", g.id), `Gider ${g.tedarikci}${g.belgeNo ? ` ${g.belgeNo}` : ""} ${paraBicim(g.tutarKurus)}`);
+  if (giderId.length) for (const g of await db.gider.findMany({ where: { siteId, id: { in: giderId } } })) { out.set(anahtar("Gider", g.id), `Gider ${g.tedarikci}${g.belgeNo ? ` ${g.belgeNo}` : ""} ${paraBicim(g.tutarKurus)}`); bag.set(anahtar("Gider", g.id), `/giderler?id=${g.id}`); }
+  const gOdemeId = ids("GiderOdeme");
+  if (gOdemeId.length) for (const o of await db.giderOdeme.findMany({ where: { siteId, id: { in: gOdemeId } }, select: { id: true, giderId: true } })) bag.set(anahtar("GiderOdeme", o.id), `/giderler?id=${o.giderId}`);
   const odemeId = ids("Odeme");
+  const makbuzId = ids("Makbuz");
+  if (odemeId.length || makbuzId.length) {
+    const mk = await db.makbuz.findMany({ where: { siteId, OR: [{ odemeId: { in: odemeId } }, { id: { in: makbuzId } }] }, select: { id: true, odemeId: true, yil: true, no: true } });
+    for (const m of mk) { const l = `/makbuz/${makbuzNoMetni(m.yil, m.no)}`; bag.set(anahtar("Odeme", m.odemeId), l); bag.set(anahtar("Makbuz", m.id), l); }
+  }
   if (odemeId.length) for (const o of await db.odeme.findMany({ where: { siteId, id: { in: odemeId } }, include: { daire: { include: { blok: true } } } })) out.set(anahtar("Odeme", o.id), `Ödeme ${daireKod(o.daire)} ${paraBicim(o.tutarKurus)}`);
   const tahId = ids("Tahakkuk");
-  if (tahId.length) for (const t of await db.tahakkuk.findMany({ where: { siteId, id: { in: tahId } }, include: { daire: { include: { blok: true } }, kalem: true } })) out.set(anahtar("Tahakkuk", t.id), `Tahakkuk ${daireKod(t.daire)} ${t.kalem.kod} ${t.donem} ${paraBicim(t.tutarKurus)}`);
+  if (tahId.length) for (const t of await db.tahakkuk.findMany({ where: { siteId, id: { in: tahId } }, include: { daire: { include: { blok: true } }, kalem: true } })) { out.set(anahtar("Tahakkuk", t.id), `Tahakkuk ${daireKod(t.daire)} ${t.kalem.kod} ${t.donem} ${paraBicim(t.tutarKurus)}`); bag.set(anahtar("Tahakkuk", t.id), `/bakiye/${daireKod(t.daire)}`); }
   const daireId = ids("Daire");
-  if (daireId.length) for (const d of await db.daire.findMany({ where: { siteId, id: { in: daireId } }, include: { blok: true } })) out.set(anahtar("Daire", d.id), `Daire ${daireKod(d)}`);
+  if (daireId.length) for (const d of await db.daire.findMany({ where: { siteId, id: { in: daireId } }, include: { blok: true } })) { out.set(anahtar("Daire", d.id), `Daire ${daireKod(d)}`); bag.set(anahtar("Daire", d.id), `/daireler?daire=${daireKod(d)}`); }
+  const dkId = ids("DaireKisi");
+  if (dkId.length) for (const x of await db.daireKisi.findMany({ where: { siteId, id: { in: dkId } }, include: { daire: { include: { blok: true } } } })) bag.set(anahtar("DaireKisi", x.id), `/daireler?daire=${daireKod(x.daire)}`);
   const kisiId = ids("Kisi");
-  if (kisiId.length) for (const k of await db.kisi.findMany({ where: { siteId, id: { in: kisiId } } })) out.set(anahtar("Kisi", k.id), `Kişi ${k.ad}`);
+  if (kisiId.length) for (const k of await db.kisi.findMany({ where: { siteId, id: { in: kisiId } } })) { out.set(anahtar("Kisi", k.id), `Kişi ${k.ad}`); bag.set(anahtar("Kisi", k.id), `/daireler?kisi=${k.id}`); }
   const kulId = ids("Kullanici");
   if (kulId.length) for (const k of await db.kullanici.findMany({ where: { id: { in: kulId }, roller: { some: { siteId } } } })) out.set(anahtar("Kullanici", k.id), `Kullanıcı ${k.ad}`);
-  return out;
+  return { etiket: out, baglanti: bag };
 }
 
 function nerede(siteId: string, f: HareketFiltre) {
@@ -177,7 +193,7 @@ async function oku(y: Yetki, f: HareketFiltre, atla: number, al: number): Promis
   ]);
   const kulIds = [...new Set(ham.map((h) => h.kullaniciId).filter((x): x is string => !!x))];
   const kulAd = new Map((kulIds.length ? await db.kullanici.findMany({ where: { id: { in: kulIds } }, select: { id: true, ad: true } }) : []).map((k) => [k.id, k.ad]));
-  const etiket = await kayitEtiketleri(siteId, ham);
+  const { etiket, baglanti } = await kayitEtiketleri(siteId, ham);
   const satirlar = ham.map((h): HareketSatiri => {
     const ad = h.kullaniciId ? kulAd.get(h.kullaniciId) : null;
     const ham1 = ad ?? h.kullanici ?? "Sistem";
@@ -189,6 +205,7 @@ async function oku(y: Yetki, f: HareketFiltre, atla: number, al: number): Promis
       kullaniciAd: ham1,
       islem: h.islem, islemEtiket: ISLEM_ETIKET[h.islem] ?? h.islem.toLocaleLowerCase("tr").replace(/_/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("tr")),
       kayitEtiket: aktarim ? `Excel aktarımı${aktarimDosya ? ` (${aktarimDosya})` : ""}: ${aktarim}` : etiket.get(`${h.tablo}:${h.kayitId}`) ?? `${tabloAd} ${kisaId(h.kayitId)}`,
+      ...(baglanti.get(`${h.tablo}:${h.kayitId}`) ? { baglanti: baglanti.get(`${h.tablo}:${h.kayitId}`)! } : {}),
       neden: h.neden,
       degisiklikler: aktarim ? [{ alan: "Sonuç", onceki: "—", sonraki: aktarim }, ...(aktarimDosya ? [{ alan: "Dosya", onceki: "—", sonraki: aktarimDosya }] : [])] : farkHesapla(h.onceki, h.sonraki),
     };
@@ -207,8 +224,21 @@ export async function kullaniciHareketleri(filtre: HareketFiltre = {}): Promise<
   const kulIds = kg.map((x) => x.kullaniciId).filter((x): x is string => !!x);
   const kul = kulIds.length ? await db.kullanici.findMany({ where: { id: { in: kulIds } }, select: { id: true, ad: true } }) : [];
   const tg = await db.denetimIzi.groupBy({ by: ["tablo"], where: { siteId, ...(y.kapsam === "KENDI" ? { kullaniciId: y.kendiId } : {}) } });
+  const where = nerede(siteId, y.kapsam === "KENDI" ? { ...filtre, kullaniciId: y.kendiId! } : filtre);
+  const [gk, gi] = await Promise.all([
+    db.denetimIzi.groupBy({ by: ["kullaniciId", "kullanici"], where, _count: { _all: true } }),
+    db.denetimIzi.groupBy({ by: ["islem"], where, _count: { _all: true } }),
+  ]);
+  const kulAdlari = new Map(kul.map((k) => [k.id, k.ad]));
+  const kb = new Map<string, number>();
+  for (const g of gk) { const ad = (g.kullaniciId ? kulAdlari.get(g.kullaniciId) : null) ?? g.kullanici ?? "Sistem"; kb.set(ad, (kb.get(ad) ?? 0) + g._count._all); }
+  const ozet: HareketOzet = {
+    toplam,
+    kullaniciBasi: [...kb].map(([ad, sayi]) => ({ ad, sayi })).sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, "tr")),
+    islemBasi: gi.map((g) => ({ etiket: ISLEM_ETIKET[g.islem] ?? g.islem.toLocaleLowerCase("tr").replace(/_/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("tr")), sayi: g._count._all })).sort((a, b) => b.sayi - a.sayi || a.etiket.localeCompare(b.etiket, "tr")),
+  };
   return {
-    kapsam: y.kapsam, satirlar, toplam,
+    kapsam: y.kapsam, satirlar, toplam, ozet,
     kullanicilar: kul.map((k) => ({ id: k.id, ad: k.ad })).sort((a, b) => a.ad.localeCompare(b.ad, "tr")),
     tablolar: tg.map((t) => ({ kod: t.tablo, etiket: TABLO_ETIKET[t.tablo] ?? t.tablo })).sort((a, b) => a.etiket.localeCompare(b.etiket, "tr")),
   };

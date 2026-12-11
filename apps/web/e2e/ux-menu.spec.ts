@@ -14,8 +14,9 @@ test("menü 8 başlık; rozetler kilit demo rakamlarını gösterir; AI/İletiş
 
   await expect(page.getByTestId("rozet-gecikmisDaire")).toHaveText("16");
   await expect(page.getByTestId("rozet-gecikmisDaire")).toHaveAttribute("title", "16 gecikmiş daire");
-  await expect(page.getByTestId("rozet-bankaBekleyen")).toHaveText("200");
-  await expect(page.getByTestId("rozet-bankaBekleyen")).toHaveAttribute("title", /banka hareketi/);
+  // MN-1v: grup rozeti "eylem gerektiren" iştir (onay bekleyen ödeme bildirimi); eşleşmeyi bekleyen banka satırı artık menü rozeti değil.
+  await expect(page.getByTestId("rozet-tahsilatEylem")).toHaveText("3");
+  await expect(page.getByTestId("rozet-tahsilatEylem")).toHaveAttribute("title", /ödeme bildirimi/);
 
   await ekranKaydet(page, { path: "../../demo-ekran/ux/menu-8-baslik-rozet.png" });
 

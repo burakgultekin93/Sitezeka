@@ -260,6 +260,12 @@ async function main() {
   console.log(md);
   if (!process.env.KONTROL_OZET_YAZMA) writeFileSync(resolve(__dirname, "../demo-dosyalar/demo-veri/borc-ozeti.md"), md); // testler (geçici DB) KONTROL_OZET_YAZMA=1 ile depo dosyasını ezmez
   if (borclular.length < 4) hata = true;
+  {
+    // K-J (KK-1b): Kisi.adres — demo seed'de en az 1 sahte adres var; hiçbiri 300 karakteri aşmaz.
+    const adresli = (await prisma.kisi.findMany({ where: { siteId, adres: { not: null } }, select: { adres: true } })).map((k) => k.adres!);
+    const ok = adresli.length >= 1 && adresli.every((x) => x.length > 0 && x.length <= 300);
+    console.log(`${ok ? "OK  " : "HATA"} K-J kişi adresi (${adresli.length} adresli kişi, ≤300 karakter)`); if (!ok) hata = true;
+  }
   console.log(hata ? "KONTROL BAŞARISIZ" : "KONTROL TAMAM");
   process.exitCode = hata ? 1 : 0;
 }

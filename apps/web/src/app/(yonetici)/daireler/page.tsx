@@ -20,7 +20,7 @@ import { aramaEslesir } from "@/lib/arama-normal";
 
 export const dynamic = "force-dynamic";
 
-type SP = { blok?: string; yas?: string; durum?: string; sekme?: string; bakiye?: string; q?: string; sayfa?: string; adet?: string; daire?: string };
+type SP = { blok?: string; yas?: string; durum?: string; sekme?: string; bakiye?: string; q?: string; sayfa?: string; adet?: string; daire?: string; kisi?: string };
 
 export default async function DairelerSayfasi({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -69,13 +69,16 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
     const d = ozet.get(s.dbId);
     const hisseVar = s.arsaPayi > 0;
     return {
-      satir: s, icrada: icrada.has(s.id),
+      satir: s, icrada: icrada.has(s.id), malikKimlikleri: d?.malikListesi.map((m) => m.kisiId),
       duzenle: duzenleyebilir && d ? { daireId: d.dbId, kod: d.id, m2: d.m2, arsaPayi: hisseVar ? d.arsaPayi : null, arsaPayiPayda: hisseVar ? d.arsaPayiPayda : null, malikler: d.malikler, kiraci: d.kiraci, kiraciBaslangic: d.kiraciBaslangic, malikBaslangic: d.malikBaslangic, malikListesi: d.malikListesi, bugun: BUGUN } : undefined,
     };
   });
 
   const kartKod = sp.daire && tumDaireler.some((d) => d.id === kodNorm(sp.daire!)) ? kodNorm(sp.daire) : null;
   const kartSatir = kartKod ? ((await daireListesiGetir({ ids: [kartKod] }, { kisiGorur })).satirlar[0] ?? null) : null;
+  const kd = kartKod ? tumDaireler.find((d) => d.id === kartKod) : undefined;
+  const kartDuzenle = duzenleyebilir && kd ? { daireId: kd.dbId, kod: kd.id, m2: kd.m2, arsaPayi: kd.arsaPayi > 0 ? kd.arsaPayi : null, arsaPayiPayda: kd.arsaPayi > 0 ? kd.arsaPayiPayda : null, malikler: kd.malikler, kiraci: kd.kiraci, kiraciBaslangic: kd.kiraciBaslangic, malikBaslangic: kd.malikBaslangic, malikListesi: kd.malikListesi, bugun: BUGUN } : undefined;
+  const kisiId = sp.kisi && /^[\w-]{1,64}$/.test(sp.kisi) ? sp.kisi : null;
   const kasalar = (await kasaHesaplari()).hesaplar.filter((k) => k.aktif).map((k) => ({ id: k.id, ad: k.ad, tur: k.tur }));
 
   const toplamM2 = tumDaireler.reduce((t, d) => t + d.m2, 0);
@@ -120,7 +123,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
       <DaireListe
         satirlar={satirlar} eski={eskiSayfa} sekmeler={sekmeler} aktifSekme={sekme ?? "TUMU"} bakiye={sp.bakiye ?? ""} arama={ld.q}
         ozetler={ozetler} filtredeAdet={eskiKisiler ? eskiKisiler.length : filtreli.length} kasalar={kasalar} bugun={BUGUN}
-        kartKod={kartKod} kartSatir={kartSatir} onizleme={onizleme} bos={tumDaireler.length === 0} birim={{ tekil: b.tekil, kucukTekil: b.kucukTekil }}
+        kartKod={kartKod} kartSatir={kartSatir} kartDuzenle={kartDuzenle} kisiId={kisiId} onizleme={onizleme} bos={tumDaireler.length === 0} birim={{ tekil: b.tekil, kucukTekil: b.kucukTekil }}
         legacyBanner={legacy}
       />
       {tumDaireler.length > 0 && (

@@ -104,7 +104,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
           <LinkButton href={`/ileri-tarihli?daire=${encodeURIComponent(d.id)}`} variant="outline" data-testid="odeme-plani-link">Ödeme planı</LinkButton>
         </div>
       </SayfaBasligi>
-      <BakiyeGorunum kartlar={kartlar} satirlar={satirlar} toplamKurus={s.borcBakiyesiKurus} alacakKurus={s.alacakBakiyesiKurus} />
+      <BakiyeGorunum kartlar={kartlar} satirlar={satirlar} toplamKurus={s.borcBakiyesiKurus} alacakKurus={s.alacakBakiyesiKurus} vadesiGelmisKurus={s.vadesiGelmisKurus} yaklasanKurus={s.yaklasanKurus} />
 
       <Card className="mt-6 overflow-hidden">
         <CardHeader>

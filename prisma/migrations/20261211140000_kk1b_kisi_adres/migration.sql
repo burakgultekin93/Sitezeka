@@ -1,0 +1,1 @@
+ALTER TABLE "Kisi" ADD COLUMN "adres" TEXT;

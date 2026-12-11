@@ -2,6 +2,7 @@
 // ACIK_KAYIT=true gerekir (sunucu ve test ortamı): ACIK_KAYIT=true pnpm test:e2e:izole b3-b5
 import { expect, test } from "./yardimci/test";
 import { e2eSiteleriniSil } from "./yardimci/site-sil";
+import { kurulumV2Doldur } from "./yardimci/kurulum";
 
 test.skip(process.env.ACIK_KAYIT !== "true", "ACIK_KAYIT=true ile koşar");
 test.afterAll(async () => { await e2eSiteleriniSil(); });
@@ -9,18 +10,10 @@ test.afterAll(async () => { await e2eSiteleriniSil(); });
 const AD = `E2E-B3 Sitesi ${Date.now()}`;
 const EK_AD = `E2E-B3 Ek Site ${Date.now()}`;
 
+// KR-2: kurulum v2 (tek tablo): 1 bina, 4 daire, sabit 1.000,00; bitince "Siteniz hazır", sonra panel.
 async function sihirbaz(page: import("@playwright/test").Page, ad: string) {
-  await page.getByLabel("Site adı").fill(ad);
-  await page.getByLabel("İl", { exact: true }).fill("Ankara");
-  await page.getByRole("button", { name: /Devam/ }).click();
-  await page.getByLabel("Kaç blok var?").fill("1");
-  await page.getByLabel("Kat sayısı").fill("2");
-  await page.getByLabel("Kat başına daire").fill("2");
-  await page.getByRole("button", { name: /Devam/ }).click();
-  await page.getByLabel(/Aylık aidat/).fill("1.000,00");
-  await page.getByRole("button", { name: /Devam/ }).click();
-  await expect(page.getByTestId("ozet")).toContainText("Toplam 4 daire");
-  await page.getByTestId("olustur").click();
+  await kurulumV2Doldur(page, { ad, bloklar: [4], aidat: "1.000,00" });
+  await page.goto("/panel");
 }
 
 test("kayıt -> /kurulum (sitesiz) -> panel; ek site ödeme bekler", async ({ page, context }) => {

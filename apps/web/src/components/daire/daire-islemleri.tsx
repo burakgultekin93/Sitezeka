@@ -1,10 +1,18 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Eye, FileText, Receipt, Wallet } from "lucide-react";
+import { ChevronLeft, Eye, Receipt, Wallet } from "lucide-react";
+import { BosDurum } from "@/components/ortak/bos-durum";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs } from "@/components/ui/tabs";
-import { YanPanel } from "@/components/ortak/yan-panel";
+import { PanelAltCubuk, PanelSekmeleri, YanPanel } from "@/components/ortak/yan-panel";
+import { KisiKartiGovde, kisiBasligi, useKisiKarti } from "@/components/kisi/kisi-karti";
+import { KisiAdiDugmesi } from "@/components/kisi/kisi-ortak";
+import { KisilerSekmesi } from "@/components/daire/daire-kisiler";
+import { BildirimSekmesi } from "@/components/daire/daire-bildirim";
+import type { DaireDuzenleVeri } from "@/components/daire/daire-duzenle";
+import { daireKisiGecmisi } from "@/lib/veri/kisi-karti-actions";
 import { Tutar } from "@/components/tutar";
 import { BorcDokumu } from "@/components/hesap/borc-dokumu";
 import { HesapOzetiGorunum } from "@/components/hesap/hesap-ozeti-gorunum";
@@ -41,7 +49,7 @@ export function DaireTahsilatBolumu({ satir, baglam }: { satir: DaireListeSatiri
       <section aria-label="Son makbuzlar" data-testid="daire-makbuzlari">
         <h3 className="mb-2 text-sm font-semibold">Bu bölümün son makbuzları</h3>
         {makbuzlar === null ? <div className="h-16 animate-pulse rounded-lg bg-muted" aria-busy="true" /> : makbuzlar.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">Bu daire için henüz makbuz kesilmedi.</p>
+          <BosDurum kucuk ikon={Receipt} baslik="Bu daire için henüz makbuz kesilmedi" aciklama="Tahsilat işlediğinizde makbuz burada listelenir." />
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border bg-card">
             {makbuzlar.slice(0, 6).map((m) => (
@@ -55,6 +63,17 @@ export function DaireTahsilatBolumu({ satir, baglam }: { satir: DaireListeSatiri
       </section>
     </div>
   );
+}
+
+/** Bu dairenin aktif malik/kiracıları (kimlikle). Yüklenene dek null. */
+function useAktifKisiler(kod: string, anahtar: number) {
+  const [l, setL] = React.useState<{ kisiId: string; ad: string; rol: "MALIK" | "KIRACI" }[] | null>(null);
+  React.useEffect(() => {
+    let iptal = false;
+    daireKisiGecmisi(kod).then((r) => { if (!iptal) setL(r.ok ? r.gecmis.kayitlar.filter((k) => k.aktif).map((k) => ({ kisiId: k.kisiId, ad: k.ad, rol: k.rol })) : null); }).catch(() => { if (!iptal) setL(null); });
+    return () => { iptal = true; };
+  }, [kod, anahtar]);
+  return l;
 }
 
 const EYLEM_BASLIK: Record<DaireEylem, string> = { tahsilat: "Tahsilat işle", borc: "Borç dökümü", cari: "Cari hesap" };
@@ -73,36 +92,63 @@ export function DaireEylemPaneli({ satir, eylem, kapat, baglam }: { satir: Daire
   );
 }
 
-type KartSekme = "ozet" | "cari" | "tahsilat" | "borc";
-const SEKMELER = [{ value: "ozet", label: "Özet" }, { value: "cari", label: "Cari hesap" }, { value: "tahsilat", label: "Tahsilat" }, { value: "borc", label: "Borç dökümü" }];
+type KartSekme = "ozet" | "kisiler" | "cari" | "tahsilat" | "borc" | "bildirim";
+const SEKMELER = [{ value: "ozet", label: "Özet" }, { value: "kisiler", label: "Kişiler" }, { value: "cari", label: "Cari hesap" }, { value: "tahsilat", label: "Tahsilat" }, { value: "borc", label: "Borç dökümü" }, { value: "bildirim", label: "Bildirim" }];
 
-/** Daire kartı (tur 1): üstte güncel durum, altta Özet / Cari hesap / Tahsilat / Borç dökümü. ?daire=A-3 ile derin bağlantı. */
-export function DaireKarti({ satir, kod, kapat, baglam, onizleme }: { satir: DaireListeSatiri | null; kod: string | null; kapat: () => void; baglam: DaireBaglam; onizleme: boolean }) {
+export interface KartKisiBaglantisi {
+  /** Kişi kartını aç. `karttan`: daire kartının içinden açılıyorsa true (daire korunur, "← Daire" geri bağlantısı görünür). */
+  kisiAc: (kisiId: string, karttan: boolean) => void;
+  /** Kişi kartından bir daireye geç (kişi kapanır, daire kartı açılır). */
+  daireAc: (kod: string) => void;
+  /** Kişi kartından daire kartına geri (yalnız `kod` varken). */
+  geriDaire: () => void;
+}
+
+/**
+ * Daire kartı (tur 1) ve kişi kartı AYNI panelde: sticky başlık + sticky sekmeler + tek kaydırma alanı + alt eylem çubuğu.
+ * Daire: Özet / Kişiler / Cari hesap / Tahsilat / Borç dökümü / Bildirim. Kişi (kisiId varsa): Özet / Daireler / Cari / Tahsilat / Geçmiş.
+ * ?daire=A-3 ve ?kisi=<id> ile derin bağlantı. Pencere üstüne pencere açılmaz.
+ */
+export function DaireKarti({ satir, kod, kapat, baglam, onizleme, duzenle, kisiId, baglanti }: { satir: DaireListeSatiri | null; kod: string | null; kapat: () => void; baglam: DaireBaglam; onizleme: boolean; duzenle?: DaireDuzenleVeri; kisiId: string | null; baglanti: KartKisiBaglantisi }) {
   const [sekme, setSekme] = React.useState<KartSekme>("ozet");
+  const [yenileme, setYenileme] = React.useState(0);
   React.useEffect(() => { setSekme("ozet"); }, [kod]);
-  const bulunamadi = !!kod && !satir;
+  const kisiDurum = useKisiKarti(kisiId, yenileme);
+  const bulunamadi = !!kod && !satir && !kisiId;
+  const b = kisiBasligi(kisiDurum?.kart);
+  const kisiModu = !!kisiId;
   return (
-    <YanPanel acik={!!kod} kapat={kapat} testid="daire-karti" baslik={kod ? `${kod} · ${satir ? satir.malikler.join(", ") || "Malik girilmedi" : ""}` : ""} altBaslik={satir?.kiraci ? `Kiracı: ${satir.kiraci}` : satir ? "Kiracı yok" : undefined}>
-      {bulunamadi && <p role="alert" className="rounded-lg bg-warning-soft px-3 py-3 text-sm text-warning-text">“{kod}” kodlu bir bağımsız bölüm bulunamadı. Adres bağlantısını kontrol edin.</p>}
-      {satir && (
+    <YanPanel acik={!!kod || kisiModu} kapat={kapat} testid={kisiModu ? "kisi-karti" : "daire-karti"}
+      baslik={kisiModu ? b.baslik : kod ? <>{`${kod} · ${satir ? satir.malikler.join(", ") || "Malik girilmedi" : ""}`}{satir && <DurumHapi satir={satir} />}</> : ""}
+      altBaslik={kisiModu ? b.alt : satir?.kiraci ? `Kiracı: ${satir.kiraci}` : satir ? "Kiracı yok" : undefined}>
+      {kisiModu && (
+        <div className="grid gap-4">
+          {kod && <button type="button" onClick={baglanti.geriDaire} data-testid="kisi-geri-daire" className="-ml-2 inline-flex h-11 w-fit items-center gap-1 rounded-lg px-2 text-sm font-medium text-primary hover:bg-primary-soft"><ChevronLeft className="size-4" aria-hidden /> Daire {kod}</button>}
+          <KisiKartiGovde durum={kisiDurum} kasalar={baglam.kasalar} bugun={baglam.bugun} daireAc={baglanti.daireAc} yenile={() => setYenileme((n) => n + 1)} tumunuYenile={baglam.yenile} />
+        </div>
+      )}
+      {!kisiModu && bulunamadi && <p role="alert" className="rounded-lg bg-warning-soft px-3 py-3 text-sm text-warning-text">“{kod}” kodlu bir bağımsız bölüm bulunamadı. Adres bağlantısını kontrol edin.</p>}
+      {!kisiModu && satir && (
         <div className="grid gap-5">
-          <section aria-label="Güncel durum" className="grid grid-cols-3 gap-2 max-sm:grid-cols-1 sm:gap-3">
-            <Buyuk ad="Güncel borç" yardim="Vadesi gelmiş, gecikme bedeli dahil" kurus={satir.borcKurus} tur="borc" testid="kart-borc" />
+          <PanelSekmeleri><Tabs label="Daire kartı bölümleri" items={SEKMELER} value={sekme} onChange={(v) => setSekme(v as KartSekme)} /></PanelSekmeleri>
+          <section aria-label="Güncel durum" data-testid="bakiye-bandi" className="grid gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:grid-cols-[1.4fr_1fr_1fr] sm:items-end">
+            <Buyuk ana ad="Güncel borç" yardim="Vadesi gelmiş, gecikme bedeli dahil" kurus={satir.borcKurus} tur="borc" testid="kart-borc" />
             <Buyuk ad="Yaklaşan" yardim="Vadesi henüz gelmedi" kurus={satir.yaklasanKurus} tur="notr" testid="kart-yaklasan" />
             <Buyuk ad="Alacak" yardim="Fazla ödeme / avans" kurus={satir.alacakKurus} tur="alacak" testid="kart-alacak" />
           </section>
-          <div className="flex flex-wrap gap-2">
-            <HizliDugme onClick={() => setSekme("tahsilat")} ikon={<Wallet aria-hidden />} birincil testid="kart-hizli-tahsilat">Tahsilat işle</HizliDugme>
-            <HizliDugme onClick={() => setSekme("borc")} ikon={<Receipt aria-hidden />}>Borç dökümü</HizliDugme>
-            <HizliDugme onClick={() => setSekme("cari")} ikon={<FileText aria-hidden />}>Cari hesap</HizliDugme>
-            {onizleme && <a href={`/sakin/${encodeURIComponent(satir.id)}?onizleme=1`} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted"><Eye className="size-4" aria-hidden /> Sakin gözüyle</a>}
-          </div>
-          <div className="-mx-1 overflow-x-auto px-1"><Tabs label="Daire kartı bölümleri" items={SEKMELER} value={sekme} onChange={(v) => setSekme(v as KartSekme)} /></div>
+          {(sekme === "ozet" || sekme === "cari") && (
+            <PanelAltCubuk>
+              {onizleme && <a href={`/sakin/${encodeURIComponent(satir.id)}?onizleme=1`} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted sm:mr-auto"><Eye className="size-4" aria-hidden /> Sakin gözüyle</a>}
+              <Button onClick={() => setSekme("tahsilat")} data-testid="kart-hizli-tahsilat"><Wallet aria-hidden /> Tahsilat işle</Button>
+            </PanelAltCubuk>
+          )}
           <div role="tabpanel" aria-labelledby={`tab-${sekme}`} data-testid={`kart-sekme-${sekme}`}>
-            {sekme === "ozet" && <KartOzeti satir={satir} baglam={baglam} />}
+            {sekme === "ozet" && <KartOzeti satir={satir} baglam={baglam} kisiAc={(id) => baglanti.kisiAc(id, true)} />}
+            {sekme === "kisiler" && <KisilerSekmesi daireKod={satir.id} duzenle={duzenle} bugun={baglam.bugun} kisiAc={(id) => baglanti.kisiAc(id, true)} yenile={baglam.yenile} />}
             {sekme === "cari" && <HesapOzetiGorunum tur="daire" kimlik={satir.id} bugun={baglam.bugun} />}
             {sekme === "tahsilat" && <DaireTahsilatBolumu satir={satir} baglam={baglam} />}
             {sekme === "borc" && <BorcDokumu daireKod={satir.id} yenile={satir.borcKurus} tahsilatIsle={() => setSekme("tahsilat")} />}
+            {sekme === "bildirim" && <BildirimSekmesi daireKod={satir.id} />}
           </div>
         </div>
       )}
@@ -110,7 +156,8 @@ export function DaireKarti({ satir, kod, kapat, baglam, onizleme }: { satir: Dai
   );
 }
 
-function KartOzeti({ satir, baglam }: { satir: DaireListeSatiri; baglam: DaireBaglam }) {
+function KartOzeti({ satir, baglam, kisiAc }: { satir: DaireListeSatiri; baglam: DaireBaglam; kisiAc: (kisiId: string) => void }) {
+  const aktifKisiler = useAktifKisiler(satir.id, satir.borcKurus);
   const makbuzlar = useDaireMakbuzlari(satir.id, satir.borcKurus);
   const [acikSayisi, setAcikSayisi] = React.useState<number | null>(null);
   React.useEffect(() => {
@@ -124,9 +171,9 @@ function KartOzeti({ satir, baglam }: { satir: DaireListeSatiri; baglam: DaireBa
     <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 last:border-0"><dt className="text-sm text-muted-foreground">{ad}</dt><dd className="text-right text-sm font-medium" data-testid={testid}>{children}</dd></div>
   );
   return (
-    <dl className="rounded-[var(--radius-card)] border border-border bg-card px-4" data-testid="kart-ozet" data-bugun={baglam.bugun}>
-      <Satir ad="Malik">{satir.malikler.length ? satir.malikler.join(", ") : "—"}</Satir>
-      <Satir ad="Kiracı">{satir.kiraci ?? "—"}</Satir>
+    <dl className="grid gap-x-8 rounded-[var(--radius-card)] border border-border bg-card px-4 sm:grid-cols-2" data-testid="kart-ozet" data-bugun={baglam.bugun}>
+      <Satir ad="Malik" testid="kart-malik">{aktifKisiler?.filter((k) => k.rol === "MALIK").length ? <span className="inline-flex flex-wrap justify-end gap-x-3">{aktifKisiler.filter((k) => k.rol === "MALIK").map((k) => <KisiAdiDugmesi key={k.kisiId} ad={k.ad} onClick={() => kisiAc(k.kisiId)} testid="kart-kisi-ad" />)}</span> : satir.malikler.length ? satir.malikler.join(", ") : "—"}</Satir>
+      <Satir ad="Kiracı" testid="kart-kiraci">{aktifKisiler?.find((k) => k.rol === "KIRACI") ? <KisiAdiDugmesi ad={aktifKisiler.find((k) => k.rol === "KIRACI")!.ad} onClick={() => kisiAc(aktifKisiler.find((k) => k.rol === "KIRACI")!.kisiId)} testid="kart-kisi-ad" /> : satir.kiraci ?? "—"}</Satir>
       <Satir ad="Bölüm türü">{bolumTuruAdi(satir.tur)}</Satir>
       <Satir ad="Alan (m²)"><span className="tabular-nums">{satir.m2.toLocaleString("tr-TR")}</span></Satir>
       <Satir ad="Arsa payı (hisse)"><span className="tabular-nums">{hisse}</span></Satir>
@@ -136,16 +183,19 @@ function KartOzeti({ satir, baglam }: { satir: DaireListeSatiri; baglam: DaireBa
   );
 }
 
-function Buyuk({ ad, yardim, kurus, tur, testid }: { ad: string; yardim: string; kurus: number; tur: "borc" | "alacak" | "notr"; testid: string }) {
+function Buyuk({ ad, yardim, kurus, tur, testid, ana }: { ad: string; yardim: string; kurus: number; tur: "borc" | "alacak" | "notr"; testid: string; ana?: boolean }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-border bg-card px-4 py-3" title={yardim}>
+    <div title={yardim} className={ana ? "sm:border-r sm:border-border sm:pr-4" : undefined}>
       <p className="text-xs font-medium text-muted-foreground">{ad}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight" data-testid={testid} data-kurus={kurus}><Tutar kurus={kurus} tur={tur} className="font-semibold" /></p>
+      <p className={ana ? "mt-0.5 text-3xl font-semibold tracking-tight" : "mt-0.5 text-lg font-semibold tracking-tight"} data-testid={testid} data-kurus={kurus}><Tutar kurus={kurus} tur={tur} className="font-semibold" /></p>
       <p className="mt-0.5 text-xs text-muted-foreground">{yardim}</p>
     </div>
   );
 }
 
-function HizliDugme({ children, onClick, ikon, birincil, testid }: { children: React.ReactNode; onClick: () => void; ikon: React.ReactNode; birincil?: boolean; testid?: string }) {
-  return <button type="button" onClick={onClick} data-testid={testid} className={`inline-flex h-11 items-center gap-2 rounded-lg px-4 text-sm font-medium [&_svg]:size-4 ${birincil ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border border-border bg-card hover:bg-muted"}`}>{ikon}{children}</button>;
+/** Başlıktaki durum hapı: Borçlu (koyu turuncu, agresif değil) / Alacaklı / Güncel. */
+function DurumHapi({ satir }: { satir: DaireListeSatiri }) {
+  const tone = satir.borcKurus > 0 ? "warning" : satir.alacakKurus > 0 ? "success" : "neutral";
+  const ad = satir.borcKurus > 0 ? "Borçlu" : satir.alacakKurus > 0 ? "Alacaklı" : "Borcu yok";
+  return <Badge tone={tone} className="ml-2 align-middle" data-testid="kart-durum-hapi">{ad}</Badge>;
 }

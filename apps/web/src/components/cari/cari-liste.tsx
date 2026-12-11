@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
 import { ListeFiltreCubugu, type Sekme } from "@/components/liste-ekran/liste-filtre-cubugu";
 import type { SeritOzeti } from "@/components/ortak/ust-serit";
+import { cariKisiKimligi } from "@/lib/kisi-baglanti-actions";
 import type { CariListeSatiri } from "@/lib/veri/liste-filtre";
 
 const TUR_AD: Record<CariListeSatiri["tur"], string> = { MALIK: "Malik", KIRACI: "Kiracı", TEDARIKCI: "Tedarikçi", PERSONEL: "Personel" };
@@ -20,6 +21,13 @@ export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetl
   satirlar: CariListeSatiri[]; sekmeler: Sekme[]; aktifSekme: string; bakiye: string; arama: string; ozetler: SeritOzeti[]; filtredeAdet: number; bugun: string; birim: string;
 }) {
   const yol = usePathname();
+  const router = useRouter();
+  const sp = useSearchParams();
+  const kisiKartiAc = async (cariId: string) => {
+    const r = await cariKisiKimligi(cariId);
+    if (r.ok && r.kisiId) { const p = new URLSearchParams(sp.toString()); p.set("kisi", r.kisiId); router.push(`${yol}?${p}`, { scroll: false }); }
+    else router.push(`/cari/${cariId}`);
+  };
   const [secili, setSecili] = React.useState<Set<string>>(new Set());
   const anahtar = `${aktifSekme}|${bakiye}|${arama}`;
   React.useEffect(() => { setSecili(new Set()); }, [anahtar]);
@@ -53,7 +61,9 @@ export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetl
                 return (
                   <TR key={c.cariId} data-testid="cari-satir" data-daire={c.daireKod} data-net={c.netKurus} data-bakiye={c.bakiyeKurus} data-secili={secili.has(c.cariId)}>
                     <TD><input type="checkbox" className="size-5" checked={secili.has(c.cariId)} onChange={() => degistir(c.cariId)} aria-label={`${c.ad} hesabını seç`} data-testid="satir-sec" /></TD>
-                    <TD><Link href={`/cari/${c.cariId}`} prefetch={false} className="flex min-h-11 min-w-[8rem] items-center font-medium hover:underline"><span className="line-clamp-2">{c.ad}</span>{!c.aktif && <Badge tone="neutral" className="ml-2">Eski</Badge>}</Link><span className="block text-xs text-muted-foreground sm:hidden">{TUR_AD[c.tur]}{c.daireKod ? ` · ${c.daireKod}` : ""}</span></TD>
+                    <TD>{c.tur === "MALIK" || c.tur === "KIRACI"
+                      ? <button type="button" onClick={() => void kisiKartiAc(c.cariId)} title="Kişi kartını aç" data-testid="cari-kisi-ad" className="flex min-h-11 min-w-[8rem] items-center text-left font-medium text-primary hover:underline"><span className="line-clamp-2">{c.ad}</span>{!c.aktif && <Badge tone="neutral" className="ml-2">Eski</Badge>}</button>
+                      : <Link href={`/cari/${c.cariId}`} prefetch={false} className="flex min-h-11 min-w-[8rem] items-center font-medium hover:underline"><span className="line-clamp-2">{c.ad}</span>{!c.aktif && <Badge tone="neutral" className="ml-2">Eski</Badge>}</Link>}<span className="block text-xs text-muted-foreground sm:hidden">{TUR_AD[c.tur]}{c.daireKod ? ` · ${c.daireKod}` : ""}</span></TD>
                     <TD className="hidden sm:table-cell">{TUR_AD[c.tur]}</TD>
                     <TD className="hidden whitespace-nowrap sm:table-cell">{c.daireKod ?? "—"}</TD>
                     <TD align="right" className="whitespace-nowrap">{odenecekSekmesi ? <Tutar kurus={c.alacakKurus} tur="borc" /> : odenecek ? <span className="text-xs text-muted-foreground">ödenecek </span> : <Tutar kurus={c.borcKurus} tur="borc" />}{odenecek && !odenecekSekmesi && <Tutar kurus={c.alacakKurus} tur="borc" />}</TD>

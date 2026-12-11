@@ -121,6 +121,16 @@ async function main() {
   assert.ok(sf.degisiklikler.some((d) => d.sonraki === "değişti"));
   assert.ok(r.kullanicilar.some((k) => k.id === yon.id) && r.tablolar.some((t) => t.kod === "Gider" && t.etiket === "Gider"));
 
+  // HR-2v: kayıt bağlantısı + özet sayıları
+  assert.equal(duz.baglanti, `/giderler?id=${gider.id}`, "Gider bağlantısı");
+  assert.equal(sf.baglanti, undefined, "bağlantısı olmayan tabloda alan yok");
+  assert.equal(r.ozet.toplam, 4);
+  assert.deepEqual(r.ozet.kullaniciBasi.reduce((t, x) => t + x.sayi, 0), r.toplam, "kullanıcı başı toplamı = toplam");
+  assert.ok(r.ozet.kullaniciBasi.some((k) => k.ad === "Hasan Yönetici") && r.ozet.islemBasi.some((x) => x.etiket === "Düzeltti" && x.sayi === 1));
+  assert.equal(r.ozet.islemBasi.reduce((t, x) => t + x.sayi, 0), r.toplam);
+  const oz2 = await H.kullaniciHareketleri({ ...PEN, tablo: "Kullanici", sayfaBoyu: 1 });
+  assert.equal(oz2.ozet.toplam, 1, "özet filtreye göre"); assert.equal(oz2.ozet.islemBasi[0]!.etiket, "Şifre belirledi");
+
   adim("5) filtreler + sayfalama");
   assert.ok((await H.kullaniciHareketleri({ ...PEN, kullaniciId: kul.id })).satirlar.every((s) => s.kullaniciAd === "Kemal Kullanıcı"));
   const gd = await H.kullaniciHareketleri({ ...PEN, tablo: "Kullanici" }); assert.equal(gd.toplam, 1);
@@ -184,6 +194,26 @@ async function main() {
   assert.ok(rb.satirlar.some((x) => /2 hareket içe aktarıldı/.test(x.neden ?? "")));
   const rKisi = await H.kullaniciHareketleri({ tablo: "Kisi", sayfaBoyu: 50 });
   assert.ok(rKisi.satirlar.some((x) => x.kayitEtiket.includes("İzTest Kişi")), "kişi izi okunur (maskesiz)");
+  assert.ok(rKisi.satirlar.some((x) => x.baglanti === `/daireler?kisi=${kisiIz.kayitId}`), "Kişi bağlantısı");
+  const dk = (await H.kullaniciHareketleri({ tablo: "DaireKisi", sayfaBoyu: 50 })).satirlar;
+  assert.ok(dk.length >= 1 && dk.every((x) => /^\/daireler\?daire=[A-Z]+-\d+$/.test(x.baglanti ?? "")), `DaireKisi → daire bağlantısı: ${JSON.stringify(dk.map((x) => x.baglanti))}`);
+  // Ödeme/Makbuz/Tahakkuk/Daire bağlantıları: ödeme + makbuz + tahakkuk kaydı oluştur
+  const dRec = await db.daire.findFirstOrThrow({ where: { siteId }, include: { blok: true } });
+  const kod = `${dRec.blok.ad.replace(/ Blok$/i, "")}-${dRec.no}`;
+  await db.denetimIzi.create({ data: { siteId, tablo: "Daire", kayitId: dRec.id, islem: "DUZELT", kullanici: "Hasan Yönetici", kullaniciId: yon.id, sonraki: JSON.stringify({ m2: 90 }), neden: "bağlantı testi" } });
+  const rd = await H.kullaniciHareketleri({ tablo: "Daire", sayfaBoyu: 50 });
+  assert.ok(rd.satirlar.some((x) => x.baglanti === `/daireler?daire=${kod}`), "Daire bağlantısı");
+  const tah = await db.tahakkuk.findFirst({ where: { siteId } });
+  if (tah) {
+    await db.denetimIzi.create({ data: { siteId, tablo: "Tahakkuk", kayitId: tah.id, islem: "IPTAL", kullanici: "Hasan Yönetici", kullaniciId: yon.id, neden: "bağlantı testi" } });
+    const th = await db.tahakkuk.findUniqueOrThrow({ where: { id: tah.id }, include: { daire: { include: { blok: true } } } });
+    assert.ok((await H.kullaniciHareketleri({ tablo: "Tahakkuk", sayfaBoyu: 50 })).satirlar.some((x) => x.baglanti === `/bakiye/${th.daire.blok.ad.replace(/ Blok$/i, "")}-${th.daire.no}`), "Tahakkuk bağlantısı");
+  }
+  const mk = await db.makbuz.findFirst({ where: { siteId } });
+  if (mk) {
+    await db.denetimIzi.create({ data: { siteId, tablo: "Odeme", kayitId: mk.odemeId, islem: "OLUSTUR", kullanici: "Hasan Yönetici", kullaniciId: yon.id, neden: "bağlantı testi" } });
+    assert.ok((await H.kullaniciHareketleri({ tablo: "Odeme", sayfaBoyu: 50 })).satirlar.some((x) => x.baglanti === `/makbuz/${mk.yil}-${String(mk.no).padStart(6, "0")}`), "Ödeme → makbuz bağlantısı");
+  }
 
   console.log("\nTAMAM: hr1-duman");
 }

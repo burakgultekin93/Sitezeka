@@ -76,7 +76,7 @@ export function ListeFiltreCubugu({ ozetler, aramaYer, arama, sekmeler, aktifSek
         <IslemlerMenusu {...islemler} durum={aktifSekme === "TUMU" ? undefined : aktifSekme} bakiye={bakiye || undefined} arama={arama || undefined} />
       </UstSerit>
 
-      <div className="mb-2 flex gap-1 overflow-x-auto border-b border-border pb-px" role="tablist" aria-label="Durum" data-testid="durum-sekmeleri">
+      {sekmeler.length > 0 && <div className="mb-2 flex gap-1 overflow-x-auto border-b border-border pb-px" role="tablist" aria-label="Durum" data-testid="durum-sekmeleri">
         {sekmeler.map((s) => {
           const aktif = s.kod === aktifSekme;
           return (
@@ -86,7 +86,7 @@ export function ListeFiltreCubugu({ ozetler, aramaYer, arama, sekmeler, aktifSek
             </button>
           );
         })}
-      </div>
+      </div>}
 
       <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Bakiye süzgeci" data-testid="bakiye-filtre">
         <span className="text-xs font-medium text-muted-foreground">Bakiye:</span>

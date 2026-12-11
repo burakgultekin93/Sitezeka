@@ -12,6 +12,7 @@ export function BosDurum({
   eylem,
   ikincil,
   className,
+  kucuk,
 }: {
   ikon: LucideIcon;
   baslik: string;
@@ -19,7 +20,21 @@ export function BosDurum({
   eylem?: { href: string; etiket: string };
   ikincil?: { href: string; etiket: string };
   className?: string;
+  /** Panel/kart içi küçük varyant: kutusuz tek satır, simge solda (tablo yerine). */
+  kucuk?: boolean;
 }) {
+  if (kucuk) {
+    return (
+      <div data-testid="bos-durum" data-kucuk="true" className={`flex items-center gap-3 rounded-kontrol bg-muted/50 px-3 py-3 ${className ?? ""}`}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Ikon className="size-4" aria-hidden /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium">{baslik}</p>
+          {aciklama && <p className="text-xs text-muted-foreground">{aciklama}</p>}
+        </div>
+        {eylem && <LinkButton href={eylem.href} variant="ghost" size="sm" className="shrink-0">{eylem.etiket}</LinkButton>}
+      </div>
+    );
+  }
   return (
     <div data-testid="bos-durum" className={`flex flex-col items-center gap-3 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-12 text-center sm:py-16 ${className ?? ""}`}>
       <span className="grid size-14 place-items-center rounded-full bg-primary-soft text-primary">

@@ -41,8 +41,21 @@
   --color-sidebar-line: rgb(255 255 255 / 0.14);
   --color-grafik-ikincil: #cbd5d9;
 
+  /* UI-1 token seti: köşe (kontrol 8 / kart 14 / katman 16), gölge (kart / yükseltilmiş / katman), boşluk ölçeği 4-8-12-16-24-32. */
+  --radius-kontrol: 0.5rem;
   --radius-card: 0.875rem;
+  --radius-katman: 1rem;
   --shadow-card: 0 1px 2px rgb(24 24 27 / 0.04), 0 1px 3px rgb(24 24 27 / 0.04);
+  --shadow-yukseltilmis: 0 4px 12px rgb(24 24 27 / 0.08), 0 1px 3px rgb(24 24 27 / 0.06);
+  --shadow-katman: 0 20px 48px rgb(24 24 27 / 0.22), 0 4px 12px rgb(24 24 27 / 0.1);
+  --shadow-baslik: 0 2px 6px rgb(24 24 27 / 0.06);
+  --shadow-alt-cubuk: 0 -2px 8px rgb(24 24 27 / 0.06);
+  --spacing-bosluk-1: 0.25rem;
+  --spacing-bosluk-2: 0.5rem;
+  --spacing-bosluk-3: 0.75rem;
+  --spacing-bosluk-4: 1rem;
+  --spacing-bosluk-6: 1.5rem;
+  --spacing-bosluk-8: 2rem;
 }
 
 /* ---- Temalar (Ayar: üst çubuktaki palet düğmesi; tarayıcıda saklanır) ---- */
@@ -168,7 +181,35 @@ body {
 @page yatay { size: A4 landscape; margin: 12mm; }
 
 
-/* DA-2: yan panel (dialog) sağdan kayarak açılır; hareket azaltma tercihinde animasyon yok */
-dialog.yan-panel[open] { animation: yan-panel-gir 180ms ease-out; }
-@keyframes yan-panel-gir { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { dialog.yan-panel[open] { animation: none; } }
+/* UI-1 katman (panel + pencere): yüzey TAM OPAK; animasyon yüzeyde yalnız transform. Arka örtü ayrı katman olarak solar.
+   Pencere girişinde kısa opacity (160 ms) yalnız giriş anıdır; bitince yüzey alfa=1. */
+dialog.katman::backdrop { background: rgb(0 0 0 / 0.4); }
+dialog.katman[open]::backdrop { animation: katman-ort-gir 120ms ease-out; }
+dialog.katman[data-kapaniyor="true"]::backdrop { animation: katman-ort-cik 140ms ease-in forwards; }
+dialog.katman-panel[open] { animation: katman-panel-gir 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+dialog.katman-panel[data-kapaniyor="true"] { animation: katman-panel-cik 140ms ease-in forwards; }
+dialog.katman-pencere[open] { animation: katman-pencere-gir 160ms ease-out; }
+dialog.katman-pencere[data-kapaniyor="true"] { animation: katman-pencere-cik 140ms ease-in forwards; }
+dialog.katman-onay::backdrop { background: rgb(0 0 0 / 0.3); }
+@keyframes katman-panel-gir { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes katman-panel-cik { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes katman-pencere-gir { from { transform: scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes katman-pencere-cik { from { transform: none; opacity: 1; } to { transform: scale(0.98); opacity: 0; } }
+@keyframes katman-sheet-gir { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes katman-sheet-cik { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes katman-ort-gir { from { opacity: 0; } to { opacity: 1; } }
+@keyframes katman-ort-cik { from { opacity: 1; } to { opacity: 0; } }
+/* Mobil: orta pencere alt sayfa olur (alttan kayar, en çok %90 yükseklik). */
+@media (max-width: 640px) {
+  dialog.katman-pencere { margin: auto 0 0 0; width: 100%; max-width: 100%; border-radius: var(--radius-katman) var(--radius-katman) 0 0; border-bottom: 0; }
+  dialog.katman-pencere[open] { animation: katman-sheet-gir 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  dialog.katman-pencere[data-kapaniyor="true"] { animation: katman-sheet-cik 140ms ease-in forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.katman[open], dialog.katman[data-kapaniyor="true"], dialog.katman[open]::backdrop, dialog.katman[data-kapaniyor="true"]::backdrop { animation: none !important; }
+}
+
+/* UI-1 bildirim (toast) */
+@keyframes bildirim-gir { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+.bildirim-kutu { animation: bildirim-gir 160ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .bildirim-kutu { animation: none; } }

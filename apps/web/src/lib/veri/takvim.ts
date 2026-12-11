@@ -3,6 +3,7 @@ import { istanbulTarihi } from "@/lib/bugun";
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "./daireler";
 import { demoModuAcik } from "./banka";
+import { gunEkle } from "./bildirim-sablon";
 import type { SablonSatiri, TakvimVeri, YukumlulukSatiri } from "./takvim-tipler";
 
 const iso = (d: Date) => istanbulTarihi(d);
@@ -36,6 +37,13 @@ export async function yukumlulukleriYukle(): Promise<{ siteId: string; yuk: Yuku
 export async function eksikSayisi(): Promise<number> {
   const { yuk, kayit, takipBasi } = await yukumlulukleriYukle();
   return eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi }).aylikOzet.find((a) => a.donem === BUGUN.slice(0, 7))?.eksik ?? 0;
+}
+
+/** MN-1v: bugünden itibaren 7 gün içinde (bugün dahil) vadesi gelen ve YAPILDI kaydı olmayan yükümlülük olayı sayısı. */
+export async function buHaftaYukumlulukSayisi(): Promise<number> {
+  const { yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+  const son = gunEkle(BUGUN, 7);
+  return eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi, bitis: son }).olaylar.filter((o) => o.durum !== "YAPILDI" && o.vade >= BUGUN && o.vade <= son).length;
 }
 
 export async function takvimVeri(): Promise<TakvimVeri> {

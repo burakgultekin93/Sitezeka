@@ -3,6 +3,7 @@ import { ekranKaydet } from "./yardimci/ekran";
 import { expect, test } from "./yardimci/test";
 import ExcelJS from "exceljs";
 import { e2eSiteleriniSil } from "./yardimci/site-sil";
+import { kurulumV2Doldur } from "./yardimci/kurulum";
 
 const AD = `E2E-Aktarım Sitesi ${Date.now()}`;
 const ORNEK = path.resolve(__dirname, "ornek/daireler.xlsx");
@@ -20,23 +21,10 @@ test("V2-06 Excel aktarım: şablon -> yükle -> eşleştir -> hata -> atla -> u
   await expect(page.getByTestId("tur-BANKA")).toBeEnabled();
   await ekranKaydet(page, { path: `${EKRAN}/demo-kapali.png` });
 
-  // Kurulum sihirbazıyla yeni test sitesi
+  // Kurulum v2 (tek tablo) ile yeni test sitesi: 1 blok (A Blok), 2 daire
   await page.goto("/kurulum");
-  await page.getByLabel("Site adı").fill(AD);
-  await page.getByLabel("İl", { exact: true }).fill("Ankara");
-  await page.getByLabel("İlçe").fill("Çankaya");
-  await page.getByRole("button", { name: /Devam/ }).click();
-  await page.getByLabel("Kaç blok var?").fill("1");
-  await page.getByLabel("Kat sayısı").fill("1");
-  await page.getByLabel("Kat başına daire").fill("2");
-  await page.getByRole("button", { name: /Devam/ }).click();
-  await page.getByRole("button", { name: /Devam/ }).click();
-  await page.getByTestId("olustur").click();
-  // Ürün kararı (B5): demo dışı (ACIK_KAYIT=true) modda yeni site sonrası /panel; demoda /baslarken.
-  if (process.env.ACIK_KAYIT === "true") {
-    await expect(page).toHaveURL(/\/panel/);
-    await page.goto("/baslarken");
-  }
+  await kurulumV2Doldur(page, { ad: AD, il: "Ankara", ilce: "Çankaya", bloklar: [2], blokAdlari: ["A Blok"] });
+  await page.goto("/baslarken");
   await expect(page).toHaveURL(/\/baslarken/);
   await page.getByTestId("baslarken-excel").click();
   await expect(page).toHaveURL(/\/aktarim/);

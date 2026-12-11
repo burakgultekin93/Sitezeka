@@ -137,10 +137,17 @@ async function main() {
     })).id;
   }
 
+  // KK-1b demo: ilk malik kişilerinin bir kısmında (SAHTE) posta adresi; kalanı boş ("adres girilmedi" örneği).
+  const SAHTE_ADRESLER = [
+    "Örnek Mah. Sahte Sok. No:3 D:2 Çankaya/Ankara", "Deneme Cad. No:14 D:7 Kadıköy/İstanbul", "Test Mah. 1001. Sok. No:5 Bornova/İzmir",
+    "Kurgu Mah. Hayali Sok. No:22 D:4 Nilüfer/Bursa", "Ornek Sitesi Yanı, Gerçek Dışı Cad. No:9 Muratpaşa/Antalya",
+  ];
+  let kisiSira = 0;
   for (const k of kisiJ.kisiler) {
+    const adres = k.rol === "malik" && kisiSira < SAHTE_ADRESLER.length ? SAHTE_ADRESLER[kisiSira++]! : null;
     const kisi = await prisma.kisi.create({
       // P1-1 demo: "telefonsuz daire" örneği için A-9 ve A-10 kişilerinin telefonu boş (para/bakiye etkisi yok).
-      data: { siteId, ad: `${k.ad} ${k.soyad}`, telefon: ["A-9", "A-10"].includes(k.daireId) ? null : k.telefon, eposta: k.eposta },
+      data: { siteId, ad: `${k.ad} ${k.soyad}`, telefon: ["A-9", "A-10"].includes(k.daireId) ? null : k.telefon, eposta: k.eposta, adres },
     });
     await prisma.daireKisi.create({
       data: {

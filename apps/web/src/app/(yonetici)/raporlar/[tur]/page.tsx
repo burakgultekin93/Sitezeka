@@ -1,20 +1,24 @@
 import { YardimDugmesi } from "@/components/yardim/yardim-dugmesi";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, ArrowLeft, FileText, FileX2, Lightbulb, Sheet } from "lucide-react";
+import { AlertCircle, ArrowLeft, FileX2, Lightbulb } from "lucide-react";
 import { MuhasebeHatasi } from "@sitezeka/muhasebe";
 import { BosDurum } from "@/components/bos-durum";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DonemSecici } from "@/components/rapor/donem-secici";
 import { KanitRozeti } from "@/components/rapor/kanit-rozeti";
 import { RaporTablo } from "@/components/rapor/rapor-tablo";
-import { RaporYazdirDugmesi } from "@/components/rapor/yazdir-dugmesi";
+import { UstSerit } from "@/components/rapor/ust-serit";
+import { SekmeSerit } from "@/components/rapor/sekme-serit";
+import { DonemDisiBandi } from "@/components/rapor/donem-disi-bandi";
+import { GelirGiderSonuc } from "@/components/rapor/gelir-gider-sonuc";
+import { raporBilgisi } from "@/components/rapor/rapor-katalog";
+import { damgaBicim } from "@/lib/zaman-bicim";
 import { tarihBicim } from "@/lib/format";
 import { donemHesapla } from "@/lib/rapor-donem";
 import { BUGUN } from "@/lib/veri/daireler";
-import { raporGetir, raporTuruMu, RAPOR_TURLERI } from "@/lib/veri/rapor";
+import { raporGetir, raporTuruMu } from "@/lib/veri/rapor";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +31,7 @@ export default async function RaporSayfasi({ params, searchParams }: { params: P
   const sp = await searchParams;
   const varsayilan = tur === "denetim" || tur === "faaliyet" ? "bu-yil" : sp.donem;
   const d = donemHesapla(sp.donem ?? varsayilan, BUGUN, sp.baslangic, sp.bitis);
-  const ad = RAPOR_TURLERI.find((x) => x.tur === tur)!.ad;
+  const ad = raporBilgisi(tur)!.ad;
   let rapor = null, hata = "";
   try { rapor = await raporGetir(tur, { baslangic: d.baslangic, bitis: d.bitis }); }
   catch (e) { hata = e instanceof MuhasebeHatasi ? e.message : "Rapor hazırlanamadı. Dönemi değiştirip tekrar deneyin."; if (!(e instanceof MuhasebeHatasi)) console.error("[rapor]", e); }
@@ -37,37 +41,32 @@ export default async function RaporSayfasi({ params, searchParams }: { params: P
   const q = `baslangic=${d.baslangic}&bitis=${d.bitis}`;
   const yatay = (rapor?.sutunlar.length ?? 0) > 6;
   const belgeli = BELGELI.has(tur);
+  const sekmeSorgu = `?donem=${d.kod}${d.kod === "ozel" ? `&baslangic=${d.baslangic}&bitis=${d.bitis}` : ""}`;
   const eksik = (rapor?.ek?.eksikAlanlar as string[] | undefined) ?? [];
 
   return (
     <div className={cn(yatay && "rapor-yatay")} data-testid="rapor-sayfasi" data-tur={tur}>
-      <Link href="/raporlar" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline print:hidden"><ArrowLeft className="size-4" aria-hidden /> Tüm raporlar</Link>
+      <Link href="/raporlar" prefetch={false} className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline print:hidden"><ArrowLeft className="size-4" aria-hidden /> Tüm raporlar</Link>
 
       {/* Yazdırma başlığı: ekranda gizli */}
       <header className="mb-4 hidden border-b border-foreground/40 pb-3 print:block" data-testid="yazdir-baslik">
         <p className="text-sm">{rapor?.siteAdi ?? "Site"}</p>
         <h1 className="text-xl font-bold">{ad}</h1>
         <p className="text-sm">Dönem: {donemMetni} · Hazırlanma tarihi: {tarihBicim(rapor?.uretimTarihi ?? BUGUN)}</p>
+        {rapor?.esasEtiketi && <p className="text-sm">{rapor.esasEtiketi}{damgaBicim(rapor.veriZamani) ? ` · Veri: ${damgaBicim(rapor.veriZamani)}` : ""}</p>}
       </header>
 
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 print:hidden">
-        <div>
-          <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">{ad}</h1><YardimDugmesi /></div>
-          <p className="mt-1 text-sm text-muted-foreground">{donemMetni}</p>
-        </div>
-        {rapor && (
-          <div className="flex flex-wrap gap-2">
-            {belgeli ? (
-              <a href={`/api/rapor/${tur}?${q}&bicim=docx`} data-testid="word-indir" className={buttonVariants({ variant: "default" })}><FileText aria-hidden /> Word olarak indir</a>
-            ) : (
-              <a href={`/api/rapor/${tur}?${q}&bicim=xlsx`} data-testid="excel-indir" className={buttonVariants({ variant: "default" })}><Sheet aria-hidden /> Excel indir</a>
-            )}
-            <RaporYazdirDugmesi />
-          </div>
-        )}
+      <div className="mb-4 print:hidden">
+        <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">{ad}</h1><YardimDugmesi /></div>
+        <p className="mt-1 text-sm text-muted-foreground">{donemMetni}</p>
       </div>
 
-      <div className="mb-5"><DonemSecici tur={tur} aktif={d.kod} baslangic={d.baslangic} bitis={d.bitis} tekTarih={tekTarih} /></div>
+      <SekmeSerit tur={tur} sorgu={sekmeSorgu} />
+
+      <UstSerit esas={rapor?.esas} esasEtiketi={rapor?.esasEtiketi} veriMetni={damgaBicim(rapor?.veriZamani)}
+        excelHref={rapor && !belgeli ? `/api/rapor/${tur}?${q}&bicim=xlsx` : undefined} wordHref={rapor && belgeli ? `/api/rapor/${tur}?${q}&bicim=docx` : undefined}>
+        <DonemSecici tur={tur} aktif={d.kod} baslangic={d.baslangic} bitis={d.bitis} tekTarih={tekTarih} />
+      </UstSerit>
 
       {hata && (
         <div role="alert" data-testid="rapor-hata" className="flex items-start gap-3 rounded-[var(--radius-card)] border border-warning/40 bg-warning-soft p-4 text-sm text-warning-text">
@@ -77,7 +76,9 @@ export default async function RaporSayfasi({ params, searchParams }: { params: P
 
       {rapor && (
         <div className="grid gap-4">
+          {rapor.donemDisiSonKayit && !tekTarih && <DonemDisiBandi sonKayit={rapor.donemDisiSonKayit} tur={tur} />}
           <KanitRozeti kanit={rapor.kanit} />
+          {tur === "gelir-gider" && <GelirGiderSonuc ozet={rapor.ozet} />}
 
           {belgeli && (
             <div role="note" data-testid="taslak-uyari" className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">

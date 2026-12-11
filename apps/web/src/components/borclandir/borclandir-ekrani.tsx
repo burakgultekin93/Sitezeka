@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Tabs } from "@/components/ui/tabs";
 import type { IslemOzet, PlanKaydi } from "@/lib/veri/borclandirma";
-import { YeniBorclandirma } from "./yeni-borclandirma";
+import { YeniBorclandirma, type KurulumOnDolum } from "./yeni-borclandirma";
 import { Taslaklar } from "./taslaklar";
 import { Planlar } from "./planlar";
 import { Gecmis } from "./gecmis";
@@ -11,7 +11,7 @@ import { OtomatikTaslakAnahtari, OtomatikTaslakKarti } from "./otomatik-taslak";
 
 type Sekme = "yeni" | "taslak" | "plan" | "gecmis";
 
-export function BorclandirEkrani({ islemler, planlar, daireler, otomatikAcik, otomatikTaslak, gecenAyVar }: { islemler: IslemOzet[]; planlar: PlanKaydi[]; daireler: DaireKisa[]; otomatikAcik: boolean; otomatikTaslak: { islemId: string; ad: string; donem: string } | null; gecenAyVar: boolean }) {
+export function BorclandirEkrani({ islemler, planlar, daireler, otomatikAcik, otomatikTaslak, gecenAyVar, kurulumPlani = null }: { islemler: IslemOzet[]; planlar: PlanKaydi[]; daireler: DaireKisa[]; otomatikAcik: boolean; otomatikTaslak: { islemId: string; ad: string; donem: string } | null; gecenAyVar: boolean; kurulumPlani?: KurulumOnDolum | null }) {
   const [sekme, setSekme] = React.useState<Sekme>("yeni");
   const bekleyen = islemler.filter((i) => i.durum === "TASLAK" || i.durum === "ZAMANLANDI").length;
   return (
@@ -25,7 +25,7 @@ export function BorclandirEkrani({ islemler, planlar, daireler, otomatikAcik, ot
         {sekme === "yeni" && (
           <div className="grid gap-4">
             <OtomatikTaslakAnahtari acik={otomatikAcik} />
-            <YeniBorclandirma daireler={daireler} gecenAyVar={gecenAyVar} />
+            <YeniBorclandirma daireler={daireler} gecenAyVar={gecenAyVar} kurulumPlani={kurulumPlani} />
           </div>
         )}
         {sekme === "taslak" && <Taslaklar islemler={islemler} />}

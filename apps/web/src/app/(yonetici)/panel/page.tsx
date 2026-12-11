@@ -6,6 +6,7 @@ import { LinkButton } from "@/components/ui/button";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { TahsilatGrafik } from "@/components/tahsilat-grafik";
 import { Tutar } from "@/components/tutar";
+import { SayacDeger } from "@/components/ortak/sayac-deger";
 import { BosDurum } from "@/components/bos-durum";
 import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import { birimEtiketi } from "@/lib/birim";
@@ -16,37 +17,31 @@ import { planDurumu } from "@/lib/veri/yonetim-plani";
 import { TanitimTuru, TurBaslatDugmesi } from "@/components/tur/tanitim-turu";
 import { ayBicim, kisaAy, paraBicim, tarihBicim, yuzdeBicim } from "@/lib/format";
 
-/** Görev kartlarının renkli ikon kutusu ve sol şeridi (menüdeki başlık renkleriyle uyumlu). */
-const RENK = {
-  turuncu: "from-orange-500 to-amber-400 border-l-orange-500",
-  mor: "from-violet-500 to-fuchsia-400 border-l-violet-500",
-  yesil: "from-emerald-500 to-teal-400 border-l-emerald-500",
-  sari: "from-amber-500 to-yellow-400 border-l-amber-500",
-  mavi: "from-sky-500 to-blue-400 border-l-sky-500",
-  pembe: "from-rose-500 to-pink-400 border-l-rose-500",
-} as const;
-type Renk = keyof typeof RENK;
-const ikonKutu = (r: Renk) => `grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm ${RENK[r].split(" ").slice(0, 2).join(" ")}`;
-const serit = (r: Renk) => `border-l-4 ${RENK[r].split(" ")[2]}`;
+/**
+ * UI-1: görev satırları sakin. İkon kutusu nötr; renk yalnız SAYIDA (gecikme = koyu turuncu). En acil iş tek büyük "Önce bunu yap" kartında.
+ * Yapı (sayı <p> + metin <p> kardeş, kapsayıcı p-4) test sözleşmesidir; değiştirmeyin.
+ */
+type GorevVeri = { anahtar: string; ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string; vurgu?: boolean; testid?: string; incele?: string };
 
-function Gorev({ ikon: Ikon, sayi, baslik, href, eylem = "İşle", renk }: { ikon: typeof Landmark; sayi: number | null; baslik: string; href: string; eylem?: string; renk: Renk }) {
+function Gorev({ g, oncelikli }: { g: GorevVeri; oncelikli?: boolean }) {
+  const Ikon = g.ikon;
   return (
-    <Card className={`flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap ${serit(renk)}`}>
-      <span className={ikonKutu(renk)}>
-        <Ikon className="size-5" aria-hidden />
+    <div data-testid={g.testid} className={`flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap ${oncelikli ? "sm:p-5" : ""}`}>
+      <span className={`grid shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground ${oncelikli ? "size-12" : "size-10"}`}>
+        <Ikon className={oncelikli ? "size-6" : "size-5"} aria-hidden />
       </span>
       <div className="min-w-0 flex-1 basis-40">
-        {sayi === null ? (
+        {g.sayi === null ? (
           <p className="text-lg font-semibold leading-none"><Badge tone="neutral">Yakında</Badge></p>
         ) : (
-          <p className="text-2xl font-semibold leading-none tabular-nums">{sayi}</p>
+          <p className={`font-semibold leading-none tabular-nums ${oncelikli ? "text-4xl" : "text-2xl"} ${g.vurgu && g.sayi > 0 ? "text-warning-text" : ""}`}>{g.sayi}</p>
         )}
-        <p className="mt-1 text-sm text-muted-foreground">{baslik}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{g.baslik}</p>
       </div>
-      <LinkButton href={href} variant="outline" size="sm" className="h-11 w-full sm:h-9 sm:w-auto" aria-label={`${eylem}: ${baslik}`}>
-        {eylem} <ArrowRight />
+      <LinkButton href={g.href} variant={oncelikli ? "default" : "outline"} size={oncelikli ? "default" : "sm"} className="h-11 w-full sm:w-auto" aria-label={`${g.eylem ?? "İşle"}: ${g.baslik}`} data-testid={g.incele}>
+        {g.eylem ?? "İşle"} <ArrowRight />
       </LinkButton>
-    </Card>
+    </div>
   );
 }
 
@@ -74,35 +69,50 @@ export default async function PanelSayfasi() {
       </SayfaBasligi>
 
       {planKartiVar && kg && <PlanPanelKarti siteId={kg.siteId} />}
-      <section aria-label="Bugün yapılacaklar" className="grid gap-3 md:grid-cols-2">
-        <Gorev renk="turuncu" ikon={AlertCircle} sayi={p.gecikenDaire} baslik={`${b.tamlayan} ödemesi gecikmiş`} href="/bakiye" />
-        <Gorev renk="mor" ikon={MessageSquare} sayi={p.gecikenDaire} baslik={`${b.yonelme} hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)`} href="/iletisim?kitle=borclular&sablon=BORC_NAZIK" eylem="Borçlulara bildirim" />
-        <Gorev renk="yesil" ikon={Landmark} sayi={p.bankaBekleyen} baslik="banka hareketi eşleşmeyi bekliyor" href="/banka" />
-        <Gorev renk="sari" ikon={FileWarning} sayi={p.eksikFatura} baslik="beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)" href="/faturalar" eylem="Fatura gir" />
-        <Gorev renk="mavi" ikon={ShieldCheck} sayi={p.eksikYukumluluk} baslik="yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)" href="/takvim" />
-        <Card className={`flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap md:col-span-2 ${serit("pembe")}`} data-testid="odeme-bildirimleri">
-          <span className={ikonKutu("pembe")}><HandCoins className="size-5" aria-hidden /></span>
-          <div className="min-w-0 flex-1 basis-40">
-            <p className="text-2xl font-semibold leading-none tabular-nums">{p.bekleyenOdemeBildirimi}</p>
-            <p className="mt-1 text-sm text-muted-foreground">Onay bekleyen ödeme bildirimi (sakinlerden gelen &quot;ödedim&quot; bildirimleri)</p>
-          </div>
-          <LinkButton href="/tahsilat/bildirimler" variant="outline" className="w-full sm:w-auto" data-testid="bildirim-incele">İncele →</LinkButton>
-        </Card>
-      </section>
+      {(() => {
+        const gorevler: GorevVeri[] = [
+          { anahtar: "gecikmis", ikon: AlertCircle, sayi: p.gecikenDaire, baslik: `${b.tamlayan} ödemesi gecikmiş`, href: "/bakiye", vurgu: true },
+          { anahtar: "banka", ikon: Landmark, sayi: p.bankaBekleyen, baslik: "banka hareketi eşleşmeyi bekliyor", href: "/banka" },
+          { anahtar: "bildirim", ikon: HandCoins, sayi: p.bekleyenOdemeBildirimi, baslik: "Onay bekleyen ödeme bildirimi (sakinlerden gelen \"ödedim\" bildirimleri)", href: "/tahsilat/bildirimler", eylem: "İncele", testid: "odeme-bildirimleri", incele: "bildirim-incele" },
+          { anahtar: "fatura", ikon: FileWarning, sayi: p.eksikFatura, baslik: "beklenen fatura bu ay girilmedi (elektrik, su, doğalgaz)", href: "/faturalar", eylem: "Fatura gir" },
+          { anahtar: "yukumluluk", ikon: ShieldCheck, sayi: p.eksikYukumluluk, baslik: "yükümlülük bu ay eksik (bakım, fatura, yasal kontrol)", href: "/takvim" },
+          { anahtar: "sms", ikon: MessageSquare, sayi: p.gecikenDaire, baslik: `${b.yonelme} hatırlatma mesajı hazırlanabilir (SMS/e-posta, önce önizleme)`, href: "/iletisim?kitle=borclular&sablon=BORC_NAZIK", eylem: "Borçlulara bildirim" },
+        ];
+        // En acil iş: gecikmiş borç > banka eşleşmesi > ödeme bildirimi > eksik fatura > eksik yükümlülük.
+        const sira = ["gecikmis", "banka", "bildirim", "fatura", "yukumluluk"];
+        const oncelik = sira.map((k) => gorevler.find((g) => g.anahtar === k)!).find((g) => (g.sayi ?? 0) > 0) ?? null;
+        const digerleri = gorevler.filter((g) => g !== oncelik);
+        return (
+          <section aria-label="Bugün yapılacaklar" className="grid gap-3" data-testid="gorevler">
+            <Card className="overflow-hidden border-primary/30" data-testid="once-bunu-yap">
+              <p className="border-b border-border bg-primary-soft px-4 py-2 text-xs font-semibold uppercase tracking-wide text-primary sm:px-5">Önce bunu yap</p>
+              {oncelik ? <Gorev g={oncelik} oncelikli /> : (
+                <div className="flex items-center gap-4 p-5" data-testid="acil-is-yok">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-success-soft text-success-text"><CalendarCheck className="size-6" aria-hidden /></span>
+                  <div><p className="text-lg font-semibold">Bugün acil iş yok</p><p className="text-sm text-muted-foreground">Bekleyen tahsilat, banka eşleşmesi ya da eksik belge görünmüyor.</p></div>
+                </div>
+              )}
+            </Card>
+            <Card className="divide-y divide-border overflow-hidden" data-testid="diger-isler">
+              {digerleri.map((g) => <Gorev key={g.anahtar} g={g} />)}
+            </Card>
+          </section>
+        );
+      })()}
 
-      <Card className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-accent/40 p-4 sm:flex-nowrap" data-testid="ay-sonu-karti">
-        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><CalendarCheck className="size-5" aria-hidden /></span>
+      <Card className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap" data-testid="ay-sonu-karti">
+        <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><CalendarCheck className="size-5" aria-hidden /></span>
         <div className="min-w-0 flex-1 basis-40">
           <p className="font-semibold">Ay sonu paketini hazırla</p>
           <p className="text-sm text-muted-foreground">Eksikleri kontrol edin, yönetim kurulu paketini ve yapay zekâ taslağı açıklamayı hazırlayın.</p>
         </div>
-        <LinkButton href="/ay-sonu" variant="accent" className="w-full sm:w-auto" data-testid="ay-sonu-baslat">Dönemi kapat <ArrowRight /></LinkButton>
+        <LinkButton href="/ay-sonu" variant="outline" className="w-full sm:w-auto" data-testid="ay-sonu-baslat">Dönemi kapat <ArrowRight /></LinkButton>
       </Card>
 
       <section aria-label="Özet" className="mt-6 grid gap-3 sm:grid-cols-3">
-        <Card className="border-t-4 border-t-primary p-5">
+        <Card className="p-5">
           <CardDescription>Son 6 ay tahsilat oranı</CardDescription>
-          <p className="mt-2 text-3xl font-semibold tabular-nums">{oranYok ? "—" : yuzdeBicim(oran)}</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums" data-testid="panel-oran">{oranYok ? "—" : <SayacDeger deger={oran} bicim="yuzde" className="text-3xl font-semibold" />}</p>
           {oranYok ? (
             <p className="mt-2 text-sm text-muted-foreground" data-testid="tahsilat-orani-yok">{p.grafik.every((g) => g.tahakkukKurus === 0) && p.toplamAnaparaKurus === 0 ? "Henüz borçlandırma yok; oran ilk borçlandırmadan sonra görünür." : "Vadesi gelmiş borç henüz yok; oran vade geldikten sonra görünür."}</p>
           ) : (
@@ -111,17 +121,20 @@ export default async function PanelSayfasi() {
             </Badge>
           )}
         </Card>
-        <Card className="border-t-4 border-t-warning p-5">
-          <CardDescription>Toplam alacak (tüm borçlar)</CardDescription>
+        <Card className="p-5">
+          <CardDescription>Borç (vadesi gelmiş)</CardDescription>
           <p className="mt-2 text-3xl" data-testid="panel-toplam-alacak" data-kurus={p.toplamAlacakKurus}>
-            <Tutar kurus={p.toplamAlacakKurus} tur="borc" className="text-3xl font-semibold" />
+            <SayacDeger deger={p.toplamAlacakKurus} bicim="para" tur="borc" className="text-3xl font-semibold" />
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">{p.daireSayisi} {b.kucukTekil} üzerinden</p>
+          <p className="mt-2 text-sm text-muted-foreground" data-testid="panel-borc-alt">
+            Yaklaşan <Tutar kurus={p.yaklasanKurus} tur="notr" className="font-normal" /> · Avans <Tutar kurus={p.avansKurus} tur="alacak" className="font-normal" />
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">{p.daireSayisi} {b.kucukTekil} üzerinden · gecikme bedeli dahil</p>
         </Card>
-        <Card className="border-t-4 border-t-success p-5">
+        <Card className="p-5">
           <CardDescription>Bu ay toplanan</CardDescription>
           <p className="mt-2 text-3xl">
-            <Tutar kurus={p.buAyToplananKurus} tur="alacak" className="text-3xl font-semibold" />
+            <SayacDeger deger={p.buAyToplananKurus} bicim="para" tur="alacak" className="text-3xl font-semibold" />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">{ayBicim(BUGUN)} · {p.buAyOdemeSayisi} ödeme</p>
         </Card>
@@ -170,7 +183,7 @@ export default async function PanelSayfasi() {
           <CardHeader>
             <CardTitle>Son 6 ay tahsilat</CardTitle>
             <CardDescription>
-              Açık renk: borçlandırılan, koyu renk: tahsil edilen. {ayBicim(son.ay)}: {paraBicim(son.tahsilKurus)} / {paraBicim(son.tahakkukKurus)}
+              <Badge tone="success" data-testid="grafik-esas">Nakit esaslı</Badge> Açık renk: borçlandırılan, koyu renk: tahsil edilen (nakit; iptaller ters kayıt ayında düşer). {ayBicim(son.ay)}: {paraBicim(son.tahsilKurus)} / {paraBicim(son.tahakkukKurus)}
             </CardDescription>
           </CardHeader>
           <CardContent>

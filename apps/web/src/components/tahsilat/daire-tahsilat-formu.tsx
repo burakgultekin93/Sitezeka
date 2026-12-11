@@ -11,8 +11,11 @@ import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
 import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Alan } from "@/components/borclandir/ortak";
+import { bildir } from "@/components/ortak/bildirim";
+import { useKatmanKirli } from "@/components/ortak/katman";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
-import { tahsilatKaydet, tahsilatOnizle } from "@/lib/veri/tahsilat-actions";
+import { tahsilatIptal, tahsilatKaydet, tahsilatOnizle } from "@/lib/veri/tahsilat-actions";
 import type { OdemeYontemi, OdeyenSifat, TahsilatGirdi, TahsilatOnizleme, TahsilatSonuc } from "@/lib/veri/tahsilat";
 import type { KasaSecenek } from "./tahsilat-ekrani";
 
@@ -38,6 +41,8 @@ export function DaireTahsilatFormu({ daireKod, borcKurus, kasalar, bugun, kayded
   const [hata, setHata] = React.useState<string | null>(null);
   const [bekliyor, basla] = React.useTransition();
   const sonucRef = React.useRef<HTMLDivElement>(null);
+  const { izinVar } = useYetki();
+  useKatmanKirli(tutar.trim() !== "" || aciklama.trim() !== "");
   React.useEffect(() => { if (sonuc) sonucRef.current?.scrollIntoView({ block: "nearest" }); }, [sonuc]);
   React.useEffect(() => { setOn(null); setSonuc(null); setHata(null); setTutar(""); }, [daireKod]);
 
@@ -59,8 +64,23 @@ export function DaireTahsilatFormu({ daireKod, borcKurus, kasalar, bugun, kayded
     basla(async () => {
       const s = await tahsilatKaydet(g);
       if (!s.ok) { setHata(s.hata); return; }
-      setSonuc(s.sonuc); setOn(null); setHata(null); setTutar(""); setAciklama("");
-      kaydedildi?.(s.sonuc);
+      const sn = s.sonuc;
+      setSonuc(sn); setOn(null); setHata(null); setTutar(""); setAciklama("");
+      kaydedildi?.(sn);
+      bildir({
+        baslik: "Tahsilat işlendi", nesne: `${daireKod} · Makbuz ${sn.makbuzNo}`, tutarKurus: g.tutarKurus,
+        baglanti: { href: `/makbuz/${sn.makbuzNo}`, etiket: "Makbuzu aç", yeniSekme: true },
+        // "Geri al" yalnız sistemin gerçek ters fiş/İPTAL verdiği yerde ve iptal izni varken.
+        geriAl: izinVar("kayit.iptal") ? {
+          calistir: async () => {
+            const r = await tahsilatIptal(sn.odemeId, "Tahsilat, işlem bildiriminden geri alındı");
+            if (!r.ok) return { ok: false, hata: r.hata };
+            setSonuc(null); kaydedildi?.(sn);
+            bildir({ baslik: "Tahsilat geri alındı", nesne: `${daireKod} · Makbuz ${sn.makbuzNo}`, aciklama: `Ters fiş no ${r.sonuc.tersFisNo}. Makbuz silinmez, İPTAL damgasıyla kalır.`, testid: "bildirim-geri-alindi" });
+            return { ok: true };
+          },
+        } : undefined,
+      });
     });
   }
 

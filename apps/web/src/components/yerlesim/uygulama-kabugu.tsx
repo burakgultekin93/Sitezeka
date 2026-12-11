@@ -2,20 +2,35 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, ChevronDown, Check, PlusCircle, LogOut, LogIn, UserRound } from "lucide-react";
+import { Menu, X, ChevronDown, Check, PlusCircle, LogOut, LogIn, UserRound, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { menuRoleGore, ustCubukRoleGore, type MenuRol, type RozetAnahtar } from "./menu";
 import { TemaSecici } from "./tema";
 import { cikisAction } from "@/lib/oturum-actions";
 import type { KullaniciGostergesi } from "@/lib/oturum";
 import { KomutCubugu } from "./komut-cubugu";
+import { BildirimSaglayici } from "@/components/ortak/bildirim";
 import { DestekSeridi } from "@/components/platform/destek-seridi";
 import { siteSec } from "@/lib/veri/kurulum-actions";
 import { YetkiSaglayici } from "@/components/duzeltme/yetki-baglami";
 import { GizlilikKapisi } from "@/components/duzeltme/gizlilik-kapisi";
 import type { SiteKisa } from "@/lib/veri/site-secim";
 
-function Gezinti({ rol, izinler, rozetler, onGit }: { rol: MenuRol; izinler: readonly string[]; rozetler: Partial<Record<RozetAnahtar, number>>; onGit?: () => void }) {
+/** UI-1: menü ikon kutuları soluk (yarı saydam zemin, renk yalnız ikonda); seçili/üzerine gelince doygun. Sınıflar tam yazılı (Tailwind taraması). */
+const KUTU_RENK: Record<string, { soluk: string; dolgun: string; hover: string }> = {
+  "bg-sky-500": { soluk: "text-sky-300 [[data-tema=acik]_&]:text-sky-600", dolgun: "!bg-sky-500 !text-white", hover: "group-hover:!bg-sky-500 group-hover:!text-white" },
+  "bg-violet-500": { soluk: "text-violet-300 [[data-tema=acik]_&]:text-violet-600", dolgun: "!bg-violet-500 !text-white", hover: "group-hover:!bg-violet-500 group-hover:!text-white" },
+  "bg-emerald-500": { soluk: "text-emerald-300 [[data-tema=acik]_&]:text-emerald-600", dolgun: "!bg-emerald-500 !text-white", hover: "group-hover:!bg-emerald-500 group-hover:!text-white" },
+  "bg-amber-500": { soluk: "text-amber-300 [[data-tema=acik]_&]:text-amber-600", dolgun: "!bg-amber-500 !text-white", hover: "group-hover:!bg-amber-500 group-hover:!text-white" },
+  "bg-rose-500": { soluk: "text-rose-300 [[data-tema=acik]_&]:text-rose-600", dolgun: "!bg-rose-500 !text-white", hover: "group-hover:!bg-rose-500 group-hover:!text-white" },
+  "bg-blue-500": { soluk: "text-blue-300 [[data-tema=acik]_&]:text-blue-600", dolgun: "!bg-blue-500 !text-white", hover: "group-hover:!bg-blue-500 group-hover:!text-white" },
+  "bg-indigo-500": { soluk: "text-indigo-300 [[data-tema=acik]_&]:text-indigo-600", dolgun: "!bg-indigo-500 !text-white", hover: "group-hover:!bg-indigo-500 group-hover:!text-white" },
+  "bg-slate-500": { soluk: "text-slate-300 [[data-tema=acik]_&]:text-slate-600", dolgun: "!bg-slate-500 !text-white", hover: "group-hover:!bg-slate-500 group-hover:!text-white" },
+};
+const rozetMetni = (n: number) => (n > 99 ? "99+" : String(n));
+const ROZET_SINIF = "inline-flex min-w-6 items-center justify-center rounded-full bg-sidebar-hover px-2 py-0.5 text-xs font-bold text-sidebar-foreground ring-1 ring-sidebar-line";
+
+function Gezinti({ rol, izinler, rozetler, onGit, dar = false }: { rol: MenuRol; izinler: readonly string[]; rozetler: Partial<Record<RozetAnahtar, number>>; onGit?: () => void; /** MN-1: daraltılmış (yalnız simge) görünüm. */ dar?: boolean }) {
   const yol = usePathname();
   const gruplar = menuRoleGore(rol, izinler);
   // En uzun eşleşen madde etkin sayılır (/tahsilat/bildirimler açıkken /tahsilat vurgulanmaz).
@@ -26,6 +41,71 @@ function Gezinti({ rol, izinler, rozetler, onGit }: { rol: MenuRol; izinler: rea
   // Akordeon: aynı anda tek başlık açık; sayfa değişince bulunulan sayfanın başlığı açılır.
   const [acikGrup, setAcikGrup] = React.useState<string | null>(aktifGrupId);
   React.useEffect(() => { setAcikGrup(aktifGrupId); }, [aktifGrupId]);
+  // Daraltılmış görünüm: hover ipucu (tek öğe, fixed) ve tıklayınca açılan küçük alt menü paneli (fixed; kaydırma kabı kırpmasın).
+  const [ipucu, setIpucu] = React.useState<{ metin: string; top: number } | null>(null);
+  const [acilir, setAcilir] = React.useState<{ id: string; top: number } | null>(null);
+  React.useEffect(() => { setAcilir(null); setIpucu(null); }, [yol, dar]);
+  React.useEffect(() => {
+    if (!acilir) return;
+    const kapat = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !(e.target as HTMLElement).closest?.("[data-menu-acilir],[data-menu-simge]")) setAcilir(null); };
+    document.addEventListener("mousedown", kapat); document.addEventListener("keydown", kapat);
+    return () => { document.removeEventListener("mousedown", kapat); document.removeEventListener("keydown", kapat); };
+  }, [acilir]);
+  const ipucuGoster = (el: HTMLElement, metin: string) => { const r = el.getBoundingClientRect(); setIpucu({ metin, top: r.top + r.height / 2 }); };
+
+  if (dar) {
+    const acilirGrup = acilir ? gruplar.find((g) => g.id === acilir.id) : null;
+    return (
+      <nav aria-label="Ana menü" className="flex flex-col items-center gap-1 px-2 py-3" data-testid="menu-dar">
+        {gruplar.map((g) => {
+          const sayi = g.rozet ? rozetler[g.rozet.anahtar] ?? 0 : 0;
+          const tek = g.maddeler.length === 1 ? g.maddeler[0]! : null;
+          const Ikon = g.ikon;
+          const aktifGrup = g.id === aktifGrupId;
+          const renk = KUTU_RENK[g.renk] ?? KUTU_RENK["bg-slate-500"]!;
+          const rozetMeta = g.rozet && sayi > 0 ? g.rozet : null;
+          const kutuSinif = cn("grid size-11 place-items-center rounded-lg bg-sidebar-hover transition-colors", renk.soluk, renk.hover, aktifGrup && renk.dolgun);
+          const ad = tek ? tek.ad : g.ad;
+          const ipucuMetni = rozetMeta ? `${ad} · ${rozetMeta.metin(sayi)}` : ad;
+          const ortak = { onMouseEnter: (e: React.MouseEvent<HTMLElement>) => ipucuGoster(e.currentTarget, ipucuMetni), onMouseLeave: () => setIpucu(null), onFocus: (e: React.FocusEvent<HTMLElement>) => ipucuGoster(e.currentTarget, ipucuMetni), onBlur: () => setIpucu(null) };
+          return (
+            <div key={g.id} data-testid={`menu-grup-${g.id}`} className="group relative">
+              {tek ? (
+                <Link href={tek.href} onClick={onGit} aria-label={ad} aria-current={aktifMi(tek.href) ? "page" : undefined} data-menu-simge {...ortak} className={kutuSinif}><Ikon className="size-5" aria-hidden /></Link>
+              ) : (
+                <button type="button" aria-label={ad} aria-haspopup="menu" aria-expanded={acilir?.id === g.id} data-menu-simge {...ortak}
+                  onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setIpucu(null); setAcilir((o) => (o?.id === g.id ? null : { id: g.id, top: r.top })); }} className={cn(kutuSinif, acilir?.id === g.id && renk.dolgun)}>
+                  <Ikon className="size-5" aria-hidden />
+                </button>
+              )}
+              {rozetMeta && (
+                <Link href={rozetMeta.href} onClick={onGit} title={rozetMeta.metin(sayi)} aria-label={rozetMeta.metin(sayi)} data-testid={`rozet-${rozetMeta.anahtar}`}
+                  className="absolute -right-1 -top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-sidebar-foreground px-1 text-[10px] font-bold leading-4 text-sidebar ring-2 ring-sidebar">{rozetMetni(sayi)}</Link>
+              )}
+            </div>
+          );
+        })}
+        {ipucu && <span role="tooltip" data-testid="menu-ipucu" style={{ top: ipucu.top, left: 70 }} className="pointer-events-none fixed z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-foreground px-3 py-1.5 text-sm font-medium text-background shadow-yukseltilmis">{ipucu.metin}</span>}
+        {acilirGrup && acilir && (
+          <div role="menu" aria-label={acilirGrup.ad} data-menu-acilir data-testid="menu-acilir" style={{ top: Math.max(8, Math.min(acilir.top, (typeof window !== "undefined" ? window.innerHeight : 800) - acilirGrup.maddeler.length * 44 - 64)), left: 70 }}
+            className="fixed z-50 w-64 rounded-katman border border-border bg-card p-1.5 text-foreground shadow-katman">
+            <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{acilirGrup.ad}</p>
+            {acilirGrup.maddeler.map(({ href, ad, rozet: mr }) => {
+              const msayi = mr ? rozetler[mr] ?? 0 : 0;
+              return (
+                <Link key={href} href={href} role="menuitem" onClick={() => { setAcilir(null); onGit?.(); }} aria-current={aktifMi(href) ? "page" : undefined}
+                  className={cn("flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 text-sm hover:bg-muted", aktifMi(href) && "bg-primary-soft font-semibold text-primary")}>
+                  <span className="min-w-0 truncate">{ad}</span>
+                  {mr && msayi > 0 && <span title={`${msayi} bekleyen`} className="inline-flex min-w-6 items-center justify-center rounded-full bg-muted px-2 py-0.5 text-xs font-bold">{rozetMetni(msayi)}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </nav>
+    );
+  }
+
   return (
     <nav aria-label="Ana menü" className="flex flex-col gap-1 p-3">
       {gruplar.map((g) => {
@@ -34,24 +114,25 @@ function Gezinti({ rol, izinler, rozetler, onGit }: { rol: MenuRol; izinler: rea
         const Ikon = g.ikon;
         const aktifGrup = g.id === aktifGrupId;
         const acik = acikGrup === g.id;
-        const rozet = g.rozet && sayi > 0 ? (
-          <Link
-            href={g.rozet.href}
-            onClick={onGit}
-            title={g.rozet.metin(sayi)}
-            aria-label={g.rozet.metin(sayi)}
-            data-testid={`rozet-${g.rozet.anahtar}`}
-            className="absolute right-8 top-1/2 inline-flex min-w-6 -translate-y-1/2 items-center justify-center rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-amber-950 hover:bg-amber-200"
-          >
-            {sayi}
-          </Link>
+        const renk = KUTU_RENK[g.renk] ?? KUTU_RENK["bg-slate-500"]!;
+        // Rozetin adresi (sorgusuyla) grubun kendi bir maddesiyle birebir aynıysa ve grup açıksa (madde zaten görünür) rozet bağlantı değil düz işaret olur:
+        // aynı adrese iki bağlantı (erişilebilirlik + strict) olmasın.
+        const maddeyleAyni = !!g.rozet && g.maddeler.some((m) => m.href === g.rozet!.href);
+        const rozetMeta = g.rozet && sayi > 0 ? g.rozet : null;
+        const rozetSinif = cn(ROZET_SINIF, "absolute right-8 top-1/2 -translate-y-1/2");
+        const rozet = rozetMeta ? (
+          maddeyleAyni && (acik || tek) ? (
+            <span title={rozetMeta.metin(sayi)} data-testid={`rozet-${rozetMeta.anahtar}`} className={rozetSinif}>{rozetMetni(sayi)}</span>
+          ) : (
+            <Link href={rozetMeta.href} onClick={onGit} title={rozetMeta.metin(sayi)} aria-label={rozetMeta.metin(sayi)} data-testid={`rozet-${rozetMeta.anahtar}`} className={cn(rozetSinif, "hover:bg-sidebar-line")}>{rozetMetni(sayi)}</Link>
+          )
         ) : null;
         const satir = cn(
-          "flex h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-medium transition-colors",
+          "group flex h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm font-medium transition-colors",
           aktifGrup ? "text-sidebar-foreground" : "text-sidebar-muted hover:text-sidebar-foreground",
           "hover:bg-sidebar-hover",
         );
-        const kutu = <span className={cn("grid size-7 shrink-0 place-items-center rounded-md text-white shadow-sm", g.renk)} aria-hidden><Ikon className="size-4" /></span>;
+        const kutu = <span className={cn("grid size-7 shrink-0 place-items-center rounded-md bg-sidebar-hover transition-colors", renk.soluk, renk.hover, (aktifGrup || acik) && renk.dolgun)} aria-hidden><Ikon className="size-4" /></span>;
         if (tek) {
           return (
             <div key={g.id} data-testid={`menu-grup-${g.id}`} className="relative">
@@ -93,7 +174,7 @@ function Gezinti({ rol, izinler, rozetler, onGit }: { rol: MenuRol; izinler: rea
                     >
                       <span className="min-w-0 truncate">{ad}</span>
                       {mr && msayi > 0 && (
-                        <span data-testid={`rozet-${mr}`} title={`${msayi} bekleyen`} className="inline-flex min-w-6 items-center justify-center rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-amber-950">{msayi}</span>
+                        <span data-testid={`rozet-${mr}`} title={`${msayi} bekleyen`} className={ROZET_SINIF}>{rozetMetni(msayi)}</span>
                       )}
                     </Link>
                   );
@@ -150,7 +231,15 @@ function KullaniciMenusu({ k }: { k: KullaniciGostergesi }) {
   );
 }
 
-function Logo({ siteAd }: { siteAd?: string | null }) {
+function Logo({ siteAd, dar }: { siteAd?: string | null; dar?: boolean }) {
+  if (dar) {
+    return (
+      <Link href="/panel" title={siteAd ? `${siteAd} · Doku Yönetim` : "Doku Yönetim"} aria-label="Doku Yönetim ana sayfa" className="grid h-16 place-items-center text-sidebar-foreground">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/marka/logo-ikon.png" alt="" width={32} height={32} className="size-8 shrink-0 rounded-lg bg-white p-0.5 shadow" />
+      </Link>
+    );
+  }
   return (
     <Link href="/panel" title={siteAd ? `${siteAd} · Doku Yönetim` : "Doku Yönetim"} className="flex h-16 min-w-0 items-center gap-2.5 px-5 text-sidebar-foreground">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -213,8 +302,18 @@ function SiteSecici({ siteler, aktif }: { siteler: SiteKisa[]; aktif: SiteKisa }
   );
 }
 
+const MENU_TERCIH = "sz-menu-daraltilmis";
+
 export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinler = [], children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; /** KY-F: etkin izin anahtarları (menü + düzeltme düğmesi gösterimi). */ izinler?: readonly string[]; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
+  // MN-1: sol menü daraltılabilir. Tercih yalnız bu arayüz ayarıdır (localStorage; kişisel veri değil). Kayıt yoksa <1280px'te daraltılmış başlar.
+  const [dar, setDar] = React.useState(false);
+  React.useEffect(() => {
+    let kayitli: string | null = null;
+    try { kayitli = window.localStorage.getItem(MENU_TERCIH); } catch { /* özel mod: varsayılan */ }
+    setDar(kayitli === "1" ? true : kayitli === "0" ? false : window.innerWidth < 1280);
+  }, []);
+  const darDegistir = () => setDar((o) => { const y = !o; try { window.localStorage.setItem(MENU_TERCIH, y ? "1" : "0"); } catch { /* yoksay */ } return y; });
   const rol: MenuRol = kullanici.gercekRol;
   const yol = usePathname();
   // Sayfa değişince mobil menü kapanır.
@@ -233,10 +332,22 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
     <DestekSeridi destekModu={kullanici.destekModu} siteAd={aktif.ad} />
     <div className="min-h-screen lg:flex">
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
-      <aside className="hidden print:!hidden w-72 shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 lg:block">
-        <div className="sticky top-0 max-h-screen overflow-y-auto">
-          <Logo siteAd={kullanici.giris ? aktif.ad : null} />
-          <Gezinti rol={rol} izinler={izinler} rozetler={rozetler} />
+      <aside data-testid="yan-menu" data-dar={dar ? "true" : "false"} className={cn("hidden print:!hidden shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 transition-[width] duration-200 motion-reduce:transition-none lg:block", dar ? "w-16" : "w-72")}>
+        <div className="sticky top-0 max-h-screen overflow-y-auto overflow-x-hidden">
+          {dar ? (
+            <>
+              <Logo siteAd={kullanici.giris ? aktif.ad : null} dar />
+              <div className="flex justify-center pb-1">
+                <button type="button" onClick={darDegistir} aria-label="Menüyü genişlet" aria-expanded={false} title="Menüyü genişlet" data-testid="menu-daralt" className="grid size-11 place-items-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"><PanelLeftOpen className="size-5" aria-hidden /></button>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center pr-2">
+              <div className="min-w-0 flex-1"><Logo siteAd={kullanici.giris ? aktif.ad : null} /></div>
+              <button type="button" onClick={darDegistir} aria-label="Menüyü daralt" aria-expanded title="Menüyü daralt" data-testid="menu-daralt" className="grid size-11 shrink-0 place-items-center rounded-lg text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"><PanelLeftClose className="size-5" aria-hidden /></button>
+            </div>
+          )}
+          <Gezinti rol={rol} izinler={izinler} rozetler={rozetler} dar={dar} />
         </div>
       </aside>
 
@@ -287,6 +398,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
       </div>
       {rol === "KULLANICI" && <GizlilikKapisi anahtar={kullanici.telefon ?? kullanici.ad} />}
     </div>
+    <BildirimSaglayici />
     </YetkiSaglayici>
   );
 }

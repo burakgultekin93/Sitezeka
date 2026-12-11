@@ -28,11 +28,16 @@ export function BakiyeGorunum({
   satirlar,
   toplamKurus,
   alacakKurus,
+  vadesiGelmisKurus,
+  yaklasanKurus,
 }: {
   kartlar: KalemKart[];
   satirlar: BorcSatiri[];
   toplamKurus: number;
   alacakKurus: number;
+  /** K3: "Borç" = vadesi gelmiş anapara + gecikme bedeli. Yaklaşan = vadesi gelmemiş. Avans = fazla ödeme (alacakKurus). */
+  vadesiGelmisKurus: number;
+  yaklasanKurus: number;
 }) {
   const [gorunum, setGorunumDurum] = React.useState("kalem");
   // Görünüm tercihi tarayıcıda saklanır; sayfa yenilense korunur (kabul kriteri 4).
@@ -47,6 +52,23 @@ export function BakiyeGorunum({
   const acikBorclar = satirlar.filter((s) => s.toplamKurus > 0);
   return (
     <>
+      <section aria-label="Bakiye özeti" className="mb-4 grid gap-3 sm:grid-cols-3" data-testid="bakiye-ozet">
+        <Card className="border-t-4 border-t-warning p-5">
+          <CardDescription>Borç (vadesi gelmiş)</CardDescription>
+          <p className="mt-2"><Tutar kurus={vadesiGelmisKurus} tur="borc" className="text-3xl font-semibold" /></p>
+          <p className="mt-1 text-xs text-muted-foreground" data-testid="bakiye-borc" data-kurus={vadesiGelmisKurus}>Ana borç ve gecikme bedeli dahil</p>
+        </Card>
+        <Card className="p-5">
+          <CardDescription>Yaklaşan (vadesi gelmemiş)</CardDescription>
+          <p className="mt-2"><Tutar kurus={yaklasanKurus} tur="notr" className="text-3xl font-semibold" /></p>
+          <p className="mt-1 text-xs text-muted-foreground" data-testid="bakiye-yaklasan" data-kurus={yaklasanKurus}>Henüz ödeme günü gelmedi</p>
+        </Card>
+        <Card className="border-t-4 border-t-success p-5">
+          <CardDescription>Avans (fazla ödeme)</CardDescription>
+          <p className="mt-2"><Tutar kurus={alacakKurus} tur="alacak" className="text-3xl font-semibold" /></p>
+          <p className="mt-1 text-xs text-muted-foreground" data-testid="bakiye-avans" data-kurus={alacakKurus}>Sonraki borçlara mahsup edilmek üzere bekler</p>
+        </Card>
+      </section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tabs
           label="Bakiye görünümü"
@@ -57,11 +79,6 @@ export function BakiyeGorunum({
             { value: "birlesik", label: "Birleşik" },
           ]}
         />
-        {alacakKurus > 0 && (
-          <span className="text-sm">
-            Fazla ödeme: <Tutar kurus={alacakKurus} tur="alacak" />
-          </span>
-        )}
       </div>
 
       {gorunum === "birlesik" ? (
@@ -70,7 +87,7 @@ export function BakiyeGorunum({
           <p className="mt-2">
             <Tutar kurus={toplamKurus} tur="borc" className="text-4xl font-semibold" />
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">Tüm kalemler (aidat, yakıt, demirbaş, fatura payları) tek tutarda toplandı.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Vadesi gelmiş ve yaklaşan tüm kalemler (aidat, yakıt, demirbaş, fatura payları) tek tutarda toplandı.</p>
           <dl className="mt-4 grid max-w-md gap-1 text-sm text-muted-foreground">
             <div className="flex justify-between"><dt>Ana borç</dt><dd><Tutar kurus={kartlar.reduce((t, k) => t + k.anaparaKurus, 0)} tur="notr" className="font-normal" /></dd></div>
             <div className="flex justify-between"><dt>Gecikme bedeli</dt><dd><Tutar kurus={kartlar.reduce((t, k) => t + k.gecikmeKurus, 0)} tur="notr" className="font-normal" /></dd></div>

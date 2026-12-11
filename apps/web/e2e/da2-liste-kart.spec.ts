@@ -130,8 +130,7 @@ test("da2: daire kartı (derin bağlantı) ve Tahsilat sekmesinden tahsilat, Gü
   await expect(kart.getByTestId("kart-alacak")).toBeVisible();
   await expect(kart.getByTestId("kart-ozet")).toBeVisible();
   await expect(kart.getByTestId("kart-acik-kalem")).not.toHaveText("…");
-  for (const ad of ["Özet", "Cari hesap", "Tahsilat", "Borç dökümü"]) await expect(kart.getByRole("tab", { name: ad })).toBeVisible();
-  await expect(kart.getByRole("tab", { name: /Kişiler|Bildirim/ })).toHaveCount(0); // tur 2 sekmeleri için yer tutucu yok
+  for (const ad of ["Özet", "Kişiler", "Cari hesap", "Tahsilat", "Borç dökümü", "Bildirim"]) await expect(kart.getByRole("tab", { name: ad })).toBeVisible();
   await page.screenshot({ path: `${EKRAN}/da2-kart.png`, caret: "initial" });
 
   await kart.getByRole("tab", { name: "Cari hesap" }).click();

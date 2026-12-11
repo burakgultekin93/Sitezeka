@@ -19,6 +19,13 @@ function hucreMetni(s: RaporSutun, v: string | number | null | undefined): strin
 
 const SAYFALAMA_ESIGI = 25;
 
+/** RP-3b: gelir/gider olmayan nakit satırları (avans, devir tahsili, demirbaş vb.) gri ve etiketli gösterilir. */
+const griEtiket = (satir: Record<string, string | number | null>): string | null => {
+  if (satir.grup === "Gelir dışı giriş") return "gelir değil";
+  if (typeof satir.ad === "string" && satir.ad.startsWith("Gider dışı")) return "gider değil";
+  return null;
+};
+
 export function RaporTablo({ rapor }: { rapor: Rapor }) {
   const kalin = new Set(rapor.kalinSatirlar ?? []);
   const indeksli = React.useMemo(() => rapor.satirlar.map((satir, i) => ({ satir, i })), [rapor.satirlar]);
@@ -39,9 +46,12 @@ export function RaporTablo({ rapor }: { rapor: Rapor }) {
         </thead>
         <tbody>
           {gorunen.map(({ satir, i }) => (
-            <tr key={i} data-testid="rapor-satir" className={cn("border-b border-border last:border-0 hover:bg-muted/40", kalin.has(i) && "bg-muted/40 font-semibold")}>
+            <tr key={i} data-testid="rapor-satir" data-gri={griEtiket(satir) ? "1" : undefined} className={cn("border-b border-border last:border-0 hover:bg-muted/40", kalin.has(i) && "bg-muted/40 font-semibold", griEtiket(satir) && "text-muted-foreground italic")}>
               {rapor.sutunlar.map((s) => (
-                <td key={s.anahtar} className={cn("min-h-11 px-3 py-2.5", sagaMi(s) ? "whitespace-nowrap text-right tabular-nums" : "text-left")}>{hucreMetni(s, satir[s.anahtar])}</td>
+                <td key={s.anahtar} className={cn("min-h-11 px-3 py-2.5", sagaMi(s) ? "whitespace-nowrap text-right tabular-nums" : "text-left")}>
+                  {hucreMetni(s, satir[s.anahtar])}
+                  {s.anahtar === "ad" && griEtiket(satir) && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs not-italic text-muted-foreground">{griEtiket(satir)}</span>}
+                </td>
               ))}
             </tr>
           ))}

@@ -9,7 +9,7 @@ import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
 import { DaireDuzenle, type DaireDuzenleVeri } from "@/components/daire/daire-duzenle";
-import { DaireEylemPaneli, DaireKarti, type DaireBaglam, type DaireEylem } from "@/components/daire/daire-islemleri";
+import { DaireEylemPaneli, DaireKarti, type DaireBaglam, type DaireEylem, type KartKisiBaglantisi } from "@/components/daire/daire-islemleri";
 import { ListeFiltreCubugu, type Sekme } from "@/components/liste-ekran/liste-filtre-cubugu";
 import type { SeritOzeti } from "@/components/ortak/ust-serit";
 import type { KasaSecenek } from "@/components/tahsilat/tahsilat-ekrani";
@@ -18,16 +18,18 @@ import { tarihBicim } from "@/lib/format";
 import { sonraYenile } from "@/lib/istemci-yenile";
 import type { DaireListeSatiri, EskiKisi } from "@/lib/veri/liste-filtre";
 import { Building2 } from "lucide-react";
+import { daireKisiGecmisi } from "@/lib/veri/kisi-karti-actions";
+import { KisiAdiDugmesi } from "@/components/kisi/kisi-ortak";
 
-export interface DaireSatirVeri { satir: DaireListeSatiri; icrada: boolean; duzenle?: DaireDuzenleVeri }
+export interface DaireSatirVeri { satir: DaireListeSatiri; icrada: boolean; duzenle?: DaireDuzenleVeri; /** Aktif maliklerin kişi kimlikleri (ad tıklayınca kişi kartı); sıra satir.malikler ile aynı. */ malikKimlikleri?: string[] }
 
 /**
  * Daireler listesi (istemci): durum sekmeleri, bakiye süzgeci, seçim, satır eylemleri, daire kartı.
  * Süzgeç URL'dedir; veri sunucu sayfasından gelir (sayfa yenilenince güncel). Hesap yok: tutarlar veri katmanından hazır gelir.
  */
-export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama, ozetler, filtredeAdet, kasalar, bugun, kartKod, kartSatir, onizleme, bos, birim, legacyBanner }: {
+export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama, ozetler, filtredeAdet, kasalar, bugun, kartKod, kartSatir, kartDuzenle, kisiId, onizleme, bos, birim, legacyBanner }: {
   satirlar: DaireSatirVeri[]; eski: EskiKisi[] | null; sekmeler: Sekme[]; aktifSekme: string; bakiye: string; arama: string;
-  ozetler: SeritOzeti[]; filtredeAdet: number; kasalar: KasaSecenek[]; bugun: string; kartKod: string | null; kartSatir: DaireListeSatiri | null; onizleme: boolean;
+  ozetler: SeritOzeti[]; filtredeAdet: number; kasalar: KasaSecenek[]; bugun: string; kartKod: string | null; kartSatir: DaireListeSatiri | null; kartDuzenle?: DaireDuzenleVeri; kisiId: string | null; onizleme: boolean;
   bos: boolean; birim: { tekil: string; kucukTekil: string };
   legacyBanner?: React.ReactNode;
 }) {
@@ -47,7 +49,19 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
 
   const baglam: DaireBaglam = { kasalar, bugun, yenile: () => sonraYenile(router) };
   const kartAc = (kod: string) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); router.push(`${yol}?${p}`, { scroll: false }); };
-  const kartKapat = () => { const p = new URLSearchParams(sp.toString()); p.delete("daire"); const s = p.toString(); router.replace(s ? `${yol}?${s}` : yol, { scroll: false }); };
+  const adresGit = (p: URLSearchParams, yaz: "push" | "replace" = "push") => { const q = p.toString(); router[yaz](q ? `${yol}?${q}` : yol, { scroll: false }); };
+  const kartKapat = () => { const p = new URLSearchParams(sp.toString()); p.delete("daire"); p.delete("kisi"); adresGit(p, "replace"); };
+  const baglanti: KartKisiBaglantisi = {
+    kisiAc: (id, karttan) => { const p = new URLSearchParams(sp.toString()); p.set("kisi", id); if (!karttan) p.delete("daire"); adresGit(p); },
+    daireAc: (kod) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); p.delete("kisi"); adresGit(p); },
+    geriDaire: () => { const p = new URLSearchParams(sp.toString()); p.delete("kisi"); adresGit(p); },
+  };
+  /** Kiracı kimliği listede yok: tıklanınca bölümün aktif kiracısı çözülür. */
+  const kiraciKartiAc = async (kod: string) => {
+    const r = await daireKisiGecmisi(kod);
+    const k = r.ok ? r.gecmis.kayitlar.find((x) => x.aktif && x.rol === "KIRACI") : undefined;
+    if (k) baglanti.kisiAc(k.kisiId, false);
+  };
   const eylemSatiri = eylem ? (satirlar.find((s) => s.satir.id === eylem.kod)?.satir ?? null) : null;
 
   return (
@@ -99,7 +113,7 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
               </TR>
             </THead>
             <TBody>
-              {satirlar.map(({ satir: d, icrada, duzenle }) => {
+              {satirlar.map(({ satir: d, icrada, duzenle, malikKimlikleri }) => {
                 const hisseVar = d.arsaPayi > 0;
                 return (
                   <TR key={d.id} data-testid="daire-satir" data-daire={d.id} data-borc={d.borcKurus} data-secili={secili.has(d.id)}>
@@ -112,10 +126,10 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
                     <TD align="right" className="hidden lg:table-cell" data-testid="daire-m2">{d.m2.toLocaleString("tr-TR")}</TD>
                     <TD className="hidden whitespace-nowrap xl:table-cell" data-testid="daire-hisse">{hisseVar ? `${d.arsaPayi}/${d.arsaPayiPayda}` : (<><span aria-hidden>—</span> <Badge tone="neutral" className="ml-1">girilmedi</Badge></>)}</TD>
                     <TD data-testid="daire-malik" className="max-w-[7rem] md:max-w-[9rem]">
-                      <span className="block truncate whitespace-nowrap" title={d.malikler.join(", ") || undefined}>{d.malikler.length ? d.malikler.join(", ") : <span className="text-muted-foreground">—</span>}</span>
-                      {d.kiraci && <span className="block truncate whitespace-nowrap text-xs text-muted-foreground lg:hidden" title={d.kiraci}>kiracı: {d.kiraci}</span>}
+                      <span className="flex min-w-0 flex-wrap gap-x-1 truncate" title={d.malikler.join(", ") || undefined}>{d.malikler.length ? d.malikler.map((ad, i) => malikKimlikleri?.[i] ? <KisiAdiDugmesi key={i} ad={ad + (i < d.malikler.length - 1 ? "," : "")} onClick={() => baglanti.kisiAc(malikKimlikleri[i]!, false)} testid="daire-malik-ad" className="whitespace-nowrap" /> : <span key={i}>{ad}</span>) : <span className="text-muted-foreground">—</span>}</span>
+                      {d.kiraci && <span className="block truncate whitespace-nowrap text-xs text-muted-foreground lg:hidden" title={d.kiraci}>kiracı: <button type="button" onClick={() => void kiraciKartiAc(d.id)} className="text-primary hover:underline" data-testid="daire-kiraci-ad-mobil">{d.kiraci}</button></span>}
                     </TD>
-                    <TD className="hidden max-w-[8rem] lg:table-cell" data-testid="daire-kiraci">{d.kiraci ? <span className="block truncate whitespace-nowrap" title={d.kiraci}>{d.kiraci}</span> : <span className="text-muted-foreground">—</span>}</TD>
+                    <TD className="hidden max-w-[8rem] lg:table-cell" data-testid="daire-kiraci">{d.kiraci ? <KisiAdiDugmesi ad={d.kiraci} onClick={() => void kiraciKartiAc(d.id)} testid="daire-kiraci-ad" /> : <span className="text-muted-foreground">—</span>}</TD>
                     <TD align="right" className="whitespace-nowrap" data-testid="daire-borc"><Tutar kurus={d.borcKurus} tur="borc" /></TD>
                     <TD align="right" className="hidden whitespace-nowrap text-xs leading-tight lg:table-cell" data-testid="daire-diger">
                       {d.yaklasanKurus === 0 && d.alacakKurus === 0 ? <span className="text-muted-foreground">—</span> : (<>
@@ -141,7 +155,7 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
         </Card>
       )}
       <DaireEylemPaneli satir={eylemSatiri} eylem={eylem?.tur ?? null} kapat={() => setEylem(null)} baglam={baglam} />
-      <DaireKarti satir={kartSatir} kod={kartKod} kapat={kartKapat} baglam={baglam} onizleme={onizleme} />
+      <DaireKarti satir={kartSatir} kod={kartKod} kapat={kartKapat} baglam={baglam} onizleme={onizleme} duzenle={kartDuzenle} kisiId={kisiId} baglanti={baglanti} />
       <form id="daire-secim" method="get" action="/hukuk/adres-etiketi" className="hidden" />
     </>
   );

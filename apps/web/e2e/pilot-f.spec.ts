@@ -59,21 +59,20 @@ test("PIL-F elle giriş: arsa payı ipucu; pilotta 'sahte' kelimesi yok", async 
   }
 });
 
-test("PIL-F kurulum: arsa payı 'eşit' seçiliyken uyarı, 'sonra'da yok", async ({ page }) => {
+// KR-2: eski "arsa payı eşit seçiliyken uyarı" kaldırıldı (kurulum v2'de pay tabloda girilir). Yerine: arsa payına göre aidat + eksik pay -> "Eşit dağıt" payları doldurur.
+test("PIL-F kurulum v2: arsa payı eksikse liste çıkar, 'Eşit dağıt' payları doldurur", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/kurulum");
-  await page.getByLabel("Site adı").fill(`E2E-Arsa Uyarı ${Date.now()}`);
+  await page.getByLabel("Site adı").fill(`E2E-Arsa Eşit ${Date.now()}`);
   await page.getByLabel("İl", { exact: true }).fill("Ankara");
-  await page.getByLabel("İlçe").fill("Çankaya");
-  await page.getByRole("button", { name: /Devam/ }).click();
-  await page.getByLabel("Kaç blok var?").fill("1");
-  await page.getByLabel("Kat sayısı").fill("1");
-  await page.getByLabel("Kat başına daire").fill("2");
-  await page.getByRole("button", { name: /Devam/ }).click();
-  const uyari = page.getByTestId("arsa-esit-uyari");
-  await page.getByRole("radio", { name: /Eşit dağıt/ }).check();
-  await expect(uyari).toContainText("Arsa payları eşit (1/N) atanacak; gerçek payları girecekseniz 'sonra' seçin.");
-  await ekranKaydet(page, { path: `${EKRAN}/kurulum-arsa-uyari-1440.png` });
-  await page.getByRole("radio", { name: /Sonra gireceğim/ }).check();
-  await expect(uyari).toHaveCount(0);
+  await page.getByTestId("blok-daire-0").fill("2");
+  await page.getByTestId("devam").click();
+  await page.getByTestId("devam").click();
+  await page.getByTestId("kural-ARSA_PAYI").check();
+  await page.getByTestId("aidat-tutar").fill("2.000,00");
+  const panel = page.getByTestId("aidat-eksik-panel");
+  await expect(panel).toContainText("2 dairede arsa payı eksik");
+  await ekranKaydet(page, { path: `${EKRAN}/kurulum-arsa-eksik-1440.png` });
+  await page.getByTestId("esit-dagit").click();
+  await expect(panel).toHaveCount(0);
 });
