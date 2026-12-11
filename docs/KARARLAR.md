@@ -75,3 +75,6 @@
 | 2026-12-11 | Makbuzda sitenin kendi tahsilat IBAN'ı (tam) ve site logosu yer alır. Kişilerin IBAN'ı için "yalnız maske" kuralı değişmez. | Burak ("mutlaka olsun"); site hesabı kişisel veri değil, ödeme için gerekli | Burak |
 | 2026-12-11 | Malik değişiminde cari "devret" bölümü: hangi borçların yeni malike geçeceği seçilir, devir makbuzu/belgesi kesilir. Hukuki çerçeve hukuk ajanı spec'iyle (TASLAK). | Burak | Burak |
 | 2026-12-11 | Gider açıklaması zorunlu (≥3 karakter); Gider tablosuna açıklama alanı eklenir. | Burak | Burak |
+| 2026-12-11 | Malik devrinde yeni malike geçmeyen borçlar eski malik adına ayrı carisinde takip edilir. Cari hesaplarda eski malik / yeni (aktif) malik / eski kiracı / yeni (aktif) kiracı sekmeleri; devir işlemleri oradan yürür. | Burak | Burak |
+| 2026-12-11 | Kurulum v2'de "sanal üyelerle deneme sitesi" seçeneği şimdilik YOK. | Burak | Burak |
+| 2026-12-11 | Push: kuyruk (DA-2, AR-1, MN-1, daire kartı tur 2, HR-2) bitip tam QA yeşil olunca; çok uzarsa biten işlerle ara push. Kurulum v2 ve malik devri ayrı tur. | Burak ("tüm işleri bitirince push et") | Burak |
