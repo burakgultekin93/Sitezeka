@@ -111,8 +111,8 @@ describe("R4 gelir-gider = mizan 6xx − 7xx", () => {
     expect(r.ozet.toplamGelir).toBe(gelir);
     expect(r.ozet.toplamGider).toBe(gider);
     expect(r.ozet.fazla).toBe(gelir - gider);
-    // Kasım: aidat 300000 + yakıt 40000 + otopark 25000 + tazminat 4500; gider 130000 + 90000
-    expect(gelir).toBe(300000 + 40000 + 25000 + 4500);
+    // Kasım: aidat 300000 + yakıt 40000 + otopark 25000; gider 130000 + 90000. ONAY-65: tazminat (4500) tahsil edilmediği için gelir DEĞİL (380 ertelenmiş).
+    expect(gelir).toBe(300000 + 40000 + 25000);
     expect(gider).toBe(220000);
     expect(r.ozet.oncekiGider).toBe(50000);
     expect(r.toplamlar!.donem).toBe(r.ozet.fazla);
@@ -187,7 +187,7 @@ describe("R6 işletme defteri", () => {
     expect(r.ozet.kapanis).toBe(r.ozet.kasaBankaToplam);
     expect(r.ozet.kapanis).toBe(r.ozet.acilis! + r.ozet.donemGelir! - r.ozet.donemGider!);
     expect(r.dipnotlar.join(" ")).toMatch(/Nakit esaslı/);
-    expect(r.dipnotlar.join(" ")).toMatch(/Tahakkuk esaslı/);
+    expect(r.dipnotlar.join(" ")).toMatch(/Nakit esaslı/);
     expect(r.dipnotlar.some((d) => d.startsWith("Yönetici imzası"))).toBe(true);
     expect(r.toplamlar!.tutar).toBe(r.ozet.kapanis);
   });

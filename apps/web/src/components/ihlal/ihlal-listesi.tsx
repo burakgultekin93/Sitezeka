@@ -12,6 +12,7 @@ import { ilkBuyuk } from "@/lib/birim";
 import { tarihBicim } from "@/lib/format";
 import type { IhlalOzet } from "@/lib/veri/ihlal";
 import { DURUM_AD, DurumRozeti, ihlalDurumKodu, type DurumKodu } from "./ortak";
+import { aramaEslesir } from "@/lib/arama-normal";
 
 export function IhlalListesi({ ihlaller }: { ihlaller: IhlalOzet[] }) {
   const b = useBirim();
@@ -20,8 +21,7 @@ export function IhlalListesi({ ihlaller }: { ihlaller: IhlalOzet[] }) {
   const satirlar = React.useMemo(() => ihlaller.map((o) => ({ o, kod: ihlalDurumKodu(o) })), [ihlaller]);
   const gorunen = satirlar.filter(({ o, kod }) => {
     if (durum && kod !== durum) return false;
-    const a = q.trim().toLocaleLowerCase("tr");
-    return !a || [o.daireKod, o.turAd, o.yer, o.tutanakNo ?? ""].some((x) => x.toLocaleLowerCase("tr").includes(a));
+    return aramaEslesir([o.daireKod, o.turAd, o.yer, o.tutanakNo ?? ""], q);
   });
 
   if (ihlaller.length === 0) {

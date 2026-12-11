@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { DaireSecici } from "@/components/ortak/daire-secici";
 import { useBirim } from "@/components/birim-baglam";
 import { Bot, Check, ChevronDown, Pencil, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -86,12 +87,10 @@ export function BankaSatiri({
         )}
         {secimGoster && (
           <>
-            <label className="sr-only" htmlFor={`daire-${satir.id}`}>{b.tekil} seçin</label>
-            <select id={`daire-${satir.id}`} value={secili} onChange={(e) => setSecili(e.target.value)}
-              className="h-11 min-w-44 rounded-lg border border-border bg-card px-3 text-sm">
-              <option value="">{b.tekil} seçin…</option>
-              {daireler.map((d) => <option key={d.kod} value={d.kod}>{d.kod} · {d.sakin}</option>)}
-            </select>
+                        <div className="w-full min-w-44 sm:w-72">
+              <DaireSecici id={`daire-${satir.id}`} data-testid="banka-daire-sec" ariaLabel={`${b.tekil} seçin`} placeholder={`${b.tekil} ara…`} value={secili} onChange={(k) => setSecili(k)}
+                daireler={daireler.map((d) => ({ kod: d.kod, sakin: d.sakin }))} />
+            </div>
           </>
         )}
         <div className="ml-auto flex flex-wrap gap-2">

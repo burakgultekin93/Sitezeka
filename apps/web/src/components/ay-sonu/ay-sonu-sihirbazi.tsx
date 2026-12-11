@@ -172,8 +172,8 @@ export function AySonuSihirbazi({ paket, aciklama: ilkAciklama, donemler, taslak
           <h2 id="a2" className="text-lg font-semibold">Paketin içeriği</h2>
           <p className="mt-1 text-sm text-muted-foreground">Rakamlar muhasebe kayıtlarından gelir; burada değiştirilemez.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Card className="p-4"><p className="text-sm text-muted-foreground">Toplam gelir</p><p className="mt-1 text-xl"><Tutar kurus={paket.gelirGider.ozet.toplamGelir ?? 0} tur="alacak" className="text-xl font-semibold" /></p></Card>
-            <Card className="p-4"><p className="text-sm text-muted-foreground">Toplam gider</p><p className="mt-1 text-xl"><Tutar kurus={paket.gelirGider.ozet.toplamGider ?? 0} tur="notr" className="text-xl font-semibold" /></p></Card>
+            <Card className="p-4"><p className="text-sm text-muted-foreground">Giren para (nakit)</p><p className="mt-1 text-xl"><Tutar kurus={paket.gelirGider.ozet.nakitGelir ?? 0} tur="alacak" className="text-xl font-semibold" /></p></Card>
+            <Card className="p-4"><p className="text-sm text-muted-foreground">Çıkan para (nakit)</p><p className="mt-1 text-xl"><Tutar kurus={paket.gelirGider.ozet.nakitGider ?? 0} tur="notr" className="text-xl font-semibold" /></p></Card>
             <Card className="p-4"><p className="text-sm text-muted-foreground">Açık borç ({paket.borcluToplam.daireSayisi} daire)</p><p className="mt-1 text-xl"><Tutar kurus={paket.borcluToplam.toplamKurus} tur="borc" className="text-xl font-semibold" /></p></Card>
           </div>
           <div className="mt-5"><Tabs label="Paket bölümleri" value={sekme} onChange={setSekme} items={[{ value: "mizan", label: "Mizan" }, { value: "gelir", label: "Gelir-gider" }, { value: "borclu", label: "Borçlu listesi" }]} /></div>

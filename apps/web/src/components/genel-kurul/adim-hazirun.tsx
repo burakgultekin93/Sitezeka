@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { aramaEslesir } from "@/lib/arama-normal";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, Download, UserPlus, UserRoundCheck, Users } from "lucide-react";
@@ -41,6 +42,7 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
   const [mesgul, basla] = React.useTransition();
   const [vekilAcik, setVekilAcik] = React.useState<string | null>(null);
   const [hatalar, setHatalar] = React.useState<Record<string, string>>({});
+  const [ara, setAra] = React.useState("");
   const { malikler, toplanti: t, nisap } = veri;
   const katilim = new Map<string, KatilimSatiri>(t.katilimlar.map((k) => [k.daireKod, k]));
   const dusen = new Set(nisap.vekalet.dusenDaireler);
@@ -87,9 +89,10 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
         <p className="text-sm text-muted-foreground">Vekâlet: bir kişi en fazla {nisap.vekalet.sinir} bölümü temsil edebilir <DogrulanmadiRozeti /></p>
       </div>
 
+      <Input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Daire ya da malik adı ara…" aria-label="Daire ya da malik adı ara" className="max-w-sm" data-testid="hazirun-ara" />
       <Card>
         <ul className="divide-y divide-border" aria-label="Daire listesi" data-testid="hazirun-listesi">
-          {malikler.map((m) => {
+          {malikler.filter((m) => aramaEslesir([m.kod, ...m.malikler], ara)).map((m) => {
             const d = durumu(m.kod);
             const k = katilim.get(m.kod);
             const hata = hatalar[m.kod];

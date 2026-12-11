@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import { chmodSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { db, dbYolu } from "@/lib/db";
+import { veriSurumunuArtir } from "@/lib/veri/surum-onbellek";
 import { hata, iz } from "@/lib/platform/eylem";
 
 const kucukIlk = (m: string) => m.charAt(0).toLowerCase() + m.slice(1);
@@ -89,5 +90,6 @@ export async function denemeSiteSil(adminId: string, g: { siteId: string; onayAd
     sayilar._kullaniciPasif = pasif;
     await tx.platformIzi.create({ data: { platformKullaniciId: adminId, eylem: "DENEME_SITE_SILINDI", hedefSiteId: s.id, neden: `Deneme sitesi kalıcı silindi: ${s.ad}`, onceki: JSON.stringify({ siteId: s.id, ad: s.ad, yedek: yedekDosya }), sonraki: JSON.stringify({ satirSayilari: sayilar }) } });
   }, { timeout: 120_000, maxWait: 30_000 });
+  veriSurumunuArtir(); // RP-3b: ham SQL (RizaKaydi) sonrası önbellek sürümü açıkça artırılır (db genişletmesi ham SQL'i görmez)
   return { ad: s.ad, siteId: s.id, yedekDosya, satirSayilari: sayilar };
 }

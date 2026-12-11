@@ -19,7 +19,8 @@ export function yerTutucuDegerleri(v: AyPaketiVerisi): Record<string, string> {
   const gelirT = toplamSatir("TOPLAM GELİR"), giderT = toplamSatir("TOPLAM GİDER");
   const degerler: Record<string, string> = {
     "DONEM.ad": v.ad,
-    "R4.toplamGelir": tl(o.toplamGelir ?? 0), "R4.toplamGider": tl(o.toplamGider ?? 0), "R4.fazla": tl(o.fazla ?? 0),
+    "R4.toplamGelir": tl(o.toplamGelir ?? 0), "R4.toplamGider": tl(o.toplamGider ?? 0), "R4.fazla": tl(o.fazla ?? 0), // doğan (tahakkuk esaslı)
+    "R4.nakitGelir": tl(o.nakitGelir ?? 0), "R4.nakitGider": tl(o.nakitGider ?? 0), "R4.nakitFazla": tl(o.nakitFazla ?? 0), // RP-3b ONAY-64: ana görünüm nakit
     "R4.oncekiGelir": tl(o.oncekiGelir ?? 0), "R4.oncekiGider": tl(o.oncekiGider ?? 0),
     "R4.gelirFark": tl(Number(gelirT?.fark ?? 0)), "R4.giderFark": tl(Number(giderT?.fark ?? 0)),
     "R5.toplamBorc": tl(v.mizan.ozet.toplamBorc ?? 0), "R5.toplamAlacak": tl(v.mizan.ozet.toplamAlacak ?? 0),
@@ -38,7 +39,7 @@ export function yerTutucuDegerleri(v: AyPaketiVerisi): Record<string, string> {
 export function hazirSablon(degerler: Readonly<Record<string, string>>): string[] {
   const var_ = (k: string) => k in degerler;
   const p: string[] = [];
-  p.push("{{DONEM.ad}} döneminde toplam gelir {{R4.toplamGelir}}, toplam gider {{R4.toplamGider}} olarak kayıtlara geçmiştir. Dönem sonucu {{R4.fazla}} düzeyindedir.");
+  p.push("{{DONEM.ad}} döneminde kasa/bankaya giren para {{R4.nakitGelir}}, çıkan para {{R4.nakitGider}} olmuştur (nakit esaslı sonuç {{R4.nakitFazla}}). Doğan (tahakkuk) esasıyla toplam gelir {{R4.toplamGelir}}, toplam gider {{R4.toplamGider}}; doğan esaslı dönem sonucu {{R4.fazla}} düzeyindedir.");
   p.push("Önceki dönemde gelir {{R4.oncekiGelir}}, gider {{R4.oncekiGider}} idi. Gider toplamındaki değişim {{R4.giderFark}} olmuştur.");
   const g = [1, 2, 3].filter((i) => var_(`GIDER${i}.ad`)).map((i) => `{{GIDER${i}.ad}} ({{GIDER${i}.tutar}})`);
   if (g.length) p.push(`Dönemin öne çıkan gider kalemleri ${g.join(", ")} olmuştur.`);

@@ -5,7 +5,7 @@ import type { Fis, FisSatiri } from "../tipler";
 import { icinde, type RaporDonem } from "./ortak";
 
 export interface GelirGiderDetay {
-  /** Gelir hesabı (6xx) -> dönemde tahsil edilen (kasa/banka + avans mahsubu), kuruş. */
+  /** RP-3b (ONAY-64): NAKİT esaslı. Gelir hesabı (6xx) -> dönemde kasa/bankaya giren, kuruş (avans mahsubu kasaya para sokmadığı için dahil DEĞİL; iptal = ters fiş tarihinde eksi). */
   tahsil: Map<string, number>;
   /** Gider hesabı (7xx) -> dönemde ödenen, kuruş (fatura ödemeleri faturanın gider hesaplarına dağıtılır). */
   odenen: Map<string, number>;
@@ -17,6 +17,10 @@ export interface GelirGiderDetay {
   gelirDisiTahsil: number;
   /** Dönemde avans (fazla ödeme) olarak alınan kasa/banka girişi (340). */
   avansAlinan: number;
+  /** Gider olmayan ödemeler (demirbaş 255 faturası vb.) — nakit çıkış, gider değil. */
+  giderDisiOdeme: number;
+  /** Önceden alınmış avansın borca mahsubu (kasaya para girmez; bilgi). */
+  avansMahsup: number;
 }
 
 const kasaSatirMi = (s: FisSatiri) => (s.hesapKod === "100" || s.hesapKod === "102") && !!s.kasaHesapId;
@@ -28,7 +32,7 @@ function asilTur(fisler: Fis[], f: Fis): Fis["tur"] {
 
 /** Tek kalemi gelir hesabına çevirir; gelir olmayan kalem (DEVIR, ISLETME_AVANSI, kalemsiz) için null. */
 function gelirHesabi(s: FisSatiri): string | null {
-  if (s.aciklama === "tazminat") return "642";
+  if (s.aciklama === "tazminat") return "642"; // (tahsilat kırılımı etiketi; ONAY-65'ten sonra da nakit 642 satırı olarak okunur)
   if (!s.kalemKodu) return null;
   try {
     const h = kalemHesabi(s.kalemKodu);
@@ -58,7 +62,7 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
   const odenen = new Map<string, number>();
   const odenenFis = new Map<string, number>();
   const ekle = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
-  let eslesmeyen = 0, gelirDisi = 0, avans = 0;
+  let eslesmeyen = 0, gelirDisi = 0, avans = 0, giderDisi = 0, mahsup = 0;
 
   // Fatura (gider tahakkuk) dizinleri: belge no + firma, ve tedarikçi cari
   const faturalar = fisler.filter((f) => f.tur === "GIDER_TAHAKKUK");
@@ -84,8 +88,8 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
     const tur = asilTur(fisler, f);
     const kasa = f.satirlar.some(kasaSatirMi);
 
-    // 1) Üye alacağı tahsili: 120 alacak (tahsilat kırılımı ve avans mahsubu)
-    if (tur === "TAHSILAT" || tur === "AVANS_MAHSUP" || tur === "AVANS_SINIFLAMA") {
+    // 1) Üye alacağı tahsili: NAKİT = tahsilat fişinin 120 alacak satırları (kalem kırılımı). Avans mahsubu kasaya para sokmaz (ayrı bilgi).
+    if (tur === "TAHSILAT") {
       for (const s of f.satirlar) {
         if (s.hesapKod !== "120") continue;
         const net = s.alacakKurus - s.borcKurus;
@@ -93,11 +97,13 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
         if (h) ekle(tahsil, h, net);
         else gelirDisi += net;
       }
-      if (tur === "TAHSILAT") for (const s of f.satirlar) if (s.hesapKod === "340") avans += s.alacakKurus - s.borcKurus;
+      for (const s of f.satirlar) if (s.hesapKod === "340") avans += s.alacakKurus - s.borcKurus;
+    } else if (tur === "AVANS_MAHSUP" || tur === "AVANS_SINIFLAMA") {
+      for (const s of f.satirlar) if (s.hesapKod === "120") mahsup += s.alacakKurus - s.borcKurus;
     }
 
-    // 2) Kasa/banka karşılıklı doğrudan gelir (harici gelir vb.): 6xx alacak aynı anda tahsildir
-    if (kasa && tur !== "ACILIS" && tur !== "VIRMAN") {
+    // 2) Kasa/banka karşılıklı doğrudan gelir (harici gelir vb.): 6xx alacak aynı anda tahsildir (TAHSILAT hariç: orada nakit 120 satırlarından gelir, 380/642 satırı aynı paranın gelire çevrilmesidir)
+    if (kasa && tur !== "ACILIS" && tur !== "VIRMAN" && tur !== "TAHSILAT") {
       for (const s of f.satirlar) {
         if (hesapTuru(s.hesapKod) === "GELIR") ekle(tahsil, s.hesapKod, s.alacakKurus - s.borcKurus);
       }
@@ -116,10 +122,10 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
         const fatura = faturaBul(f, s.cariId);
         if (!fatura) { eslesmeyen += net; continue; }
         const paylar = gider7(fatura);
-        if (!paylar.length) continue; // fatura demirbaş (255) vb.: gider değil
+        if (!paylar.length) { giderDisi += net; continue; } // fatura demirbaş (255) vb.: nakit çıkış, gider değil
         for (const [k, v] of oranlaDagit(net, paylar)) { ekle(odenen, k, v); ekle(odenenFis, fatura.id ?? "", v); }
       }
     }
   }
-  return { tahsil, odenen, odenenFis, eslesmeyenOdeme: eslesmeyen, gelirDisiTahsil: gelirDisi, avansAlinan: avans };
+  return { tahsil, odenen, odenenFis, eslesmeyenOdeme: eslesmeyen, gelirDisiTahsil: gelirDisi, avansAlinan: avans, giderDisiOdeme: giderDisi, avansMahsup: mahsup };
 }

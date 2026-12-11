@@ -1,6 +1,7 @@
 "use client";
 import { useBirim } from "@/components/birim-baglam";
 import * as React from "react";
+import { DaireSecici, type DaireSecimi } from "@/components/ortak/daire-secici";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, Pencil, Plus, Users } from "lucide-react";
@@ -20,13 +21,13 @@ function Hata({ metin }: { metin: string | null }) {
 }
 
 /** Yeni dosya (satir yok) ya da düzenleme (satir var). Yalnız yönetici görür; sunucu yine de yetkiyi doğrular. */
-export function IcraDosyaFormu({ satir, avukatlar, daireler, bugun }: { satir?: IcraDosyaSatiri; avukatlar: AvukatKaydi[]; daireler: string[]; bugun: string }) {
+export function IcraDosyaFormu({ satir, avukatlar, daireler, bugun }: { satir?: IcraDosyaSatiri; avukatlar: AvukatKaydi[]; daireler: DaireSecimi[]; bugun: string }) {
   const b = useBirim();
   const router = useRouter();
   const [acik, setAcik] = React.useState(false);
   const [hata, setHata] = React.useState<string | null>(null);
   const [bekliyor, basla] = React.useTransition();
-  const [daire, setDaire] = React.useState(satir?.daireKod ?? daireler[0] ?? "");
+  const [daire, setDaire] = React.useState(satir?.daireKod ?? "");
   const [dosyaNo, setDosyaNo] = React.useState(satir?.dosyaNo ?? "");
   const [acilis, setAcilis] = React.useState(satir?.acilis ?? bugun);
   const [takip, setTakip] = React.useState(satir ? kurusMetin(satir.takipKurus) : "");
@@ -39,6 +40,7 @@ export function IcraDosyaFormu({ satir, avukatlar, daireler, bugun }: { satir?: 
   const ac = () => { setHata(null); setAcik(true); };
   const kaydet = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!duzenle && !daire) return setHata(`${b.tekil} seçin. Adını ya da kodunu yazarak arayabilirsiniz.`);
     const kurus = tlKurus(takip);
     if (kurus === null || kurus <= 0) return setHata("Takip tutarını sayı olarak yazın (örn. 12.500,00).");
     basla(async () => {
@@ -62,7 +64,7 @@ export function IcraDosyaFormu({ satir, avukatlar, daireler, bugun }: { satir?: 
           <p className="text-sm text-muted-foreground">Bu yalnızca takip kaydıdır; icra takibini avukatınız başlatır. Kalan borç otomatik hesaplanır, buraya yazılmaz.</p>
           {!duzenle && (
             <>
-              <label className="grid gap-1 text-sm font-medium">{b.tekil}<Select value={daire} onChange={(e) => setDaire(e.target.value)} data-testid="icra-daire">{daireler.map((d) => <option key={d} value={d}>{d}</option>)}</Select></label>
+              <label className="grid gap-1 text-sm font-medium">{b.tekil}<DaireSecici daireler={daireler} value={daire} onChange={(k) => setDaire(k)} data-testid="icra-daire" ariaLabel={b.tekil} placeholder={`${b.tekil} ara…`} /></label>
               <label className="grid gap-1 text-sm font-medium">Açılış tarihi<TarihAlani value={acilis} onChange={(e) => setAcilis(e.target.value)} /></label>
             </>
           )}

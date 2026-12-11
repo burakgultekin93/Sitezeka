@@ -18,7 +18,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
       <TahsilatEkrani
         bugun={BUGUN}
         ilkDaire={ilkDaire}
-        daireler={daireler.map((d) => ({ kod: d.id, sakin: d.sakin, borcKurus: d.borcKurus }))}
+        daireler={daireler.map((d) => ({ kod: d.id, sakin: d.sakin, malik: d.malikler.join("; "), kiraci: d.kiraci, borcKurus: d.borcKurus }))}
         kasalar={kasalar.hesaplar.filter((k) => k.aktif).map((k) => ({ id: k.id, ad: k.ad, tur: k.tur }))}
         makbuzlar={makbuzlar}
         bekleyenBildirim={bekleyen}

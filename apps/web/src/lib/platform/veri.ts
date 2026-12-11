@@ -7,6 +7,7 @@ import { bugun, istanbulTarihi } from "@/lib/bugun";
 import { abonelikDegerlendir, gunFarki, type AbonelikDurum } from "@/lib/abonelik";
 import type { TutarOnerisi } from "@/lib/platform/fiyat";
 import { daireSayilari, etkinIndirim, siteTutarOnerisi, type AktifIndirim, type SiteFiyati } from "@/lib/abonelik-fiyat";
+import { aramaEslesir } from "@/lib/arama-normal";
 
 export const DURUMLAR: readonly AbonelikDurum[] = ["DENEME", "AKTIF", "SURESI_DOLDU", "ASKIDA", "IPTAL", "PILOT"];
 export const DURUM_ADI: Record<AbonelikDurum, string> = { DENEME: "Deneme", AKTIF: "Aktif", SURESI_DOLDU: "Süresi doldu", ASKIDA: "Askıda", IPTAL: "İptal", PILOT: "Pilot" };
@@ -98,8 +99,8 @@ export async function siteListesi(o: { durum?: string; sirala?: SiteSirala; ara?
       kullaniciSayisi: ksay.get(s.id) ?? 0, sonGiris: sgiris.get(s.id) ?? null,
     };
   });
-  const ara = o.ara?.trim().toLocaleLowerCase("tr");
-  if (ara) satirlar = satirlar.filter((s) => [s.ad, s.il, s.ilce, ...s.yoneticiEposta].some((v) => v?.toLocaleLowerCase("tr").includes(ara)));
+  const ara = o.ara?.trim();
+  if (ara) satirlar = satirlar.filter((s) => aramaEslesir([s.ad, s.il, s.ilce, ...s.yoneticiEposta], ara));
   if (o.durum && (DURUMLAR as readonly string[]).includes(o.durum)) satirlar = satirlar.filter((s) => s.durum === o.durum);
   const sirala = o.sirala ?? "kayit";
   satirlar.sort(sirala === "ad" ? (a, b) => a.ad.localeCompare(b.ad, "tr") : sirala === "kalan" ? (a, b) => (a.kalanGun ?? 9999) - (b.kalanGun ?? 9999) : (a, b) => b.kayitTarihi.localeCompare(a.kayitTarihi));

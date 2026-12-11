@@ -35,8 +35,8 @@ const TAHSILAT_SUTUN: RaporSutun[] = [
 export function tahsilatRaporu(b: RaporBaglam, donem: RaporDonem): Rapor {
   const d = donemDogrula(donem);
   const r = bosRapor("Tahsilat Raporu", b, d, TAHSILAT_SUTUN, [
-    "Nakit esaslıdır: kasa/bankaya giren üye tahsilatları; iptal (ters) fişler negatif satırdır.",
-  ]);
+    "Nakit esaslıdır: kasa/bankaya giren üye tahsilatları; iptal (ters) fişler iptal tarihinde negatif satırdır.",
+  ], "NAKIT");
   const altKalem = new Map<string, number>();
   const altKasa = new Map<string, number>();
   let toplam = 0;
@@ -84,7 +84,7 @@ export function giderRaporu(b: RaporBaglam, donem: RaporDonem): Rapor {
   const d = donemDogrula(donem);
   const r = bosRapor("Gider Raporu", b, d, GIDER_SUTUN, [
     "Tahakkuk esaslıdır: gider belgesi tarihindeki tutar; ödenen/kalan ödemelerden türetilir. Personel maaşları kişi adıyla değil grup toplamı olarak okunmalıdır.",
-  ]);
+  ], "TAHAKKUK");
   const odemeFisleri = b.fisler.filter((f) => f.tur === "GIDER_ODEME" && f.durum === "AKTIF");
   let demirbas = 0;
   const grup = new Map<string, number>();
@@ -137,7 +137,7 @@ const KASA_SUTUN: RaporSutun[] = [
 export function kasaDefteriRaporu(b: RaporBaglam, donem: RaporDonem, kasaId?: string): Rapor {
   const d = donemDogrula(donem);
   const hesaplar = kasaId ? b.kasalar.filter((k) => k.id === kasaId) : b.kasalar;
-  const r = bosRapor("Kasa Defteri", b, d, KASA_SUTUN, ["Genel kasa durumu = kasa ve banka hesaplarının dönem sonu bakiyeleri toplamı."]);
+  const r = bosRapor("Kasa Defteri", b, d, KASA_SUTUN, ["Genel kasa durumu = kasa ve banka hesaplarının dönem sonu bakiyeleri toplamı."], "NAKIT");
   let acilis = 0, giris = 0, cikis = 0, kapanis = 0;
   const kalin: number[] = [];
   for (const k of hesaplar) {
@@ -153,6 +153,19 @@ export function kasaDefteriRaporu(b: RaporBaglam, donem: RaporDonem, kasaId?: st
   }
   r.toplamlar = { kasa: "GENEL TOPLAM", aciklama: "Açılış + giriş − çıkış = kapanış", giris, cikis, bakiye: kapanis };
   r.ozet = { ...r.ozet, acilis, toplamGiris: giris, toplamCikis: cikis, kapanis };
+  // K2: virman (iç transfer) ayrı satır; brüt giriş/çıkış virman ve iptal satırlarını içerir.
+  const kasaIdleri = new Set(hesaplar.map((k) => k.id));
+  let virmanGiris = 0, virmanCikis = 0;
+  for (const f of b.fisler) {
+    if (!icinde(f.tarih, d) || kaynakTur(b, f) !== "VIRMAN") continue;
+    for (const x of kasaSatiri(f)) if (x.kasaHesapId && kasaIdleri.has(x.kasaHesapId)) { virmanGiris += x.borcKurus; virmanCikis += x.alacakKurus; }
+  }
+  r.ozet.virmanGiris = virmanGiris; r.ozet.virmanCikis = virmanCikis;
+  if (!kasaId) {
+    const gd = isletmeDefteri(b.fisler, d);
+    r.ozet.gercekGiris = gd.donemGelirToplamKurus; r.ozet.gercekCikis = gd.donemGiderToplamKurus;
+    r.dipnotlar.unshift(`Brüt giriş ${tlYaz(giris)} / çıkış ${tlYaz(cikis)} içinde hesaplar arası virman (giriş ${tlYaz(virmanGiris)}, çıkış ${tlYaz(virmanCikis)}), açılış bakiyesi ve iptal (ters) satırları vardır. Virmansız, iptaller netleşmiş gerçek giriş ${tlYaz(gd.donemGelirToplamKurus)}, çıkış ${tlYaz(gd.donemGiderToplamKurus)} (Gelir-Gider tablosu, nakit).`);
+  }
   r.kalinSatirlar = kalin;
   return r;
 }
@@ -171,7 +184,7 @@ const MIZAN_SUTUN: RaporSutun[] = [
 export function mizanRaporu(b: RaporBaglam, donem: RaporDonem, sifirGizle = true): Rapor {
   const d = donemDogrula(donem);
   const m = mizan(b.fisler, d);
-  const r = bosRapor("Mizan", b, d, MIZAN_SUTUN, []);
+  const r = bosRapor("Mizan", b, d, MIZAN_SUTUN, [], "TAHAKKUK");
   for (const s of m.satirlar) {
     if (sifirGizle && s.borcToplamKurus === 0 && s.alacakToplamKurus === 0) continue;
     r.satirlar.push({ kod: s.hesapKod, ad: s.hesapAd, borc: s.borcToplamKurus, alacak: s.alacakToplamKurus, borcBakiye: s.borcBakiyeKurus, alacakBakiye: s.alacakBakiyeKurus });
@@ -190,11 +203,11 @@ const GG_SUTUN: RaporSutun[] = [
   { anahtar: "grup", ad: "Grup", tur: "METIN" },
   { anahtar: "kod", ad: "Hesap", tur: "METIN" },
   { anahtar: "ad", ad: "Hesap adı", tur: "METIN" },
-  { anahtar: "donem", ad: "Tahakkuk / Fatura", tur: "TUTAR" },
-  { anahtar: "tahsil", ad: "Tahsil edilen / Ödenen", tur: "TUTAR" },
-  { anahtar: "kalan", ad: "Kalan / Ödenmemiş", tur: "TUTAR" },
-  { anahtar: "onceki", ad: "Önceki dönem (tahakkuk)", tur: "TUTAR" },
-  { anahtar: "fark", ad: "Fark", tur: "TUTAR" },
+  { anahtar: "nakit", ad: "Nakit (giren / çıkan)", tur: "TUTAR" },
+  { anahtar: "donem", ad: "Doğan (tahakkuk / fatura)", tur: "TUTAR" },
+  { anahtar: "kalan", ad: "Doğan − nakit", tur: "TUTAR" },
+  { anahtar: "onceki", ad: "Önceki dönem (doğan)", tur: "TUTAR" },
+  { anahtar: "fark", ad: "Fark (doğan)", tur: "TUTAR" },
   { anahtar: "yuzde", ad: "Değişim %", tur: "YUZDE" },
 ];
 
@@ -245,6 +258,11 @@ function giderGrupSatirlari(b: RaporBaglam, d: RaporDonem, onceki: RaporDonem, o
   return sonuc;
 }
 
+/**
+ * R4 Gelir-gider tablosu. RP-3b (ONAY-64): ANA görünüm NAKİT (kasa/bankaya giren − çıkan; kaynak: işletme defteri ile aynı fişler,
+ * virman ve açılış hariç, iptal = ters fiş tarihinde net). "Doğan" sütunu tahakkuk esaslı gelir (6xx) ve gider (7xx) toplamıdır.
+ * Her esas için TEK sonuç rakamı vardır: `nakitFazla` ve `doganFazla`.
+ */
 export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
   const d = donemDogrula(donem);
   const onceki = oncekiDonem(d);
@@ -252,14 +270,15 @@ export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
   const once = hesapNetleri(b.fisler, onceki);
   const det = gelirGiderDetay(b.fisler, d);
   const harita = b.giderGrupHaritasi ?? {};
-  const r = bosRapor("Gelir-Gider Tablosu", b, d, GG_SUTUN, [
-    `Tahakkuk esaslıdır (gelir 6xx, gider 7xx): "Tahakkuk / Fatura" sütunu dönemde doğan gelir ve gideri, "Tahsil edilen / Ödenen" sütunu aynı dönemde kasa/bankaya giren veya mahsupla kapanan ve fiilen ödenen tutarı, "Kalan / Ödenmemiş" sütunu aradaki farkı gösterir. Karşılaştırma dönemi: ${onceki.baslangic} – ${onceki.bitis}.`,
-  ]);
+  const r = bosRapor("Gelir-Gider Tablosu", b, d, GG_SUTUN, [], "NAKIT");
   const kodlar = [...new Set([...simdi.keys(), ...once.keys(), ...det.tahsil.keys(), ...det.odenen.keys()])]
     .filter((k) => (hesapTuru(k) === "GELIR" || hesapTuru(k) === "GIDER") && (simdi.get(k) || once.get(k) || det.tahsil.get(k) || det.odenen.get(k))).sort();
   const kalin: number[] = [];
+  // [doğan, önceki, nakit]
   const toplam = { GELIR: [0, 0, 0], GIDER: [0, 0, 0] } as Record<"GELIR" | "GIDER", [number, number, number]>;
   let altGrupVar = false;
+  const ekSatir = (grup: string, kod: string, ad: string, nakit: number) =>
+    r.satirlar.push({ grup, kod, ad, nakit, donem: 0, kalan: -nakit, onceki: 0, fark: 0, yuzde: null });
   for (const tur of ["GELIR", "GIDER"] as const) {
     const baslangicIdx = r.satirlar.length;
     if (tur === "GIDER" && b.giderFisGrubu) {
@@ -268,15 +287,16 @@ export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
       for (const a of gs) {
         toplam.GIDER[0] += a.donem; toplam.GIDER[1] += a.onceki; toplam.GIDER[2] += a.tahsil;
         const satirYaz = (ad: string, seviye: string, x: { donem: number; onceki: number; tahsil: number }) =>
-          r.satirlar.push({ grup: seviye === "ana" ? "Gider" : "Gider alt grup", kod: "", ad, seviye, donem: x.donem, tahsil: x.tahsil, kalan: x.donem - x.tahsil, onceki: x.onceki, fark: x.donem - x.onceki, yuzde: yuzdeDegisim(x.donem, x.onceki) });
+          r.satirlar.push({ grup: seviye === "ana" ? "Gider" : "Gider alt grup", kod: "", ad, seviye, nakit: x.tahsil, donem: x.donem, kalan: x.donem - x.tahsil, onceki: x.onceki, fark: x.donem - x.onceki, yuzde: yuzdeDegisim(x.donem, x.onceki) });
         satirYaz(a.ad, "ana", a);
         kalin.push(r.satirlar.length - 1);
         if (a.alt.length > 1 || (a.alt.length === 1 && a.alt[0]!.ad !== "")) for (const x of a.alt) satirYaz(`   ${x.ad || "(alt grup yok)"}`, "alt", x);
       }
+      if (det.giderDisiOdeme !== 0) { toplam.GIDER[2] += det.giderDisiOdeme; ekSatir("Gider", "255", "Gider dışı ödemeler (demirbaş vb.)", det.giderDisiOdeme); }
       if (r.satirlar.length === baslangicIdx) continue;
       kalin.push(r.satirlar.length);
       const [a0, o0, t0] = toplam.GIDER;
-      r.satirlar.push({ grup: "TOPLAM GİDER", kod: "", ad: "", donem: a0, tahsil: t0, kalan: a0 - t0, onceki: o0, fark: a0 - o0, yuzde: yuzdeDegisim(a0, o0) });
+      r.satirlar.push({ grup: "TOPLAM GİDER", kod: "", ad: "", nakit: t0, donem: a0, kalan: a0 - t0, onceki: o0, fark: a0 - o0, yuzde: yuzdeDegisim(a0, o0) });
       continue;
     }
     for (const kod of kodlar.filter((k) => hesapTuru(k) === tur)) {
@@ -284,50 +304,59 @@ export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
       const a = isaret * (simdi.get(kod) ?? 0), o = isaret * (once.get(kod) ?? 0);
       const t = (tur === "GELIR" ? det.tahsil : det.odenen).get(kod) ?? 0;
       toplam[tur][0] += a; toplam[tur][1] += o; toplam[tur][2] += t;
-      const satir: Record<string, string | number | null> = { grup: tur === "GELIR" ? "Gelir" : "Gider", kod, ad: hesapAdi(kod), donem: a, tahsil: t, kalan: a - t, onceki: o, fark: a - o, yuzde: yuzdeDegisim(a, o) };
+      const satir: Record<string, string | number | null> = { grup: tur === "GELIR" ? "Gelir" : "Gider", kod, ad: hesapAdi(kod), nakit: t, donem: a, kalan: a - t, onceki: o, fark: a - o, yuzde: yuzdeDegisim(a, o) };
       const h = tur === "GIDER" ? harita[kod] : undefined;
       if (h) { satir.anaGrup = h.grup; satir.altGrup = h.altGrup ?? ""; altGrupVar = true; }
       r.satirlar.push(satir);
     }
-    if (tur === "GIDER" && det.eslesmeyenOdeme !== 0) {
-      toplam.GIDER[2] += det.eslesmeyenOdeme;
-      r.satirlar.push({ grup: "Gider", kod: "320", ad: "Faturası bulunamayan ödemeler", donem: 0, tahsil: det.eslesmeyenOdeme, kalan: -det.eslesmeyenOdeme, onceki: 0, fark: 0, yuzde: null });
+    if (tur === "GELIR") {
+      // Kasaya girip gelir olmayanlar: avans ve devir/işletme avansı tahsili (nakit toplamının tamamlayıcısı; doğan 0).
+      if (det.avansAlinan !== 0) { toplam.GELIR[2] += det.avansAlinan; ekSatir("Gelir dışı giriş", "340", "Alınan avans (fazla ödeme)", det.avansAlinan); }
+      if (det.gelirDisiTahsil !== 0) { toplam.GELIR[2] += det.gelirDisiTahsil; ekSatir("Gelir dışı giriş", "120", "Devir borcu / işletme avansı tahsili", det.gelirDisiTahsil); }
+    }
+    if (tur === "GIDER") {
+      if (det.eslesmeyenOdeme !== 0) { toplam.GIDER[2] += det.eslesmeyenOdeme; ekSatir("Gider", "320", "Faturası bulunamayan ödemeler", det.eslesmeyenOdeme); }
+      if (det.giderDisiOdeme !== 0) { toplam.GIDER[2] += det.giderDisiOdeme; ekSatir("Gider", "255", "Gider dışı ödemeler (demirbaş vb.)", det.giderDisiOdeme); }
     }
     if (r.satirlar.length === baslangicIdx) continue;
     kalin.push(r.satirlar.length);
     const [a, o, t] = toplam[tur];
-    r.satirlar.push({ grup: tur === "GELIR" ? "TOPLAM GELİR" : "TOPLAM GİDER", kod: "", ad: "", donem: a, tahsil: t, kalan: a - t, onceki: o, fark: a - o, yuzde: yuzdeDegisim(a, o) });
+    r.satirlar.push({ grup: tur === "GELIR" ? "TOPLAM GELİR" : "TOPLAM GİDER", kod: "", ad: "", nakit: t, donem: a, kalan: a - t, onceki: o, fark: a - o, yuzde: yuzdeDegisim(a, o) });
   }
   if (b.giderFisGrubu) r.sutunlar = r.sutunlar.map((c) => (c.anahtar === "ad" ? { ...c, ad: "Hesap adı / Gider grubu" } : c));
   if (altGrupVar) {
     // GD-1 alt grup kırılımı: gider satırlarına ana grup / alt grup sütunları eklenir (harita yoksa sütun görünmez).
     r.sutunlar = [...r.sutunlar.slice(0, 1), { anahtar: "anaGrup", ad: "Gider grubu", tur: "METIN" }, { anahtar: "altGrup", ad: "Alt grup", tur: "METIN" }, ...r.sutunlar.slice(1)];
   }
-  const fazla = toplam.GELIR[0] - toplam.GIDER[0], fazlaOnceki = toplam.GELIR[1] - toplam.GIDER[1];
-  r.toplamlar = { grup: "DÖNEM FAZLASI / (AÇIĞI) — tahakkuk esaslı", kod: "", ad: "", donem: fazla, tahsil: toplam.GELIR[2] - toplam.GIDER[2], kalan: null, onceki: fazlaOnceki, fark: fazla - fazlaOnceki, yuzde: yuzdeDegisim(fazla, fazlaOnceki) };
-  r.kalinSatirlar = kalin;
-  // Nakit esaslı görünüm: işletme defteriyle aynı kaynak (kasa/banka girişi − çıkışı), ikinci bir hesap yok.
+  const doganFazla = toplam.GELIR[0] - toplam.GIDER[0], doganOnceki = toplam.GELIR[1] - toplam.GIDER[1];
+  const nakitGelir = toplam.GELIR[2], nakitGider = toplam.GIDER[2];
+  const nakitFazla = nakitGelir - nakitGider;
+  // K2: nakit toplam, işletme defteri fonksiyonunun sonucuyla aynı olmalıdır (tek kaynak); kanıt olarak ozet'e yazılır.
   const dd = isletmeDefteri(b.fisler, d);
-  const nakitFazla = dd.donemGelirToplamKurus - dd.donemGiderToplamKurus;
+  r.toplamlar = { grup: "DÖNEM FAZLASI / (AÇIĞI)", kod: "", ad: "Nakit sonucu | doğan sonucu", nakit: nakitFazla, donem: doganFazla, kalan: null, onceki: doganOnceki, fark: doganFazla - doganOnceki, yuzde: yuzdeDegisim(doganFazla, doganOnceki) };
+  r.kalinSatirlar = kalin;
   r.ozet = {
-    toplamGelir: toplam.GELIR[0], toplamGider: toplam.GIDER[0], fazla, oncekiGelir: toplam.GELIR[1], oncekiGider: toplam.GIDER[1], oncekiFazla: fazlaOnceki,
-    tahakkukFazla: fazla,
-    tahsilEdilen: toplam.GELIR[2], gelirKalan: toplam.GELIR[0] - toplam.GELIR[2],
-    odenen: toplam.GIDER[2], giderOdenmemis: toplam.GIDER[0] - toplam.GIDER[2],
-    nakitGelir: dd.donemGelirToplamKurus, nakitGider: dd.donemGiderToplamKurus, nakitFazla,
-    avansAlinan: det.avansAlinan, gelirDisiTahsil: det.gelirDisiTahsil,
+    // ANA (nakit)
+    nakitGelir, nakitGider, nakitFazla,
+    // Doğan (tahakkuk esaslı). Eski anahtarlar (toplamGelir/toplamGider/fazla) doğan değerlerini taşır.
+    doganGelir: toplam.GELIR[0], doganGider: toplam.GIDER[0], doganFazla,
+    toplamGelir: toplam.GELIR[0], toplamGider: toplam.GIDER[0], fazla: doganFazla, tahakkukFazla: doganFazla,
+    oncekiGelir: toplam.GELIR[1], oncekiGider: toplam.GIDER[1], oncekiFazla: doganOnceki,
+    tahsilEdilen: nakitGelir - det.avansAlinan - det.gelirDisiTahsil, gelirKalan: toplam.GELIR[0] - (nakitGelir - det.avansAlinan - det.gelirDisiTahsil),
+    odenen: nakitGider, giderOdenmemis: toplam.GIDER[0] - nakitGider,
+    avansAlinan: det.avansAlinan, gelirDisiTahsil: det.gelirDisiTahsil, giderDisiOdeme: det.giderDisiOdeme, avansMahsup: det.avansMahsup,
+    isletmeDefteriGelir: dd.donemGelirToplamKurus, isletmeDefteriGider: dd.donemGiderToplamKurus,
   };
   r.aciklama = giderArtisAciklamasi(b.fisler, d, onceki).metin;
-  if (r.satirlar.length || nakitFazla !== 0) {
+  if (r.satirlar.length || nakitFazla !== 0 || doganFazla !== 0) {
+    const sonuc = (v: number) => `${v >= 0 ? "fazla" : "açık"} ${tlYaz(Math.abs(v))}`;
     r.dipnotlar.unshift(
-      `Dönem fazlası — tahakkuk esaslı: ${tlYaz(fazla)}; nakit esaslı (kasa/bankaya giren − çıkan): ${tlYaz(nakitFazla)}. Tahakkuk esaslı olan, gelirin doğduğu ve giderin yapıldığı tutardır; nakit esaslı olan yalnız fiilen alınan ve ödenen paradır.`,
+      `Nakit esaslı sonuç (kasa/bankaya giren − çıkan): ${sonuc(nakitFazla)}. Doğan esaslı sonuç (tahakkuk eden gelir − gider): ${sonuc(doganFazla)}. İkisi arasındaki fark, bu dönemde doğup henüz tahsil/ödenmemiş tutarlar ile önceki dönemden gelen tahsilat/ödemelerden kaynaklanır; hata değildir. Karşılaştırma dönemi (doğan): ${onceki.baslangic} – ${onceki.bitis}.`,
     );
-    if (r.satirlar.some((s) => typeof s.kalan === "number" && s.kalan < 0))
-      r.dipnotlar.push("Kalan sütununda eksi (−) tutar, önceki dönemde doğmuş bir gelirin/giderin bu dönemde tahsil veya ödenmesi demektir.");
-    if (det.avansAlinan !== 0 || det.gelirDisiTahsil !== 0)
-      r.dipnotlar.push(`Nakit gelire dahil olup yukarıdaki gelir satırlarında görünmeyenler: avans olarak alınan ${tlYaz(det.avansAlinan)}, devir borcu / işletme avansı tahsili ${tlYaz(det.gelirDisiTahsil)}. Daha önce alınmış avansın borca mahsubu da tahsil sayılır, ancak kasaya yeni para girmez.`);
   }
-  if (fazla < 0) r.dipnotlar.unshift(`Dönem açığı: ${tlYaz(-fazla)} (gider, gelirden fazla).`);
+  const gecis = b.fisler.some((f) => f.kaynakTur === "Onay65Gecis" && icinde(f.tarih, d));
+  if (gecis) r.dipnotlar.push("Bu dönemde gecikme tazminatı geçiş düzeltmesi var: tazminat geliri artık tahsil edildiğinde yazıldığından, daha önce gelir yazılmış ama henüz tahsil edilmemiş tazminat 642'den çıkarıldı (ONAY-65).");
+  if (doganFazla < 0) r.dipnotlar.push(`Doğan esaslı dönem açığı: ${tlYaz(-doganFazla)} (gider, gelirden fazla).`);
   return r;
 }
 
@@ -347,7 +376,7 @@ export function isletmeDefteriRaporu(b: RaporBaglam, donem: RaporDonem): Rapor {
   const dd = isletmeDefteri(b.fisler, d, {
     siteAdi: b.siteAdi, siteAdres: b.siteAdres, uretimTarihi: b.uretimTarihi, hazirlayanYonetici: b.hazirlayanYonetici, yoneticiUnvan: b.yoneticiUnvan,
   });
-  const r = bosRapor("İşletme Defteri (Gelir-Gider, nakit esaslı)", b, d, ISLETME_SUTUN, []);
+  const r = bosRapor("İşletme Defteri (Gelir-Gider, nakit esaslı)", b, d, ISLETME_SUTUN, [], "NAKIT");
   const gg = gelirGiderToplam(b.fisler, d);
   const nakitFazla = dd.donemGelirToplamKurus - dd.donemGiderToplamKurus;
   const tahFazla = gg.gelirKurus - gg.giderKurus;
@@ -358,17 +387,15 @@ export function isletmeDefteriRaporu(b: RaporBaglam, donem: RaporDonem): Rapor {
     r.satirlar.push({ bolum: "GİDER", tarih: g.tarih, belgeNo: g.belgeNo ?? "", kalem: g.kalem, kaynak: g.firma ? cariAdi(b, g.firma) : "", kasa: `${kasaAdi(b, g.kasaHesapId)} (${g.odemeSekli === "BANKA" ? "banka" : "nakit"})`, tutar: g.tutarKurus });
   r.toplamlar = { bolum: "KAPANIŞ BAKİYESİ", kalem: "Açılış + gelir − gider", tutar: dd.kapanisBakiyesiKurus };
   r.kalinSatirlar = [0];
+  void tahFazla;
   r.ozet = {
     acilis: dd.acilisBakiyesiKurus, donemGelir: dd.donemGelirToplamKurus, donemGider: dd.donemGiderToplamKurus, kapanis: dd.kapanisBakiyesiKurus,
     tahakkuk: dd.tahakkukToplamKurus, tahsilat: dd.tahsilatToplamKurus,
     kasaBankaToplam: dd.kasaBankaBakiyeleri.reduce((s, x) => s + x.bakiyeKurus, 0),
   };
   for (const k of dd.kasaBankaBakiyeleri) r.ozet[`kasa:${kasaAdi(b, k.kasaHesapId)}`] = k.bakiyeKurus;
-  const fark = nakitFazla - tahFazla;
   r.dipnotlar.unshift(
-    `Nakit esaslı: yalnız kasa/bankaya giren ve çıkan para. Dönem geliri ${tlYaz(dd.donemGelirToplamKurus)}, gideri ${tlYaz(dd.donemGiderToplamKurus)}, ${nakitFazla >= 0 ? "fazlası" : "açığı"} ${tlYaz(Math.abs(nakitFazla))}.`,
-    `Tahakkuk esaslı gelir-gider tablosu (bilanço ile uyumlu) aynı dönemde gelir ${tlYaz(gg.gelirKurus)}, gider ${tlYaz(gg.giderKurus)}, ${tahFazla >= 0 ? "fazla" : "açık"} ${tlYaz(Math.abs(tahFazla))} gösterir. Aradaki ${tlYaz(fark)} fark, dönemde tahsil edilmemiş tahakkuklar (üye alacakları) ile ödenmemiş giderlerden ve önceki dönem tahsilat/ödemelerinden doğar; hata değildir (muhasebe onayı gerekir).`,
-    `Dönem tahakkuku ${tlYaz(dd.tahakkukToplamKurus)}, üye tahsilatı ${tlYaz(dd.tahsilatToplamKurus)}.`,
+    `Nakit esaslı sonuç (kasa/bankaya giren − çıkan): ${nakitFazla >= 0 ? "fazla" : "açık"} ${tlYaz(Math.abs(nakitFazla))} (gelir ${tlYaz(dd.donemGelirToplamKurus)}, gider ${tlYaz(dd.donemGiderToplamKurus)}). Doğan (tahakkuk) esaslı sonuç ${tahFazla >= 0 ? "fazla" : "açık"} ${tlYaz(Math.abs(tahFazla))}; bu rakam Gelir-Gider Tablosu'ndaki "Doğan" sütunudur. İkisinin farkı hata değildir (tahsil edilmemiş tahakkuk, ödenmemiş gider).`,
     dd.imzaAlani,
   );
   r.ek = { baslik: dd.baslik };
@@ -388,7 +415,7 @@ export function bilanco(b: RaporBaglam, tarih: string): Rapor {
   tarihDogrula(tarih, "bilanço tarihi");
   const d = { bitis: tarih };
   const donem = { bitis: tarih };
-  const r = bosRapor("Bilanço (tahakkuk esaslı)", b, donem, BILANCO_SUTUN, []);
+  const r = bosRapor("Bilanço (tahakkuk esaslı)", b, donem, BILANCO_SUTUN, [], "ANLIK");
   // anahtar: hesap veya hesap|kasa
   const bak = new Map<string, { kod: string; ad: string; net: number }>();
   let sonuc = 0; // gelir − gider
@@ -412,12 +439,18 @@ export function bilanco(b: RaporBaglam, tarih: string): Rapor {
   kalin.push(r.satirlar.length);
   r.satirlar.push({ bolum: "AKTİF TOPLAM", kod: "", ad: "", tutar: aktif });
   for (const v of sirali.filter((x) => hesapTuru(x.kod) !== "AKTIF")) { pasif -= v.net; r.satirlar.push({ bolum: "PASİF", kod: v.kod, ad: v.ad, tutar: -v.net }); }
-  if (sonuc !== 0) { pasif += sonuc; r.satirlar.push({ bolum: "PASİF", kod: "590", ad: "Dönem gelir fazlası/(açığı) (6xx − 7xx)", tutar: sonuc }); }
+  if (sonuc !== 0) { pasif += sonuc; r.satirlar.push({ bolum: "PASİF", kod: "590", ad: "Birikmiş sonuç (kuruluştan bugüne; 6xx − 7xx)", tutar: sonuc }); }
+  // K5: yıl sonucu ayrı satır (bilgi; toplama girmez). Yıl = bilanço tarihinin takvim yılı.
+  const yilBasi = `${tarih.slice(0, 4)}-01-01`;
+  let yilSonuc = 0;
+  for (const f of b.fisler) if (f.tarih >= yilBasi && f.tarih <= tarih) for (const s of f.satirlar) { const t = hesapTuru(s.hesapKod); if (t === "GELIR" || t === "GIDER") yilSonuc -= s.borcKurus - s.alacakKurus; }
+  const onceYil = sonuc - yilSonuc;
   kalin.push(r.satirlar.length);
   r.satirlar.push({ bolum: "PASİF TOPLAM", kod: "", ad: "", tutar: pasif });
+  if (sonuc !== 0 || yilSonuc !== 0) r.satirlar.push({ bolum: "BİLGİ", kod: "", ad: `   Bu yılın sonucu (${tarih.slice(0, 4)}; yukarıdaki birikmiş sonucun içinde)`, tutar: yilSonuc });
   r.toplamlar = { bolum: "AKTİF = PASİF", kod: "", ad: "", tutar: aktif };
   r.kalinSatirlar = kalin;
-  r.ozet = { aktifToplam: aktif, pasifToplam: pasif, donemSonucu: sonuc };
+  r.ozet = { aktifToplam: aktif, pasifToplam: pasif, birikmisSonuc: sonuc, yilSonucu: yilSonuc, oncekiYillarSonucu: onceYil, donemSonucu: sonuc /* eski anahtar: birikmiş sonuç */ };
   r.dipnotlar.unshift(
     aktif === pasif ? "Aktif toplamı pasif toplamına eşittir." : `UYARI: Aktif (${tlYaz(aktif)}) ≠ Pasif (${tlYaz(pasif)}).`,
     "Tahakkuk esaslıdır: tahsil edilmemiş aidat üye alacağı (120), ödenmemiş fatura satıcı borcu (320) olarak görünür. İşletme defteri nakit esaslıdır; ikisi farklı sonuç verebilir (muhasebe onayı gerekir).",
@@ -438,7 +471,7 @@ const EKSTRE_SUTUN: RaporSutun[] = [
 
 export function cariEkstreRaporu(b: RaporBaglam, donem: RaporDonem, cariIdleri: string[]): Rapor {
   const d = donemDogrula(donem);
-  const r = bosRapor("Cari Ekstre (toplu)", b, d, EKSTRE_SUTUN, ["Her cari ayrı sayfada yazdırılır. Bakiye + = borçlu."]);
+  const r = bosRapor("Cari Ekstre (toplu)", b, d, EKSTRE_SUTUN, ["Her cari ayrı sayfada yazdırılır. Bakiye + = borçlu."], "ANLIK");
   let borc = 0, alacak = 0;
   const kalin: number[] = [];
   for (const id of cariIdleri) {

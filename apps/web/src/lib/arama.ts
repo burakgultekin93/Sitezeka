@@ -1,5 +1,6 @@
 // Genel arama / komut çubuğu: ortak tipler, işlem listesi ve Türkçe uyumlu eşleştirme (saf fonksiyonlar).
 // Sunucu tarafı veri araması: lib/veri/arama-actions.ts. Burada kişisel veri (TCKN, telefon) yoktur.
+import { aramaNormal } from "./arama-normal";
 export type AramaGrubu = "daire" | "kisi" | "islem" | "sayfa" | "ai";
 export interface AramaSonucu { id: string; grup: AramaGrubu; baslik: string; alt?: string; href: string }
 
@@ -8,7 +9,7 @@ export const GRUP_SIRASI: AramaGrubu[] = ["daire", "kisi", "islem", "sayfa", "ai
 
 /** Küçük harf, Türkçe harfleri sadeleştirir: "Tahsilat Gir" ~ "tahsilat gir", "Şükrü" ~ "sukru". */
 export function norm(s: string): string {
-  return s.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ö/g, "o").replace(/ü/g, "u").replace(/\s+/g, " ").trim();
+  return aramaNormal(s);
 }
 /** "B 7", "b-7", "B7" -> "b7" */
 export const kodSadelestir = (s: string) => norm(s).replace(/^daire\s*/, "").replace(/[\s\-_.]/g, "");

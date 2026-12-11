@@ -150,8 +150,15 @@ export function bakiyeHesapla(
   }
   const anaparaToplam = sonuc.reduce((s, x) => s + x.anaparaKurus, 0);
   const tazminatKalan = sonuc.reduce((s, x) => s + x.tazminatKurus, 0);
+  // K3: vade günü "Borç"a geçer (ONAY-25 S-2): vade <= hesap tarihi vadesi gelmiş, aksi "Yaklaşan".
+  const vadesiGelmisAnapara = sonuc.filter((x) => x.vade <= hesapTarihi).reduce((s, x) => s + x.anaparaKurus, 0);
+  const vadesiGelmis = sonuc.filter((x) => x.vade <= hesapTarihi).reduce((s, x) => s + x.toplamKurus, 0);
+  const yaklasan = sonuc.filter((x) => x.vade > hesapTarihi).reduce((s, x) => s + x.toplamKurus, 0);
   return {
     borclar: sonuc,
+    vadesiGelmisAnaparaKurus: vadesiGelmisAnapara,
+    vadesiGelmisKurus: vadesiGelmis,
+    yaklasanKurus: yaklasan,
     kalemBakiyeleri,
     anaparaToplamKurus: anaparaToplam,
     tazminatKalanToplamKurus: tazminatKalan,

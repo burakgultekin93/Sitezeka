@@ -32,7 +32,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
         <div className="flex flex-wrap gap-2">
           <LinkButton href="/hukuk" variant="outline">← Hukuk işlemleri</LinkButton>
           {r.ok && yazabilir && <AvukatYonetimi avukatlar={r.avukatlar} />}
-          {r.ok && yazabilir && <IcraDosyaFormu avukatlar={r.avukatlar} daireler={(await daireleriGetir()).map((d) => d.id)} bugun={BUGUN} />}
+          {r.ok && yazabilir && <IcraDosyaFormu avukatlar={r.avukatlar} daireler={(await daireleriGetir()).map((d) => ({ kod: d.id, malik: d.malikler.join("; ") || d.sakin, kiraci: d.kiraci }))} bugun={BUGUN} />}
         </div>
       </SayfaBasligi>
       {!r.ok ? (
@@ -59,7 +59,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
               <Select name="durum" defaultValue={durum ?? ""} data-testid="icra-durum-filtre"><option value="">Tümü</option><option value="ACIK">Açık</option><option value="KAPANDI">Kapandı</option><option value="IPTAL">İptal</option></Select>
             </label>
             <label className="grid gap-1 text-sm font-medium">Ara
-              <input name="q" defaultValue={q ?? ""} placeholder={`{b.tekil} (B-3) ya da dosya no`} data-testid="icra-ara" className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
+              <input name="q" defaultValue={q ?? ""} placeholder={`${b.tekil} (B-3), malik adı ya da dosya no`} data-testid="icra-ara" className="h-11 rounded-lg border border-border bg-card px-3 text-sm" />
             </label>
             <Button type="submit" data-testid="icra-filtrele">Filtrele</Button>
             {filtreli && <LinkButton href="/hukuk/icra-dosyalari" variant="ghost">Temizle</LinkButton>}

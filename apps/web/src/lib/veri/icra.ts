@@ -10,6 +10,7 @@ import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
+import { aramaEslesir } from "@/lib/arama-normal";
 
 export class IcraHatasi extends Error {
   constructor(m: string) { super(m); this.name = "IcraHatasi"; }
@@ -86,7 +87,7 @@ export async function icraDosyalariListele(filtre: IcraFiltre = {}): Promise<Icr
     daireleriGetir(),
   ]);
   const bakiye = new Map(daireler.map((d) => [d.id, d]));
-  const q = filtre.arama?.trim().toLocaleLowerCase("tr");
+  const q = filtre.arama?.trim();
   const tum: IcraDosyaSatiri[] = dosyalar.map((x) => {
     const kod = kodDaire(x.daire);
     const b = bakiye.get(kod)?.bakiye;
@@ -101,7 +102,7 @@ export async function icraDosyalariListele(filtre: IcraFiltre = {}): Promise<Icr
   const satirlar = tum.filter((s) =>
     (!filtre.avukatId || (filtre.avukatId === "ATANMADI" ? s.avukatId === null : s.avukatId === filtre.avukatId)) &&
     (!filtre.durum || s.durum === filtre.durum) &&
-    (!q || s.daireKod.toLocaleLowerCase("tr").includes(q) || s.dosyaNo.toLocaleLowerCase("tr").includes(q)));
+    (!q || aramaEslesir([s.daireKod, s.dosyaNo, s.malikAd], q)));
   const acik = satirlar.filter((s) => s.durum === "ACIK");
   const grup = new Map<string, IcraDosyaSatiri[]>();
   for (const s of acik) grup.set(s.avukatId ?? "", [...(grup.get(s.avukatId ?? "") ?? []), s]);

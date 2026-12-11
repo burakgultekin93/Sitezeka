@@ -25,11 +25,14 @@ describe("RP-1 gelir-gider: tahakkuk / tahsil / kalan", () => {
     ])), AY);
     const s = satir(r, "600");
     expect(s.donem).toBe(7_200_000);
-    expect(s.tahsil).toBe(5_000_000);
+    expect(s.nakit).toBe(5_000_000);
     expect(s.kalan).toBe(2_200_000);
     expect(r.ozet.tahsilEdilen).toBe(5_000_000);
     expect(r.ozet.gelirKalan).toBe(2_200_000);
     expect(r.ozet.nakitGelir).toBe(5_000_000);
+    expect(r.ozet.doganGelir).toBe(7_200_000);
+    expect(r.ozet.nakitFazla).toBe(5_000_000);
+    expect(r.ozet.doganFazla).toBe(7_200_000);
   });
 
   it("gider 10.000 fatura, 6.000 ödenen -> ödenmemiş 4.000; kısmi ödeme", () => {
@@ -38,7 +41,7 @@ describe("RP-1 gelir-gider: tahakkuk / tahsil / kalan", () => {
       giderOdemeFisi({ tarih: "2026-11-20", kasa: BANKA, tedarikciCariId: "t1", tutarKurus: 600_000, belgeNo: "E-1", karsiTaraf: "Firma" }),
     ])), AY);
     const s = satir(r, "720");
-    expect([s.donem, s.tahsil, s.kalan]).toEqual([1_000_000, 600_000, 400_000]);
+    expect([s.donem, s.nakit, s.kalan]).toEqual([1_000_000, 600_000, 400_000]);
     expect(r.ozet.giderOdenmemis).toBe(400_000);
     expect(r.ozet.tahakkukFazla).toBe(-1_000_000);
     expect(r.ozet.nakitFazla).toBe(-600_000);
@@ -57,11 +60,12 @@ describe("RP-1 gelir-gider: tahakkuk / tahsil / kalan", () => {
       giderOdemeFisi({ tarih: "2026-11-02", kasa: NAKIT, tedarikciCariId: "t1", tutarKurus: 50_000, belgeNo: "E-1", karsiTaraf: "Firma" }),
     ])), AY);
     const s = satir(r, "720");
-    expect([s.donem, s.tahsil, s.kalan]).toEqual([0, 50_000, -50_000]);
-    expect(r.dipnotlar.some((x) => x.includes("eksi"))).toBe(true);
+    expect([s.donem, s.nakit, s.kalan]).toEqual([0, 50_000, -50_000]);
+    expect(r.dipnotlar[0]).toContain("Nakit esaslı sonuç");
+    expect(r.dipnotlar[0]).toContain("Doğan esaslı sonuç"); // RP-3b: tek cümle, her esas için tek rakam
   });
 
-  it("faturasız ödeme ayrı satırda; harici gelir anında tahsildir; mahsup tahsil sayılır ama nakit değildir", () => {
+  it("faturasız ödeme ayrı satırda; harici gelir anında nakittir; avans mahsubu nakit değildir (RP-3b)", () => {
     const r = gelirGiderTablosu(baglam(numarala([
       acilisFisi({ tarih: "2026-10-01", kasalar: [{ ...NAKIT, tutarKurus: 100_000 }], devirBorclari: [] }),
       borclandirmaFisi({ tarih: "2026-11-01", kalem: "AIDAT", paylar: [{ cariId: "c1", tutarKurus: 100_000 }] }),
@@ -70,11 +74,13 @@ describe("RP-1 gelir-gider: tahakkuk / tahsil / kalan", () => {
       hariciGelirFisi({ tarih: "2026-11-04", kasa: NAKIT, tutarKurus: 12_345, grup: "Otopark" }),
       giderOdemeFisi({ tarih: "2026-11-05", kasa: NAKIT, tedarikciCariId: "t1", tutarKurus: 7_000, belgeNo: "X-9", karsiTaraf: "Bilinmeyen" }),
     ])), AY);
-    expect(satir(r, "600").tahsil).toBe(30_000); // mahsup
-    expect(satir(r, "602").tahsil).toBe(12_345);
+    expect(satir(r, "600").nakit).toBe(0); // mahsup kasaya para sokmaz
+    expect(r.ozet.avansMahsup).toBe(30_000);
+    expect(satir(r, "602").nakit).toBe(12_345);
     expect(satir(r, "602").kalan).toBe(0);
-    expect(satir(r, "320").tahsil).toBe(7_000);
+    expect(satir(r, "320").nakit).toBe(7_000);
     expect(r.ozet.avansAlinan).toBe(30_000);
+    expect(satir(r, "340").nakit).toBe(30_000); // gelir dışı giriş satırı: nakit toplamı satırların toplamıdır
     expect(r.ozet.nakitGelir).toBe(30_000 + 12_345); // avans girişi + harici gelir; mahsup kasaya para sokmaz
     expect(r.ozet.nakitGider).toBe(7_000);
   });
@@ -123,9 +129,9 @@ describe("RP-2 gider ana grup / alt grup kırılımı", () => {
     const eski = gelirGiderTablosu(b, AY);
     const r = gelirGiderTablosu({ ...b, giderFisGrubu: harita }, AY);
     const p = ad(r, "Personel");
-    expect([p.donem, p.tahsil, p.kalan]).toEqual([1_500_001, 400_000, 1_100_001]);
-    expect(ad(r, "Maaş")).toMatchObject({ donem: 1_000_001, tahsil: 400_000, kalan: 600_001 });
-    expect(ad(r, "Prim")).toMatchObject({ donem: 500_000, tahsil: 0 });
+    expect([p.donem, p.nakit, p.kalan]).toEqual([1_500_001, 400_000, 1_100_001]);
+    expect(ad(r, "Maaş")).toMatchObject({ donem: 1_000_001, nakit: 400_000, kalan: 600_001 });
+    expect(ad(r, "Prim")).toMatchObject({ donem: 500_000, nakit: 0 });
     expect(ad(r, "Genel masraflar").donem).toBe(20_033);
     expect(ad(r, "Sınıflandırılmamış").donem).toBe(70_000);
     // sıra: Personel, Genel masraflar, Sınıflandırılmamış (en sonda)
@@ -137,7 +143,7 @@ describe("RP-2 gider ana grup / alt grup kırılımı", () => {
     expect(anaToplam).toBe(eski.ozet.toplamGider);
     expect(altToplam).toBe(anaToplam - 70_000); // sınıflandırılmamışın alt satırı yok
     expect(r.ozet).toEqual(eski.ozet);
-    expect(r.satirlar.find((s) => s.grup === "TOPLAM GİDER")!.tahsil).toBe(eski.ozet.odenen);
+    expect(r.satirlar.find((s) => s.grup === "TOPLAM GİDER")!.nakit).toBe(eski.ozet.odenen);
   });
 
   it("ters fiş aslının grubuna bağlanır; faturası bulunamayan ödeme sınıflandırılmamışta, toplam değişmez", () => {
@@ -148,10 +154,10 @@ describe("RP-2 gider ana grup / alt grup kırılımı", () => {
     const eski = gelirGiderTablosu(b, AY);
     const r = gelirGiderTablosu({ ...b, giderFisGrubu: harita }, AY);
     expect(r.ozet).toEqual(eski.ozet);
-    expect(ad(r, "Sınıflandırılmamış").tahsil).toBe(5_000);
+    expect(ad(r, "Sınıflandırılmamış").nakit).toBe(5_000);
     const t = (k: string) => r.satirlar.filter((s) => s.seviye === "ana").reduce((x, s) => x + (s[k] as number), 0);
     expect(t("donem")).toBe(eski.ozet.toplamGider);
-    expect(t("tahsil")).toBe(eski.ozet.odenen);
+    expect(t("nakit")).toBe(eski.ozet.odenen);
   });
 
   it("sıfır dönem ve harita yok: eski davranış", () => {

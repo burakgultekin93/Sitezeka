@@ -47,7 +47,12 @@ function maliOzet(b: RaporBaglam, d: { baslangic: string; bitis: string }, tahsi
   const borclular = [...per.values()].filter((v) => v > 0);
   const net = hesapNetleri(b.fisler, d);
   const giderK = [...net].filter(([k, v]) => hesapTuru(k) === "GIDER" && v !== 0).sort(([a], [c]) => (a < c ? -1 : 1)).map(([k, v]) => ({ ad: hesapAdi(k), tutar: v }));
-  const tazT = -(net.get("642") ?? 0);
+  // ONAY-65: tazminat geliri (642) tahsilde doğar; "tahakkuk" = dönemde üyeye yazılan tazminat alacağı (TAZMINAT_TAHAKKUK fişlerinde 120 borç − alacak).
+  let tazT = 0;
+  for (const f of b.fisler) {
+    if (!icinde(f.tarih, d) || f.tur !== "TAZMINAT_TAHAKKUK") continue;
+    for (const s of f.satirlar) if (s.hesapKod === "120") tazT += s.borcKurus - s.alacakKurus;
+  }
   let tazTahsil = 0;
   for (const f of b.fisler) {
     if (!icinde(f.tarih, d)) continue;

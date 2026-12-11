@@ -16,6 +16,7 @@ import { izinKontrol, izinMesaji } from "@/lib/yetki";
 import { kodNorm } from "@/lib/daire-kod";
 import { paraBicim } from "@/lib/format";
 import type { SeritOzeti } from "@/components/ortak/ust-serit";
+import { aramaEslesir } from "@/lib/arama-normal";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
   const tum = await daireListesiGetir({ ids: onIds, bakiye, arama: ld.q || undefined, durum: eskiSekme ? undefined : sekme }, { kisiGorur });
   const eskiKisiler = eskiSekme
     ? bakiyeFiltreUygula(
-        (await eskiKisileriGetir(sekme === "ESKI_MALIK" ? "MALIK" : "KIRACI", { kisiGorur })).filter((k) => !ld.q || `${k.ad} ${k.daireKodu}`.toLocaleLowerCase("tr").includes(ld.q.toLocaleLowerCase("tr"))),
+        (await eskiKisileriGetir(sekme === "ESKI_MALIK" ? "MALIK" : "KIRACI", { kisiGorur })).filter((k) => !ld.q || aramaEslesir(`${k.ad} ${k.daireKodu}`, ld.q)),
         bakiye, (k) => ({ borcKurus: Math.max(k.kalanBakiyeKurus ?? 0, 0), alacakKurus: Math.max(-(k.kalanBakiyeKurus ?? 0), 0) }),
       )
     : null;

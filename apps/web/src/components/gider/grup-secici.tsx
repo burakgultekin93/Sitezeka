@@ -10,8 +10,9 @@ import { Select } from "@/components/ui/select";
 import { Alan } from "@/components/borclandir/ortak";
 import { giderGrubuAdlandir, giderGrubuDurum, giderGrubuEkle, giderGruplari } from "@/lib/veri/gider-actions";
 import type { GiderGrubuOzet } from "@/lib/veri/gider-yonetim";
+import { aramaNormal } from "@/lib/arama-normal";
 
-const kucuk = (s: string) => s.toLocaleLowerCase("tr");
+const kucuk = aramaNormal;
 
 /** Seçilebilir (aktif alt grup + aktif ana grup) alt gruplar. */
 export function secilebilirAltGruplar(gruplar: GiderGrubuOzet[]): GiderGrubuOzet[] {

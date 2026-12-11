@@ -1,9 +1,11 @@
 import { tahsilatOrani } from "@sitezeka/hesap";
+import { ayinSonu, gelirGiderToplam, isletmeDefteri, tahsilatRaporu } from "@sitezeka/muhasebe";
 import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 import { eksikFaturaSayisi } from "./fatura";
+import { raporBaglamiKur } from "./rapor";
 import { eksikSayisi } from "./takvim";
 
 // Dilimler rapor tanımıyla (packages/muhasebe yasDilimi) aynıdır: vadesi gelmemiş / 0-30 / 31-60 / 61-90 / 90+.
@@ -57,12 +59,34 @@ export interface PanelVeri {
   sonIslemler: SonIslem[];
   gecikenDaire: number;
   daireSayisi: number;
+  /**
+   * K3 (RP-3b) tek sakin borcu tanımı (bakiyeHesapla): "Borç" = vadesi gelmiş anapara + gecikme tazminatı.
+   * toplamAlacakKurus = Σ vadesi gelmiş borç. Yaklaşan (vadesi gelmemiş) ayrıdır; toplamAcikKurus = Borç + Yaklaşan (= defter 120).
+   */
   toplamAlacakKurus: number;
+  /** Σ vadesi gelmiş anapara (tazminat hariç). */
+  vadesiGelmisAnaparaKurus: number;
+  /** Σ kalan gecikme tazminatı (vadesi gelmiş borçların parçası). */
+  tazminatKurus: number;
+  /** Σ vadesi gelmemiş açık borç (Yaklaşan). */
+  yaklasanKurus: number;
+  /** Borç + Yaklaşan. */
+  toplamAcikKurus: number;
+  /** Σ avans / fazla ödeme (alacak bakiyesi; defter 340). */
+  avansKurus: number;
+  /** K6: bu verinin hesap esası ve zamanı. Tahsilat/giren rakamlar NAKİT esaslıdır (iptal = ters fiş tarihinde net). */
+  esas: "NAKIT";
+  veriZamani: string;
   /** 0-100, 1 ondalık; packages/hesap tahsilatOrani */
   tahsilatOrani: number;
   /** Oran paydası: pencerede vadesi gelmiş anapara. 0 ise oran anlamsız (gösterilmez). */
   tahsilatVadesiGelenKurus: number;
-  grafik: { ay: string; tahakkukKurus: number; tahsilKurus: number }[];
+  /**
+   * Aylık: tahakkukKurus = DOĞAN gelir (6xx, fiş tarihi; Gelir-Gider "Doğan" sütunuyla aynı);
+   * tahsilKurus = üye tahsilatı (nakit, iptaller ters fiş tarihinde net; Tahsilat Raporu ile aynı);
+   * nakitGirenKurus = kasa/bankaya giren toplam (harici gelir ve avans dahil; Gelir-Gider "Nakit" ile aynı).
+   */
+  grafik: { ay: string; tahakkukKurus: number; tahsilKurus: number; nakitGirenKurus: number }[];
   bankaBekleyen: number;
   eksikYukumluluk: number;
   buAyToplananKurus: number;
@@ -85,9 +109,8 @@ export async function panelVeri(): Promise<PanelVeri> {
   const daireler = await daireleriGetir();
   const aylar = sonAltiAy();
 
-  const [tahakkuklar, odemeler, bankaBekleyen, eksikYukumluluk, eksikFatura, bekleyenOdemeBildirimi, sonOdemeler] = await Promise.all([
-    db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF", donem: { in: aylar } }, select: { donem: true, tutarKurus: true } }),
-    db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, select: { tarih: true, tutarKurus: true } }),
+  const { baglam } = await raporBaglamiKur();
+  const [bankaBekleyen, eksikYukumluluk, eksikFatura, bekleyenOdemeBildirimi, sonOdemeler] = await Promise.all([
     db.bankaHareket.count({ where: { siteId, durum: "YENI" } }),
     eksikSayisi(),
     eksikFaturaSayisi(),
@@ -95,13 +118,19 @@ export async function panelVeri(): Promise<PanelVeri> {
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, orderBy: [{ tarih: "desc" }, { id: "desc" }], take: 5, include: { daire: { include: { blok: true } } } }),
   ]);
 
-  const grafik = aylar.map((ay) => ({
-    ay,
-    tahakkukKurus: tahakkuklar.filter((t) => t.donem === ay).reduce((s, t) => s + t.tutarKurus, 0),
-    tahsilKurus: odemeler.filter((o) => istanbulTarihi(o.tarih).slice(0, 7) === ay).reduce((s, o) => s + o.tutarKurus, 0),
-  }));
+  // K4: tahsilat rakamları yevmiye (fiş tarihi, iptal = ters fiş tarihinde net) — Odeme tablosundan DEĞİL; Tahsilat Raporu ve Gelir-Gider ile aynı kaynak.
+  const ayAraligi = (ay: string) => ({ baslangic: `${ay}-01`, bitis: ayinSonu(`${ay}-01`) });
+  const grafik = aylar.map((ay) => {
+    const d = ayAraligi(ay);
+    return {
+      ay,
+      tahakkukKurus: gelirGiderToplam(baglam.fisler, d).gelirKurus,
+      tahsilKurus: tahsilatRaporu(baglam, d).ozet.toplam ?? 0,
+      nakitGirenKurus: isletmeDefteri(baglam.fisler, d).donemGelirToplamKurus,
+    };
+  });
   const buAy = BUGUN.slice(0, 7);
-  const buAyOdemeleri = odemeler.filter((o) => istanbulTarihi(o.tarih).slice(0, 7) === buAy);
+  const buAyRapor = tahsilatRaporu(baglam, ayAraligi(buAy));
   // Tek tanım (packages/hesap tahsilatOrani): son 6 ay, vadesi gelmiş anapara, tazminat hariç. Sakin portalıyla aynı.
   const oranSonuc = tahsilatOrani(
     daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id, anaparaKurus: b.anaparaKurus, vade: b.vade }))),
@@ -114,21 +143,28 @@ export async function panelVeri(): Promise<PanelVeri> {
   return {
     yas,
     toplamAnaparaKurus: daireler.reduce((s, d) => s + d.bakiye.anaparaToplamKurus, 0),
-    borclular: [...daireler].sort((a, b) => b.borcKurus - a.borcKurus).filter((d) => d.borcKurus > 0).slice(0, 5).map((d) => ({ id: d.id, sakin: d.sakin, borcKurus: d.borcKurus })),
+    borclular: [...daireler].sort((a, b) => b.bakiye.vadesiGelmisKurus - a.bakiye.vadesiGelmisKurus).filter((d) => d.bakiye.vadesiGelmisKurus > 0).slice(0, 5).map((d) => ({ id: d.id, sakin: d.sakin, borcKurus: d.bakiye.vadesiGelmisKurus })),
     sonIslemler: sonOdemeler.map((o) => ({
       id: o.id, tur: o.kaynak === "BANKA" ? "Banka onayı" : "Ödeme", daire: `${daireKodu(o.daire.blok.ad, o.daire.no)}`,
       tutarKurus: o.tutarKurus, tarih: istanbulTarihi(o.tarih),
     })),
     gecikenDaire: daireler.filter((d) => d.gecikmis).length,
     daireSayisi: daireler.length,
-    toplamAlacakKurus: daireler.reduce((s, d) => s + d.borcKurus, 0),
+    toplamAlacakKurus: daireler.reduce((s, d) => s + d.bakiye.vadesiGelmisKurus, 0),
+    vadesiGelmisAnaparaKurus: daireler.reduce((s, d) => s + d.bakiye.vadesiGelmisAnaparaKurus, 0),
+    tazminatKurus: daireler.reduce((s, d) => s + d.bakiye.tazminatKalanToplamKurus, 0),
+    yaklasanKurus: daireler.reduce((s, d) => s + d.bakiye.yaklasanKurus, 0),
+    toplamAcikKurus: daireler.reduce((s, d) => s + d.bakiye.borcBakiyesiKurus, 0),
+    avansKurus: daireler.reduce((s, d) => s + d.bakiye.alacakBakiyesiKurus, 0),
+    esas: "NAKIT" as const,
+    veriZamani: baglam.veriZamani ?? new Date().toISOString(),
     tahsilatOrani: oran,
     tahsilatVadesiGelenKurus: oranSonuc.vadesiGelenKurus,
     grafik,
     bankaBekleyen,
     eksikYukumluluk,
-    buAyToplananKurus: buAyOdemeleri.reduce((s, o) => s + o.tutarKurus, 0),
-    buAyOdemeSayisi: buAyOdemeleri.length,
+    buAyToplananKurus: buAyRapor.ozet.toplam ?? 0,
+    buAyOdemeSayisi: buAyRapor.satirlar.filter((x) => typeof x.tutar === "number" && x.tutar > 0).length,
     eksikFatura,
     bekleyenOdemeBildirimi,
   };

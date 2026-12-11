@@ -1,3 +1,4 @@
+import { aramaNormal } from "./arama-normal";
 /** Liste ekranlarının ortak düzeni: arama (q), sayfa, adet. Adres parametreleriyle çalışır (sunucu tarafı). */
 export const ADET_SECENEKLERI = [25, 50, 100] as const;
 export interface ListeDurumu { q: string; sayfa: number; adet: number }
@@ -10,7 +11,7 @@ export function listeDurumu(p: { q?: string; sayfa?: string; adet?: string }, va
 
 /** Türkçe büyük/küçük harf ve aksan duyarsız karşılaştırma anahtarı. */
 export function aramaAnahtari(s: string): string {
-  return s.toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
+  return aramaNormal(s);
 }
 
 export function ara<T>(liste: T[], q: string, metin: (x: T) => string): T[] {

@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { KisiSecici } from "@/components/ortak/daire-secici";
 import { Input } from "@/components/ui/input";
 import { tebligKaydet } from "@/lib/veri/genel-kurul-gk5-actions";
 import { CAGRI_YONTEMI_ETIKET, CAGRI_YONTEMLERI } from "@sitezeka/genel-kurul/src/gk5";
@@ -29,10 +30,8 @@ export function TebligKarti({ veri, bekliyor, calistir }: AdimProps) {
           </div>
         )}
         <div className="grid gap-2 sm:grid-cols-4">
-          <select aria-label="Malik" value={kisiId} onChange={(e) => setKisiId(e.target.value)} className="h-10 rounded-md border border-border bg-card px-2 text-sm" data-testid="teblig-malik">
-            <option value="">Malik seçin</option>
-            {g.teblig.eksik.map((e) => <option key={e.kisiId} value={e.kisiId}>{e.kod} · {e.ad}</option>)}
-          </select>
+          <KisiSecici ariaLabel="Malik" placeholder="Malik ara…" value={kisiId} onChange={(k) => setKisiId(k)} data-testid="teblig-malik"
+            kisiler={g.teblig.eksik.map((e) => ({ id: e.kisiId, ad: e.ad, daire: e.kod }))} />
           <select aria-label="Çağrı yöntemi" value={yontem} onChange={(e) => setYontem(e.target.value)} className="h-10 rounded-md border border-border bg-card px-2 text-sm" data-testid="teblig-yontem">
             {CAGRI_YONTEMLERI.filter((y) => y !== "EPOSTA" || g.planElektronikCagri).map((y) => <option key={y} value={y}>{CAGRI_YONTEMI_ETIKET[y]}</option>)}
           </select>

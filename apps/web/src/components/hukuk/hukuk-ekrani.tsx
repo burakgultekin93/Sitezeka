@@ -3,6 +3,7 @@ import { useBirim } from "@/components/birim-baglam";
 import { ilkBuyuk } from "@/lib/birim";
 import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
+import { aramaEslesir } from "@/lib/arama-normal";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Download, FileText, Gavel, Info, ShieldAlert } from "lucide-react";
@@ -72,6 +73,8 @@ function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[];
   // Açık İCRA/hazırlık dosyası olanlar hariç hepsi seçilebilir (sunucu da aynı kuralı uygular).
   const secilebilir = adaylar.filter((a) => !a.hukukDurumu || a.hukukDurumu.asama === "IHTAR");
   const [secili, setSecili] = React.useState<Set<string>>(new Set());
+  const [ara, setAra] = React.useState("");
+  const gorunenAdaylar = adaylar.filter((a) => aramaEslesir([a.daireKod, a.malikAd], ara));
   const [pencere, setPencere] = React.useState(false);
   const [tarih, setTarih] = React.useState(bugun);
   const [gun, setGun] = React.useState("15");
@@ -110,6 +113,7 @@ function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[];
             </div>
             <Button disabled={secili.size === 0} onClick={() => { haber(null); setPencere(true); }} data-testid="ihtar-hazirla">{secili.size > 0 ? `${secili.size} ${b.kucukTekil} için ihtar hazırla` : "İhtar hazırla"}</Button>
           </div>
+          <div className="border-b border-border p-3"><Input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder={`${b.tekil} veya malik adı ara…`} aria-label={`${b.tekil} veya malik adı ara`} className="max-w-sm" data-testid="aday-ara" /></div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-sm">
               <caption className="sr-only">İhtar adayı {b.kucukCogul}</caption>
@@ -121,7 +125,7 @@ function Adaylar({ adaylar: tumAdaylar, bugun, haber }: { adaylar: IhtarAdayi[];
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {adaylar.map((a) => (
+                {gorunenAdaylar.map((a) => (
                   <tr key={a.daireKod} data-testid="aday-satir" data-daire={a.daireKod}>
                     <td className="px-4 py-2"><input type="checkbox" className="size-5" aria-label={`${a.daireKod} seç`} disabled={!!a.hukukDurumu && a.hukukDurumu.asama !== "IHTAR"} checked={secili.has(a.daireKod)} onChange={() => degistir(a.daireKod)} /></td>
                     <th scope="row" className="px-2 py-2 text-left font-semibold">{a.daireKod}{a.hukukDurumu && <Badge tone={ASAMA[a.hukukDurumu.asama].tone} className="ml-2">{a.icrada ? "İcrada" : "Dosya açık"}</Badge>}</th>

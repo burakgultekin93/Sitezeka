@@ -5,6 +5,7 @@ import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
+import { aramaEslesir } from "@/lib/arama-normal";
 
 const iso = (d: Date) => istanbulTarihi(d);
 
@@ -25,6 +26,10 @@ export interface CariSatiri {
   netKurus: number;
   /** Üye: dairenin motor borcBakiyesi (bakiyeHesapla). Dairede tek cari/borçlu varsa bakiyeKurus ile birebir aynıdır; kiracı carisi varsa malik+kiracı toplamı ile aynıdır. */
   daireMotorBorcKurus?: number;
+  /** K3 (RP-3b): dairenin "Borç"u = vadesi gelmiş anapara + tazminat (bakiyeHesapla.vadesiGelmisKurus). bakiyeKurus (120) = Borç + Yaklaşan. */
+  daireVadesiGelmisKurus?: number;
+  /** K3: dairenin "Yaklaşan"ı = vadesi gelmemiş açık borç (bakiyeHesapla.yaklasanKurus). */
+  daireYaklasanKurus?: number;
 }
 
 export interface CariListeFiltre {
@@ -69,7 +74,9 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
   });
   const b = new Map<string, { b: number; a: number }>();
   for (const g of gruplar) b.set(`${g.cariId}|${g.hesapKod}`, { b: g._sum.borcKurus ?? 0, a: g._sum.alacakKurus ?? 0 });
-  const motor = new Map((await daireleriGetir()).map((d) => [d.id, d.bakiye.borcBakiyesiKurus]));
+  const daireListesi = await daireleriGetir();
+  const motor = new Map(daireListesi.map((d) => [d.id, d.bakiye.borcBakiyesiKurus]));
+  const vadeBolum = new Map(daireListesi.map((d) => [d.id, { vg: d.bakiye.vadesiGelmisKurus, yk: d.bakiye.yaklasanKurus }]));
 
   let liste: CariSatiri[] = cariler.map((c) => {
     const tur = TUR_ESLE[c.tur];
@@ -83,14 +90,16 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
         cariId: c.id, tur, ad: c.ad, daireId: daireKod, daireKod, aktif: c.aktif && !c.kapanis,
         bakiyeKurus: bakiye, avansKurus: avans, netKurus: bakiye - avans,
         daireMotorBorcKurus: daireKod ? motor.get(daireKod) : undefined,
+        daireVadesiGelmisKurus: daireKod ? vadeBolum.get(daireKod)?.vg : undefined,
+        daireYaklasanKurus: daireKod ? vadeBolum.get(daireKod)?.yk : undefined,
       };
     }
     const x = [b.get(`${c.id}|320`), b.get(`${c.id}|335`)].reduce((s, y) => s + ((y?.a ?? 0) - (y?.b ?? 0)), 0);
     return { cariId: c.id, tur, ad: c.ad, aktif: c.aktif, bakiyeKurus: x, avansKurus: 0, netKurus: x };
   });
   if (f.arama?.trim()) {
-    const q = f.arama.trim().toLocaleLowerCase("tr");
-    liste = liste.filter((c) => c.ad.toLocaleLowerCase("tr").includes(q) || (c.daireKod ?? "").toLocaleLowerCase("tr").includes(q));
+    const q = f.arama;
+    liste = liste.filter((c) => aramaEslesir([c.ad, c.daireKod], q));
   }
   if (f.sadeceBorclu) liste = liste.filter((c) => c.netKurus > 0);
   const sira = { MALIK: 0, KIRACI: 1, TEDARIKCI: 2, PERSONEL: 3 } as const;

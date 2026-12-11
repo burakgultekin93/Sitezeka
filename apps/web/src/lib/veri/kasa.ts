@@ -1,5 +1,5 @@
 // Kasa / banka / virman / harici gelir (V2-S2; spec §6). Bakiye daima kasa defterinden (100/102 satırları) okunur; para kuruş Int.
-import { acilisFisi, hariciGelirFisi, kasaDefteri as kasaDefteriMotoru, tersFis, virmanFisi, type Donem, type KasaDefteri } from "@sitezeka/muhasebe";
+import { acilisFisi, hariciGelirFisi, hariciGelirHesabi, kasaDefteri as kasaDefteriMotoru, tersFis, virmanFisi, type Donem, type KasaDefteri } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { fisDonustur } from "./cari";
 import { BUGUN, siteGetir } from "./daireler";
@@ -110,25 +110,27 @@ export async function virman(g: VirmanGirdi, bugun: string = BUGUN): Promise<Vir
 // ---------------------------------------------------------------- harici gelir
 export type HariciGelirTuru = "KIRA" | "REKLAM" | "FAIZ" | "DIGER";
 const TUR_AD: Record<HariciGelirTuru, string> = { KIRA: "Kira", REKLAM: "Reklam", FAIZ: "Faiz", DIGER: "Diğer" };
-export interface HariciGelirGirdi { tur: HariciGelirTuru; tutarKurus: number; kasaId: string; tarih: string; aciklama?: string }
+/** ONAY-66: `tur` boşsa DIGER (602). KIRA/REKLAM/FAIZ ayrı 602 alt hesabına (6021/6022/6023) yazılır. */
+export interface HariciGelirGirdi { tur?: HariciGelirTuru; tutarKurus: number; kasaId: string; tarih: string; aciklama?: string }
 export interface HariciGelirSonuc { hariciGelirId: string; fisId: string; fisNo: number }
 
 export async function hariciGelir(g: HariciGelirGirdi, bugun: string = BUGUN): Promise<HariciGelirSonuc> {
   tutarDogrula(g?.tutarKurus);
   tarihDogrulaF(g.tarih);
   if (g.tarih > bugun) throw new FinansHatasi(`İleri tarihli gelir girilemez (en geç ${bugun}).`);
-  if (!(g.tur in TUR_AD)) throw new FinansHatasi("Gelir türü KIRA, REKLAM, FAIZ ya da DIGER olmalı.");
+  const tur: HariciGelirTuru = g.tur ?? "DIGER";
+  if (!(tur in TUR_AD)) throw new FinansHatasi("Gelir türü KIRA, REKLAM, FAIZ ya da DIGER olmalı.");
   const site = await siteGetir();
   const siteId = site.id;
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
   return db.$transaction(async (tx) => {
     const kilit = await kilitGetir(tx, siteId);
     const kasa = await kasaRef(tx, siteId, g.kasaId);
-    const h = await tx.hariciGelir.create({ data: { siteId, grup: TUR_AD[g.tur], tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kasaHesapId: kasa.kasaHesapId, aciklama: aciklama || null } });
-    const fis = hariciGelirFisi({ tarih: g.tarih, kasa, tutarKurus: g.tutarKurus, grup: TUR_AD[g.tur], aciklama: `Harici gelir — ${TUR_AD[g.tur]}${aciklama ? `: ${aciklama}` : ""}`, kaynakTur: "HariciGelir", kaynakId: h.id, siteId });
+    const h = await tx.hariciGelir.create({ data: { siteId, grup: TUR_AD[tur], tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kasaHesapId: kasa.kasaHesapId, aciklama: aciklama || null } });
+    const fis = hariciGelirFisi({ tarih: g.tarih, kasa, tutarKurus: g.tutarKurus, grup: TUR_AD[tur], tur, aciklama: `Harici gelir — ${TUR_AD[tur]}${aciklama ? `: ${aciklama}` : ""}`, kaynakTur: "HariciGelir", kaynakId: h.id, siteId });
     const y = await fisYaz(tx, siteId, fis, kilit);
     await tx.hariciGelir.update({ where: { id: h.id }, data: { fisId: y.id } });
-    await tx.denetimIzi.create({ data: { siteId, tablo: "HariciGelir", kayitId: h.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tur: g.tur, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, fisNo: y.no }), neden: aciklama || "Harici gelir" } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "HariciGelir", kayitId: h.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tur, hesap: hariciGelirHesabi(tur), tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, fisNo: y.no }), neden: aciklama || "Harici gelir" } });
     return { hariciGelirId: h.id, fisId: y.id, fisNo: y.no };
   }, yeniTx);
 }

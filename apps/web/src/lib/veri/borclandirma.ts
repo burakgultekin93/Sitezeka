@@ -7,7 +7,7 @@ import { istanbulTarihi } from "@/lib/bugun";
 import { blokKisa, daireKodu } from "@/lib/daire-kod";
 import { agirlikliDagit, avansTutari, ayEkle, bakiyeHesapla, donemEkle, donemFarki, HesapHatasi, m2BirimDagit, m2EksikBolumler, tutarYuvarla, yuvarlamaEtiketi, type Borc, type Yuvarlama } from "@sitezeka/hesap";
 import {
-  borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tersFis, type Fis,
+  borclandirmaFisi, fisHatalari, mahsupFisi, tazminatFarkFisi, tazminatGelirFarkFisi, tersFis, type Fis,
 } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { birimEtiketi } from "@/lib/birim";
@@ -343,9 +343,26 @@ async function fisYaz(tx: Istemci, siteId: string, f: Fis, kilit: string | null)
  * (2) 340 avans = motor alacak bakiyesi (AVANS_MAHSUP / AVANS_SINIFLAMA). Sonuçta 120 = motor borç kimliği korunur.
  * Not: motor daire düzeyindedir; kiracı carisi varsa avans düzeltmesi 340'ı tutan (ya da en borçlu) cariye yazılır.
  */
-export async function defterEsitle(tx: Istemci, siteId: string, daireIds: string[], bugun: string, kaynakId: string, ayarSatiri: Parameters<typeof ayarDonustur>[0], kilit: string | null, kaynakTur: string = "BorclandirmaIslem"): Promise<number> {
+/**
+ * ONAY-65 geçişi (bir kez, ileriye dönük; geçmiş fişlere dokunulmaz): önceki sistemde tazminat tahakkuk esasıyla 642'ye yazılmıştı.
+ * Eski tip 642 satırı (açıklamasız, TAZMINAT_TAHAKKUK) varsa ve geçiş işareti (DenetimIzi tablo "Onay65Gecis") yoksa: tüm dairelerde
+ * defterEsitle'nin 380 eşitlemesi çalışır; henüz tahsil edilmemiş tazminat (motor kalan) bugünkü tarihli 642 B / 380 A düzeltme fişleriyle
+ * gelirden çıkarılıp ertelenir (kaynakTur "Onay65Gecis"). Açık döneme tek yönlü düzeltme: eski fişler ve dönemleri değişmez.
+ */
+export async function tazminatGecisiGerekirseUygula(tx: Istemci, siteId: string, bugun: string, ayarSatiri: Parameters<typeof ayarDonustur>[0], kilit: string | null): Promise<boolean> {
+  const eski = await tx.yevmiyeSatir.count({ where: { siteId, hesapKod: "642", aciklama: null, fis: { tur: "TAZMINAT_TAHAKKUK" } } });
+  if (eski === 0) return false;
+  if ((await tx.denetimIzi.count({ where: { siteId, tablo: "Onay65Gecis" } })) > 0) return false;
+  await tx.denetimIzi.create({ data: { siteId, tablo: "Onay65Gecis", kayitId: siteId, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tarih: bugun }), neden: "ONAY-65 geçişi: gecikme tazminatı geliri tahsil edilince yazılır; tahsil edilmemiş kısım ertelendi (geçmiş fişler değişmedi)" } });
+  const tumDaireler = (await tx.daire.findMany({ where: { siteId }, select: { id: true } })).map((d) => d.id);
+  await defterEsitle(tx, siteId, tumDaireler, bugun, siteId, ayarSatiri, kilit, "Onay65Gecis", true);
+  return true;
+}
+
+export async function defterEsitle(tx: Istemci, siteId: string, daireIds: string[], bugun: string, kaynakId: string, ayarSatiri: Parameters<typeof ayarDonustur>[0], kilit: string | null, kaynakTur: string = "BorclandirmaIslem", gecisAtla: boolean = false): Promise<number> {
   const ayar = ayarDonustur(ayarSatiri);
   let fisSayisi = 0;
+  if (!gecisAtla) await tazminatGecisiGerekirseUygula(tx, siteId, bugun, ayarSatiri, kilit);
   for (const daireId of [...new Set(daireIds)].sort()) {
     const cariler = await tx.cariHesap.findMany({ where: { siteId, daireId, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } } });
     const malik = cariler.find((x) => x.tur === "UYE_MALIK");
@@ -382,6 +399,20 @@ export async function defterEsitle(tx: Istemci, siteId: string, daireIds: string
       // Motor daha fazla avans gösteriyor (ör. geri al): 120 B / 340 A — en borçlu cari
       const cid = [...idler].sort((a, b) => bak(b, "120") - bak(a, "120"))[0]!;
       await fisYaz(tx, siteId, mahsupFisi({ tarih: bugun, cariId: cid, tutarKurus: -fark, yon: "AVANSA", kaynakTur, kaynakId, siteId }), kilit);
+      fisSayisi++;
+    }
+
+    // ONAY-65: 380 (ertelenmiş tazminat) bakiyesi = motor kalan tazminat. Fark (ör. avans mahsubuyla kapanan tazminat) 642'ye yansıtılır.
+    // 380 satırları: cari satırlı fişlerden (tazminat tahakkuku, tahsilat, ters) + daireye bağlı gelir-eşitleme fişlerinden (kaynakId = daireId).
+    const s380 = await tx.yevmiyeSatir.findMany({
+      where: { siteId, hesapKod: "380", OR: [{ fis: { satirlar: { some: { cariId: { in: idler } } } } }, { fis: { kaynakTur: { in: ["TazminatGelir", "Onay65Gecis"] }, kaynakId: daireId } }] },
+      select: { borcKurus: true, alacakKurus: true },
+    });
+    const bakiye380 = s380.reduce((t, x) => t + x.alacakKurus - x.borcKurus, 0);
+    const gelirFark = bakiye380 - r.tazminatKalanToplamKurus;
+    if (gelirFark !== 0) {
+      const gf = tazminatGelirFarkFisi({ tarih: bugun, farkKurus: gelirFark, kaynakTur: kaynakTur === "Onay65Gecis" ? "Onay65Gecis" : "TazminatGelir", kaynakId: daireId, siteId });
+      await fisYaz(tx, siteId, gf, kilit);
       fisSayisi++;
     }
   }
@@ -638,6 +669,8 @@ export async function planCalistir(bugun: string = BUGUN): Promise<PlanCalistirS
     };
     let o: Onizleme;
     try { o = await onizleHesapla(db, siteId, girdi, bugun); } catch (e) { atla((e as Error).message); continue; }
+    // m² başına tutar: m²'si olmayan bölüm varsa taslak hazırlanmaz (elle borçlandırmayla aynı kural; sessizce 0 yazılmaz).
+    if (p.yontem === "M2_BIRIM" && !o.uygulanabilir) { atla(o.engeller.join(" ")); continue; }
     const bekleyen = await db.borclandirmaIslem.count({ where: { siteId, kalem: p.tur, donem, durum: { in: ["TASLAK", "ZAMANLANDI"] } } });
     if (bekleyen) { atla(`${donem} ${p.tur} için bekleyen taslak zaten var.`); continue; }
     if (o.mukerrerDaireler.length && p.tur !== "EK_BUTCE") { atla(`${donem} ${p.tur} zaten borçlandırılmış (${o.mukerrerDaireler.length} daire).`); continue; }

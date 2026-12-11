@@ -76,8 +76,14 @@ export interface BakiyeSonuc {
   anaparaToplamKurus: number;
   tazminatKalanToplamKurus: number;
   toplamTazminatTahakkukKurus: number;
-  borcBakiyesiKurus: number; // birleşik borç
-  alacakBakiyesiKurus: number; // fazla ödeme
+  borcBakiyesiKurus: number; // birleşik açık borç = vadesiGelmisKurus + yaklasanKurus (defter 120 kimliği)
+  alacakBakiyesiKurus: number; // fazla ödeme (avans; defter 340 kimliği)
+  /** RP-3b K3 (tek sakin borcu tanımı): vade <= hesap tarihi olan borçların kalan anaparası. */
+  vadesiGelmisAnaparaKurus: number;
+  /** K3: "Borç" = vadesiGelmisAnaparaKurus + tazminatKalanToplamKurus (ONAY-24/25: vade günü Borç'a geçer). */
+  vadesiGelmisKurus: number;
+  /** K3: "Yaklaşan" = vadesi gelmemiş (vade > hesap tarihi) borçların kalan tutarı (tazminat işlemez). */
+  yaklasanKurus: number;
   mahsuplar: MahsupSatiri[];
   aciklama: string[];
 }

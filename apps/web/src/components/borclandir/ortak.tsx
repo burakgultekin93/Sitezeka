@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { aramaEslesir } from "@/lib/arama-normal";
 import { cn } from "@/lib/utils";
 import type { BorcHedef, BorcTuru, BorcYontemi, SorumluSecim } from "@/lib/veri/borclandirma";
 
@@ -51,6 +52,7 @@ export function HedefSecici({ daireler, hedef, blokIds, dairelerIds, onChange }:
   daireler: DaireKisa[]; hedef: BorcHedef; blokIds: string[]; dairelerIds: string[];
   onChange: (p: { hedef?: BorcHedef; blokIds?: string[]; dairelerIds?: string[] }) => void;
 }) {
+  const [ara, setAra] = React.useState("");
   const bloklar = [...new Set(daireler.map((d) => d.blok))];
   const sec = (liste: string[], x: string) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
   const secenekler: { v: BorcHedef; ad: string }[] = [{ v: "TUMU", ad: `Tüm site (${daireler.length} daire)` }, { v: "BLOK", ad: "Seçili bloklar" }, { v: "DAIRELER", ad: "Seçili daireler" }];
@@ -76,13 +78,16 @@ export function HedefSecici({ daireler, hedef, blokIds, dairelerIds, onChange }:
         </div>
       )}
       {hedef === "DAIRELER" && (
+        <div className="grid gap-2">
+        <input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Daire ara… (ör. B-7)" aria-label="Daire ara" data-testid="hedef-daire-ara" className="h-11 w-full max-w-xs rounded-lg border border-border bg-card px-3 text-sm" />
         <div role="group" aria-label="Daireler" className="grid max-h-48 grid-cols-4 gap-1.5 overflow-y-auto rounded-lg border border-border p-2 sm:grid-cols-6 md:grid-cols-8">
-          {daireler.map((d) => (
+          {daireler.filter((d) => aramaEslesir(d.id, ara)).map((d) => (
             <label key={d.id} className={cn("flex min-h-10 cursor-pointer items-center justify-center rounded-md border text-sm", dairelerIds.includes(d.id) ? "border-primary bg-primary-soft font-medium" : "border-border bg-card hover:bg-muted")}>
               <input type="checkbox" className="sr-only" checked={dairelerIds.includes(d.id)} onChange={() => onChange({ dairelerIds: sec(dairelerIds, d.id) })} />
               {d.id}
             </label>
           ))}
+        </div>
         </div>
       )}
     </fieldset>

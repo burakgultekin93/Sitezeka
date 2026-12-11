@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { DaireSecici, type DaireSecimi } from "@/components/ortak/daire-secici";
 import { useRouter } from "next/navigation";
 import { ImagePlus, X } from "lucide-react";
 import { IHLAL_TURLERI, IHLAL_TUR_AD } from "@sitezeka/hesap";
@@ -17,11 +18,11 @@ const MAKS_BOYUT = 5 * 1024 * 1024;
 const MAKS_ADET = 10;
 const UZANTI = /\.(jpe?g|png)$/i;
 
-export function YeniIhlalFormu({ daireKodlari, bugun, onDaire }: { daireKodlari: string[]; bugun: string; onDaire?: string }) {
+export function YeniIhlalFormu({ daireKodlari, bugun, onDaire }: { daireKodlari: DaireSecimi[]; bugun: string; onDaire?: string }) {
   const b = useBirim();
   const router = useRouter();
   const [bekliyor, basla] = React.useTransition();
-  const [daire, setDaire] = React.useState(onDaire && daireKodlari.includes(onDaire) ? onDaire : "");
+  const [daire, setDaire] = React.useState(onDaire && daireKodlari.some((d) => d.kod === onDaire) ? onDaire : "");
   const [tur, setTur] = React.useState("");
   const [tarih, setTarih] = React.useState(bugun);
   const [saat, setSaat] = React.useState("");
@@ -77,7 +78,7 @@ export function YeniIhlalFormu({ daireKodlari, bugun, onDaire }: { daireKodlari:
     <form onSubmit={kaydet} className="max-w-3xl" data-testid="ihlal-formu" noValidate>
       <Card className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
         <label className={alanSinifi}>{ilkBuyuk(b.tekil)}
-          <Select value={daire} onChange={(e) => setDaire(e.target.value)} required data-testid="form-daire"><option value="">Seçin</option>{daireKodlari.map((k) => <option key={k} value={k}>{k}</option>)}</Select>
+          <DaireSecici daireler={daireKodlari} value={daire} onChange={(k) => setDaire(k)} required data-testid="form-daire" ariaLabel={ilkBuyuk(b.tekil)} placeholder={`${ilkBuyuk(b.tekil)} ara…`} />
         </label>
         <label className={alanSinifi}>İhlal türü
           <Select value={tur} onChange={(e) => setTur(e.target.value)} required data-testid="form-tur"><option value="">Seçin</option>{IHLAL_TURLERI.map((t) => <option key={t} value={t}>{IHLAL_TUR_AD[t]}</option>)}</Select>

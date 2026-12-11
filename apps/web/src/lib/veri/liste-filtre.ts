@@ -8,6 +8,7 @@ import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { BUGUN, daireleriGetir, siteGetir, type DaireOzet } from "./daireler";
 import { cariListesi, type CariSatiri } from "./cari";
 import { FinansHatasi } from "./finans-ortak";
+import { aramaEslesir } from "@/lib/arama-normal";
 
 // ---------- Saf yardımcılar (test edilebilir) ----------
 
@@ -135,8 +136,8 @@ export async function daireListesiGetir(f: DaireListeFiltre = {}, s: VeriSecenek
     satirlar = satirlar.filter((x) => set.has(x.id) || set.has(x.dbId));
   }
   if (f.arama?.trim()) {
-    const q = f.arama.trim().toLocaleLowerCase("tr");
-    satirlar = satirlar.filter((x) => [x.id, ...x.malikler, x.kiraci ?? ""].some((t) => t.toLocaleLowerCase("tr").includes(q)));
+    const q = f.arama;
+    satirlar = satirlar.filter((x) => aramaEslesir([x.id, ...x.malikler, x.kiraci ?? ""], q));
   }
   satirlar = bakiyeFiltreUygula(satirlar, f.bakiye, (x) => ({ borcKurus: x.borcKurus, alacakKurus: x.alacakKurus }));
   // sekme sayıları durum süzgecinden ÖNCE hesaplanır (sekmeler birbirinden bağımsız sayılır)

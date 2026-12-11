@@ -18,8 +18,23 @@ export interface RaporKaniti {
 
 export interface RaporDonem { baslangic?: Tarih; bitis?: Tarih }
 
+/** RP-3b K6: raporun hesap esası. NAKIT = kasa/bankaya giren-çıkan; TAHAKKUK = doğan (6xx/7xx, fiş tarihi); ANLIK = tek tarihli durum (bakiye, bugüne göre). */
+export type RaporEsasi = "NAKIT" | "TAHAKKUK" | "ANLIK";
+export const ESAS_ETIKETI: Record<RaporEsasi, string> = {
+  NAKIT: "Nakit esaslı (kasa/bankaya giren ve çıkan)",
+  TAHAKKUK: "Tahakkuk esaslı (doğan gelir ve gider)",
+  ANLIK: "Anlık durum (hesap tarihi itibarıyla bakiye)",
+};
+
 export interface Rapor {
   baslik: string;
+  /** K6: hesap esası ve etiketi (ekranda başlık altında gösterilir). */
+  esas: RaporEsasi;
+  esasEtiketi: string;
+  /** K6: verinin üretildiği an (ISO 8601 UTC); önbellekten geliyorsa önbelleğin kurulduğu an. */
+  veriZamani?: string;
+  /** K6: seçili dönemin BİTİŞİNDEN SONRA tarihli en son fiş tarihi (yoksa alan yok): "dönem dışında daha yeni kayıt var" uyarısı için. */
+  donemDisiSonKayit?: Tarih;
   siteAdi?: string;
   uretimTarihi?: Tarih;
   donem: RaporDonem;
@@ -46,6 +61,8 @@ export interface RaporBaglam {
   siteAdi?: string;
   siteAdres?: string;
   uretimTarihi?: Tarih;
+  /** K6: bağlamın kurulduğu an (ISO 8601). */
+  veriZamani?: string;
   hazirlayanYonetici?: string;
   yoneticiUnvan?: string;
   /** Sitenin TÜM fişleri (aktif + ters edilen + ters); fonksiyonlar dönemi kendileri süzer. */
@@ -170,9 +187,19 @@ export function cariDaire(b: RaporBaglam, cariId?: string): string {
   return c?.daireKod ?? "";
 }
 
-export function bosRapor(baslik: string, b: RaporBaglam, donem: RaporDonem, sutunlar: RaporSutun[], dipnotlar: string[] = []): Rapor {
+/** Dönem bitişinden sonra tarihli en son (ters olmayan) fiş tarihi; yoksa undefined. */
+export function donemDisiSonKayit(b: RaporBaglam, donem: RaporDonem): Tarih | undefined {
+  if (!donem.bitis) return undefined;
+  let son: Tarih | undefined;
+  for (const f of b.fisler) if (f.tarih > donem.bitis && (!son || f.tarih > son)) son = f.tarih;
+  return son;
+}
+
+export function bosRapor(baslik: string, b: RaporBaglam, donem: RaporDonem, sutunlar: RaporSutun[], dipnotlar: string[] = [], esas: RaporEsasi = "TAHAKKUK"): Rapor {
+  const son = donemDisiSonKayit(b, donem);
   return {
-    baslik, siteAdi: b.siteAdi, uretimTarihi: b.uretimTarihi, donem, sutunlar, satirlar: [], toplamlar: null, ozet: {},
+    baslik, esas, esasEtiketi: ESAS_ETIKETI[esas], ...(b.veriZamani ? { veriZamani: b.veriZamani } : {}), ...(son ? { donemDisiSonKayit: son } : {}),
+    siteAdi: b.siteAdi, uretimTarihi: b.uretimTarihi, donem, sutunlar, satirlar: [], toplamlar: null, ozet: {},
     dipnotlar: [...dipnotlar, RAPOR_TASLAK_NOTU], kanit: kanitHesapla(b),
   };
 }

@@ -45,7 +45,8 @@ test("KI-2 yönetici: modülü aç, ihlal kaydet, uyarı ver, dayanaksız ceza k
   await expect(page.getByTestId("ihlal-ayar-karti")).toBeVisible();
 
   await page.getByRole("link", { name: /Yeni ihlal/ }).first().click();
-  await page.getByTestId("form-daire").selectOption("B-7");
+  await page.getByTestId("form-daire").fill("B-7");
+  await page.getByTestId("form-daire-secenek").first().click();
   await page.getByTestId("form-tur").selectOption("GURULTU");
   await page.getByTestId("form-yer").fill("B Blok girişi");
   await page.getByTestId("form-aciklama").fill("Gece saat 01:00 sonrası yüksek sesli müzik.");

@@ -12,11 +12,15 @@ export const VARSAYILAN_HESAP_PLANI: readonly Hesap[] = [
   { kod: "340", ad: "Alınan avanslar (üye fazla ödeme/avans)", tur: "PASIF" },
   { kod: "341", ad: "İşletme avansı (üyelerden tahsil edilen, aidattan ayrı)", tur: "PASIF" },
   { kod: "360", ad: "Ödenecek vergi ve SGK", tur: "PASIF" },
+  { kod: "380", ad: "Ertelenmiş gecikme tazminatı (tahsil edilince gelir olur; ONAY-65)", tur: "PASIF" },
   { kod: "500", ad: "Devir fonu (açılış karşılığı)", tur: "FON" },
   { kod: "590", ad: "Dönem gelir fazlası/açığı", tur: "FON" },
   { kod: "600", ad: "Aidat gelirleri", tur: "GELIR" },
   { kod: "601", ad: "Gider katılım payları", tur: "GELIR" },
   { kod: "602", ad: "Diğer gelirler (harici gelir)", tur: "GELIR" },
+  { kod: "6021", ad: "Kira gelirleri (602 alt hesabı)", tur: "GELIR" },
+  { kod: "6022", ad: "Reklam gelirleri (602 alt hesabı)", tur: "GELIR" },
+  { kod: "6023", ad: "Faiz gelirleri (602 alt hesabı)", tur: "GELIR" },
   { kod: "603", ad: "Demirbaş ve ek bütçe katılım payları", tur: "GELIR" },
   { kod: "642", ad: "Gecikme tazminatı gelirleri", tur: "GELIR" },
   { kod: "710", ad: "Personel giderleri", tur: "GIDER" },
@@ -68,6 +72,21 @@ export function kalemHesabi(kalem: string): string {
       throw new MuhasebeHatasi(`Kalem için gelir hesabı yok: ${kalem}`);
   }
 }
+
+/**
+ * ONAY-66: harici gelir türü -> 602 alt hesabı. "Diğer" = 602'nin kendisidir (eski 602 kayıtları otomatik "diğer" sayılır, fişlere dokunulmaz).
+ * Bilinmeyen/boş tür DIGER.
+ */
+export type HariciGelirTuruKodu = "KIRA" | "REKLAM" | "FAIZ" | "DIGER";
+export const HARICI_GELIR_HESABI: Readonly<Record<HariciGelirTuruKodu, string>> = { KIRA: "6021", REKLAM: "6022", FAIZ: "6023", DIGER: "602" };
+export function hariciGelirHesabi(tur?: string): string {
+  return (HARICI_GELIR_HESABI as Record<string, string>)[tur ?? "DIGER"] ?? "602";
+}
+/** 602 ve alt hesapları (gelir toplamı kontrolleri için). */
+export const DIGER_GELIR_HESAPLARI = ["602", "6021", "6022", "6023"] as const;
+
+/** ONAY-65: tahsilde gelir olacak gecikme tazminatı için ertelenmiş hesap (pasif). */
+export const ERTELENMIS_TAZMINAT_HESABI = "380";
 
 /** Gider grubu -> gider hesabı (spec §2; kullanıcı düzenleyebilir, bu varsayılandır). */
 export const GIDER_GRUBU_HESABI: Readonly<Record<string, string>> = {

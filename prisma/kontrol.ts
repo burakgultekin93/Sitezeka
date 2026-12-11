@@ -39,12 +39,12 @@ async function main() {
   const borclular: { no: number; ay: number; anapara: number; tazminat: number; toplam: number }[] = [];
   let fark = 0;
   const vadesiGecmisBorclu: string[] = [];
-  const motorDaire = new Map<string, { borc: number; alacak: number }>();
+  const motorDaire = new Map<string, { borc: number; alacak: number; vg: number; yk: number; tazKalan: number; tazTah: number }>();
   const cezaDis = new Set((await prisma.cezaKarari.findMany({ where: { durum: { in: ["AKTIF", "ITIRAZLI"] }, tahakkukId: { not: null } }, select: { tahakkukId: true } })).map((x) => x.tahakkukId!));
   for (const d of daireler) {
     const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), mahsupDisi: cezaDis.has(t.id) }));
     const r = bakiyeHesapla(borclar, d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus })), HESAP_TARIHI, ayar);
-    motorDaire.set(d.id, { borc: r.borcBakiyesiKurus, alacak: r.alacakBakiyesiKurus });
+    motorDaire.set(d.id, { borc: r.borcBakiyesiKurus, alacak: r.alacakBakiyesiKurus, vg: r.vadesiGelmisKurus, yk: r.yaklasanKurus, tazKalan: r.tazminatKalanToplamKurus, tazTah: r.toplamTazminatTahakkukKurus });
     // DB tarafı: tahakkuk - mahsup (kalem bazında)
     const db: Record<string, { anapara: number; tazminatOdenen: number }> = {};
     const mot: Record<string, { anapara: number; tazminatTah: number }> = {};
@@ -178,13 +178,34 @@ async function main() {
     }
     console.log("KASA/BANKA: " + kasaOzet.join(" | "));
     // K-E: gelir (600+601+602+603) = aktif tahakkuk toplamı + harici gelir
-    const gelir = mz.satirlar.filter((x) => ["600", "601", "602", "603"].includes(x.hesapKod)).reduce((s, x) => s + x.alacakToplamKurus - x.borcToplamKurus, 0);
+    const gelir = mz.satirlar.filter((x) => ["600", "601", "602", "6021", "6022", "6023", "603"].includes(x.hesapKod)).reduce((s, x) => s + x.alacakToplamKurus - x.borcToplamKurus, 0);
     const thTop = (await prisma.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
     const hgTop = (await prisma.hariciGelir.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
     kontrol("K-E gelir hesapları = tahakkuk + harici gelir", gelir === thTop + hgTop, `${tl(gelir)} = ${tl(thTop)} + ${tl(hgTop)}`);
-    // Tazminat 642 = motor toplam tazminat tahakkuku
+    // Tazminat 642 (ONAY-65): gelir tahsil edilince yazılır
     const tz642 = mz.satirlar.find((x) => x.hesapKod === "642");
-    kontrol("642 gecikme tazminatı fişleri yazılmış", !!tz642 && tz642.alacakToplamKurus - tz642.borcToplamKurus > 0, tz642 ? tl(tz642.alacakToplamKurus - tz642.borcToplamKurus) : "yok");
+    kontrol("642 gecikme tazminatı (tahsil edilen) fişleri yazılmış", !!tz642 && tz642.alacakToplamKurus - tz642.borcToplamKurus > 0, tz642 ? tl(tz642.alacakToplamKurus - tz642.borcToplamKurus) : "yok");
+    // K-J (RP-3b): tek sakin borcu tanımı + ONAY-65 mutabakatı. (K-H/K-I adları ticari sürümde kullanımda.)
+    {
+      // K-J1: her daire: defter 120 = vadesi gelmiş (anapara + tazminat) + yaklaşan; defter 340 = motor alacak
+      const d120 = new Map<string, number>(), d340 = new Map<string, number>();
+      for (const f of fisDaire) for (const x of f.satirlar) {
+        if (!x.cariId) continue;
+        if (x.hesapKod === "120") d120.set(x.cariId, (d120.get(x.cariId) ?? 0) + x.borcKurus - x.alacakKurus);
+        if (x.hesapKod === "340") d340.set(x.cariId, (d340.get(x.cariId) ?? 0) + x.alacakKurus - x.borcKurus);
+      }
+      let kotuK = 0;
+      for (const [daireId, m] of motorDaire) {
+        if (m.vg + m.yk !== m.borc) kotuK++;
+        if ((d120.get(daireId) ?? 0) !== m.vg + m.yk || (d340.get(daireId) ?? 0) !== m.alacak) kotuK++;
+      }
+      const fisliDeg = await prisma.tahakkuk.count({ where: { siteId, durum: "AKTIF", fisId: null } });
+      kontrol("K-J1 her daire: defter 120 = vadesi gelmiş borç + yaklaşan, defter 340 = avans", kotuK === 0, `uyumsuz ${kotuK}, fişsiz aktif tahakkuk ${fisliDeg}${fisliDeg ? " (defter dışı kayıt: K-C farkının olası nedeni)" : ""}`);
+      // K-J2: ONAY-65: 380 = Σ motor kalan tazminat; 642 = Σ (tahakkuk eden − kalan) tazminat
+      const net = (k: string) => { const x = mz.satirlar.find((y) => y.hesapKod === k); return x ? x.alacakToplamKurus - x.borcToplamKurus : 0; };
+      const kalanT = [...motorDaire.values()].reduce((t, m) => t + m.tazKalan, 0), tahT = [...motorDaire.values()].reduce((t, m) => t + m.tazTah, 0);
+      kontrol("K-J2 ONAY-65: 380 = kalan tazminat, 642 = tahsil edilen tazminat", net("380") === kalanT && net("642") === tahT - kalanT, `380 ${tl(net("380"))} / kalan ${tl(kalanT)}; 642 ${tl(net("642"))} / tahsil ${tl(tahT - kalanT)}`);
+    }
     // K-F: kilit rakamlar (B-3, B-7, panel 16, takvim 4 yukarıda doğrulanır)
     const b3 = borclular.find((b) => b.no === 3), b7 = borclular.find((b) => b.no === 7);
     kontrol("K-F B-3 = 18.241,33 ve B-7 = 4.589,78", b3?.toplam === 1824133 && b7?.toplam === 458978, `${tl(b3?.toplam ?? 0)} / ${tl(b7?.toplam ?? 0)}`);

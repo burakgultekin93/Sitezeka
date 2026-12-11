@@ -25,10 +25,11 @@ import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
 import { tahsilatIptal, tahsilatKaydet, tahsilatOnizle } from "@/lib/veri/tahsilat-actions";
 import type { MakbuzOzet, OdemeYontemi, OdeyenSifat, TahsilatGirdi, TahsilatOnizleme, TahsilatSonuc } from "@/lib/veri/tahsilat";
+import { aramaEslesir } from "@/lib/arama-normal";
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const donemYazi = (d: string) => (/^\d{4}-\d{2}$/.test(d) ? `${AYLAR[Number(d.slice(5)) - 1]} ${d.slice(0, 4)}` : d);
 
-export interface DaireSecenek { kod: string; sakin: string; borcKurus: number }
+export interface DaireSecenek { kod: string; sakin: string; malik?: string; kiraci?: string | null; borcKurus: number }
 export interface KasaSecenek { id: string; ad: string; tur: "KASA" | "BANKA" }
 
 const sifatAdi = (sahibi: string): Record<OdeyenSifat, string> => ({ MALIK: `${sahibi} (malik)`, KIRACI: "Kiracı", DIGER: "Başka biri" });
@@ -73,9 +74,9 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
   React.useEffect(() => { if (sonuc) sonucRef.current?.scrollIntoView({ block: "center" }); }, [sonuc]);
 
   const oneriler = React.useMemo(() => {
-    const q = arama.trim().toLocaleLowerCase("tr");
+    const q = arama.trim();
     if (!q) return daireler.slice().sort((a, b) => b.borcKurus - a.borcKurus).slice(0, 8);
-    return daireler.filter((d) => d.kod.toLocaleLowerCase("tr").includes(q) || d.sakin.toLocaleLowerCase("tr").includes(q)).slice(0, 8);
+    return daireler.filter((d) => aramaEslesir([d.kod, d.sakin, d.malik, d.kiraci], q)).slice(0, 8);
   }, [arama, daireler]);
 
   const degisti = () => { setOn(null); setHata(null); };

@@ -21,7 +21,7 @@ export default async function TahsilatAyarSayfasi() {
       <SayfaBasligi baslik="Tahsilat ayarları" aciklama="Ödemelerin borçlara nasıl dağıtılacağını ve gecikme bedelinin nasıl hesaplanacağını seçin." />
       <TahsilatAyarFormu
         kayitli={baslangic}
-        daireler={daireler.filter((d) => d.borcKurus > 0 || d.odemeler.length > 0).map((d) => ({ id: d.id, sakin: d.sakin }))}
+        daireler={daireler.filter((d) => d.borcKurus > 0 || d.odemeler.length > 0).map((d) => ({ id: d.id, sakin: d.sakin, malik: d.malikler.join("; "), kiraci: d.kiraci }))}
         varsayilanDaire={daireler.some((d) => d.id === "B-7") ? "B-7" : daireler[0]!.id}
       />
       <SayacKullanimAnahtari acik={ayar.sayacKullan !== false} />

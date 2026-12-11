@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { DaireSecici } from "@/components/ortak/daire-secici";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowRight, Check, Scale } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,7 @@ function Fark({ once, sonra }: { once: number; sonra: number }) {
 
 export function TahsilatAyarFormu({
   kayitli, daireler, varsayilanDaire,
-}: { kayitli: AyarDegerleri; daireler: { id: string; sakin: string }[]; varsayilanDaire: string }) {
+}: { kayitli: AyarDegerleri; daireler: { id: string; sakin: string; malik?: string; kiraci?: string | null }[]; varsayilanDaire: string }) {
   const [ayar, setAyar] = React.useState<AyarDegerleri>(kayitli);
   const [kayitliAyar, setKayitliAyar] = React.useState<AyarDegerleri>(kayitli);
   const [daire, setDaire] = React.useState(varsayilanDaire);
@@ -98,6 +99,7 @@ export function TahsilatAyarFormu({
 
   React.useEffect(() => {
     let iptal = false;
+    if (!daire) { setSonuc(null); setHesaplaniyor(false); setHata(false); return; }
     setHesaplaniyor(true);
     setHata(false);
     // Küçük gecikme: art arda tıklamada gereksiz hesap yapılmaz.
@@ -202,13 +204,16 @@ export function TahsilatAyarFormu({
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
               <label htmlFor="ornek-daire" className="text-muted-foreground">Örnek daire</label>
-              <select id="ornek-daire" value={daire} onChange={(e) => setDaire(e.target.value)} className="h-11 rounded-lg border border-border bg-card px-3 text-sm">
-                {daireler.map((d) => <option key={d.id} value={d.id}>{d.id} · {d.sakin}</option>)}
-              </select>
+              <div className="w-full max-w-sm sm:w-80">
+                <DaireSecici id="ornek-daire" data-testid="ornek-daire" ariaLabel="Örnek daire" value={daire} onChange={(k) => setDaire(k)}
+                  daireler={daireler.map((d) => ({ kod: d.id, malik: d.malik || d.sakin, kiraci: d.kiraci }))} />
+              </div>
             </div>
           </CardHeader>
           <CardContent>
-            {hata ? (
+            {!daire ? (
+              <p className="text-sm text-muted-foreground" data-testid="ornek-daire-bos">Önizleme için yukarıdan bir daire seçin. Adı ya da kodu yazarak arayabilirsiniz.</p>
+            ) : hata ? (
               <p role="alert" className="text-sm text-warning-text">Önizleme hesaplanamadı. Sayfayı yenileyip tekrar deneyin.</p>
             ) : !sonuc ? (
               <div className="grid gap-2" aria-busy="true">

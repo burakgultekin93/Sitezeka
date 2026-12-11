@@ -17,7 +17,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
     <>
       <SayfaBasligi baslik="Yeni ihlal kaydı" aciklama="Olayı olgusal yazın. Kayıt silinmez; yanlışsa iptal edilir." />
       <TaslakSeridi />
-      <YeniIhlalFormu daireKodlari={daireler.map((d) => d.id)} bugun={BUGUN} onDaire={q.daire} />
+      <YeniIhlalFormu daireKodlari={daireler.map((d) => ({ kod: d.id, malik: d.malikler.join("; ") || d.sakin, kiraci: d.kiraci }))} bugun={BUGUN} onDaire={q.daire} />
     </>
   );
 }

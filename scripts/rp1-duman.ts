@@ -45,11 +45,11 @@ async function main() {
     const topla = (grup: string, k: string) => r.satirlar.filter((s) => s.grup === grup).reduce((t, s) => t + (s[k] as number), 0);
     // satır toplamları = özet
     assert.equal(topla("Gelir", "donem"), r.ozet.toplamGelir, "gelir tahakkuk toplamı");
-    assert.equal(topla("Gelir", "tahsil"), r.ozet.tahsilEdilen, "gelir tahsil toplamı");
+    assert.equal(topla("Gelir", "nakit"), r.ozet.tahsilEdilen, "gelir tahsil toplamı");
     assert.equal(topla("Gelir", "kalan"), r.ozet.gelirKalan);
     assert.equal(r.ozet.gelirKalan, r.ozet.toplamGelir - r.ozet.tahsilEdilen);
     assert.equal(topla("Gider", "donem"), r.ozet.toplamGider, "gider fatura toplamı");
-    assert.equal(topla("Gider", "tahsil"), r.ozet.odenen, "gider ödenen toplamı");
+    assert.equal(topla("Gider", "nakit"), r.ozet.odenen, "gider ödenen toplamı");
     assert.equal(r.ozet.giderOdenmemis, r.ozet.toplamGider - r.ozet.odenen);
     // RP-2: ana grup satırları (grup "Gider") toplamı korunur; alt grup satırları ana grup ara toplamını verir
     const anaS = r.satirlar.filter((s) => s.seviye === "ana"), altS = r.satirlar.filter((s) => s.seviye === "alt");
@@ -57,17 +57,18 @@ async function main() {
     for (const a of anaS) {
       const idx = r.satirlar.indexOf(a); const alt: typeof altS = [];
       for (let j = idx + 1; j < r.satirlar.length && r.satirlar[j]!.seviye === "alt"; j++) alt.push(r.satirlar[j]!);
-      if (alt.length) for (const k of ["donem", "tahsil", "onceki"]) assert.equal(alt.reduce((t, s) => t + (s[k] as number), 0), a[k], `ana grup ${a.ad}: alt toplam (${k})`);
+      if (alt.length) for (const k of ["donem", "nakit", "onceki"]) assert.equal(alt.reduce((t, s) => t + (s[k] as number), 0), a[k], `ana grup ${a.ad}: alt toplam (${k})`);
     }
     console.log(`   ana grup ${anaS.length}, alt grup ${altS.length}`);
     // her satırda kalan = tahakkuk − tahsil
-    for (const s of r.satirlar) assert.equal(s.kalan, (s.donem as number) - (s.tahsil as number), `${s.kod}: kalan`);
+    for (const s of r.satirlar) assert.equal(s.kalan, (s.donem as number) - (s.nakit as number), `${s.kod}: kalan`);
     // nakit esaslı görünüm işletme defteriyle aynı kaynaktan
     assert.equal(r.ozet.nakitGelir, isl.ozet.donemGelir, "nakit gelir = işletme defteri");
     assert.equal(r.ozet.nakitGider, isl.ozet.donemGider, "nakit gider = işletme defteri");
     assert.equal(r.ozet.nakitFazla, isl.ozet.donemGelir - isl.ozet.donemGider);
     assert.equal(r.ozet.tahakkukFazla, r.ozet.toplamGelir - r.ozet.toplamGider);
-    assert.ok(r.dipnotlar.some((x) => x.includes("nakit esaslı")) || r.satirlar.length === 0, "dipnot: iki görünüm");
+    assert.equal(r.ozet.doganFazla, r.ozet.toplamGelir - r.ozet.toplamGider);
+    assert.ok(r.dipnotlar.some((x) => x.includes("Nakit esaslı sonuç")) || r.satirlar.length === 0, "dipnot: iki görünüm");
     if (ad === "hepsi") {
       // Tüm geçmiş: fatura bazlı Gider Raporu ile aynı ödenen/kalan (iki rapor çelişemez)
       const g = await raporGetir("gider", d, kaynak);
@@ -81,7 +82,7 @@ async function main() {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await raporuXlsx(r)) as never);
     const metin = JSON.stringify(wb.worksheets.flatMap((w) => { const l: unknown[] = []; w.eachRow((row) => l.push(row.values)); return l; }));
-    assert.ok(metin.includes("Tahsil edilen / Ödenen") && metin.includes("Kalan / Ödenmemiş"), "xlsx sütun başlıkları");
+    assert.ok(metin.includes("Nakit (giren / çıkan)") && metin.includes("Doğan (tahakkuk / fatura)"), "xlsx sütun başlıkları");
     const tl = (k: number) => (k / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 });
     console.log(`   gelir ${tl(r.ozet.toplamGelir!)} tahsil ${tl(r.ozet.tahsilEdilen!)} kalan ${tl(r.ozet.gelirKalan!)} | gider ${tl(r.ozet.toplamGider!)} ödenen ${tl(r.ozet.odenen!)} ödenmemiş ${tl(r.ozet.giderOdenmemis!)} | fazla tahakkuk ${tl(r.ozet.tahakkukFazla!)} nakit ${tl(r.ozet.nakitFazla!)}`);
   }
