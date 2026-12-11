@@ -61,7 +61,7 @@ async function main() {
     const t = await GA.tedarikciEkle({ ad: "Test Elektrik A.S.", tur: "FIRMA" }); // grupsuz
     assert.ok(t.ok, JSON.stringify(t));
     assert.equal(t.tedarikci.giderGrubuId, null);
-    const gs = await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: elk.id, tutarKurus: 123456, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: "F-1" });
+    const gs = await GA.giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: t.tedarikci.id, giderGrubuId: elk.id, tutarKurus: 123456, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: "F-1" });
     assert.ok(gs.ok, JSON.stringify(gs));
     const gdb = await ham.gider.findUniqueOrThrow({ where: { id: gs.sonuc.giderId } });
     assert.equal(gdb.giderGrubuId, elk.id, "gidere grup atanmış");

@@ -420,7 +420,10 @@ export async function cezaKes(g0: CezaKesGirdisi): Promise<CezaKesSonuc> {
     await tx.ihlalAdimi.create({
       data: { siteId, ihlalId: x.id, cezaId: ceza.id, tur: "CEZA", tarih: gun(bg), gerekce: g.uyariAtlaGerekce?.trim() || g.gerekce?.trim() || null, atlama: kontrol.uyariAtlandi, metin: bildirim, metinHash: sha(bildirim), olusturan: kullanici },
     });
-    if (x.kapanis) await tx.ihlalKaydi.update({ where: { id: x.id }, data: { kapanis: null } }); // T-05: iptal sonrası yeniden karar
+    if (x.kapanis) {
+      await tx.ihlalKaydi.update({ where: { id: x.id }, data: { kapanis: null } }); // T-05: iptal sonrası yeniden karar
+      await iz(tx, siteId, "IhlalKaydi", x.id, "DUZELT", "Ceza kararıyla ihlal yeniden açıldı (kapanış kaldırıldı)", { kapanis: iso(x.kapanis) }, { kapanis: null });
+    }
     await iz(tx, siteId, "CezaKarari", ceza.id, "OLUSTUR", "Ceza kararı verildi ve tahakkuk işlendi", undefined, {
       ihlalId: x.id, tutarKurus: g.tutarKurus, dayanak, ypMadde: g.ypMadde ?? null, muhatap: m.muhatap, tahakkukId: t.id, fisNo: yazilan.no, tutanakNo: x.tutanakNo, bildirimAlicilari: m.bildirimAlicilari,
     });
@@ -502,6 +505,7 @@ async function sonuclandirYaz(cezaId: string, g: SonucGirdisi) {
       if (h) throw new FinansHatasi(h);
       await tx.cezaKarari.update({ where: { id: c.id }, data: { durum: "KESINLESTI", kapanis: gun(bg) } });
       await tx.ihlalKaydi.update({ where: { id: x.id }, data: { durum: "KAPANDI", kapanis: gun(bg) } });
+      await iz(tx, siteId, "IhlalKaydi", x.id, "DUZELT", "Ceza kesinleşti; ihlal kapandı", { durum: x.durum }, { durum: "KAPANDI", kapanis: bg });
       await tx.ihlalAdimi.create({ data: { siteId, ihlalId: x.id, cezaId: c.id, tur: "SONUC", tarih: gun(bg), sonuc: "KESINLESTI", gerekce, olusturan: kullanici } });
       await iz(tx, siteId, "CezaKarari", c.id, "DUZELT", itirazVar ? "İtiraz reddedildi; karar kesinleşti" : "İtiraz süresi doldu; karar kesinleşti", { durum: c.durum }, { durum: "KESINLESTI", gerekce });
       // ONAY-63: kesinleşen ceza artık otomatik mahsuba girer; avans varsa düşer (DB mahsup + defter 340/120).
@@ -530,6 +534,7 @@ async function sonuclandirYaz(cezaId: string, g: SonucGirdisi) {
     await tx.tahakkuk.update({ where: { id: c.tahakkukId }, data: { durum: "IPTAL" } });
     await tx.cezaKarari.update({ where: { id: c.id }, data: { durum: "IPTAL", tersFisId: yazilan.id, kapanis: gun(bg) } });
     await tx.ihlalKaydi.update({ where: { id: x.id }, data: { kapanis: gun(bg) } }); // ihlal açık kalır: yeniden karar mümkün (R-03)
+    await iz(tx, siteId, "IhlalKaydi", x.id, "DUZELT", "Ceza iptal edildi; ihlal açık kalır (kapanış tarihi işlendi)", { kapanis: null }, { kapanis: bg });
     await tx.ihlalAdimi.create({ data: { siteId, ihlalId: x.id, cezaId: c.id, tur: "SONUC", tarih: gun(bg), sonuc: "IPTAL", gerekce, olusturan: kullanici } });
     await iz(tx, siteId, "Tahakkuk", c.tahakkukId, "IPTAL", "Ceza iptali (ters kayıt)", { durum: "AKTIF", tutarKurus: c.tutarKurus }, { durum: "IPTAL", tersFisNo: yazilan.no }, );
     await iz(tx, siteId, "CezaKarari", c.id, "IPTAL", gerekce, { durum: c.durum }, { durum: "IPTAL", tersFisNo: yazilan.no });

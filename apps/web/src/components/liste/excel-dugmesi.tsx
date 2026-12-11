@@ -22,7 +22,7 @@ export function ExcelDugmesi({ istek }: { istek: ListeExcelIstegi }) {
   }
   return (
     <>
-      <Button type="button" variant="outline" size="sm" className="print:hidden max-sm:h-11" onClick={indir} disabled={yuk} data-testid="liste-excel"><FileSpreadsheet aria-hidden />{yuk ? "Hazırlanıyor…" : "Excel"}</Button>
+      <Button type="button" variant="outline" size="sm" className="print:hidden max-sm:h-11" onClick={indir} disabled={yuk} data-testid="liste-excel"><FileSpreadsheet aria-hidden /><span className="max-sm:sr-only">{yuk ? "Hazırlanıyor…" : "Excel"}</span></Button>
       {hata && <span role="alert" className="text-xs text-warning-text">{hata}</span>}
     </>
   );
@@ -31,9 +31,9 @@ export function ExcelDugmesi({ istek }: { istek: ListeExcelIstegi }) {
 /** Sağ üstte her listede aynı yerde: Excel · Yazdır. */
 export function ExcelYazdir({ istek }: { istek?: ListeExcelIstegi }) {
   return (
-    <div className="ml-auto flex items-center gap-2 print:hidden" data-testid="liste-eylemler">
+    <div className="flex items-center gap-2 sm:ml-auto print:hidden" data-testid="liste-eylemler">
       {istek && <ExcelDugmesi istek={istek} />}
-      <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={() => window.print()} data-testid="liste-yazdir"><Printer aria-hidden />Yazdır</Button>
+      <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={() => window.print()} data-testid="liste-yazdir"><Printer aria-hidden /><span className="max-sm:sr-only">Yazdır</span></Button>
     </div>
   );
 }

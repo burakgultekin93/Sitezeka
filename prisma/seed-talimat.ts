@@ -28,7 +28,7 @@ export async function talimatSeed(prisma: PrismaClient, siteId: string): Promise
   const maas = await prisma.gider.create({
     data: {
       siteId, kalemId: kalem.id, tedarikci: per.ad, donem: "2026-12", tutarKurus: 2_650_000, sonOdeme: gun("2026-12-27"), dagitimAnahtari: "ESIT", durum: "ONAYLI",
-      belgeDosya: "AIDATTAN_KARSILANDI", tedarikciId: per.id, giderGrubuId: grup.id, belgeNo: "FTR-2026-12-PER", belgeTarihi: gun(BELGE_TARIHI),
+      belgeDosya: "AIDATTAN_KARSILANDI", tedarikciId: per.id, giderGrubuId: grup.id, belgeNo: "FTR-2026-12-PER", belgeTarihi: gun(BELGE_TARIHI), aciklama: "Personel maaşı 2026-12",
     },
   });
   const fis = giderTahakkukFisi({

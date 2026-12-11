@@ -34,7 +34,7 @@ export async function giderOde(g: GiderOdeGirdi): Promise<Sonuc<{ sonuc: GiderOd
   return sarY("giderOde", async () => ({ sonuc: await odeCekirdek(g) }), "gider.onayla");
 }
 export async function giderOdemeIptal(giderOdemeId: string, gerekce: string): Promise<Sonuc<{ tersFisId: string; tersFisNo: number; kalanKurus: number }>> {
-  return sarY("giderOdemeIptal", () => odemeIptalCekirdek(giderOdemeId, gerekce), "duzeltme.karar");
+  return sarY("giderOdemeIptal", () => odemeIptalCekirdek(giderOdemeId, gerekce), "kayit.iptal");
 }
 export async function odenecekler(f?: OdenecekFiltre): Promise<Sonuc<{ liste: OdenecekListesi }>> {
   return sar("odenecekler", async () => ({ liste: await odenecekCekirdek(f) }));

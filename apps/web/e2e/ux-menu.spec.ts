@@ -40,7 +40,9 @@ test("menü 8 başlık; rozetler kilit demo rakamlarını gösterir; AI/İletiş
 test("daireler: arama, sayfalama ve yazdır düğmesi", async ({ page }) => {
   await page.goto("/daireler");
   await expect(page.getByRole("link", { name: /bakiyesini aç/ })).toHaveCount(48);
-  await expect(page.getByTestId("liste-yazdir")).toBeVisible();
+  await page.getByTestId("islemler").click();
+  await expect(page.getByTestId("islem-tum-yazdir")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/daireler?adet=25");
   await expect(page.getByRole("link", { name: /bakiyesini aç/ })).toHaveCount(25);
   await expect(page.getByTestId("sayfalama-ozet")).toContainText("48 kayıttan 1–25");

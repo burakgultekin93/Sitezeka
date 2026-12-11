@@ -46,7 +46,7 @@ export function Tabs({
             onClick={() => onChange(t.value)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(
-              "h-9 max-sm:h-11 rounded-md px-4 text-sm font-medium transition-colors",
+              "h-9 max-sm:h-11 whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors",
               aktif ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
             )}
           >

@@ -108,11 +108,11 @@ async function main() {
     assert.equal(su.anaGrupAd, "Enerji ve abonelik");
     assert.equal(g1.gruplar.find((x) => x.id === eskiElk.id)!.kullanimSayisi, 1);
     const t = await GA.tedarikciEkle({ ad: "GD1 Su İdaresi", tur: "FIRMA", giderGrubuId: su.id }); assert.ok(t.ok, JSON.stringify(t));
-    const kayit = await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 250000, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: "GD1-1" });
+    const kayit = await GA.giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 250000, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: "GD1-1" });
     assert.ok(kayit.ok, JSON.stringify(kayit));
     const gsu = await ham.gider.findUniqueOrThrow({ where: { id: kayit.sonuc.giderId }, include: { kalem: true } });
     assert.equal(gsu.giderGrubuId, su.id); assert.equal(gsu.kalem.kod, "SU"); assert.equal(gsu.siteId, k.siteId);
-    const ana = await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: enerji.id, tutarKurus: 100, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: "GD1-ANA" });
+    const ana = await GA.giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: t.tedarikci.id, giderGrubuId: enerji.id, tutarKurus: 100, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: "GD1-ANA" });
     assert.ok(!ana.ok && /alt grup/i.test(ana.hata), "ana gruba doğrudan gider yazılamaz");
     assert.ok(!(await GA.tedarikciEkle({ ad: "GD1 Ana grup tedarikçi", tur: "FIRMA", giderGrubuId: enerji.id })).ok);
 
@@ -125,7 +125,7 @@ async function main() {
     assert.ok(!(await GA.giderGrubuEkle({ ad: "Yeni ana", altAd: "" })).ok, "ana grup alt grupsuz açılmaz");
     const yAna = await GA.giderGrubuEkle({ ad: "Sosyal tesis", altAd: "Havuz işletme", hesapKod: "731" });
     assert.ok(yAna.ok, JSON.stringify(yAna)); assert.equal(yAna.grup.hesapKod, "731"); assert.equal(yAna.grup.anaGrupAd, "Sosyal tesis");
-    const yOzel = await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: yAna.grup.id, tutarKurus: 70000, tarih: "2026-12-02", vade: "2026-12-25", belgeNo: "GD1-OZEL" });
+    const yOzel = await GA.giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: t.tedarikci.id, giderGrubuId: yAna.grup.id, tutarKurus: 70000, tarih: "2026-12-02", vade: "2026-12-25", belgeNo: "GD1-OZEL" });
     assert.ok(yOzel.ok, JSON.stringify(yOzel));
     const fOzel = await ham.yevmiyeSatir.findFirst({ where: { siteId: k.siteId, fisId: yOzel.sonuc.fisId, hesapKod: "731" } });
     assert.ok(fOzel && fOzel.borcKurus === 70000, "özel alt grubun 7xx hesabına yazıldı");
@@ -139,16 +139,16 @@ async function main() {
 
     // Pasifleştirme: yeni girişte seçilemez, eski kayıt listede görünmeye devam eder; geri açılır
     const pas = await GA.giderGrubuDurum({ id: su.id, aktif: false }); assert.ok(pas.ok && !pas.grup.aktif);
-    const reddet = await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 100, tarih: "2026-12-03", vade: "2026-12-20", belgeNo: "GD1-PAS" });
+    const reddet = await GA.giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 100, tarih: "2026-12-03", vade: "2026-12-20", belgeNo: "GD1-PAS" });
     assert.ok(!reddet.ok && /pasif/.test(reddet.hata));
     assert.ok(!(await GA.tedarikciEkle({ ad: "GD1 Pasif grup tedarikçi", tur: "FIRMA", giderGrubuId: su.id })).ok);
     const lst = await GA.odenecekler(); assert.ok(lst.ok);
     const suSatir = lst.liste.satirlar.find((s) => s.giderId === kayit.sonuc.giderId);
     assert.ok(suSatir && suSatir.giderGrubu === "Su" && suSatir.anaGrup === "Enerji ve abonelik", "pasif alt grubu kullanan eski kayıt görünür");
     const pasAna = await GA.giderGrubuDurum({ id: enerji.id, aktif: false }); assert.ok(pasAna.ok);
-    assert.ok(!(await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: bul("ENERJI.DOGALGAZ").id, tutarKurus: 100, tarih: "2026-12-03", vade: "2026-12-20" })).ok, "pasif ana grubun altı seçilemez");
+    assert.ok(!(await GA.giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: t.tedarikci.id, giderGrubuId: bul("ENERJI.DOGALGAZ").id, tutarKurus: 100, tarih: "2026-12-03", vade: "2026-12-20" })).ok, "pasif ana grubun altı seçilemez");
     assert.ok((await GA.giderGrubuDurum({ id: enerji.id, aktif: true })).ok); assert.ok((await GA.giderGrubuDurum({ id: su.id, aktif: true })).ok);
-    assert.ok((await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 100, tarih: "2026-12-03", vade: "2026-12-20", belgeNo: "GD1-AKTIF" })).ok, "yeniden etkinleştirilince seçilir");
+    assert.ok((await GA.giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 100, tarih: "2026-12-03", vade: "2026-12-20", belgeNo: "GD1-AKTIF" })).ok, "yeniden etkinleştirilince seçilir");
 
     // Süzgeç: ana grup = altındaki tümü; alt grup = yalnız o
     const fAna = await GA.odenecekler({ giderGrubuId: enerji.id }); assert.ok(fAna.ok);
@@ -186,6 +186,33 @@ async function main() {
     const f5 = await FA.faturaOnayla(form("", "5"), "ESIT", "Elle girildi", {}); assert.ok(!f5.tamam);
     const f6 = await FA.faturaOnayla(form(bul("ANA.BAKIM").id, "6"), "ESIT", "Elle girildi", {}); assert.ok(!f6.tamam, "ana grup fatura türü olamaz");
     await GA.giderGrubuDurum({ id: bul("BAKIM.ASANSOR").id, aktif: true });
+
+    adim("GA-1. Açıklama zorunlu");
+    for (const bos of ["", "   ", "ab", " a "]) {
+      const r = await GA.giderKaydet({ aciklama: bos, tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 100, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: `GA1-${bos.length}` });
+      assert.ok(!r.ok && r.hata === "Açıklama yazılmadan gider kaydedilemez.", `boş/kısa açıklama reddedilir: ${JSON.stringify(r)}`);
+    }
+    const aciksiz = await GA.giderKaydet({ tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 100, tarih: "2026-12-01", vade: "2026-12-20" } as never);
+    assert.ok(!aciksiz.ok, "aciklama alanı hiç yoksa reddedilir");
+    const ga1 = await GA.giderKaydet({ aciklama: "Aralık su faturası", tedarikciId: t.tedarikci.id, giderGrubuId: su.id, tutarKurus: 100, tarih: "2026-12-01", vade: "2026-12-20", belgeNo: "GA1-OK" });
+    assert.ok(ga1.ok, JSON.stringify(ga1));
+    // GA-2: açıklama Gider.aciklama alanında (yalnız denetim izinde değil).
+    const ga1Satir = await ham.gider.findUniqueOrThrow({ where: { id: ga1.sonuc.giderId } });
+    assert.equal(ga1Satir.aciklama, "Aralık su faturası", "Gider.aciklama yazıldı");
+    const gaOdn = await GA.odenecekler({});
+    assert.ok(gaOdn.ok);
+    assert.equal(gaOdn.ok && gaOdn.liste.satirlar.find((x) => x.giderId === ga1.sonuc.giderId)?.aciklama, "Aralık su faturası", "odenecekler aciklama döndürür");
+    const gaFatura = await ham.gider.findFirstOrThrow({ where: { siteId: k.siteId, tedarikci: "GD1 Fatura 2" } });
+    assert.ok(gaFatura.aciklama.length >= 3, "fatura onayı da açıklama yazar");
+    // Eski açıklamasız kayıt: silinmez/değişmez, yalnız onaylanması (muhasebeye bağlama) engellenir.
+    const eski = await ham.gider.create({ data: { siteId: k.siteId, kalemId: gsu.kalemId, tedarikci: "GD1 Eski", donem: "2026-11", tutarKurus: 500, durum: "ONAYLI" } });
+    assert.equal(eski.aciklama, "", "varsayılan açıklama boş");
+    await ham.denetimIzi.create({ data: { siteId: k.siteId, tablo: "Gider", kayitId: eski.id, islem: "OLUSTUR", kullanici: "test", neden: "Fatura elle girildi, yönetici kontrol edip onayladı" } });
+    const onay = await GA.faturaDagitimiFisle(eski.id);
+    assert.ok(!onay.ok && onay.hata === "Açıklaması olmayan gider onaylanamaz; önce açıklama ekleyin.", JSON.stringify(onay));
+    assert.ok(await ham.gider.findUnique({ where: { id: eski.id } }), "eski kayıt silinmedi");
+    await ham.denetimIzi.deleteMany({ where: { kayitId: eski.id } });
+    await ham.gider.delete({ where: { id: eski.id } });
 
     adim("E. Defter dengeli; gider fişleri 7xx");
     const satirlar = await ham.yevmiyeSatir.findMany({ where: { siteId: k.siteId } });

@@ -30,7 +30,7 @@ export async function izinGerekli(izin: Izin): Promise<AktifBaglam> {
     throw e;
   }
   if (await izinKontrol(b, izin)) {
-    if (!izin.startsWith("okuma.")) await yazmaKilidiKontrol(b); // B3: "okuma.*" dışındaki tüm izinler yazmadır -> salt-okunur abonelikte reddedilir
+    if (!izin.startsWith("okuma.") && !izin.startsWith("rapor.")) await yazmaKilidiKontrol(b); // B3: "okuma.*" dışındaki tüm izinler yazmadır -> salt-okunur abonelikte reddedilir
     return b;
   }
   if (b.roller.includes("DENETCI")) throw new YetkiHatasi(DENETCI_MESAJI);

@@ -27,6 +27,7 @@ test("gider kaydı: ana grup -> alt grup, arama, kendi alt grubunu ekle, yeniden
   // gider bu alt gruba yazılır
   await page.getByLabel("Tutar (₺)").fill("321,00");
   await page.getByLabel("Belge no (isteğe bağlı)").fill(`GD1-${Date.now()}`);
+  await page.locator("#g-acik").fill("GD1 deneme gideri");
   await page.getByTestId("gider-kaydet").click();
   await expect(page.getByTestId("gider-mesaj")).toContainText("Gider kaydedildi");
 

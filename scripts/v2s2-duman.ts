@@ -212,7 +212,7 @@ async function main() {
   const pers = ok(await tedarikciEkle({ ad: "DEMO PERSONEL - Kapıcı (sahte)", tur: "PERSONEL", giderGrubuId: pGrup.id }), "personel ekle").tedarikci;
   hata(await tedarikciEkle({ ad: "demo personel - kapıcı (sahte)", tur: "PERSONEL" }), "aynı ad", "zaten kayıtlı");
   const maas = ok(await giderKaydet({ tedarikciId: pers.id, giderGrubuId: pGrup.id, tutarKurus: 2_500_000, tarih: "2026-11-25", vade: "2026-12-05", belgeNo: "MAAS-2026-11", aciklama: "Kasım maaşı (duman)" }), "maaş gideri").sonuc;
-  hata(await giderKaydet({ tedarikciId: pers.id, giderGrubuId: pGrup.id, tutarKurus: 100, tarih: "2026-11-25", vade: "2026-12-05", belgeNo: "MAAS-2026-11" }), "mükerrer belge", "mükerrer");
+  hata(await giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: pers.id, giderGrubuId: pGrup.id, tutarKurus: 100, tarih: "2026-11-25", vade: "2026-12-05", belgeNo: "MAAS-2026-11" }), "mükerrer belge", "mükerrer");
   const mf = await db.yevmiyeFis.findUniqueOrThrow({ where: { id: maas.fisId }, include: { satirlar: true } });
   assert.equal(mf.satirlar.find((s) => s.hesapKod === "710")?.borcKurus, 2_500_000);
   assert.equal(mf.satirlar.find((s) => s.hesapKod === "335")?.alacakKurus, 2_500_000);

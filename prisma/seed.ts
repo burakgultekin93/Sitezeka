@@ -254,7 +254,7 @@ async function main() {
   for (const g of ORTAK_GIDERLER) {
     const gider = await prisma.gider.create({
       data: { siteId, kalemId: kalemId[g.kalem]!, tedarikci: g.tedarikci, donem: g.donem, tutarKurus: g.tutar, sonOdeme: gun(g.sonOdeme),
-        dagitimAnahtari: g.anahtar, durum: "ONAYLI", belgeDosya: "AIDATTAN_KARSILANDI" },
+        dagitimAnahtari: g.anahtar, durum: "ONAYLI", belgeDosya: "AIDATTAN_KARSILANDI", aciklama: `${g.tedarikci} ${g.donem} faturası` },
     });
     for (const p of giderDagit(g.tutar, bolumler, g.anahtar)) {
       await prisma.giderDagitim.create({ data: { siteId, giderId: gider.id, daireId: p.id, tutarKurus: p.payKurus } });

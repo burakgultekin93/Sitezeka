@@ -216,6 +216,16 @@ export interface GiderGirdi {
   belgeNo?: string;
   aciklama?: string;
 }
+export const ACIKLAMA_HATA = "Açıklama yazılmadan gider kaydedilemez.";
+export const ACIKLAMA_ONAY_HATA = "Açıklaması olmayan gider onaylanamaz; önce açıklama ekleyin.";
+/** GA-1: açıklama en az 3 karakter (boşluklar sayılmaz). */
+export function aciklamaGecerli(a: string | null | undefined): boolean { return (a ?? "").trim().length >= 3; }
+/** GA-2: giderin açıklaması = Gider.aciklama alanı (eski kayıtlar migration ile DenetimIzi OLUSTUR'dan doldurulmuştur). */
+async function giderAciklamasi(tx: Istemci, siteId: string, giderId: string): Promise<string | null> {
+  const g = await tx.gider.findFirst({ where: { id: giderId, siteId }, select: { aciklama: true } });
+  return g && aciklamaGecerli(g.aciklama) ? g.aciklama.trim() : null;
+}
+
 export interface GiderSonuc { giderId: string; fisId: string; fisNo: number; uyarilar: string[] }
 
 async function kalemBul(tx: Istemci, siteId: string, kod: string) {
@@ -250,6 +260,7 @@ export async function giderKaydet(g: GiderGirdi, bugun: string = BUGUN): Promise
 export async function giderKaydetTx(tx: Istemci, siteId: string, g: GiderGirdi, bugun: string, fisTarihi?: string): Promise<GiderSonuc> {
   const belgeNo = (g.belgeNo ?? "").trim().slice(0, 40) || null;
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
+  if (!aciklamaGecerli(aciklama)) throw new FinansHatasi(ACIKLAMA_HATA);
   {
     const kilit = await kilitGetir(tx, siteId);
     const ted = await tx.tedarikci.findFirst({ where: { id: g.tedarikciId, siteId } });
@@ -268,7 +279,7 @@ export async function giderKaydetTx(tx: Istemci, siteId: string, g: GiderGirdi, 
     const gider = await tx.gider.create({
       data: {
         siteId, kalemId: kalem.id, tedarikci: ted.ad, donem: g.tarih.slice(0, 7), tutarKurus: g.tutarKurus, sonOdeme: gun(g.vade), durum: "ONAYLI",
-        tedarikciId: ted.id, giderGrubuId: grup.id, belgeNo, belgeTarihi: gun(g.tarih), belgeDosya: "AIDATTAN_KARSILANDI",
+        tedarikciId: ted.id, giderGrubuId: grup.id, belgeNo, belgeTarihi: gun(g.tarih), belgeDosya: "AIDATTAN_KARSILANDI", aciklama,
       },
     });
     const fis = giderTahakkukFisi({
@@ -277,7 +288,7 @@ export async function giderKaydetTx(tx: Istemci, siteId: string, g: GiderGirdi, 
     });
     const y = await fisYaz(tx, siteId, fis, kilit);
     await tx.gider.update({ where: { id: gider.id }, data: { fisId: y.id } });
-    await tx.denetimIzi.create({ data: { siteId, tablo: "Gider", kayitId: gider.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tedarikci: ted.ad, grup: grup.ad, tutarKurus: g.tutarKurus, tarih: g.tarih, vade: g.vade, belgeNo, fisNo: y.no }), neden: aciklama || "Gider kaydı (tahakkuk fişi)" } });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "Gider", kayitId: gider.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tedarikci: ted.ad, grup: grup.ad, tutarKurus: g.tutarKurus, tarih: g.tarih, vade: g.vade, belgeNo, fisNo: y.no, aciklama }), neden: aciklama || "Gider kaydı (tahakkuk fişi)" } });
     return { giderId: gider.id, fisId: y.id, fisNo: y.no, uyarilar };
   }
 }
@@ -367,7 +378,7 @@ export async function giderOdemeIptal(giderOdemeId: string, gerekce: string, bug
 /** giderGrubuId: ana grup ya da alt grup (ana grup = altındaki tüm alt gruplar). */
 export type OdenecekFiltre = { aralik?: "GECIKMIS" | "BU_HAFTA" | "BU_AY"; tedarikciId?: string; giderGrubuId?: string };
 export interface OdenecekSatiri {
-  giderId: string; tedarikciId: string; tedarikci: string; giderGrubu: string | null; anaGrup: string | null; belgeNo: string | null; belgeTarihi: string | null;
+  giderId: string; tedarikciId: string; tedarikci: string; giderGrubu: string | null; anaGrup: string | null; belgeNo: string | null; aciklama: string; belgeTarihi: string | null;
   vade: string | null; tutarKurus: number; odenenKurus: number; kalanKurus: number; gecikmisMi: boolean; gecikmeGun: number; durum: "ODENMEDI" | "KISMI";
 }
 export interface OdenecekListesi { satirlar: OdenecekSatiri[]; toplamKalanKurus: number; gecikmisKalanKurus: number; muhasebeyeBaglanmamisSayisi: number }
@@ -401,7 +412,7 @@ export async function odenecekler(f: OdenecekFiltre = {}, bugun: string = BUGUN)
     return {
       giderId: x.id, tedarikciId: x.tedarikciId!, tedarikci: ted.find((t) => t.id === x.tedarikciId)?.ad ?? x.tedarikci, giderGrubu: gr.find((y) => y.id === x.giderGrubuId)?.ad ?? null,
       anaGrup: anaAdi(gr, x.giderGrubuId),
-      belgeNo: x.belgeNo, belgeTarihi: x.belgeTarihi ? iso(x.belgeTarihi) : null, vade, tutarKurus: x.tutarKurus, odenenKurus: o, kalanKurus: x.tutarKurus - o,
+      belgeNo: x.belgeNo, aciklama: x.aciklama, belgeTarihi: x.belgeTarihi ? iso(x.belgeTarihi) : null, vade, tutarKurus: x.tutarKurus, odenenKurus: o, kalanKurus: x.tutarKurus - o,
       gecikmisMi: !!vade && vade < bugun, gecikmeGun: vade && vade < bugun ? gunFarki(vade, bugun) : 0, durum: o > 0 ? "KISMI" : "ODENMEDI",
     };
   }).filter((s) => s.kalanKurus > 0);
@@ -436,6 +447,7 @@ export async function faturaDagitimiFisle(giderId: string, bugun: string = BUGUN
     if (!gider) throw new FinansHatasi("Gider bulunamadı.");
     if (gider.fisId && gider.tedarikciId) return { giderId, tedarikciId: gider.tedarikciId, giderFisNo: 0, tahakkukSayisi: 0, ekFisSayisi: 0, atlandi: true };
     if (gider.durum !== "ONAYLI") throw new FinansHatasi(`Yalnız onaylı gider muhasebeye bağlanır (durum: ${gider.durum}).`);
+    if (!(await giderAciklamasi(tx, siteId, gider.id))) throw new FinansHatasi(ACIKLAMA_ONAY_HATA); // GA-1
 
     // GD-1: gider zaten alt grup taşıyorsa (fatura ekranı seçtirir) o kullanılır; yoksa kalemden varsayılan alt grup.
     const mevcutGrup = gider.giderGrubuId ? await tx.giderGrubu.findFirst({ where: { id: gider.giderGrubuId, siteId } }) : null;

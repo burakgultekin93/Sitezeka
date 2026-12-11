@@ -16,7 +16,7 @@ export async function tahsilatKaydet(g: TahsilatGirdi): Promise<Sonuc<{ sonuc: T
   return sarY("tahsilatKaydet", async () => ({ sonuc: await kaydetCekirdek(g) }), "tahsilat.gir");
 }
 export async function tahsilatIptal(odemeId: string, gerekce: string): Promise<Sonuc<{ sonuc: TahsilatIptalSonuc }>> {
-  return sarY("tahsilatIptal", async () => ({ sonuc: await iptalCekirdek(odemeId, gerekce) }), "duzeltme.karar");
+  return sarY("tahsilatIptal", async () => ({ sonuc: await iptalCekirdek(odemeId, gerekce) }), "kayit.iptal");
 }
 export async function makbuzGetir(no: string): Promise<Sonuc<{ makbuz: MakbuzBilgi }>> {
   return sar("makbuzGetir", async () => ({ makbuz: await makbuzCekirdek(no) }));

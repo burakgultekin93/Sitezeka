@@ -179,6 +179,7 @@ export async function askiyaAl(hareketId: string): Promise<IslemSonucu> {
   { const y = await izinMesaji("tahsilat.gir"); if (y) return { tamam: false, mesaj: y }; }
   const site = await siteGetir();
   const r = await db.bankaHareket.updateMany({ where: { id: hareketId, siteId: site.id, durum: "YENI" }, data: { durum: "ASKIDA" } });
+  if (r.count === 1) await db.denetimIzi.create({ data: { siteId: site.id, tablo: "BankaHareket", kayitId: hareketId, islem: "DUZELT", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "YENI" }), sonraki: JSON.stringify({ durum: "ASKIDA" }), neden: "Banka satırı askıya alındı" } });
   yenile();
   return r.count === 1 ? { tamam: true, sayi: 1, mesaj: "Satır askıya alındı; kaybolmaz." } : { tamam: false, mesaj: "Satır zaten işlenmiş." };
 }

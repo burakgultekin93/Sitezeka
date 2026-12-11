@@ -98,3 +98,27 @@ export async function raporuXlsx(r: Rapor): Promise<Buffer> {
   });
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
+
+/** HR-1: kullanıcı hareketleri -> .xlsx (metin hücreleri; değişiklikler "Alan: önceki → sonraki" satırları). */
+export async function hareketlerXlsx(
+  satirlar: { zamanMetni: string; kullaniciAd: string; islemEtiket: string; kayitEtiket: string; neden: string | null; degisiklikler: { alan: string; onceki: string; sonraki: string }[] }[],
+  meta: { siteAdi: string; baslangic?: string; bitis?: string; toplam: number },
+): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Doku Yönetim";
+  const ws = wb.addWorksheet("Kullanıcı hareketleri", { pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const t = ws.addRow(["Kullanıcı hareketleri"]); t.font = { bold: true, size: 14 }; ws.mergeCells(t.number, 1, t.number, 6);
+  const gg = (s?: string) => (s ? s.split("-").reverse().join(".") : "…");
+  const b = ws.addRow([`${meta.siteAdi} · Dönem: ${gg(meta.baslangic)} – ${gg(meta.bitis)} · ${meta.toplam} kayıt`]); ws.mergeCells(b.number, 1, b.number, 6);
+  ws.addRow([]);
+  const h = ws.addRow(["Zaman", "Kullanıcı", "İşlem", "Kayıt", "Neden", "Değişiklikler (önceki → sonraki)"]);
+  h.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  h.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F766E" } };
+  ws.views = [{ state: "frozen", ySplit: h.number }];
+  for (const s of satirlar) {
+    const r = ws.addRow([s.zamanMetni, s.kullaniciAd, s.islemEtiket, s.kayitEtiket, s.neden ?? "", s.degisiklikler.map((d) => `${d.alan}: ${d.onceki} → ${d.sonraki}`).join("\n")]);
+    r.alignment = { vertical: "top", wrapText: true };
+  }
+  [17, 22, 22, 36, 36, 70].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}

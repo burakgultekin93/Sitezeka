@@ -90,7 +90,7 @@ export async function faturaSayfaVeri(): Promise<FaturaSayfaVeri> {
   });
   const liste: GiderOzet[] = giderler.map((g) => ({
     id: g.id, tarih: istanbulTarihi(g.olusturma), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,
-    tutarKurus: g.tutarKurus, anahtar: g.dagitimAnahtari,
+    tutarKurus: g.tutarKurus, anahtar: g.dagitimAnahtari, aciklama: g.aciklama,
   }));
   return { giderler: liste, demoMode: demoModuAcik(), ornekler: demoModuAcik() ? ORNEKLER : [], eksikSayisi: await eksikFaturaSayisi() };
 }

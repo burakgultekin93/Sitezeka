@@ -19,7 +19,7 @@ test("P0-5 A-2 onayla: makbuz no görünür, panel sayısı bir azalır; B-15 ad
   await expect(page.getByText("Onay ekranı yakında")).toHaveCount(0);
 
   await page.goto("/tahsilat");
-  await expect(page.getByTestId("bildirim-baglanti")).toContainText("onay bekliyor");
+  await expect(page.getByTestId("bildirim-baglanti")).toContainText("bildirim bekliyor");
   await page.getByTestId("bildirim-baglanti").click();
   await page.waitForURL(/\/tahsilat\/bildirimler/);
 

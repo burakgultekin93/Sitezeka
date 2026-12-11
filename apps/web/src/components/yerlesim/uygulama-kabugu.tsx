@@ -213,18 +213,6 @@ function SiteSecici({ siteler, aktif }: { siteler: SiteKisa[]; aktif: SiteKisa }
   );
 }
 
-/** Demo notu: yeni site seçiliyken diğer ekranlar henüz demo siteyi gösterir (çoklu site: V2-09). */
-function SecimUyarisi({ aktif }: { aktif: SiteKisa }) {
-  const yol = usePathname();
-  if (aktif.demo || yol.startsWith("/baslarken") || yol.startsWith("/kurulum")) return null;
-  return (
-    <div role="status" data-testid="site-uyari" className="mb-5 print:hidden flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
-      <span><strong>{aktif.ad}</strong> seçili, ama bu ekran şimdilik demo siteyi gösteriyor. Yeni sitenizin ekranları bir sonraki sürümde.</span>
-      <Link href="/baslarken" className="font-semibold underline">Başlarken sayfasına git</Link>
-    </div>
-  );
-}
-
 export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinler = [], children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; /** KY-F: etkin izin anahtarları (menü + düzeltme düğmesi gösterimi). */ izinler?: readonly string[]; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
   const rol: MenuRol = kullanici.gercekRol;
@@ -294,7 +282,6 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
           <KullaniciMenusu k={kullanici} />
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
-          {kullanici.demo && <SecimUyarisi aktif={aktif} />}
           {children}
         </main>
       </div>

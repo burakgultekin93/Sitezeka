@@ -35,7 +35,7 @@ export interface OkumaSonucu {
   onizleme: OnizlemeSeti;
 }
 
-export interface GiderOzet { id: string; tarih: string; tedarikci: string; tur: string; donem: string; tutarKurus: number; anahtar: Anahtar }
+export interface GiderOzet { id: string; tarih: string; tedarikci: string; tur: string; donem: string; tutarKurus: number; anahtar: Anahtar; aciklama: string }
 
 export interface FaturaSayfaVeri { giderler: GiderOzet[]; demoMode: boolean; ornekler: { ad: string; baslik: string }[]; eksikSayisi: number }
 

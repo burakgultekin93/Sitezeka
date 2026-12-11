@@ -233,6 +233,7 @@ function GiderKaydi({ tedarikciler, gruplar, gruplariYenile, bugun, bitti }: { t
   const [uyarilar, setUyarilar] = React.useState<string[]>([]);
   const [bekliyor, basla] = React.useTransition();
   const yeni = tedId === "__yeni";
+  const aciklamaYetersiz = aciklama.trim().length < 3;
   function tedSec(id: string) {
     setTedId(id); setHata(null);
     const t = tedarikciler.find((x) => x.id === id);
@@ -242,6 +243,7 @@ function GiderKaydi({ tedarikciler, gruplar, gruplariYenile, bugun, bitti }: { t
     const t = tutarMetniniCevir(tutar);
     if (t === null || t <= 0) { setHata("Tutarı 1.250,00 gibi yazın."); return; }
     if (!grupId) { setHata("Alt grubu seçin."); return; }
+    if (aciklamaYetersiz) { setHata("Açıklama yazılmadan gider kaydedilemez."); return; }
     if (vade < tarih) { setHata("Son ödeme tarihi, fatura tarihinden önce olamaz."); return; }
     basla(async () => {
       let id = tedId;
@@ -251,7 +253,7 @@ function GiderKaydi({ tedarikciler, gruplar, gruplariYenile, bugun, bitti }: { t
         id = e.tedarikci.id;
       }
       if (!id) { setHata("Tedarikçiyi seçin."); return; }
-      const s = await giderKaydet({ tedarikciId: id, giderGrubuId: grupId, tutarKurus: t, tarih, vade, belgeNo: belgeNo.trim() || undefined, aciklama: aciklama.trim() || undefined });
+      const s = await giderKaydet({ tedarikciId: id, giderGrubuId: grupId, tutarKurus: t, tarih, vade, belgeNo: belgeNo.trim() || undefined, aciklama: aciklama.trim() });
       if (!s.ok) { setHata(s.hata); return; }
       setUyarilar(s.sonuc.uyarilar);
       setTutar(""); setBelgeNo(""); setAciklama(""); setYeniAd(""); setHata(null);
@@ -274,12 +276,12 @@ function GiderKaydi({ tedarikciler, gruplar, gruplariYenile, bugun, bitti }: { t
           <Alan etiket="Fatura tarihi" htmlFor="g-tarih"><TarihAlani id="g-tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} /></Alan>
           <Alan etiket="Son ödeme tarihi (vade)" htmlFor="g-vade"><TarihAlani id="g-vade" value={vade} onChange={(e) => setVade(e.target.value)} /></Alan>
           <Alan etiket="Belge no (isteğe bağlı)" htmlFor="g-belge"><Input id="g-belge" maxLength={40} value={belgeNo} onChange={(e) => setBelgeNo(e.target.value)} placeholder="Fatura numarası" /></Alan>
-          <Alan etiket="Açıklama (isteğe bağlı)" htmlFor="g-acik"><Input id="g-acik" maxLength={200} value={aciklama} onChange={(e) => setAciklama(e.target.value)} /></Alan>
+          <Alan etiket="Açıklama *" htmlFor="g-acik" ipucu="Ne için yapıldığını kısaca yazın (en az 3 karakter)."><Input id="g-acik" maxLength={200} required aria-required="true" aria-invalid={aciklamaYetersiz} aria-describedby={aciklamaYetersiz ? "g-acik-hata" : undefined} value={aciklama} onChange={(e) => { setAciklama(e.target.value); setHata(null); }} placeholder="Örn. Ocak ayı asansör bakımı" />{aciklamaYetersiz && <p id="g-acik-hata" data-testid="gider-aciklama-hata" className="text-sm font-medium text-danger">Açıklama yazılmadan gider kaydedilemez.</p>}</Alan>
         </div>
         <p className="text-xs text-muted-foreground">Bu kayıt giderin kendisini yazar; daire borcu oluşturmaz. Aidatla karşılanan giderler (maaş, asansör bakımı gibi) için uygundur. Dairelere dağıtılacak faturalar için “Fotoğraftan fatura gir”i kullanın.</p>
         {uyarilar.length > 0 && <ul className="list-disc rounded-lg bg-warning-soft p-3 pl-7 text-sm text-warning-text">{uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>}
         <Hata m={hata} />
-        <div><Button onClick={gonder} disabled={bekliyor} data-testid="gider-kaydet"><Plus aria-hidden /> {bekliyor ? "Kaydediliyor…" : "Gideri kaydet"}</Button></div>
+        <div><Button onClick={gonder} disabled={bekliyor || aciklamaYetersiz} title={aciklamaYetersiz ? "Önce açıklama ekleyin" : undefined} data-testid="gider-kaydet"><Plus aria-hidden /> {bekliyor ? "Kaydediliyor…" : "Gideri kaydet"}</Button></div>
       </CardContent>
       <GrupYonetimi acik={grupPenceresi} kapat={() => setGrupPenceresi(false)} gruplar={gruplar} yenile={gruplariYenile} anaSecili={seciliAna} eklendi={(g) => setGrupId(g.id)} />
     </Card>

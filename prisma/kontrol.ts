@@ -118,6 +118,19 @@ async function main() {
     console.log(`Ortak gider: ${giderler.length} kayıt, bozuk ${bozuk.length}, bağlı tahakkuk ${giderTahakkuk}`);
     if (giderler.length !== 6 || bozuk.length > 0 || giderTahakkuk > 0) hata = true;
   }
+  // GA-2: ONAYLI her giderin açıklaması (Gider.aciklama) en az 3 karakter.
+  {
+    const aciklamasiz = (await prisma.gider.findMany({ where: { siteId, durum: "ONAYLI" }, select: { aciklama: true } })).filter((g) => g.aciklama.trim().length < 3).length;
+    console.log(`Gider açıklaması (GA-2): açıklamasız onaylı gider ${aciklamasiz}`);
+    if (aciklamasiz > 0) hata = true;
+  }
+
+  // KR-2: kurulum taslağı (siteId'siz belgelenmiş istisna) 30 günden eski olmamalı; Daire.kat yalnız metin/boş.
+  {
+    const eski = await prisma.kurulumTaslagi.count({ where: { guncellendi: { lt: new Date(Date.now() - 30 * 86_400_000) } } });
+    console.log(`Kurulum taslağı (KR-2): 30 günü aşan taslak ${eski}`);
+    if (eski > 0) hata = true;
+  }
 
   // ===== Finans çekirdeği K-A..K-F (V2-M2) =====
   {

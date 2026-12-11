@@ -6,7 +6,7 @@ import { tarihTR, tl } from "@sitezeka/asistan";
 import { db } from "@/lib/db";
 import { EKSTRE_ALT_NOTU, HUKUK_TASLAK_ETIKETI, yerTutucuDoldur } from "@/lib/sakin-metin-sabit";
 import { esc } from "./ay-sonu-belge";
-import { BUGUN, daireBul, siteGetir } from "./daireler";
+import { BUGUN, daireBul, siteGetir, type DaireOzet } from "./daireler";
 import { FinansHatasi, gecerliTarih } from "./finans-ortak";
 import { BulunamadiHatasi } from "./sakin-erisim";
 import { donemAdi, kalemAdi } from "./sakin";
@@ -32,6 +32,11 @@ export async function ekstreHazirla(daireKod: string, sec: EkstreSecenek = {}): 
   const kod = daireKod.toUpperCase();
   const d = await daireBul(kod);
   if (!d) throw new BulunamadiHatasi();
+  return ekstreOlustur(d, kod, sec);
+}
+
+/** DA-2: hazır DaireOzet ile ekstre (toplu özetlerde daireleriGetir'i tekrar çağırmamak için). Mantık ekstreHazirla ile aynıdır. */
+export async function ekstreOlustur(d: DaireOzet, kod: string, sec: EkstreSecenek = {}): Promise<Ekstre> {
   const bitis = sec.bitis ?? BUGUN, baslangic = sec.baslangic ?? ay(bitis, -11);
   for (const t of [baslangic, bitis]) if (!gecerliTarih(t)) throw new FinansHatasi(`Geçersiz tarih: ${t}`);
   if (baslangic > bitis) throw new FinansHatasi("Başlangıç tarihi bitişten sonra olamaz.");

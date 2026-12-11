@@ -246,7 +246,7 @@ export async function finansBackfill(prisma: PrismaClient, siteId: string, ayar:
       const g = await prisma.gider.create({
         data: {
           siteId, kalemId: kalemId(sr.kalem), tedarikci: sr.tedarikci, donem, tutarKurus: tutar, sonOdeme: gun(odTarih), dagitimAnahtari: "ESIT",
-          durum: "ONAYLI", belgeDosya: "AIDATTAN_KARSILANDI", tedarikciId: ted.id, giderGrubuId: grupId[sr.grup]!, belgeNo, belgeTarihi: gun(belgeTarihi),
+          durum: "ONAYLI", belgeDosya: "AIDATTAN_KARSILANDI", tedarikciId: ted.id, giderGrubuId: grupId[sr.grup]!, belgeNo, belgeTarihi: gun(belgeTarihi), aciklama: `${sr.etiket} ${donem}`,
         },
       });
       const personel = sr.kod === "PER";

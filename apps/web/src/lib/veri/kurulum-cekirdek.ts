@@ -16,27 +16,29 @@ export interface KurulumCekirdekSonuc { siteId: string; blokSayisi: number; dair
  *  | "EK_SITE" (ONAY-44: kullanıcının ikinci+ sitesi; denemesiz, SURESI_DOLDU + işaret = ödeme bekler, salt-okunur). */
 export interface KurulumSecenek { abonelik?: "DENEME" | "PILOT" | "EK_SITE"; simdi?: Date; denemeGun?: number; denemePlani?: string }
 
-/**
- * Site + ayar + kalemler + hesap planı + Nakit Kasa + (aidat grubu) + blok/daireler + daire başına "Malik bilgisi girilmedi" cari
- * + kurucuId varsa YONETICI rolü + denetim izi. Girdi doğrulaması çağıranın işidir (tumunuDogrula).
- */
-export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGirdi, kurucuId: string | null, kullaniciAd: string, neden: string, secenek: KurulumSecenek = {}): Promise<KurulumCekirdekSonuc> {
-  // Savunma: çağıran doğrulamayı atlasa bile geçersiz girdi (örn. aidatYontem yazım hatası) hiçbir kayıt oluşturmadan reddedilir (KUR-FIX).
-  const ilkHata = Object.values(tumunuDogrula(g))[0];
-  if (ilkHata) throw new Error(ilkHata);
-  const ad = g.siteAdi.trim();
-  const bloklar = etkinBloklar(g);
-  const toplam = toplamDaire(g);
-  const arsaVar = g.arsaPayi === "esit";
-  const aidatKurus = g.aidatTL.trim() === "" ? null : tlKurus(g.aidatTL);
+/** Site kaydı için gereken alanlar (v1 KurulumGirdi ve v2 durumu ortak kullanır). */
+export interface TemelGirdi {
+  ad: string; il: string; ilce: string;
+  profil?: KurulumGirdi["profil"];
+  bolumTuru?: KurulumGirdi["bolumTuru"]; birimAdi?: KurulumGirdi["birimAdi"];
+  adres?: string;
+  /** abonelik kaydındaki fiyatlanan daire sayısı */
+  toplamDaire: number;
+}
 
+/**
+ * KR-2: v1 ve v2 ortak temel: Site + abonelik + ayar + kalemler + hesap planı + gider ağacı + Nakit Kasa.
+ * Blok/daire/cari/rol/denetim izi çağıranın işidir. Girdi doğrulaması çağıranın işidir.
+ */
+export async function siteTemeliKur(tx: Prisma.TransactionClient, t: TemelGirdi, secenek: KurulumSecenek = {}) {
   const pilot = secenek.abonelik === "PILOT";
-  const p = g.profil;
+  const p = t.profil;
   const bos = (v?: string) => (v && v.trim() !== "" ? v.trim() : null);
-  const bolumTuru = g.bolumTuru ?? "KONUT";
-  const birimAdi = g.birimAdi ?? (bolumTuru === "ISYERI" ? "İşyeri" : "Daire");
+  const bolumTuru = t.bolumTuru ?? "KONUT";
+  const birimAdi = t.birimAdi ?? (bolumTuru === "ISYERI" ? "İşyeri" : "Daire");
+  const toplam = t.toplamDaire;
   const site = await tx.site.create({
-    data: { ad, birimAdi, il: bos(g.il), ilce: bos(g.ilce), pilot, unvan: bos(p?.unvan), vkn: bos(p?.vkn?.replace(/\s/g, "")), vergiDairesi: bos(p?.vergiDairesi), adres: bos(p?.adres) },
+    data: { ad: t.ad, birimAdi, il: bos(t.il), ilce: bos(t.ilce), pilot, unvan: bos(p?.unvan), vkn: bos(p?.vkn?.replace(/\s/g, "")), vergiDairesi: bos(p?.vergiDairesi), adres: bos(p?.adres ?? t.adres) },
   });
   // Abonelik (B1). Fiyat/deneme değerleri KESİN DEĞİL: süre ayardan (DENEME_GUN, varsayılan 30), plan Plan tablosundan. Kısıtlama motoru B3'te.
   await planlariTohumla(tx);
@@ -61,6 +63,25 @@ export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGi
     await tx.giderGrubu.createMany({ data: satirlar.filter((x) => x.ustKod).map((x) => ({ siteId: site.id, ad: x.ad, hesapKod: x.hesapKod, kalemKodu: x.kalemKodu, kod: x.kod, ustGrupId: anaId.get(x.ustKod!)!, sira: x.sira })) });
   }
   await tx.kasaHesap.create({ data: { siteId: site.id, ad: "Nakit Kasa", tur: "KASA", hesapKod: "100", sira: 0 } });
+  return site;
+}
+
+/**
+ * Site + ayar + kalemler + hesap planı + Nakit Kasa + (aidat grubu) + blok/daireler + daire başına "Malik bilgisi girilmedi" cari
+ * + kurucuId varsa YONETICI rolü + denetim izi. Girdi doğrulaması çağıranın işidir (tumunuDogrula).
+ */
+export async function siteKurCekirdek(tx: Prisma.TransactionClient, g: KurulumGirdi, kurucuId: string | null, kullaniciAd: string, neden: string, secenek: KurulumSecenek = {}): Promise<KurulumCekirdekSonuc> {
+  // Savunma: çağıran doğrulamayı atlasa bile geçersiz girdi (örn. aidatYontem yazım hatası) hiçbir kayıt oluşturmadan reddedilir (KUR-FIX).
+  const ilkHata = Object.values(tumunuDogrula(g))[0];
+  if (ilkHata) throw new Error(ilkHata);
+  const ad = g.siteAdi.trim();
+  const bloklar = etkinBloklar(g);
+  const toplam = toplamDaire(g);
+  const arsaVar = g.arsaPayi === "esit";
+  const aidatKurus = g.aidatTL.trim() === "" ? null : tlKurus(g.aidatTL);
+  const bolumTuru = g.bolumTuru ?? "KONUT";
+  const birimAdi = g.birimAdi ?? (bolumTuru === "ISYERI" ? "İşyeri" : "Daire");
+  const site = await siteTemeliKur(tx, { ad, il: g.il, ilce: g.ilce, profil: g.profil, bolumTuru: g.bolumTuru, birimAdi: g.birimAdi, toplamDaire: toplam }, secenek);
   const grup = aidatKurus
     ? await tx.aidatGrubu.create({ data: { siteId: site.id, ad: g.aidatYontem === "sabit" ? "Sabit aidat" : "Arsa payına göre aidat (aylık toplam)", tutarKurus: aidatKurus } })
     : null;

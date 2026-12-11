@@ -37,10 +37,10 @@ export function useListe<T>(satirlar: T[], metin: (x: T) => string, varsayilanAd
   };
 }
 
-export function ListeAraclari({ liste, aramaYer = "Ara…", excel, eylemsiz, children }: { liste: ListeKurgusu<unknown>; aramaYer?: string; excel?: ListeExcelIstegi; /** Excel/Yazdır sayfa başlığında zaten varsa true */ eylemsiz?: boolean; children?: React.ReactNode }) {
+export function ListeAraclari({ liste, aramaYer = "Ara…", excel, eylemsiz, sade, children }: { liste: ListeKurgusu<unknown>; aramaYer?: string; excel?: ListeExcelIstegi; /** Excel/Yazdır sayfa başlığında zaten varsa true */ eylemsiz?: boolean; /** Üst şerit içinde kullanım: alt boşluk yok, arama alanı dar */ sade?: boolean; children?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden" data-testid="liste-cubugu">
-      <label className="relative min-w-56 flex-1 sm:max-w-sm">
+    <div className={sade ? "flex min-w-0 items-center justify-end gap-2 max-sm:w-full max-sm:flex-wrap print:hidden" : "mb-3 flex flex-wrap items-center gap-2 print:hidden"} data-testid="liste-cubugu">
+      <label className={sade ? "relative min-w-0 flex-1 sm:w-52 sm:flex-none max-sm:basis-full" : "relative min-w-56 flex-1 sm:max-w-sm"}>
         <span className="sr-only">Listede ara</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input value={liste.q} onChange={(e) => liste.setQ(e.target.value)} placeholder={aramaYer} data-testid="liste-ara" className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm" />

@@ -102,7 +102,7 @@ const tarihHata = (a: Date) => new DaireHatasi(`Başlangıç tarihi mevcut kayd�
 
 type KisiGirdi = { kisiId?: string; yeniKisi?: { ad: string; soyad: string; telefon?: string } };
 /** Mevcut kişiyi (site çapraz kontrolüyle) bulur ya da yeni Kisi açar. */
-async function kisiHazirla(tx: Pick<typeof db, "kisi">, siteId: string, g: KisiGirdi): Promise<{ kisiId: string; yeni: boolean }> {
+async function kisiHazirla(tx: Pick<typeof db, "kisi" | "denetimIzi">, siteId: string, g: KisiGirdi): Promise<{ kisiId: string; yeni: boolean }> {
   if (!!g.kisiId === !!g.yeniKisi) throw new DaireHatasi("Mevcut kişi seçin ya da yeni kişi bilgisi girin (ikisi birden olmaz).");
   if (g.kisiId) {
     const k = await tx.kisi.findFirst({ where: { id: g.kisiId, siteId }, select: { id: true } });
@@ -114,6 +114,8 @@ async function kisiHazirla(tx: Pick<typeof db, "kisi">, siteId: string, g: KisiG
   const tel = String(g.yeniKisi!.telefon ?? "").trim();
   if (tel.length > 20) throw new DaireHatasi("Telefon çok uzun.");
   const k = await tx.kisi.create({ data: { siteId, ad: `${ad} ${soyad}`.slice(0, 120), telefon: tel || null } });
+  // İZ-1: yeni kişi kaydı (kullanıcı adı/kimliği db uzantısı ile oturumdan eklenir).
+  await tx.denetimIzi.create({ data: { siteId, tablo: "Kisi", kayitId: k.id, islem: "OLUSTUR", kullanici: "yonetici", sonraki: JSON.stringify({ ad: k.ad, telefon: k.telefon }), neden: "Yeni kişi kaydı (daire malik/kiracı işlemi)" } });
   return { kisiId: k.id, yeni: true };
 }
 

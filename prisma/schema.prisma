@@ -294,6 +294,7 @@ model Daire {
   kisiSayisi Int @default(1)
   arsaPayi      Int // pay
   arsaPayiPayda Int // payda (toplam siteyle uyumu kodla doğrulanır)
+  kat           String? // KR-2: "Zemin" | "-1" | "3" (serbest metin, isteğe bağlı)
   aidatGrubuId  String? // V2-M2
   aidatGrubu    AidatGrubu? @relation(fields: [aidatGrubuId], references: [id])
 
@@ -459,6 +460,7 @@ model Gider {
   giderGrubuId String? // V2-M2
   belgeNo      String?
   belgeTarihi  DateTime?
+  aciklama     String  @default("") // GA-2: gider açıklaması (onay için en az 3 karakter); eski kayıtlar DenetimIzi OLUSTUR'dan doldurulur
   fisId        String? // GIDER_TAHAKKUK fişi
   duzeltilenId String? @unique
   duzeltilen   Gider?  @relation("GiderDuzeltme", fields: [duzeltilenId], references: [id])
@@ -1283,6 +1285,20 @@ model Kullanici {
 
   roller KullaniciRol[]
   izinler KullaniciIzin[]
+  kurulumTaslagi KurulumTaslagi?
+}
+
+// KR-2: yarım kalan kurulum tablosu (sunucuda taslak). BİLİNÇLİ İSTİSNA: siteId yok (site henüz kurulmadı; kullanıcıya bağlı, kullanıcı başına 1 taslak).
+// veriJson kişisel veri içerir (ad/telefon): 30 gün sonra okuma anında silinir; başarılı kurulumda hemen silinir.
+model KurulumTaslagi {
+  id          String   @id @default(cuid())
+  kullaniciId String   @unique
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+  adim        Int      @default(1)
+  surum       Int      @default(1)
+  veriJson    String
+  olusturma   DateTime @default(now())
+  guncellendi DateTime @default(now())
 }
 
 model KullaniciRol {

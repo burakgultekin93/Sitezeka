@@ -138,11 +138,11 @@ async function main() {
   red(await KA.kullaniciListele(), /izniniz yok \(kullanici\.yonet\)/, "KULLANICI kullanıcı yönetimi");
   red(await D.duzeltmeOnayla(tOdeme.id), /izniniz yok \(duzeltme\.karar\)/, "KULLANICI duzeltmeOnayla");
   red(await D.duzeltmeReddet(tOdeme.id, "deneme red"), /izniniz yok \(duzeltme\.karar\)/, "KULLANICI duzeltmeReddet");
-  // KULLANICI: doğrudan düzenle/sil yok -> tahsilat iptali yalnız yönetici (duzeltme.karar); gider ödeme iptali de
+  // KULLANICI: doğrudan düzenle/sil yok -> tahsilat iptali yalnız kayit.iptal izni olanda (yönetici); gider ödeme iptali de
   const odemeAyse = await db.odeme.findFirstOrThrow({ where: { siteId, durum: "AKTIF", kaynak: "MANUEL", bankaHareketId: null, fisId: { not: null }, id: { not: tOdeme.kayitId } }, orderBy: { tarih: "desc" } });
-  red(await T.tahsilatIptal(odemeAyse.id, "doğrudan iptal denemesi"), /izniniz yok \(duzeltme\.karar\)/, "KULLANICI doğrudan tahsilat iptali");
+  red(await T.tahsilatIptal(odemeAyse.id, "doğrudan iptal denemesi"), /izniniz yok \(kayit\.iptal\)/, "KULLANICI doğrudan tahsilat iptali");
   assert.equal((await db.odeme.findUniqueOrThrow({ where: { id: odemeAyse.id } })).durum, "AKTIF", "iptal olmadı");
-  red(await K.hariciGelirIptal("yok", "deneme gerekce"), /izniniz yok \(duzeltme\.karar\)/, "KULLANICI hariciGelirIptal");
+  red(await K.hariciGelirIptal("yok", "deneme gerekce"), /izniniz yok \(kayit\.iptal\)/, "KULLANICI hariciGelirIptal");
   // Okuma serbest (KULLANICI okuma.mali)
   ok(await K.kasaHesaplari(), "KULLANICI okuma");
   // Personel (Mehmet): kişi başı KALDIR -> doğrudan tahsilat GİREMEZ

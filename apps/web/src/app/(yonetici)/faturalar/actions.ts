@@ -135,13 +135,13 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
       const g = await tx.gider.create({
         data: {
           siteId: site.id, kalemId: kalem.id, tedarikci, donem, tutarKurus,
-          sonOdeme: new Date(`${sonOdeme}T00:00:00Z`), giderGrubuId: altGrup.id, dagitimAnahtari: anahtar, durum: "ONAYLI", ocrGuven: ocr, belgeDosya: ad === "Elle girildi" ? null : ad,
+          sonOdeme: new Date(`${sonOdeme}T00:00:00Z`), giderGrubuId: altGrup.id, dagitimAnahtari: anahtar, durum: "ONAYLI", aciklama: `Fatura: ${tedarikci} ${donem}`, ocrGuven: ocr, belgeDosya: ad === "Elle girildi" ? null : ad,
         },
       });
       await tx.denetimIzi.create({
         data: {
           siteId: site.id, tablo: "Gider", kayitId: g.id, islem: "OLUSTUR", kullanici: KULLANICI,
-          sonraki: JSON.stringify({ tedarikci, tur, altGrup: altGrup.ad, anaGrup: cozulen.ana?.ad ?? null, giderGrubuId: altGrup.id, donemBaslangic, donemBitis, aboneNo: t.aboneNo ?? null, tutarKurus, anahtar, daireSayisi: dagitim.satirlar.length, belge: ad }),
+          sonraki: JSON.stringify({ tedarikci, tur, altGrup: altGrup.ad, anaGrup: cozulen.ana?.ad ?? null, giderGrubuId: altGrup.id, donemBaslangic, donemBitis, aboneNo: t.aboneNo ?? null, tutarKurus, anahtar, daireSayisi: dagitim.satirlar.length, belge: ad, aciklama: `Fatura: ${tedarikci} ${donem}` }),
           neden: ad === "Elle girildi" ? "Fatura elle girildi, yönetici kontrol edip onayladı" : "Fatura fotoğraftan okundu, yönetici kontrol edip onayladı",
         },
       });

@@ -167,3 +167,8 @@ body {
 }
 @page yatay { size: A4 landscape; margin: 12mm; }
 
+
+/* DA-2: yan panel (dialog) sağdan kayarak açılır; hareket azaltma tercihinde animasyon yok */
+dialog.yan-panel[open] { animation: yan-panel-gir 180ms ease-out; }
+@keyframes yan-panel-gir { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { dialog.yan-panel[open] { animation: none; } }

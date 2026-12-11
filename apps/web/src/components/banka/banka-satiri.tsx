@@ -108,7 +108,7 @@ export function BankaSatiri({
               </Button>
             )
           ) : (
-            <Button size="sm" className="max-sm:h-11" variant="outline" disabled={mesgul} onClick={() => onGiderOnayla(satir.id)}><Check /> Onayla</Button>
+            <Button size="sm" className="max-sm:h-11" variant="outline" disabled={mesgul || satir.aciklama.trim().length < 3} title={satir.aciklama.trim().length < 3 ? "Önce açıklama ekleyin" : undefined} onClick={() => onGiderOnayla(satir.id)}><Check /> Onayla</Button>
           )}
         </div>
       </div>

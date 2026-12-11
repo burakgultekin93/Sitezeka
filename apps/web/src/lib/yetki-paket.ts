@@ -5,6 +5,7 @@ import type { Rol } from "./oturum-imza";
 export const IZINLER = [
   "okuma.mali", "okuma.kisi", "talep.olustur", "tahsilat.gir", "gider.gir", "gider.onayla", "borclandir",
   "iletisim.gonder", "ayar.degistir", "kullanici.yonet", "donem.kilitle", "duzeltme.karar", "ihlal", "daire.duzenle",
+  "rapor.hareket", "kayit.iptal",
 ] as const;
 export type Izin = (typeof IZINLER)[number];
 
@@ -23,8 +24,10 @@ export const IZIN_ACIKLAMA: Record<Izin, string> = {
   "ayar.degistir": "Ayarlar, veri aktarımı, hukuk/icra kayıtları, takvim",
   "kullanici.yonet": "Kullanıcı ve izin yönetimi (yalnız yönetici)",
   "donem.kilitle": "Dönem kilidi (yalnız yönetici)",
-  "duzeltme.karar": "Düzeltme talebi onay/red, kayıt iptali (yalnız yönetici)",
+  "duzeltme.karar": "Düzeltme talebi onay/red (yalnız yönetici)",
+  "kayit.iptal": "Kayıt iptali (silme yerine; iz kalır)",
   "daire.duzenle": "Bağımsız bölüm m², arsa payı (hisse) ve malik/kiracı bilgisini düzeltme (yönetici paketi; kişiye ayrıca verilebilir)",
+  "rapor.hareket": "Raporlar > Kullanıcı hareketleri (kim ne zaman neyi değiştirdi; yönetici ve denetçi paketinde)",
   ihlal: "Kural ihlali kaydı, uyarı/ihtar, cezai şart kararı ve tahakkuku, itiraz sonucu (yönetici paketi; kişiye ayrıca verilebilir)",
 };
 
@@ -33,7 +36,7 @@ export const ROL_PAKETI: Record<Rol, readonly Izin[]> = {
   YONETICI: IZINLER,
   KULLANICI: ["okuma.mali", "talep.olustur", "tahsilat.gir", "gider.gir"],
   KURUL_UYESI: ["okuma.mali"],
-  DENETCI: ["okuma.mali"],
+  DENETCI: ["okuma.mali", "rapor.hareket"],
   SAKIN: [],
 };
 

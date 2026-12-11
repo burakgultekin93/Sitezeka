@@ -26,7 +26,7 @@ export async function hariciGelir(g: HariciGelirGirdi): Promise<Sonuc<{ sonuc: H
   return sarY("hariciGelir", async () => ({ sonuc: await hariciCekirdek(g) }), "tahsilat.gir");
 }
 export async function hariciGelirIptal(id: string, gerekce: string): Promise<Sonuc<{ tersFisId: string; tersFisNo: number }>> {
-  return sarY("hariciGelirIptal", () => hariciIptalCekirdek(id, gerekce), "duzeltme.karar");
+  return sarY("hariciGelirIptal", () => hariciIptalCekirdek(id, gerekce), "kayit.iptal");
 }
 export async function hariciGelirListesi(): Promise<Sonuc<{ gelirler: HariciGelirKaydi[] }>> {
   return sar("hariciGelirListesi", async () => ({ gelirler: await hariciListeCekirdek() }));

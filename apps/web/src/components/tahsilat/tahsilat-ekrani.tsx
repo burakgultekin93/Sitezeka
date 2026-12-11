@@ -6,7 +6,8 @@ import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/list
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
-import { CheckCircle2, Eye, Printer, Receipt, Search } from "lucide-react";
+import { CheckCircle2, Eye, Plus, Printer, Receipt, Search } from "lucide-react";
+import { UstSerit } from "@/components/ortak/ust-serit";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -33,11 +34,22 @@ export interface KasaSecenek { id: string; ad: string; tur: "KASA" | "BANKA" }
 const sifatAdi = (sahibi: string): Record<OdeyenSifat, string> => ({ MALIK: `${sahibi} (malik)`, KIRACI: "Kiracı", DIGER: "Başka biri" });
 const YONTEM_ADI: Record<OdemeYontemi, string> = { NAKIT: "Nakit", HAVALE_EFT: "Havale / EFT", KART: "Kart", CEK: "Çek" };
 
-export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }: { daireler: DaireSecenek[]; kasalar: KasaSecenek[]; makbuzlar: MakbuzOzet[]; bugun: string; ilkDaire?: string }) {
+export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, bekleyenBildirim = 0 }: { daireler: DaireSecenek[]; kasalar: KasaSecenek[]; makbuzlar: MakbuzOzet[]; bugun: string; ilkDaire?: string; bekleyenBildirim?: number }) {
   const b = useBirim();
   const SIFAT_ADI = sifatAdi(`${b.tekil} sahibi`);
   const [durumSuzgec, setDurumSuzgec] = React.useState<"HEPSI" | "AKTIF" | "IPTAL">("HEPSI");
   const ml = useListe(React.useMemo(() => makbuzlar.filter((m) => durumSuzgec === "HEPSI" || m.durum === durumSuzgec), [makbuzlar, durumSuzgec]), (m) => `${m.makbuzNo} ${m.daireKod} ${tarihBicim(m.tarih)}`);
+  const ozetler = React.useMemo(() => {
+    const ay = bugun.slice(0, 7);
+    const gecerli = makbuzlar.filter((m) => m.durum === "AKTIF");
+    const buAy = gecerli.filter((m) => m.tarih.slice(0, 7) === ay);
+    const iptal = makbuzlar.length - gecerli.length;
+    return [
+      { etiket: "Bu ay", deger: `${buAy.length} makbuz · ${paraBicim(topla(buAy, (m) => m.tutarKurus))}`, ipucu: `${donemYazi(ay)} içinde kesilen geçerli makbuz sayısı ve toplam tutarı` },
+      { etiket: "Geçerli", deger: `${gecerli.length} · ${paraBicim(topla(gecerli, (m) => m.tutarKurus))}`, ipucu: "Listelenen tüm geçerli makbuzların sayısı ve tutarı", ton: "basari" as const },
+      ...(iptal > 0 ? [{ etiket: "İptal", deger: String(iptal), ipucu: "İptal edilmiş makbuz sayısı; kayıtlar silinmez, İPTAL damgalı kalır", ton: "uyari" as const }] : []),
+    ];
+  }, [makbuzlar, bugun]);
   const router = useRouter();
   const ilk = ilkDaire ? daireler.find((d) => d.kod === ilkDaire) : undefined;
   const [arama, setArama] = React.useState(ilk ? ilk.kod : "");
@@ -57,6 +69,8 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
   const [iptalHedef, setIptalHedef] = React.useState<MakbuzOzet | null>(null);
   const [iptalMesaj, setIptalMesaj] = React.useState<string | null>(null);
   const listeId = React.useId();
+  const sonucRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { if (sonuc) sonucRef.current?.scrollIntoView({ block: "center" }); }, [sonuc]);
 
   const oneriler = React.useMemo(() => {
     const q = arama.trim().toLocaleLowerCase("tr");
@@ -101,9 +115,9 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
   function yeni() { setSonuc(null); setSecili(null); setArama(""); setTutar(""); setOn(null); setHata(null); }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {sonuc && (
-        <div role="status" data-testid="tahsilat-sonuc" data-makbuz={sonuc.makbuzNo} className="rounded-[var(--radius-card)] border border-success/40 bg-success-soft p-5">
+        <div ref={sonucRef} role="status" data-testid="tahsilat-sonuc" data-makbuz={sonuc.makbuzNo} className="rounded-[var(--radius-card)] border border-success/40 bg-success-soft p-5">
           <p className="flex items-center gap-2 font-semibold text-success-text"><CheckCircle2 className="size-5" aria-hidden /> Tahsilat kaydedildi · Makbuz no {sonuc.makbuzNo}</p>
           <p className="mt-1 text-sm">{paraBicim(sonuc.mahsupToplamKurus)} borca düştü{sonuc.avansKurus > 0 ? `, ${paraBicim(sonuc.avansKurus)} avans olarak hesapta kaldı` : ""}. Kalan borç: {paraBicim(sonuc.kalanBorcKurus)}.</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -113,10 +127,47 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
         </div>
       )}
 
-      <Card>
+      <section aria-label="Makbuz listesi" data-testid="makbuz-liste">
+          {iptalMesaj && <p role="status" data-testid="iptal-sonuc" className="mb-3 rounded-lg border border-border bg-muted p-3 text-sm">{iptalMesaj}</p>}
+          {makbuzlar.length === 0 ? <div className="rounded-[var(--radius-card)] border border-border bg-card px-5 py-4"><BosDurum ikon={Receipt} baslik="Henüz tahsilat yok" aciklama="Bir ödeme aldığınızda aşağıdan tutarı girin; makbuz burada listelenir. Banka ekstresinden de eşleştirebilirsiniz." eylem={{ href: "/banka", etiket: "Banka ekstresine git" }} /></div> : (<>
+            <UstSerit etiket="Makbuz özeti ve araçlar" ozetler={ozetler} onEk={bekleyenBildirim > 0 ? <Link href="/tahsilat/bildirimler" data-testid="bildirim-baglanti" title="Sakinlerin gönderdiği ödeme bildirimleri onayınızı bekliyor" className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-full border border-primary/30 bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary hover:underline">{bekleyenBildirim} bildirim bekliyor →</Link> : undefined}>
+              <ListeAraclari sade liste={ml} aramaYer="Makbuz no ara…" excel={{ baslik: "Makbuzlar", dosya: "makbuzlar", sutunlar: [{ ad: "Makbuz no", tur: "METIN" }, { ad: "Tarih", tur: "TARIH" }, { ad: b.tekil, tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }, { ad: "Durum", tur: "METIN" }], satirlar: ml.suzulen.map((m) => [m.makbuzNo, m.tarih, m.daireKod, m.tutarKurus, m.durum === "IPTAL" ? "İptal" : "Geçerli"]) }}>
+                <select aria-label="Durum süzgeci" value={durumSuzgec} onChange={(e) => setDurumSuzgec(e.target.value as typeof durumSuzgec)} className="h-11 w-24 rounded-lg border border-border bg-card px-2 text-sm sm:w-auto sm:px-3" data-testid="makbuz-durum">
+                  <option value="HEPSI">Tümü</option><option value="AKTIF">Geçerli</option><option value="IPTAL">İptal</option>
+                </select>
+                <LinkButton href="#yeni-tahsilat" size="sm" className="max-sm:h-11" data-testid="yeni-tahsilat-git" aria-label="Yeni tahsilat"><Plus aria-hidden /> <span className="max-sm:sr-only">Yeni tahsilat</span></LinkButton>
+              </ListeAraclari>
+            </UstSerit>
+            <KaydirmaliTablo etiket="Tahsilat listesi" ilkSutunSabit>
+              <THead><TR className="hover:bg-transparent"><TH>Makbuz no</TH><TH className="hidden md:table-cell">Tarih</TH><TH className="hidden md:table-cell">{b.tekil}</TH><TH align="right">Tutar</TH><TH className="hidden md:table-cell">Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
+              <TBody>
+                {ml.gorunen.map((m) => (
+                  <TR key={m.makbuzNo} data-testid="makbuz-satir" data-no={m.makbuzNo} data-durum={m.durum} data-daire={m.daireKod}>
+                    <TD><Link href={`/makbuz/${m.makbuzNo}`} className="flex min-h-11 items-center font-medium text-primary hover:underline">{m.makbuzNo}</Link><span className="block text-xs text-muted-foreground md:hidden">{m.daireKod} · {tarihBicim(m.tarih)}{m.durum === "IPTAL" ? " · İptal" : ""}</span></TD>
+                    <TD className="hidden whitespace-nowrap md:table-cell">{tarihBicim(m.tarih)}</TD>
+                    <TD className="hidden md:table-cell">{m.daireKod}</TD>
+                    <TD align="right"><Tutar kurus={m.tutarKurus} tur="notr" className={cn(m.durum === "IPTAL" && "line-through text-muted-foreground")} /></TD>
+                    <TD className="hidden md:table-cell">{m.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : <Badge tone="success">Geçerli</Badge>}</TD>
+                    <TD align="right">
+                      <span className="inline-flex flex-wrap justify-end gap-1">
+                        <LinkButton href={`/makbuz/${m.makbuzNo}`} variant="ghost" size="sm" className="max-sm:hidden" aria-label={`${m.makbuzNo} makbuzunu aç`}><Printer aria-hidden /></LinkButton>
+                        {m.durum === "AKTIF" && <DuzeltmeDugmesi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} kompakt />}
+                        <DegisiklikIzi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} />
+                        {m.durum === "AKTIF" && <Button variant="ghost" size="sm" className="max-sm:h-11" data-testid="makbuz-iptal" onClick={() => { setIptalHedef(m); setIptalMesaj(null); }}>İptal</Button>}
+                      </span>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </KaydirmaliTablo>
+            <div><ListeAltBilgi liste={ml} toplamlar={[{ etiket: "Geçerli makbuz tutarı", kurus: topla(ml.suzulen.filter((m) => m.durum === "AKTIF"), (m) => m.tutarKurus) }]} /></div>
+          </>)}
+      </section>
+
+      <Card id="yeni-tahsilat" className="scroll-mt-20">
         <CardHeader>
           <CardTitle>Yeni tahsilat</CardTitle>
-          <CardDescription>Bilgileri doldurup “Önizle”ye basın. Önizlemede hiçbir şey kaydedilmez.</CardDescription>
+          <CardDescription>Gelen ödemeyi kaydedin. Para, en eski borçtan başlayarak kalemlere düşer; kaydetmeden önce nasıl düşeceğini görürsünüz. “Önizle”de hiçbir şey kaydedilmez.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5">
           <div className="grid gap-1.5">
@@ -208,45 +259,6 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire }
           </CardContent>
         </Card>
       )}
-
-      <Card>
-        <CardHeader><CardTitle>Son makbuzlar</CardTitle><CardDescription>Makbuz silinmez; iptal edilirse üzeri “İPTAL” damgalı kalır ve borç geri yazılır.</CardDescription></CardHeader>
-        <CardContent className="px-0 pb-2">
-          {iptalMesaj && <p role="status" data-testid="iptal-sonuc" className="mx-5 mb-3 rounded-lg border border-border bg-muted p-3 text-sm">{iptalMesaj}</p>}
-          {makbuzlar.length === 0 ? <div className="px-5 pb-4"><BosDurum ikon={Receipt} baslik="Henüz tahsilat yok" aciklama="Bir ödeme aldığınızda yukarıdan tutarı girin; makbuz burada listelenir. Banka ekstresinden de eşleştirebilirsiniz." eylem={{ href: "/banka", etiket: "Banka ekstresine git" }} /></div> : (<>
-            <div className="px-5">
-              <ListeAraclari liste={ml} aramaYer={`Makbuz no veya ${b.kucukTekil} ara…`} excel={{ baslik: "Makbuzlar", dosya: "makbuzlar", sutunlar: [{ ad: "Makbuz no", tur: "METIN" }, { ad: "Tarih", tur: "TARIH" }, { ad: b.tekil, tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }, { ad: "Durum", tur: "METIN" }], satirlar: ml.suzulen.map((m) => [m.makbuzNo, m.tarih, m.daireKod, m.tutarKurus, m.durum === "IPTAL" ? "İptal" : "Geçerli"]) }}>
-                <select aria-label="Durum süzgeci" value={durumSuzgec} onChange={(e) => setDurumSuzgec(e.target.value as typeof durumSuzgec)} className="h-11 rounded-lg border border-border bg-card px-3 text-sm" data-testid="makbuz-durum">
-                  <option value="HEPSI">Tüm durumlar</option><option value="AKTIF">Geçerli</option><option value="IPTAL">İptal</option>
-                </select>
-              </ListeAraclari>
-            </div>
-            <KaydirmaliTablo etiket="Tahsilat listesi" ilkSutunSabit>
-              <THead><TR className="hover:bg-transparent"><TH>Makbuz no</TH><TH className="hidden md:table-cell">Tarih</TH><TH className="hidden md:table-cell">{b.tekil}</TH><TH align="right">Tutar</TH><TH className="hidden md:table-cell">Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
-              <TBody>
-                {ml.gorunen.map((m) => (
-                  <TR key={m.makbuzNo} data-testid="makbuz-satir" data-no={m.makbuzNo} data-durum={m.durum} data-daire={m.daireKod}>
-                    <TD><Link href={`/makbuz/${m.makbuzNo}`} className="flex min-h-11 items-center font-medium text-primary hover:underline">{m.makbuzNo}</Link><span className="block text-xs text-muted-foreground md:hidden">{m.daireKod} · {tarihBicim(m.tarih)}{m.durum === "IPTAL" ? " · İptal" : ""}</span></TD>
-                    <TD className="hidden whitespace-nowrap md:table-cell">{tarihBicim(m.tarih)}</TD>
-                    <TD className="hidden md:table-cell">{m.daireKod}</TD>
-                    <TD align="right"><Tutar kurus={m.tutarKurus} tur="notr" className={cn(m.durum === "IPTAL" && "line-through text-muted-foreground")} /></TD>
-                    <TD className="hidden md:table-cell">{m.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : <Badge tone="success">Geçerli</Badge>}</TD>
-                    <TD align="right">
-                      <span className="inline-flex flex-wrap justify-end gap-1">
-                        <LinkButton href={`/makbuz/${m.makbuzNo}`} variant="ghost" size="sm" className="max-sm:hidden" aria-label={`${m.makbuzNo} makbuzunu aç`}><Printer aria-hidden /></LinkButton>
-                        {m.durum === "AKTIF" && <DuzeltmeDugmesi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} kompakt />}
-                        <DegisiklikIzi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} />
-                        {m.durum === "AKTIF" && <Button variant="ghost" size="sm" className="max-sm:h-11" data-testid="makbuz-iptal" onClick={() => { setIptalHedef(m); setIptalMesaj(null); }}>İptal</Button>}
-                      </span>
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </KaydirmaliTablo>
-            <div className="px-5"><ListeAltBilgi liste={ml} toplamlar={[{ etiket: "Geçerli makbuz tutarı", kurus: topla(ml.suzulen.filter((m) => m.durum === "AKTIF"), (m) => m.tutarKurus) }]} /></div>
-          </>)}
-        </CardContent>
-      </Card>
 
       <IptalPenceresi hedef={iptalHedef} kapat={() => setIptalHedef(null)} bitti={(m) => { setIptalHedef(null); setIptalMesaj(m); sonraYenile(router); }} />
     </div>

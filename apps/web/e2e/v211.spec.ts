@@ -63,9 +63,9 @@ test("V2-11 kurulum sihirbazı -> başlarken -> demo siteye dön", async ({ page
   await ekranKaydet(page, { path: "../../demo-ekran/v211/baslarken-mobil.png", fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // Diğer ekranlar yeni siteyi göstermez; uyarı çıkar
+  // KR-2 (#7): V2-09'dan beri tüm ekranlar AKTİF siteyi okur; "demo siteyi gösteriyor" bandı kaldırıldı (yanıltıcıydı)
   await page.goto("/panel");
-  await expect(page.getByTestId("site-uyari")).toBeVisible();
+  await expect(page.getByTestId("site-uyari")).toHaveCount(0);
 
   // Site seçici: demo siteye dön
   await page.getByTestId("site-secici").click();

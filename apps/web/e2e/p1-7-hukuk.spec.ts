@@ -65,6 +65,7 @@ test("P1-7 daireler listesinden toplu seçim etiket ekranına gider", async ({ p
   const kutular = page.getByTestId("daire-sec");
   await kutular.nth(0).check();
   await kutular.nth(1).check();
+  await page.getByTestId("islemler").click();
   await page.getByTestId("toplu-etiket").click();
   await expect(page).toHaveURL(/\/hukuk\/adres-etiketi\?daireler=/);
   await expect(page.getByTestId("etiket-onizleme")).toBeVisible();

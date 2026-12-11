@@ -105,5 +105,11 @@ export async function ekstreIceAktar(csv: string): Promise<{ toplam: number; ekl
       })),
     });
   }
+  if (yeni.length > 0) {
+    // İZ-1: tek özet iz (satır başına değil). kayitId = aktarım kimliği (dosya özeti; aynı dosya ikinci kez eklenmez).
+    await db.denetimIzi.create({
+      data: { siteId: site.id, tablo: "BankaHareket", kayitId: dosyaHash, islem: "OLUSTUR", kullanici: "yonetici", sonraki: JSON.stringify({ aktarimKimligi: dosyaHash.slice(0, 12), eklenen: yeni.length, tekrar: satirlar.length - yeni.length, toplam: satirlar.length }), neden: `Banka ekstresi: ${yeni.length} hareket içe aktarıldı` },
+    });
+  }
   return { toplam: satirlar.length, eklenen: yeni.length, tekrar: satirlar.length - yeni.length };
 }
