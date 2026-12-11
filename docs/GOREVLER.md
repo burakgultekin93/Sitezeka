@@ -315,4 +315,6 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
   - Cari hesap ekstresi: Excel + PDF (yazdırma sayfası), tarih aralığı.
 - HR-2 Kullanıcı hareketleri ekranı (Raporlar) + iptal düğmeleri `kayit.iptal`e.
 - KR-2 Kurulum v2 spec (arge; KR-QA raporu + Yönetimcell kolay kurulum tablosu).
+  - KR-2 backend (2026-12-11): migration 20261211120000_kr2_kurulum_taslagi (KurulumTaslagi + Daire.kat); saf tabloDogrula/kurulumDogrula (packages/aktarim/src/kurulum-tablo.ts, lib/veri/kurulum-v2-tipler.ts); eylemler taslakGetir/taslakKaydet/taslakSil/kurulumDogrula/kurulumDosyaDoldur/siteKurV2 (lib/veri/kurulum-actions.ts); #7 demo bandı kaldırıldı (veri doğruydu, bant bayattı). Test: `cd apps/web && pnpm exec tsx --tsconfig tsconfig.json ../../scripts/kr2-duman.ts` (pnpm test zincirinde). Frontend: ekranlar bekliyor.
 - MD-1 Malik devri spec (hukuk) + makbuz IBAN/logo.
+- AR-1 (genişletildi, Burak 2026-12-11): Türkçe/küçük-büyük harf duyarsız arama her liste kutusunda + TÜM daire/kişi açılır listeleri (select) aranabilir kutu (combobox: daire kodu, malik, kiracı adıyla arar; klavye ile seçim) — ör. Ayarlar>tahsilat önizleme öncesi/sonrası, tahsilat, borçlandır, iletişim, hukuk, genel kurul. Varsayılan seçim A-1 değil boş ("Daire ara…").
