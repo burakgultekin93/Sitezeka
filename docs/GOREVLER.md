@@ -299,3 +299,20 @@ Not: Kilit mizan toplamı = **2.471.064,85 ₺** (kontrol.ts; önceki şablonlar
 ## DA-1 (2026-12-11) ✅ commit 08cb685
 - Daireler: m², hisse, malik/kiracı sütunları; yönetici düzenler (izin `daire.duzenle`); hissedar ekle/değiştir/çıkar; kayıt silinmez, DenetimIzi. QA: docs/qa/DA-1.md.
 - Açık: web2-tanitim e2e 4 test kırık (DA-1 dışı; 76f469a/220dc08/e6dc853 middleware/kayıt şüphesi) · b6-duman flake (base64 dolgu biti) · hissedar diyaloğunda Payda kutusu taşma (düşük) · Cari.kisiId malik değişiminde güncellenmiyor (Burak kararı bekliyor) · kişi seçme/arama kutusu yok.
+
+## Backend: YC-0, HR-1b, GA-2, İZ-1 (2026-12-11) — commit bekliyor
+- YC-0: `pnpm exec tsx scripts/yc-ornek.ts <klasör>` -> `demo-dosyalar/yonetimcell-yapi/<dosya>.md` (başlık aynen, ilk 5 satır maskeli, tarih/para biçimi korunur). Test: `scripts/yc-ornek-duman.ts`.
+- HR-1b: maske kaldırıldı (şifre/özet/tuz/token hâlâ gizli); `rapor.hareket` yoksa yalnız kendi hareketleri (`kapsam: "TUM"|"KENDI"`); yeni izin `kayit.iptal` (tahsilat/gider ödemesi/harici gelir iptali; yönetici paketinde; VER ile verilebilir). Test: hr1-duman.
+- GA-2: `Gider.aciklama` (migration `20261211100000_ga2_gider_aciklama`, DenetimIzi'nden backfill); onay kontrolü alandan okur; `odenecekler` ve fatura listesi `aciklama` döndürür. Test: gd1-duman, prisma/kontrol.ts.
+- İZ-1: ekstre içe aktarma (tek özet iz), banka satırı askıya alma, yeni kişi (Kisi OLUSTUR), ihlal kapanış/yeniden açma izleri; Excel aktarımı hareket raporunda "48 daire, 62 kişi eklendi" özetiyle okunur. Atlanan: kimlik.ts kendi kaydı (DenetimIzi.siteId zorunlu).
+
+## KUYRUK (2026-12-11, Burak istekleri)
+- DA-2 Daireler + Cari hesaplar liste v2 (aynı desen iki ekranda):
+  - Üstte "İşlemler" menüsü (Seçilenleri Excel / PDF, Tümünü Excel / PDF, Seçilenlerin hesap özeti (tarih aralıklı, daire başı sayfa), adres etiketi).
+  - Durum sekmeleri: Tümü · Aktif oturan · Aktif malik · Aktif kiracı · Eski malik · Eski kiracı.
+  - Bakiye filtreleri: Alacaklı · Borçlu · Borcu olmayan · "X ₺'den fazla borcu olan" (tutar girilir).
+  - Satırda: Hesap hareketleri (pop-up, sayfa değiştirmeden) · Tahsilat gir (pop-up, mevcut tahsilat eylemi) · Borç dökümü (pop-up; açık kalemler, vade, tazminat).
+  - Cari hesap ekstresi: Excel + PDF (yazdırma sayfası), tarih aralığı.
+- HR-2 Kullanıcı hareketleri ekranı (Raporlar) + iptal düğmeleri `kayit.iptal`e.
+- KR-2 Kurulum v2 spec (arge; KR-QA raporu + Yönetimcell kolay kurulum tablosu).
+- MD-1 Malik devri spec (hukuk) + makbuz IBAN/logo.
