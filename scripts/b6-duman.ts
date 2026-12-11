@@ -67,6 +67,7 @@ async function main() {
   const bozBayt = (alan: 2 | 3) => { const q = sifreli.split(":"); const b = Buffer.from(q[alan]!, "hex"); b[Math.floor(b.length / 2)]! ^= 0x01; q[alan] = b.toString("hex"); return q.join(":"); };
   assert.equal(S.sirCoz(bozBayt(3)), null, "bozuk veri");
   assert.equal(S.sirCoz(bozBayt(2)), null, "bozuk etiket");
+  { const q = sifreli.split(":"); q[2] = q[2]!.slice(0, 8); assert.equal(S.sirCoz(q.join(":")), null, "4 baytlık kısa etiket reddedilir"); q[2] = sifreli.split(":")[2]!.toUpperCase(); assert.equal(S.sirCoz(q.join(":")), null, "büyük harf hex reddedilir"); const r = sifreli.split(":"); r[1] = r[1]!.slice(0, 16); assert.equal(S.sirCoz(r.join(":")), null, "kısa iv reddedilir"); }
   assert.equal(S.sirCoz(null), null); assert.equal(S.sirCoz("düz-metin"), null);
   const eskiGizli = process.env.OTURUM_GIZLI;
   process.env.OTURUM_GIZLI = "baska-bir-gizli-anahtar-9876543210"; assert.equal(S.sirCoz(sifreli), null, "farklı anahtar çözemez"); process.env.OTURUM_GIZLI = eskiGizli;

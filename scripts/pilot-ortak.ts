@@ -57,7 +57,7 @@ export function yedekCoz(dosya: Buffer, parola: string): Buffer {
   const iv = dosya.subarray(24, 36);
   const etiket = dosya.subarray(dosya.length - 16);
   const sifreli = dosya.subarray(36, dosya.length - 16);
-  const d = createDecipheriv("aes-256-gcm", scryptSync(parolaKontrol(parola), tuz, 32), iv);
+  const d = createDecipheriv("aes-256-gcm", scryptSync(parolaKontrol(parola), tuz, 32), iv, { authTagLength: 16 });
   d.setAuthTag(etiket);
   try {
     return gunzipSync(Buffer.concat([d.update(sifreli), d.final()]));
