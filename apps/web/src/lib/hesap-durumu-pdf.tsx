@@ -35,6 +35,7 @@ function fontKaydet() {
 }
 
 const R = { yazi: "#0F172A", soluk: "#475569", cizgi: "#E2E8F0", zemin: "#F8FAFC", marka: "#1E3A5F", borc: "#B45309", borcZemin: "#FEF3E2", alacak: "#047857", alacakZemin: "#E6F6EF", yaklasan: "#334155", yaklasanZemin: "#EEF2F7" };
+const BUYUK = (t: string) => t.toLocaleUpperCase("tr-TR");
 const st = StyleSheet.create({
   sayfa: { fontFamily: "Inter", fontSize: 9, color: R.yazi, paddingTop: 0, paddingBottom: 56, paddingHorizontal: 0, lineHeight: 1.4 },
   bant: { backgroundColor: R.marka, color: "#fff", paddingHorizontal: 36, paddingTop: 26, paddingBottom: 18 },
@@ -43,7 +44,7 @@ const st = StyleSheet.create({
   baslik: { fontSize: 11, fontWeight: 600, color: "#CBD5E1", marginTop: 4 },
   tarih: { fontSize: 9, color: "#CBD5E1", textAlign: "right" },
   kimlik: { flexDirection: "row", marginTop: 14, gap: 22 },
-  kimlikEtiket: { fontSize: 7.5, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.6 },
+  kimlikEtiket: { fontSize: 7.5, color: "#94A3B8", letterSpacing: 0.6 },
   kimlikDeger: { fontSize: 12, fontWeight: 600, color: "#fff", marginTop: 1 },
   govde: { paddingHorizontal: 36, paddingTop: 16 },
   kutular: { flexDirection: "row", gap: 10 },
@@ -54,7 +55,7 @@ const st = StyleSheet.create({
   bolum: { fontSize: 10.5, fontWeight: 700, marginTop: 18, marginBottom: 6, color: R.marka },
   tHead: { flexDirection: "row", backgroundColor: R.zemin, borderTopWidth: 1, borderBottomWidth: 1, borderColor: R.cizgi, paddingVertical: 5, paddingHorizontal: 4 },
   tSatir: { flexDirection: "row", borderBottomWidth: 0.6, borderColor: R.cizgi, paddingVertical: 3.5, paddingHorizontal: 4 },
-  th: { fontSize: 7.5, fontWeight: 700, color: R.soluk, textTransform: "uppercase" },
+  th: { fontSize: 7.5, fontWeight: 700, color: R.soluk },
   sag: { textAlign: "right" },
   bosNot: { fontSize: 9, color: R.soluk, paddingVertical: 8 },
   odemeKutu: { borderWidth: 1, borderColor: R.cizgi, borderRadius: 6, padding: 11, backgroundColor: R.zemin },
@@ -88,7 +89,7 @@ export function HesapDurumuBelgesi({ v }: { v: HesapDurumuVeri }) {
     ? h(Text, { style: st.bosNot }, "Seçilen dönemde hareket yok.")
     : h(View, null,
       h(View, { style: st.tHead, fixed: true },
-        hucre(58, "Tarih", st.th), hucre(250, "Açıklama", st.th), hucre(70, "Borç", { ...st.th, ...st.sag }), hucre(70, "Ödeme", { ...st.th, ...st.sag }), hucre(65, "Bakiye", { ...st.th, ...st.sag })),
+        hucre(58, BUYUK("Tarih"), st.th), hucre(250, BUYUK("Açıklama"), st.th), hucre(70, BUYUK("Borç"), { ...st.th, ...st.sag }), hucre(70, BUYUK("Ödeme"), { ...st.th, ...st.sag }), hucre(65, BUYUK("Bakiye"), { ...st.th, ...st.sag })),
       v.devirKurus !== 0 ? h(View, { style: st.tSatir, wrap: false },
         hucre(58, ""), hucre(250, "Önceki dönemden devreden", { color: R.soluk }), hucre(70, ""), hucre(70, ""), hucre(65, tlPdf(v.devirKurus), { ...st.sag, fontWeight: 600 })) : null,
       ...v.hareketler.map((x, i) => h(View, { key: i, style: st.tSatir, wrap: false },
@@ -105,7 +106,7 @@ export function HesapDurumuBelgesi({ v }: { v: HesapDurumuVeri }) {
     : h(View, null,
       h(View, { style: st.tHead, fixed: true },
         ...[["Dönem", false], ["Kalem", false], ["Vade", false], ["Kalan tutar", true], ...(v.tazminatGoster ? [["Gecikme tazminatı", true] as [string, boolean]] : [])]
-          .map(([t, s], i) => hucre(acikKolonlar[i]!, t as string, s ? { ...st.th, ...st.sag } : st.th))),
+          .map(([t, s], i) => hucre(acikKolonlar[i]!, BUYUK(t as string), s ? { ...st.th, ...st.sag } : st.th))),
       ...v.acikKalemler.map((x, i) => h(View, { key: i, style: st.tSatir, wrap: false },
         hucre(acikKolonlar[0]!, donemTR(x.donem)), hucre(acikKolonlar[1]!, x.kalem), hucre(acikKolonlar[2]!, TR(x.vade)),
         hucre(acikKolonlar[3]!, tlPdf(x.anaparaKurus), { ...st.sag, color: R.borc }),
@@ -123,8 +124,8 @@ export function HesapDurumuBelgesi({ v }: { v: HesapDurumuVeri }) {
           h(View, null, h(Text, { style: st.site }, v.siteAd), h(Text, { style: st.baslik }, "Hesap Durumu")),
           h(View, null, h(Text, { style: st.tarih }, `Düzenleme tarihi: ${TR(v.tarih)}`), h(Text, { style: st.tarih }, `Dönem: ${TR(v.baslangic)} – ${v.bitis >= "2099" ? "güncel" : TR(v.bitis)}`))),
         h(View, { style: st.kimlik },
-          h(View, null, h(Text, { style: st.kimlikEtiket }, "Bağımsız bölüm"), h(Text, { style: st.kimlikDeger }, v.daireKodu)),
-          h(View, null, h(Text, { style: st.kimlikEtiket }, ROL_ADI[v.rol]), h(Text, { style: st.kimlikDeger }, v.kisiAd)))),
+          h(View, null, h(Text, { style: st.kimlikEtiket }, BUYUK("Bağımsız bölüm")), h(Text, { style: st.kimlikDeger }, v.daireKodu)),
+          h(View, null, h(Text, { style: st.kimlikEtiket }, BUYUK(ROL_ADI[v.rol])), h(Text, { style: st.kimlikDeger }, v.kisiAd)))),
       h(View, { style: st.govde },
         h(View, { style: st.kutular },
           kutu("Vadesi gelmiş borç", v.kutu.vadesiGelmisKurus, v.kutu.vadesiGelmisKurus > 0 ? R.borc : R.soluk, v.kutu.vadesiGelmisKurus > 0 ? R.borcZemin : R.zemin, v.tazminatGoster ? "Gecikme tazminatı dahil" : "Yalnız ana tutar"),
@@ -135,7 +136,7 @@ export function HesapDurumuBelgesi({ v }: { v: HesapDurumuVeri }) {
           h(View, { style: st.odemeSatir }, h(Text, { style: st.odemeEtiket }, "Hesap adı"), h(Text, { style: { fontWeight: 600 } }, v.odeme.hesapAdi)),
           h(View, { style: st.odemeSatir }, h(Text, { style: st.odemeEtiket }, "IBAN"), h(Text, { style: { fontWeight: 600 } }, v.odeme.ibanMaske)),
           h(View, { style: st.odemeSatir }, h(Text, { style: st.odemeEtiket }, "Açıklama"), h(Text, { style: { fontWeight: 600 } }, `Lütfen ödeme açıklamasına daire kodunu yazınız: ${v.daireKodu}`))),
-        h(Text, { style: st.bolum }, "Hesap hareketleri"),
+        h(Text, { style: st.bolum, minPresenceAhead: 60 }, "Hesap hareketleri"),
         tablo,
         h(Text, { style: st.bolum, minPresenceAhead: 60 }, "Vadesi geçmiş açık kalemler"),
         acik)));
