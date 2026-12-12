@@ -163,7 +163,11 @@ export function Katman({ acik, kapat, baslik, altBaslik, children, testid, tur =
           </div>
           <dialog
             ref={onayRef} aria-labelledby={`${id}-onay`} data-testid="katman-kirli-onay"
-            onClose={(e) => { e.stopPropagation(); setOnay(false); }} onCancel={(e) => e.stopPropagation()}
+            onClose={(e) => {
+              e.stopPropagation();
+              // "close" olayı eşzamansızdır: hızlı Esc'te önceki kapanışın olayı, diyalog yeniden açıldıktan sonra gelir. Yalnız gerçekten kapalıysa durumu sıfırla.
+              if (!e.currentTarget.open) setOnay(false);
+            }} onCancel={(e) => { e.stopPropagation(); e.preventDefault(); setOnay(false); }}
             className="katman-onay m-auto w-[min(92vw,26rem)] rounded-katman border border-border bg-card p-0 text-foreground shadow-katman"
           >
             {onay && (
