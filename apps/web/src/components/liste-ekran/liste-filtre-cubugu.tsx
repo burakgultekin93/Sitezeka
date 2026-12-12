@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { UstSerit, type SeritOzeti } from "@/components/ortak/ust-serit";
 import { cn } from "@/lib/utils";
+import { gecisiTetikle } from "@/lib/istemci-yenile";
 import { paraBicim, tutarMetniniCevir } from "@/lib/format";
 import { IslemlerMenusu, type IslemlerGirdi } from "./islemler-menusu";
 
@@ -25,6 +26,7 @@ export function useUrlFiltre() {
     const s = p.toString();
     bekleyen.current = s;
     basla(() => router.replace(s ? `${yol}?${s}` : yol, { scroll: false }));
+    gecisiTetikle();
   }, [router, yol]);
   return { git, bekliyor, sp };
 }

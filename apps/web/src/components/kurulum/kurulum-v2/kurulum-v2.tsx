@@ -39,13 +39,24 @@ function useMobil(): boolean {
   );
 }
 
+/**
+ * Kurulum sonucu bileşen DIŞINDA tutulur. Site kurulunca sunucu eylemi oturumu/menüyü yeniler ve yerleşim "sitesiz kabuk"tan
+ * tam kabuğa geçer; bu, KurulumV2'yi yeniden bağlar (yerel state kaybolur) ve üretim derlemesinde "Siteniz hazır" ekranı hiç görünmezdi.
+ */
+let kurulumSonucu: KurulumV2Ozet | null = null;
+let kurulumSonucuAn = 0;
+const sonucOku = () => { if (kurulumSonucu && Date.now() - kurulumSonucuAn > 120_000) kurulumSonucu = null; return kurulumSonucu; }; // eski sonuç sonraki kurulumda görünmesin
+const sonucDinleyicileri = new Set<() => void>();
+const sonucAbone = (f: () => void) => { sonucDinleyicileri.add(f); return () => { sonucDinleyicileri.delete(f); }; };
+const sonucYaz = (s: KurulumV2Ozet) => { kurulumSonucu = s; kurulumSonucuAn = Date.now(); sonucDinleyicileri.forEach((f) => f()); };
+
 export function KurulumV2({ ilk, bugun, sitesiz }: { ilk: TaslakOkuSonuc; bugun: string; sitesiz: boolean }) {
   const router = useRouter();
   const mobil = useMobil();
   const ilkDurum = React.useMemo(() => (ilk.var ? durumuToparla(ilk.taslak.veri, bugun) : varsayilanDurum(bugun)), [ilk, bugun]);
   const [durum, setDurum] = React.useState<KurulumDurumu>(ilkDurum);
   const [adim, setAdim] = React.useState(ilk.var ? Math.min(4, Math.max(1, ilk.taslak.adim || 1)) : 1);
-  const [sonuc, setSonuc] = React.useState<KurulumV2Ozet | null>(null);
+  const sonuc = React.useSyncExternalStore(sonucAbone, sonucOku, () => null);
   const [kurHata, setKurHata] = React.useState("");
   const [kurDog, setKurDog] = React.useState<KurulumDogrulamaSonucu | null>(null);
   const [bekliyor, basla] = React.useTransition();
@@ -66,7 +77,7 @@ export function KurulumV2({ ilk, bugun, sitesiz }: { ilk: TaslakOkuSonuc; bugun:
   const durumRef = React.useRef(durum); durumRef.current = durum;
   const adimRef = React.useRef(adim); adimRef.current = adim;
   const kirli = React.useRef(false);
-  const bitti = React.useRef(false);
+  const bitti = React.useRef(sonucOku() !== null);
   const kuruyor = React.useRef(false);
   const guncel = React.useRef<string | undefined>(ilk.var ? ilk.taslak.guncellendi : undefined);
   const kaydediyor = React.useRef(false);
@@ -299,7 +310,7 @@ export function KurulumV2({ ilk, bugun, sitesiz }: { ilk: TaslakOkuSonuc; bugun:
         const s = await siteKurV2(durumRef.current);
         if (!s.tamam) { setKurHata(s.mesaj); setKurDog(s.dogrulama ?? null); return; }
         bitti.current = true;
-        setSonuc(s);
+        sonucYaz(s);
       } finally { kuruyor.current = false; }
     });
   }

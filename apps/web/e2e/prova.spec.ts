@@ -86,7 +86,10 @@ test("G-35 demo provası", async ({ page }) => {
     await expect(page.getByText("dairenin ödemesi gecikmiş")).toBeVisible();
     const gec = await page.getByText("dairenin ödemesi gecikmiş").locator("xpath=preceding-sibling::p").textContent();
     expect(gec?.trim()).toBe("16");
-    const oran = (await page.getByText("Son 6 ay tahsilat oranı").locator("xpath=following-sibling::p").first().textContent())?.trim() ?? "";
+    // Panel sayaç animasyonu 600 ms (SayacDeger): ara değer okunmasın diye son değere oturmasını bekle (üretimde hidrasyon sonrası oynar).
+    const oranKutu = page.getByTestId("panel-oran");
+    await expect(oranKutu).toHaveText(/%88,7/, { timeout: 10000 }).catch(() => {});
+    const oran = (await oranKutu.textContent())?.trim() ?? "";
     await gorselKontrol(page, "01");
     if (!/%88,7/.test(oran)) throw new Error(`tahsilat oranı beklenen "%88,7", gerçek "${oran}"`);
     return `16 gecikmiş · tahsilat ${oran}`;

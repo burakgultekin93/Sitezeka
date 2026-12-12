@@ -11,6 +11,7 @@ import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
 import { ListeFiltreCubugu, type Sekme } from "@/components/liste-ekran/liste-filtre-cubugu";
 import type { SeritOzeti } from "@/components/ortak/ust-serit";
+import { gecisiTetikle } from "@/lib/istemci-yenile";
 import { cariKisiKimligi } from "@/lib/kisi-baglanti-actions";
 import type { CariListeSatiri } from "@/lib/veri/liste-filtre";
 
@@ -25,8 +26,8 @@ export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetl
   const sp = useSearchParams();
   const kisiKartiAc = async (cariId: string) => {
     const r = await cariKisiKimligi(cariId);
-    if (r.ok && r.kisiId) { const p = new URLSearchParams(sp.toString()); p.set("kisi", r.kisiId); router.push(`${yol}?${p}`, { scroll: false }); }
-    else router.push(`/cari/${cariId}`);
+    if (r.ok && r.kisiId) { const p = new URLSearchParams(sp.toString()); p.set("kisi", r.kisiId); router.push(`${yol}?${p}`, { scroll: false }); gecisiTetikle(); }
+    else { router.push(`/cari/${cariId}`); gecisiTetikle(); }
   };
   const [secili, setSecili] = React.useState<Set<string>>(new Set());
   const anahtar = `${aktifSekme}|${bakiye}|${arama}`;

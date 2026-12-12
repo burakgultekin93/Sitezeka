@@ -7,7 +7,7 @@ import { expect, test as temel, type Locator } from "@playwright/test";
  * eylemden önce bunu bekleriz (sabit süre değil, koşul). Hiç gelmezse (React dışı öğe) 8 sn sonra olduğu gibi devam edilir.
  * Bu dosya `@playwright/test` yerine içe aktarılır: import { test, expect } from "./yardimci/test".
  */
-const EYLEMLER = ["click", "dblclick", "fill", "check", "uncheck", "selectOption", "press", "pressSequentially", "setChecked"] as const;
+const EYLEMLER = ["click", "dblclick", "fill", "check", "uncheck", "selectOption", "press", "pressSequentially", "setChecked", "setInputFiles", "hover"] as const;
 const YAMA = Symbol.for("sitezeka.hidrasyon");
 
 async function hidrasyonBekle(l: Locator): Promise<void> {

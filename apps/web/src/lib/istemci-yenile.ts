@@ -22,3 +22,8 @@ export function sonraYenile(router: { refresh: () => void }): void {
     for (const ms of [50, 250, 800]) setTimeout(tetikle, ms);
   }, YENILE_GECIKME_MS);
 }
+
+/** Adres değiştiren geçişlerden (router.replace/push) sonra: üretimde geçiş bazen çizilmeden bekler (art arda ikinci süzgeç tıklaması düşüyordu); acil güncelleme bekleyen geçişi çizdirir. */
+export function gecisiTetikle(): void {
+  for (const ms of [50, 250, 800]) setTimeout(tetikle, ms);
+}

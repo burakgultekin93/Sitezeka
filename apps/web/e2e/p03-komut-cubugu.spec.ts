@@ -7,12 +7,14 @@ test("P0-3 Ctrl+K: B-7 yazınca daire sayfası açılır; sonuçlar gruplu, kiş
   test.setTimeout(60000);
   await page.setViewportSize({ width: 1366, height: 800 });
   await page.goto("/panel");
+  await page.getByTestId("komut-ac").hover(); // hidrasyon bekler: Ctrl+K dinleyicisi bağlanmadan basılan tuş kaybolur
   await page.keyboard.press("Control+K");
   await expect(page.getByTestId("komut-girdi")).toBeFocused();
   await page.getByTestId("komut-girdi").fill("B-7");
   await expect(page.getByTestId("komut-grup-daire")).toContainText("Daire B-7");
   await expect(page.getByTestId("komut-grup-ai")).toContainText("AI'a sor: B-7");
   await ekranKaydet(page, { path: `${EKRAN}/komut-cubugu.png` });
+  await expect(page.getByLabel("Aranıyor")).toBeHidden();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/bakiye\/B-7/);
 });
@@ -23,6 +25,7 @@ test("P0-3 komut çubuğu: 'tahsilat' -> Tahsilat sayfası; ok tuşları; AI'a s
   await page.getByTestId("komut-ac").click();
   await page.getByTestId("komut-girdi").fill("tahsilat");
   await expect(page.getByTestId("komut-grup-islem")).toContainText("Tahsilat gir");
+  await expect(page.getByLabel("Aranıyor")).toBeHidden(); // yazıdan sonra sonuç yenilenene dek Enter bilerek yok sayılır (eski sonuca gitmesin); bekle
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/tahsilat$/);
 
@@ -39,6 +42,7 @@ test("P0-3 komut çubuğu: 'tahsilat' -> Tahsilat sayfası; ok tuşları; AI'a s
   await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId("komut-sonuc").nth(1)).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowUp");
+  await expect(page.getByLabel("Aranıyor")).toBeHidden(); // yazıdan sonra sonuç yenilenene dek Enter bilerek yok sayılır (eski sonuca gitmesin); bekle
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/raporlar\/mizan/);
 

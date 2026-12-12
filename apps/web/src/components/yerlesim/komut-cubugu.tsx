@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { gecisiTetikle } from "@/lib/istemci-yenile";
 import { useRouter } from "next/navigation";
 import { Building2, CornerDownLeft, FileText, Loader2, Search, Sparkles, UserRound, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,7 @@ export function KomutCubugu() {
 
   React.useEffect(() => { liste.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [aktif, sonuclar]);
 
-  const git = (s: AramaSonucu | undefined) => { if (!s) return; setAcik(false); router.push(s.href); };
+  const git = (s: AramaSonucu | undefined) => { if (!s) return; setAcik(false); router.push(s.href); gecisiTetikle(); };
   const tusa = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setAktif((a) => (duz.length ? (a + 1) % duz.length : 0)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setAktif((a) => (duz.length ? (a - 1 + duz.length) % duz.length : 0)); }
