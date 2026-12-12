@@ -74,3 +74,7 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 | ONAY-65 | Gecikme tazminatı geliri ne zaman gelir yazılır | A) Tahsil edildiğinde / B) Her ay sonu tahakkuk | A: rakam her tahsilatta kendiliğinden değişmez; ihtilaflı alacak gelir şişirmez | Gelir rakamları | RP-3b öncesi | ✅ Burak 2026-12-11 (öneri) |
 | ONAY-66 | 602 Diğer gelirler alt hesapları (kira, reklam, faiz, diğer) | A) Ekle / B) Ekleme, açıklamayla ayır | A: gelir türü raporda ayrı satır; hesap planı küçük ek (İŞ-09 muhasebeci incelemesine not) | Hesap planı, mizan | RP-3b öncesi | ✅ Burak 2026-12-11 (öneri) |
 | ONAY-67 | Raporlar yapısı: 13 rapor → 5 başlık (Gelir-Gider · Kasa ve tahsilat · Alacaklar · Genel kurul paketi · Muhasebe-ileri) + rol bazlı "en sık 5" kısayol şeridi, menüde tek "Raporlar" | A) Onay / B) Değişiklik | A | Menü, rapor ekranı | RP-3c öncesi | ✅ Burak 2026-12-11 (öneri) |
+| ONAY-68 | Menü tercihi saklama | A) sunucuda kullanıcı başına / B) yalnız tarayıcı | A | Küçük şema değişikliği | — | ✅ Burak 2026-12-12 |
+| ONAY-69 | Varsayılan menü konumu | A) Pim 6 + yeni siteler üst, demo sol / B) herkes üst / C) yalnız Pim 6 | A | e2e demo solda sabit | — | ✅ Burak 2026-12-12 |
+| ONAY-70 | Üst menü alt öğe açıklaması | evet (~10 madde) / hayır | evet | menu.ts aciklama alanı | — | ✅ Burak 2026-12-12 |
+| ONAY-71 | Rapor düzeltme sırası (RP-4) | 1) tahsil edilen sütunu + YK-B 2) banka onayı tek işlem 3) devir motora | sıra 1→2→3; pilot veri düzeltmesi ters+yeni fiş, önce yedek | Pim 6 fişleri değişir | — | ✅ Burak 2026-12-12 |

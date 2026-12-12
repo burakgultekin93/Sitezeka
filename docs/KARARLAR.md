@@ -84,3 +84,4 @@
 | 2026-12-11 | ONAY-64 B (gelir-gider ana görünüm nakit, doğan sütunu yanında; panel grafiği aynı esas) · ONAY-65 A (tazminat geliri tahsilde) · ONAY-66 A (602 alt hesapları) · ONAY-67 A (raporlar 5 başlık + rol kısayolları). | RP-3 denetimi | Burak |
 | 2026-12-11 | Burak dışarıdayken: ekranlar sadeleştirilir (UI-1), ara QA turları yapılmaz; tüm işler bitince tek toplu QA, sonra push (Burak dönünce). Ajanlar kendi hedef testlerini koşmaya devam eder. | Hız; Burak talimatı | Burak |
 | 2026-12-12 | Pilot güncellendi: c2c27c0 → d87c687 (yedek 20261212T084923Z; 4 migration uygulandı). Sunucu /opt/sitezeka git deposu değil: yükleme = git archive → yeni klasör + pilot.env kopyası → klasör takası → pilot.sh baslat. Eski sürüm /opt/sitezeka-c2c27c0 (geri dönüş). SSH: ubuntu@185.184.209.101 (root kapalı). | Burak talimatı | Müdür |
+| 2026-12-12 | Üst menü (ONAY-68 A, 69 A, 70 evet) ve RP-4 düzeltme sırası (ONAY-71) onaylandı. | Burak | Burak |
