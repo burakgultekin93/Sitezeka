@@ -1,23 +1,24 @@
 "use client";
 import * as React from "react";
-import { Pencil, Printer } from "lucide-react";
+import { Bell, HelpCircle, Pencil, Printer, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
 import { BosDurum } from "@/components/bos-durum";
 import { Tutar } from "@/components/tutar";
-import { PanelSekmeleri } from "@/components/ortak/yan-panel";
+import { PanelAltCubuk, PanelSekmeleri } from "@/components/ortak/yan-panel";
+import { KisayolYardimi, tutarAlaninaOdaklan, useKartKlavye } from "@/components/ortak/kart-klavye";
 import { HesapOzetiGorunum } from "@/components/hesap/hesap-ozeti-gorunum";
 import { DaireTahsilatFormu } from "@/components/tahsilat/daire-tahsilat-formu";
 import type { KasaSecenek } from "@/components/tahsilat/tahsilat-ekrani";
-import { AdimBasligi, EpostaBaglantisi, HataKutusu, RolRozeti, TelBaglantisi, Yukleniyor } from "@/components/kisi/kisi-ortak";
+import { AdimBasligi, EpostaBaglantisi, HataKutusu, IletisimEylemleri, RolRozeti, TelBaglantisi, Yukleniyor } from "@/components/kisi/kisi-ortak";
 import { KisiBilgiFormu } from "@/components/kisi/kisi-bilgi-formu";
 import { tarihBicim } from "@/lib/format";
 import { kisiKartiGetir, type KisiKarti, type KisiKartiCari } from "@/lib/veri/kisi-karti-actions";
 import { Users } from "lucide-react";
 import { KisayolCubugu, type Kisayol } from "@/components/ortak/kisayol-cubugu";
-import { kisayollariUret } from "@/components/daire/daire-kisayollari";
+import { kartKisayollariUret } from "@/components/daire/daire-kisayollari";
 import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import type { DaireSekmeIstegi } from "@/components/daire/daire-islemleri";
 
@@ -43,8 +44,8 @@ export function kisiBasligi(k: KisiKarti | undefined): { baslik: string; alt: st
 type Sekme = "ozet" | "daireler" | "cari" | "tahsilat" | "gecmis";
 const SEKMELER = [{ value: "ozet", label: "Özet" }, { value: "daireler", label: "Daireler" }, { value: "cari", label: "Cari" }, { value: "tahsilat", label: "Tahsilat" }, { value: "gecmis", label: "Geçmiş" }];
 
-export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuYenile }: {
-  durum: Durum | null; kasalar: KasaSecenek[]; bugun: string; daireAc: (kod: string, sekme?: DaireSekmeIstegi) => void; yenile: () => void; tumunuYenile: () => void;
+export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuYenile, geriDaire }: {
+  durum: Durum | null; kasalar: KasaSecenek[]; bugun: string; daireAc: (kod: string, sekme?: DaireSekmeIstegi) => void; yenile: () => void; tumunuYenile: () => void; /** Daire kartından gelindiyse ← tuşu buna bağlanır. */ geriDaire?: () => void;
 }) {
   const [sekme, setSekme] = React.useState<Sekme>("ozet");
   const [adim, setAdim] = React.useState<null | "duzenle" | { cari: KisiKartiCari }>(null);
@@ -52,7 +53,21 @@ export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuY
   const [secim, setSecim] = React.useState<null | "daire" | "eski" | "yazi">(null);
   const { izinVar } = useYetki();
   const kisiId = durum?.id;
-  React.useEffect(() => { setSekme("ozet"); setAdim(null); setBilgi(null); setSecim(null); }, [kisiId]);
+  const [yardim, setYardim] = React.useState(false);
+  React.useEffect(() => { setSekme("ozet"); setAdim(null); setBilgi(null); setSecim(null); setYardim(false); }, [kisiId]);
+  const kartHazir = durum?.kart;
+  // KART-2: tahsilat/hatırlatma için öncelikli bölüm = en çok vadesi gelmiş borcu olan aktif bölüm (borç yoksa ilki).
+  const oncelikli = kartHazir ? [...kartHazir.aktifDaireler].sort((a, b) => b.vadesiGelmisKurus - a.vadesiGelmisKurus)[0] : undefined;
+  const tahsilatYetki = izinVar("tahsilat.gir");
+  const yaziKodlari = kartHazir ? kartHazir.aktifDaireler.filter((d) => d.vadesiGelmisKurus > 0).map((d) => d.daireKodu) : [];
+  const yaziHrefTek = kartHazir && yaziKodlari.length === 1 ? `/yazdir/borc-yazisi?daire=${encodeURIComponent(yaziKodlari[0]!)}&kisi=${encodeURIComponent(kartHazir.kisi.id)}` : undefined;
+  const tekKod = kartHazir ? [...new Set(kartHazir.roller.map((r) => r.daireKodu))] : [];
+  useKartKlavye(!!kartHazir && adim === null, {
+    t: tahsilatYetki && oncelikli ? () => { setSekme("tahsilat"); setSecim(null); tutarAlaninaOdaklan(); } : undefined,
+    k: tekKod.length === 1 ? () => daireAc(tekKod[0]!) : oncelikli ? () => daireAc(oncelikli.daireKodu) : undefined,
+    y: yaziHrefTek && izinVar("okuma.mali") && izinVar("okuma.kisi") ? () => window.open(yaziHrefTek, "_blank", "noopener,noreferrer") : undefined,
+    sol: geriDaire,
+  }, () => setYardim((a) => !a));
 
   if (!durum) return <Yukleniyor etiket="Kişi kartı yükleniyor" />;
   if (!durum.kart) return <HataKutusu testid="kisi-hata">{durum.hata ?? "Kişi kartı açılamadı."}</HataKutusu>;
@@ -69,8 +84,9 @@ export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuY
     <div className="grid gap-4" data-testid="kisi-karti-govde">
       <PanelSekmeleri><Tabs label="Kişi kartı bölümleri" items={SEKMELER} value={sekme} onChange={(v) => setSekme(v as Sekme)} /></PanelSekmeleri>
       <KisiKisayollari kart={kart} izinVar={izinVar} secim={secim} setSecim={setSecim} sekmeGit={(s) => { setSekme(s); setSecim(null); }} daireAc={daireAc} />
-      <section aria-label="Güncel durum" className="grid grid-cols-3 gap-2 max-sm:grid-cols-1 sm:gap-3">
-        <Kutu ad="Borç" yardim="Vadesi gelmiş" kurus={kart.toplam.vadesiGelmisKurus} tur="borc" testid="kisi-borc" />
+      <KisayolYardimi acik={yardim} kapat={() => setYardim(false)} satirlar={[{ tus: "T", ad: "Tahsilat formunu aç" }, { tus: "K", ad: "Daire kartını aç" }, { tus: "Y", ad: "Borç yazısı yazdır" }, ...(geriDaire ? [{ tus: "←", ad: "Daire kartına dön" }] : []), { tus: "?", ad: "Bu listeyi göster/gizle" }]} />
+      <section aria-label="Güncel durum" className="grid grid-cols-[1.4fr_1fr_1fr] gap-2 sm:gap-3">
+        <Kutu ad="Borç" yardim="Vadesi gelmiş" kurus={kart.toplam.vadesiGelmisKurus} tur="borc" testid="kisi-borc" ana />
         <Kutu ad="Yaklaşan" yardim="Vadesi gelmedi" kurus={kart.toplam.yaklasanKurus} tur="notr" testid="kisi-yaklasan" />
         <Kutu ad="Avans" yardim="Fazla ödeme" kurus={kart.toplam.avansKurus} tur="alacak" testid="kisi-avans" />
       </section>
@@ -79,18 +95,27 @@ export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuY
         {sekme === "ozet" && <Ozet kart={kart} duzenle={() => { setBilgi(null); setAdim("duzenle"); }} />}
         {sekme === "daireler" && <Daireler kart={kart} daireAc={daireAc} />}
         {sekme === "cari" && <Cariler kart={kart} ac={(c) => setAdim({ cari: c })} />}
-        {sekme === "tahsilat" && <Tahsilat kart={kart} kasalar={kasalar} bugun={bugun} kaydedildi={() => { yenile(); tumunuYenile(); }} />}
+        {sekme === "tahsilat" && <Tahsilat kart={kart} onsecili={oncelikli?.daireKodu} kasalar={kasalar} bugun={bugun} kaydedildi={() => { yenile(); tumunuYenile(); }} />}
         {sekme === "gecmis" && <Gecmis kart={kart} />}
       </div>
+      {oncelikli && (
+        <PanelAltCubuk>
+          <div className="flex w-full items-center gap-2">
+            <button type="button" onClick={() => setYardim((a) => !a)} aria-label="Klavye kısayolları (?)" title="Klavye kısayolları (?)" aria-pressed={yardim} data-testid="kisayol-yardim-ac" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted max-sm:hidden sm:mr-auto"><HelpCircle className="size-5" aria-hidden /></button>
+            {izinVar("okuma.kisi") && <Button variant="outline" onClick={() => daireAc(oncelikli.daireKodu, "bildirim")} data-testid="kisi-hatirlatma" title={`Borç hatırlatması için taslak hazırla (${oncelikli.daireKodu}; hiçbir şey gönderilmez)`} className="max-sm:flex-1"><Bell aria-hidden /> Hatırlatma taslağı</Button>}
+            {tahsilatYetki && sekme !== "tahsilat" && <Button onClick={() => { setSekme("tahsilat"); setSecim(null); tutarAlaninaOdaklan(); }} data-testid="kisi-hizli-tahsilat" title="Tahsilat işle (T)" className="max-sm:flex-1"><Wallet aria-hidden /> Tahsilat işle{kart.aktifDaireler.length > 1 ? ` · ${oncelikli.daireKodu}` : ""}</Button>}
+          </div>
+        </PanelAltCubuk>
+      )}
     </div>
   );
 }
 
-function Kutu({ ad, yardim, kurus, tur, testid }: { ad: string; yardim: string; kurus: number; tur: "borc" | "alacak" | "notr"; testid: string }) {
+function Kutu({ ad, yardim, kurus, tur, testid, ana }: { ad: string; yardim: string; kurus: number; tur: "borc" | "alacak" | "notr"; testid: string; ana?: boolean }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-border bg-card px-4 py-3">
-      <p className="text-xs font-medium text-muted-foreground">{ad} <span className="font-normal">· {yardim}</span></p>
-      <p className="mt-1 text-xl font-semibold tracking-tight" data-testid={testid} data-kurus={kurus}><Tutar kurus={kurus} tur={tur} className="font-semibold" /></p>
+    <div className="min-w-0 rounded-[var(--radius-card)] border border-border bg-card px-3 py-2.5 sm:px-4 sm:py-3" title={yardim}>
+      <p className="text-xs font-medium text-muted-foreground">{ad}<span className="font-normal max-sm:hidden"> · {yardim}</span></p>
+      <p className={`mt-0.5 font-semibold tracking-tight ${ana ? "text-xl sm:text-2xl" : "text-base sm:text-xl"}`} data-testid={testid} data-kurus={kurus}><Tutar kurus={kurus} tur={tur} className="font-semibold" /></p>
     </div>
   );
 }
@@ -106,7 +131,7 @@ function Ozet({ kart, duzenle }: { kart: KisiKarti; duzenle: () => void }) {
       {k.maskeli && <p role="note" data-testid="kisi-maskeli" className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">Kişi bilgileri gizli: bu bilgileri görme yetkiniz yok. Düzenleme kapalıdır.</p>}
       <dl className="rounded-[var(--radius-card)] border border-border bg-card px-4" data-testid="kisi-ozet">
         <Satir ad="Ad soyad" testid="kisi-adsoyad">{k.adSoyad}</Satir>
-        <Satir ad="Telefon"><TelBaglantisi telefon={k.telefon} /></Satir>
+        <Satir ad="Telefon"><span className="flex flex-col items-end gap-1"><TelBaglantisi telefon={k.telefon} /><IletisimEylemleri telefon={k.telefon} maskeli={k.maskeli} ad={k.adSoyad} className="justify-end" /></span></Satir>
         <Satir ad="E-posta"><EpostaBaglantisi eposta={k.eposta} /></Satir>
         <Satir ad="Adres" testid="kisi-adres">{k.adres ? <span className="whitespace-pre-line break-words">{k.adres}</span> : <span className="text-muted-foreground">—</span>}</Satir>
       </dl>
@@ -157,8 +182,8 @@ function Cariler({ kart, ac }: { kart: KisiKarti; ac: (c: KisiKartiCari) => void
   );
 }
 
-function Tahsilat({ kart, kasalar, bugun, kaydedildi }: { kart: KisiKarti; kasalar: KasaSecenek[]; bugun: string; kaydedildi: () => void }) {
-  const [daire, setDaire] = React.useState(kart.aktifDaireler[0]?.daireKodu ?? "");
+function Tahsilat({ kart, onsecili, kasalar, bugun, kaydedildi }: { kart: KisiKarti; onsecili?: string; kasalar: KasaSecenek[]; bugun: string; kaydedildi: () => void }) {
+  const [daire, setDaire] = React.useState(onsecili ?? kart.aktifDaireler[0]?.daireKodu ?? "");
   React.useEffect(() => { if (!kart.aktifDaireler.some((d) => d.daireKodu === daire)) setDaire(kart.aktifDaireler[0]?.daireKodu ?? ""); }, [kart, daire]);
   if (kart.aktifDaireler.length === 0) return <BosDurum ikon={Users} baslik="Tahsilat için aktif bağımsız bölüm yok" aciklama="Tahsilat bir bağımsız bölümün hesabına işlenir. Kişi şu an hiçbir bölümde aktif değil." />;
   const d = kart.aktifDaireler.find((x) => x.daireKodu === daire) ?? kart.aktifDaireler[0]!;
@@ -208,24 +233,20 @@ function KisiKisayollari({ kart, izinVar, secim, setSecim, sekmeGit, daireAc }: 
   const borclu = aktif.filter((d) => d.vadesiGelmisKurus > 0);
   const yaziUrl = (kod: string) => `/yazdir/borc-yazisi?daire=${encodeURIComponent(kod)}&kisi=${encodeURIComponent(k)}`;
   const sec = (tur: "daire" | "eski", kodlar: string[], git: (kod: string) => void) => () => { if (kodlar.length === 1) git(kodlar[0]!); else setSecim(secim === tur ? null : tur); };
-  const ogeler: Kisayol[] = kisayollariUret({
+  const { ogeler, diger } = kartKisayollariUret({
     kod: tumKodlar[0] ?? "", izinVar,
-    tahsilat: aktif.length > 0 ? () => sekmeGit("tahsilat") : undefined,
-    cari: kart.cariler.length + kart.eskiCariler.length > 0 ? () => sekmeGit("cari") : undefined,
     daire: tumKodlar.length > 0 ? sec("daire", tumKodlar, (kod) => daireAc(kod)) : undefined,
     eskiKisiler: tumKodlar.length > 0 ? sec("eski", tumKodlar, (kod) => daireAc(kod, "gecmis")) : undefined,
     yaziHref: borclu.length === 1 ? yaziUrl(borclu[0]!.daireKodu) : undefined,
   });
   // Birden çok borçlu bölümde "Borç yazısı" da önce bölüm sordurur (bağlantı yerine düğme).
   if (borclu.length > 1 && izinVar("okuma.mali") && izinVar("okuma.kisi")) ogeler.push({ id: "yazi", etiket: "Borç yazısı yazdır", ikon: Printer, onClick: () => setSecim(secim === "yazi" ? null : "yazi"), testid: "kisayol-yazi" });
-  if (ogeler.length === 0) return null;
-  const sirali = ["tahsilat", "cari", "daire", "eski-kisiler", "yazi"];
-  ogeler.sort((a, b) => sirali.indexOf(a.id) - sirali.indexOf(b.id));
+  if (ogeler.length === 0 && diger.length === 0) return null;
   const kodlar = secim === "yazi" ? borclu.map((d) => d.daireKodu) : tumKodlar;
   const soru = secim === "daire" ? "Hangi daire kartı açılsın?" : secim === "eski" ? "Hangi dairenin eski malik ve kiracıları?" : "Hangi daire için borç yazısı?";
   return (
     <div className="grid gap-2">
-      <KisayolCubugu ogeler={ogeler} testid="kisayol-cubugu-kisi" />
+      <KisayolCubugu ogeler={ogeler} diger={diger} testid="kisayol-cubugu-kisi" />
       {secim && (
         <div role="group" aria-label={soru} data-testid="kisayol-daire-sec" className="flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-border bg-muted/50 px-3 py-2">
           <span className="text-sm font-medium">{soru}</span>

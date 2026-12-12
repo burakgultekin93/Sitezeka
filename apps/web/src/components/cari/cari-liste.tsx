@@ -59,7 +59,7 @@ export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetl
               <TR className="hover:bg-transparent">
                 <TH className="w-12"><input type="checkbox" className="size-5" checked={hepsi} onChange={() => setSecili(hepsi ? new Set() : new Set(idler))} aria-label="Listedeki tümünü seç" data-testid="tumunu-sec" /></TH>
                 <TH>Ad</TH><TH className="hidden sm:table-cell">Tür</TH><TH className="hidden sm:table-cell">{birim}</TH>
-                <TH align="right">{odenecekSekmesi ? "Ödenecek" : "Borç"}</TH>{!odenecekSekmesi && <TH align="right" className="hidden sm:table-cell">Alacak</TH>}<TH className="w-px"><span className="sr-only">Ekstre</span></TH>
+                <TH align="right">{odenecekSekmesi ? "Ödenecek" : "Borç"}</TH>{!odenecekSekmesi && <TH align="right" className="hidden sm:table-cell" title="Vadesi henüz gelmemiş borç (bölümün toplamı)">Yaklaşan</TH>}{!odenecekSekmesi && <TH align="right" className="hidden sm:table-cell">Alacak</TH>}<TH className="w-px"><span className="sr-only">Ekstre</span></TH>
               </TR>
             </THead>
             <TBody>
@@ -74,6 +74,7 @@ export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetl
                     <TD className="hidden sm:table-cell">{TUR_AD[c.tur]}</TD>
                     <TD className="hidden whitespace-nowrap sm:table-cell">{c.daireKod ?? "—"}</TD>
                     <TD align="right" className="whitespace-nowrap">{odenecekSekmesi ? <Tutar kurus={c.alacakKurus} tur="borc" /> : odenecek ? <span className="text-xs text-muted-foreground">ödenecek </span> : <Tutar kurus={c.borcKurus} tur="borc" />}{odenecek && !odenecekSekmesi && <Tutar kurus={c.alacakKurus} tur="borc" />}</TD>
+                    {!odenecekSekmesi && <TD align="right" className="hidden whitespace-nowrap sm:table-cell" data-testid="cari-yaklasan" data-kurus={c.daireYaklasanKurus ?? 0} title={odenecek || c.daireYaklasanKurus === undefined ? undefined : "Bölümün vadesi gelmemiş borcu"}>{odenecek || c.daireYaklasanKurus === undefined ? <span className="text-muted-foreground">—</span> : <Tutar kurus={c.daireYaklasanKurus} tur="notr" />}</TD>}
                     {!odenecekSekmesi && <TD align="right" className="hidden whitespace-nowrap sm:table-cell">{odenecek ? <span className="text-muted-foreground">—</span> : <Tutar kurus={c.alacakKurus} tur="alacak" />}</TD>}
                     <TD align="right" className="whitespace-nowrap">
                       <KisayolCubugu boyut="satir" etiket={`${c.ad} hızlı işlemler`} testid="kisayol-cubugu-satir" className="justify-end" ogeler={kisayollariUret({

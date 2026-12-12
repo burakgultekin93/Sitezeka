@@ -44,3 +44,13 @@ export function kisayollariUret(g: DaireKisayolGirdisi): Kisayol[] {
   ];
   return o.filter((x): x is Kisayol => !!x);
 }
+
+/**
+ * KART-2: kart başlığı altındaki çubuk. Sekmeyle çakışan eylemler (Tahsilat, Borç dökümü, Cari) burada YOKTUR:
+ * Tahsilat alt çubukta ve `T` tuşunda, diğerleri sekmelerde. En çok 3 simge + "⋯ Diğer" (hareketler, eski kişiler).
+ */
+export function kartKisayollariUret(g: DaireKisayolGirdisi): { ogeler: Kisayol[]; diger: Kisayol[] } {
+  const hepsi = kisayollariUret({ ...g, tahsilat: undefined, borc: undefined, cari: undefined });
+  const ana = ["kisi", "daire", "yazi"];
+  return { ogeler: hepsi.filter((o) => ana.includes(o.id)), diger: hepsi.filter((o) => !ana.includes(o.id)) };
+}

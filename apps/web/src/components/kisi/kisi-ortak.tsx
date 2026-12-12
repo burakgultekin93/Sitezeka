@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Copy, MessageCircle, Phone } from "lucide-react";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { Badge } from "@/components/ui/badge";
 
 export const ROL_AD = { MALIK: "Malik", KIRACI: "Kiracı" } as const;
@@ -28,12 +29,66 @@ export function HataKutusu({ children, testid }: { children: React.ReactNode; te
   return <p role="alert" data-testid={testid} className="rounded-lg bg-warning-soft px-3 py-2.5 text-sm text-warning-text">{children}</p>;
 }
 
-/** tel:/mailto: bağlantısı; boşsa "—". Maskeli değer (yıldızlı) bağlantı olmaz. */
+/** Telefondan yalnız rakam/+ bırakır; yıldızlı (maskeli) ya da çok kısa değer geçersizdir (null). */
+export function telefonTemizle(telefon: string | null | undefined): string | null {
+  if (!telefon || telefon.includes("*")) return null;
+  const r = telefon.replace(/[^\d+]/g, "");
+  return r.replace(/\D/g, "").length >= 10 ? r : null;
+}
+/** wa.me için ülke kodlu rakamlar: 05xx.. -> 905xx.., +90.. -> 90.., 5xx.. -> 905xx... Tanınmazsa null (WhatsApp düğmesi çıkmaz). */
+export function whatsappNo(telefon: string | null | undefined): string | null {
+  const r = telefonTemizle(telefon);
+  if (!r) return null;
+  const d = r.replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("90")) return d;
+  if (d.length === 11 && d.startsWith("0")) return `9${d}`;
+  if (d.length === 10 && d.startsWith("5")) return `90${d}`;
+  return null;
+}
+
+/** tel: bağlantısı (pilot). Demoda bağlantı yerine düz metin: dış bağlantı açılmaz. Boşsa "—". Maskeli değer bağlantı olmaz. */
 export function TelBaglantisi({ telefon, className }: { telefon: string | null; className?: string }) {
+  const { demo } = useYetki();
   if (!telefon) return <span className="text-muted-foreground">—</span>;
-  const rakam = telefon.replace(/[^\d+]/g, "");
-  if (telefon.includes("*")) return <span className={className}>{telefon}</span>;
+  const rakam = telefonTemizle(telefon);
+  if (!rakam) return <span className={className}>{telefon}</span>;
+  if (demo) return <span className={`inline-flex min-h-11 items-center ${className ?? ""}`} data-testid="kisi-tel">{telefon}</span>;
   return <a href={`tel:${rakam}`} className={`inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline ${className ?? ""}`} data-testid="kisi-tel">{telefon}</a>;
+}
+
+/**
+ * KART-2 (ONAY-73): Ara / WhatsApp / Kopyala. Pilotta (DEMO_MODE=false) `tel:` ve https://wa.me/<no> gerçek açılır;
+ * WhatsApp'a mesaj metni ÖNCEDEN YAZILMAZ (yalnız sohbet açılır). Demoda hiçbir dış bağlantı açılmaz: "simüle edildi" gösterilir.
+ * Maskeli/yetkisiz kişide ya da geçersiz numarada düğmeler HİÇ çıkmaz.
+ */
+export function IletisimEylemleri({ telefon, maskeli, ad, className }: { telefon: string | null; maskeli?: boolean; ad: string; className?: string }) {
+  const { demo, izinVar } = useYetki();
+  const [mesaj, setMesaj] = React.useState<string | null>(null);
+  React.useEffect(() => { if (!mesaj) return; const t = setTimeout(() => setMesaj(null), 4000); return () => clearTimeout(t); }, [mesaj]);
+  const rakam = telefonTemizle(telefon);
+  if (maskeli || !rakam || !izinVar("okuma.kisi")) return null;
+  const wa = whatsappNo(telefon);
+  const dugme = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
+  const kopyala = async () => {
+    try { await navigator.clipboard.writeText(telefon!); setMesaj("Telefon numarası panoya kopyalandı."); } catch { setMesaj("Kopyalanamadı. Numarayı elle seçip kopyalayın."); }
+  };
+  return (
+    <span className={`inline-flex flex-wrap items-center gap-1.5 ${className ?? ""}`} data-testid="iletisim-eylemleri">
+      {demo ? (
+        <>
+          <button type="button" className={dugme} title="Ara (demo: simüle edilir)" aria-label={`${ad} kişisini ara (demo)`} data-testid="iletisim-ara" onClick={() => setMesaj("Demo: arama simüle edildi. Dış bağlantı açılmadı.")}><Phone aria-hidden /></button>
+          {wa && <button type="button" className={dugme} title="WhatsApp (demo: simüle edilir)" aria-label={`${ad} kişisine WhatsApp (demo)`} data-testid="iletisim-whatsapp" onClick={() => setMesaj("Demo: WhatsApp sohbeti simüle edildi. Dış bağlantı açılmadı.")}><MessageCircle aria-hidden /></button>}
+        </>
+      ) : (
+        <>
+          <a href={`tel:${rakam}`} className={dugme} title="Ara" aria-label={`${ad} kişisini ara`} data-testid="iletisim-ara"><Phone aria-hidden /></a>
+          {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className={dugme} title="WhatsApp sohbeti aç (mesaj yazılmaz)" aria-label={`${ad} kişisiyle WhatsApp sohbeti aç (yeni sekme)`} data-testid="iletisim-whatsapp"><MessageCircle aria-hidden /></a>}
+        </>
+      )}
+      <button type="button" className={dugme} title="Numarayı kopyala" aria-label={`${ad} telefon numarasını kopyala`} data-testid="iletisim-kopyala" onClick={() => void kopyala()}><Copy aria-hidden /></button>
+      {mesaj && <span role="status" data-testid="iletisim-bilgi" className="w-full rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">{mesaj}</span>}
+    </span>
+  );
 }
 export function EpostaBaglantisi({ eposta, className }: { eposta: string | null; className?: string }) {
   if (!eposta) return <span className="text-muted-foreground">—</span>;

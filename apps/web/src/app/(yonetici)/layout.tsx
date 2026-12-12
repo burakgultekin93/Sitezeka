@@ -1,3 +1,4 @@
+import { demoModuAcik } from "@/lib/oturum-imza";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { UygulamaKabugu } from "@/components/yerlesim/uygulama-kabugu";
@@ -30,5 +31,5 @@ export default async function YoneticiLayout({ children }: { children: ReactNode
   const abonelik = await aktifAbonelikOzeti().catch(() => null);
   const birimAdi = await siteGetir().then((s) => s.birimAdi).catch(() => "Daire");
   const menuKonumu = await menuKonumuGetir(aktif.demo); // UM-1
-  return <BirimSaglayici birimAdi={birimAdi}><AbonelikBandi ozet={abonelik} /><UygulamaKabugu siteler={siteler} aktif={aktif} kullanici={kullanici} rozetler={rozetler} izinler={izinler} menuKonumu={menuKonumu}>{children}</UygulamaKabugu></BirimSaglayici>;
+  return <BirimSaglayici birimAdi={birimAdi}><AbonelikBandi ozet={abonelik} /><UygulamaKabugu siteler={siteler} aktif={aktif} kullanici={kullanici} rozetler={rozetler} izinler={izinler} menuKonumu={menuKonumu} demoModu={demoModuAcik()}>{children}</UygulamaKabugu></BirimSaglayici>;
 }

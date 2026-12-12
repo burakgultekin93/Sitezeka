@@ -298,7 +298,7 @@ const MENU_TERCIH = "sz-menu-daraltilmis";
 /** UM-1: menü konumu tarayıcı önbelleği (titreme önleyici; asıl kayıt sunucuda, kullanıcı başına). */
 const KONUM_ONBELLEK = "sz-menu-konumu";
 
-export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinler = [], menuKonumu = "SOL", children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; /** KY-F: etkin izin anahtarları (menü + düzeltme düğmesi gösterimi). */ izinler?: readonly string[]; /** UM-1: sunucudan gelen menü konumu (kullanıcı seçimi ya da site varsayılanı). */ menuKonumu?: MenuKonumu; children: React.ReactNode }) {
+export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinler = [], menuKonumu = "SOL", demoModu = true, children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; /** KY-F: etkin izin anahtarları (menü + düzeltme düğmesi gösterimi). */ izinler?: readonly string[]; /** UM-1: sunucudan gelen menü konumu (kullanıcı seçimi ya da site varsayılanı). */ menuKonumu?: MenuKonumu; /** KART-2: sunucudan DEMO_MODE (false = pilot). */ demoModu?: boolean; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
   // MN-1: sol menü daraltılabilir. Tercih yalnız bu arayüz ayarıdır (localStorage; kişisel veri değil). Kayıt yoksa <1280px'te daraltılmış başlar.
   const [dar, setDar] = React.useState(false);
@@ -336,7 +336,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
     return () => { document.body.style.overflow = onceki; document.removeEventListener("keydown", tus); };
   }, [acik]);
   return (
-    <YetkiSaglayici deger={{ rol, izinler }}>
+    <YetkiSaglayici deger={{ rol, izinler, demoModu }}>
     <DestekSeridi destekModu={kullanici.destekModu} siteAd={aktif.ad} />
     <div className={cn("min-h-screen", !ust && "lg:flex")} data-menu-konumu={konum}>
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}

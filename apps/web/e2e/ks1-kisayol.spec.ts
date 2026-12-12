@@ -29,25 +29,30 @@ test("ks1: daire kartı kısayolları: ipucu, Tahsilat gir, Cari, Eski malikler,
   const kart = page.getByTestId("daire-karti");
   const bar = kart.getByTestId("kisayol-cubugu-daire");
   await expect(bar).toBeVisible();
-  for (const ad of ["Tahsilat gir", "Borç dökümü", "Cari hesap ekstresi", "Hesap hareketleri", "Kişi kartı", "Eski malikler ve kiracılar"]) {
-    const d = bar.getByRole(ad === "Hesap hareketleri" ? "link" : "button", { name: new RegExp(ad.split(" ").slice(0, 2).join(" "), "i") });
+  // KART-2: kartta en çok 3 simge + "⋯ Diğer"; Tahsilat/Borç dökümü/Cari sekme ya da alt çubuk (çift yol yok).
+  for (const ad of ["Kişi kartı"]) {
+    const d = bar.getByRole("button", { name: new RegExp(ad.split(" ").slice(0, 2).join(" "), "i") });
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("title", ad);
     const kutu = await d.boundingBox();
     expect(kutu!.width).toBeGreaterThanOrEqual(40);
     expect(kutu!.height).toBeGreaterThanOrEqual(40);
   }
-  expect(await bar.locator("a,button").count()).toBeLessThanOrEqual(7);
-  await bar.getByTestId("kisayol-tahsilat").hover();
-  await expect(bar.getByTestId("kisayol-tahsilat")).toHaveAttribute("title", "Tahsilat gir");
+  expect(await bar.locator("a,button").count()).toBeLessThanOrEqual(4);
+  await expect(bar.getByTestId("kisayol-tahsilat")).toHaveCount(0);
+  await expect(bar.getByTestId("kisayol-borc")).toHaveCount(0);
+  await expect(bar.getByTestId("kisayol-cari")).toHaveCount(0);
+  await expect(kart.getByTestId("kart-hizli-tahsilat")).toBeVisible();
   await page.screenshot({ path: `${EKRAN}/daire-karti-1440.png`, caret: "initial" });
 
-  await bar.getByTestId("kisayol-tahsilat").click();
+  await kart.getByTestId("kart-hizli-tahsilat").click();
   await expect(kart.getByTestId("kart-sekme-tahsilat")).toBeVisible();
-  await bar.getByTestId("kisayol-cari").click();
+  await kart.getByRole("tab", { name: "Cari hesap" }).click();
   await expect(kart.getByTestId("kart-sekme-cari")).toBeVisible();
-  await bar.getByTestId("kisayol-borc").click();
+  await kart.getByRole("tab", { name: "Borç dökümü" }).click();
   await expect(kart.getByTestId("kart-sekme-borc")).toBeVisible();
+  await bar.getByTestId("kisayol-diger").click();
+  await expect(bar.getByTestId("kisayol-hareketler")).toHaveAttribute("href", /\/bakiye\//);
   await bar.getByTestId("kisayol-eski-kisiler").click();
   await expect(kart.getByTestId("kart-sekme-kisiler")).toBeVisible();
   await expect(kart.getByTestId("kisi-gecmis-bolumu")).toBeInViewport();
@@ -58,12 +63,13 @@ test("ks1: daire kartı kısayolları: ipucu, Tahsilat gir, Cari, Eski malikler,
   await page.waitForURL(/kisi=/);
   await page.screenshot({ path: `${EKRAN}/kisi-karti-1440.png`, caret: "initial" });
   const kb = kisiKart.getByTestId("kisayol-cubugu-kisi");
-  await expect(kb.getByTestId("kisayol-tahsilat")).toHaveAttribute("title", "Tahsilat gir");
-  await kb.getByTestId("kisayol-tahsilat").click();
+  await expect(kb.getByTestId("kisayol-tahsilat")).toHaveCount(0);
+  await kisiKart.getByTestId("kisi-hizli-tahsilat").click();
   await expect(kisiKart.getByTestId("kisi-sekme-tahsilat")).toBeVisible();
-  await kb.getByTestId("kisayol-cari").click();
+  await kisiKart.getByRole("tab", { name: "Cari" }).click();
   await expect(kisiKart.getByTestId("kisi-sekme-cari")).toBeVisible();
   // tek dairede doğrudan açılır: eski malikler -> daire kartı, Kişiler sekmesi, geçmiş bölümü
+  await kb.getByTestId("kisayol-diger").click();
   await kb.getByTestId("kisayol-eski-kisiler").click();
   await expect(page.getByTestId("daire-karti").getByTestId("kart-sekme-kisiler")).toBeVisible();
   await expect(page.getByTestId("kisi-gecmis-bolumu")).toBeVisible();
