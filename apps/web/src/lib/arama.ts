@@ -27,6 +27,7 @@ export const ISLEMLER: Islem[] = [
   { baslik: "Sayaç okuması gir", href: "/sayac", anahtar: "sayac okuma yakit isinma su" },
   { baslik: "Banka hareketlerini eşleştir", href: "/banka", anahtar: "banka ekstre eslestir hareket havale" },
   { baslik: "Hatırlatma / duyuru gönder", href: "/iletisim", anahtar: "mesaj sms eposta duyuru hatirlat iletisim" },
+  { baslik: "Hesap durumu PDF'leri (toplu)", href: "/iletisim/hesap-durumu", anahtar: "hesap durumu pdf toplu zip ekstre borc bilgilendirme mesaj whatsapp" },
   { baslik: "Genel kurul hazırla", href: "/genel-kurul", anahtar: "genel kurul toplanti cagri tutanak" },
   { baslik: "İhtar hazırla", href: "/hukuk", anahtar: "ihtar hukuk icra gecikme dosya" },
   { baslik: "Ay sonu paketini hazırla (dönemi kapat)", href: "/ay-sonu", anahtar: "ay sonu paket donem kapat kapanis kontrol yonetim kurulu ozet aciklama mizan gelir gider" },

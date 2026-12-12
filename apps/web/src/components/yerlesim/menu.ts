@@ -8,13 +8,13 @@ export const SAYAC_GIZLI = "-menu:sayac";
 export const IHLAL_GIZLI = "-menu:ihlal";
 
 /** Denetçi salt okunur: bu yazma/veri girişi menüleri ona gösterilmez (yetkiyi sunucu ayrıca denetler). */
-const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ihlaller", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar", "/ayarlar/yonetim-plani"]);
+const YAZMA_MENUSU = new Set(["/borclandir", "/tahsilat", "/giderler", "/faturalar", "/banka", "/ayarlar/tahsilat", "/aktarim", "/iletisim", "/iletisim/hesap-durumu", "/sayac", "/hukuk", "/kurulum", "/tahsilat/bildirimler", "/talimat", "/ileri-tarihli", "/hukuk/icra-dosyalari", "/ihlaller", "/ayarlar/kvkk", "/ayarlar/davet", "/ayarlar/belgeler", "/ayarlar/kullanicilar", "/ayarlar/yonetim-plani"]);
 /** KY-F: KULLANICI menüsü: yazma sayfası yalnız ilgili izni etkinse görünür (izni olmayan madde görünmez; asıl yetki sunucuda). */
 const YAZMA_IZNI: Record<string, string> = {
   "/borclandir": "borclandir", "/sayac": "borclandir", "/ileri-tarihli": "borclandir",
   "/tahsilat": "tahsilat.gir", "/banka": "tahsilat.gir", "/tahsilat/bildirimler": "tahsilat.gir",
   "/giderler": "gider.gir", "/faturalar": "gider.gir", "/talimat": "gider.onayla",
-  "/iletisim": "iletisim.gonder", "/ayarlar/davet": "iletisim.gonder",
+  "/iletisim": "iletisim.gonder", "/iletisim/hesap-durumu": "iletisim.gonder", "/ayarlar/davet": "iletisim.gonder",
   "/ayarlar/tahsilat": "ayar.degistir", "/aktarim": "ayar.degistir", "/kurulum": "ayar.degistir", "/hukuk": "ayar.degistir", "/hukuk/icra-dosyalari": "ayar.degistir", "/ayarlar/kvkk": "ayar.degistir", "/ayarlar/belgeler": "ayar.degistir", "/ayarlar/yonetim-plani": "ayar.degistir",
   "/ayarlar/kullanicilar": "kullanici.yonet", "/ihlaller": "ihlal",
 };
@@ -43,7 +43,7 @@ export const MENU_GRUPLARI: MenuGrup[] = [
   },
   {
     id: "daireler", ad: "Daireler ve Sakinler", ikon: Building2, renk: "bg-violet-500",
-    maddeler: [{ href: "/daireler", ad: "Daireler", ikon: Building2, aciklama: "Daire, malik ve kiracı bilgileri" }, { href: "/cari", ad: "Cari hesaplar", ikon: BookUser }, { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet, aciklama: "Kimin ne kadar borcu var" }],
+    maddeler: [{ href: "/daireler", ad: "Daireler", ikon: Building2, aciklama: "Daire, malik ve kiracı bilgileri" }, { href: "/cari", ad: "Cari hesaplar", ikon: BookUser }, { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet, aciklama: "Kimin ne kadar borcu var" }, { href: "/iletisim/hesap-durumu", ad: "Hesap durumu PDF", ikon: FileText, aciklama: "Her sakin için PDF hesap özeti" }],
     rozet: { anahtar: "gecikmisDaire", href: "/daireler?durum=gecikmis", metin: (n) => `${n} gecikmiş daire` },
   },
   {

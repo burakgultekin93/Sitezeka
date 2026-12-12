@@ -17,6 +17,8 @@ const ay = (iso: string, fark: number) => { const d = new Date(`${iso.slice(0, 7
 export interface EkstreSatiri {
   tarih: string; kalem: string; kalemAd: string; tur: "TAHAKKUK" | "GECIKME" | "ODEME"; aciklama: string;
   borcKurus: number; alacakKurus: number; /** Süzülmüş kalemler içinde yürüyen bakiye (+ borçlu). */ bakiyeKurus: number;
+  /** PDF-1: satır gecikme tazminatıyla ilgili mi (tazminat satırı ya da tazminata mahsup). Kiracı belgesinde elenir. */ tazminatMi: boolean;
+  /** PDF-1: tahakkuk satırının dönemi (yyyy-aa); diğer satırlarda yok. */ donem?: string;
 }
 export interface EkstreKalemOzeti { kalem: string; ad: string; acilisKurus: number; borcKurus: number; alacakKurus: number; kapanisKurus: number; guncelBakiyeKurus: number }
 export interface Ekstre {
@@ -49,19 +51,19 @@ export async function ekstreOlustur(d: DaireOzet, kod: string, sec: EkstreSecene
   const borcBilgi = new Map(d.borclar.map((b) => [String(b.id), b]));
   for (const b of d.borclar) {
     if (!kalemDahil(b.kalem)) continue;
-    ham.push({ tarih: b.vade, kalem: b.kalem, kalemAd: kalemAdi(b.kalem), tur: "TAHAKKUK", aciklama: `${donemAdi(b.donem)} ${kalemAdi(b.kalem).toLocaleLowerCase("tr-TR")} tahakkuku`, borcKurus: b.anaparaKurus, alacakKurus: 0, sira: 0 });
+    ham.push({ tarih: b.vade, kalem: b.kalem, kalemAd: kalemAdi(b.kalem), tur: "TAHAKKUK", aciklama: `${donemAdi(b.donem)} ${kalemAdi(b.kalem).toLocaleLowerCase("tr-TR")} tahakkuku`, borcKurus: b.anaparaKurus, alacakKurus: 0, sira: 0, tazminatMi: false, donem: b.donem });
   }
   const tazKalem = new Map<string, number>();
   for (const b of d.bakiye.borclar) tazKalem.set(b.kalem, (tazKalem.get(b.kalem) ?? 0) + b.toplamTazminatTahakkuku);
   for (const [kalem, tutar] of tazKalem) {
-    if (tutar > 0 && kalemDahil(kalem)) ham.push({ tarih: BUGUN, kalem, kalemAd: kalemAdi(kalem), tur: "GECIKME", aciklama: `${kalemAdi(kalem)} gecikme bedeli (hesaplanan; ödenen kısmı ödeme satırlarında)`, borcKurus: tutar, alacakKurus: 0, sira: 1 });
+    if (tutar > 0 && kalemDahil(kalem)) ham.push({ tarih: BUGUN, kalem, kalemAd: kalemAdi(kalem), tur: "GECIKME", aciklama: `${kalemAdi(kalem)} gecikme bedeli (hesaplanan; ödenen kısmı ödeme satırlarında)`, borcKurus: tutar, alacakKurus: 0, sira: 1, tazminatMi: true });
   }
   const odeme = new Map<string, Ham>();
   for (const m of d.bakiye.mahsuplar) {
     const kalem = borcBilgi.get(String(m.borcId))?.kalem ?? "DIGER";
     if (!kalemDahil(kalem)) continue;
     const anahtar = `${m.odemeTarihi}|${kalem}|${m.tur}`;
-    const o = odeme.get(anahtar) ?? { tarih: m.odemeTarihi, kalem, kalemAd: kalemAdi(kalem), tur: "ODEME" as const, aciklama: `Ödeme: ${kalemAdi(kalem).toLocaleLowerCase("tr-TR")} ${m.tur === "TAZMINAT" ? "gecikme bedeline" : "anaparaya"} mahsup`, borcKurus: 0, alacakKurus: 0, sira: 2 };
+    const o = odeme.get(anahtar) ?? { tarih: m.odemeTarihi, kalem, kalemAd: kalemAdi(kalem), tur: "ODEME" as const, aciklama: `Ödeme: ${kalemAdi(kalem).toLocaleLowerCase("tr-TR")} ${m.tur === "TAZMINAT" ? "gecikme bedeline" : "anaparaya"} mahsup`, borcKurus: 0, alacakKurus: 0, sira: 2, tazminatMi: m.tur === "TAZMINAT" };
     o.alacakKurus += m.tutarKurus;
     odeme.set(anahtar, o);
   }
@@ -83,7 +85,7 @@ export async function ekstreOlustur(d: DaireOzet, kod: string, sec: EkstreSecene
   for (const h of ham) {
     if (h.tarih < baslangic || h.tarih > bitis) continue;
     yuruyen += h.borcKurus - h.alacakKurus;
-    satirlar.push({ tarih: h.tarih, kalem: h.kalem, kalemAd: h.kalemAd, tur: h.tur, aciklama: h.aciklama, borcKurus: h.borcKurus, alacakKurus: h.alacakKurus, bakiyeKurus: yuruyen });
+    satirlar.push({ tarih: h.tarih, kalem: h.kalem, kalemAd: h.kalemAd, tur: h.tur, aciklama: h.aciklama, borcKurus: h.borcKurus, alacakKurus: h.alacakKurus, bakiyeKurus: yuruyen, tazminatMi: h.tazminatMi, donem: h.donem });
   }
   for (const [kalem, v] of Object.entries(d.bakiye.kalemBakiyeleri)) if (kalemDahil(kalem) && v) oz(kalem).guncelBakiyeKurus = v.toplamKurus;
   for (const o of ozet.values()) o.kapanisKurus = o.acilisKurus + o.borcKurus - o.alacakKurus;
