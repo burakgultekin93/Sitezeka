@@ -14,6 +14,11 @@ export function tlPdf(kurus: number): string {
   const neg = kurus < 0, k = Math.abs(Math.trunc(kurus));
   return `${neg ? "-" : ""}${Math.floor(k / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${String(k % 100).padStart(2, "0")} ₺`;
 }
+/** Bakiye gösterimi: negatif = alacak ("1.494,00 ₺ alacak"); sıfır = "0,00 ₺". Yalnız gösterim, rakam değişmez. */
+export function bakiyePdf(kurus: number): string {
+  return kurus < 0 ? `${tlPdf(-kurus)} alacak` : tlPdf(kurus);
+}
+const bakiyeStil = (kurus: number) => (kurus < 0 ? { color: R.alacak } : {});
 const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const donemTR = (d: string) => (d ? `${AY[Number(d.slice(5, 7)) - 1] ?? ""} ${d.slice(0, 4)}` : "");
 
@@ -37,24 +42,24 @@ function fontKaydet() {
 const R = { yazi: "#0F172A", soluk: "#475569", cizgi: "#E2E8F0", zemin: "#F8FAFC", marka: "#1E3A5F", borc: "#B45309", borcZemin: "#FEF3E2", alacak: "#047857", alacakZemin: "#E6F6EF", yaklasan: "#334155", yaklasanZemin: "#EEF2F7" };
 const BUYUK = (t: string) => t.toLocaleUpperCase("tr-TR");
 const st = StyleSheet.create({
-  sayfa: { fontFamily: "Inter", fontSize: 9, color: R.yazi, paddingTop: 0, paddingBottom: 56, paddingHorizontal: 0, lineHeight: 1.4 },
-  bant: { backgroundColor: R.marka, color: "#fff", paddingHorizontal: 36, paddingTop: 26, paddingBottom: 18 },
+  sayfa: { fontFamily: "Inter", fontSize: 9, color: R.yazi, paddingTop: 0, paddingBottom: 52, paddingHorizontal: 0, lineHeight: 1.3 },
+  bant: { backgroundColor: R.marka, color: "#fff", paddingHorizontal: 36, paddingTop: 20, paddingBottom: 14 },
   bantUst: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   site: { fontSize: 15, fontWeight: 700, color: "#fff", maxWidth: 330, lineHeight: 1.25 },
   baslik: { fontSize: 11, fontWeight: 600, color: "#CBD5E1", marginTop: 4 },
   tarih: { fontSize: 9, color: "#CBD5E1", textAlign: "right" },
-  kimlik: { flexDirection: "row", marginTop: 14, gap: 22 },
+  kimlik: { flexDirection: "row", marginTop: 10, gap: 22 },
   kimlikEtiket: { fontSize: 7.5, color: "#94A3B8", letterSpacing: 0.6 },
   kimlikDeger: { fontSize: 12, fontWeight: 600, color: "#fff", marginTop: 1 },
-  govde: { paddingHorizontal: 36, paddingTop: 16 },
+  govde: { paddingHorizontal: 36, paddingTop: 12 },
   kutular: { flexDirection: "row", gap: 10 },
-  kutu: { flexGrow: 1, flexBasis: 0, borderRadius: 6, padding: 11 },
+  kutu: { flexGrow: 1, flexBasis: 0, borderRadius: 6, padding: 9 },
   kutuEtiket: { fontSize: 8.5, fontWeight: 600 },
   kutuTutar: { fontSize: 16, fontWeight: 700, marginTop: 4, lineHeight: 1.25 },
   kutuNot: { fontSize: 7.5, color: R.soluk, marginTop: 5 },
-  bolum: { fontSize: 10.5, fontWeight: 700, marginTop: 18, marginBottom: 6, color: R.marka },
+  bolum: { fontSize: 10.5, fontWeight: 700, marginTop: 12, marginBottom: 5, color: R.marka },
   tHead: { flexDirection: "row", backgroundColor: R.zemin, borderTopWidth: 1, borderBottomWidth: 1, borderColor: R.cizgi, paddingVertical: 5, paddingHorizontal: 4 },
-  tSatir: { flexDirection: "row", borderBottomWidth: 0.6, borderColor: R.cizgi, paddingVertical: 3.5, paddingHorizontal: 4 },
+  tSatir: { flexDirection: "row", borderBottomWidth: 0.6, borderColor: R.cizgi, paddingVertical: 2.5, paddingHorizontal: 4 },
   th: { fontSize: 7.5, fontWeight: 700, color: R.soluk },
   sag: { textAlign: "right" },
   bosNot: { fontSize: 9, color: R.soluk, paddingVertical: 8 },
@@ -91,18 +96,19 @@ export function HesapDurumuBelgesi({ v }: { v: HesapDurumuVeri }) {
       h(View, { style: st.tHead, fixed: true },
         hucre(58, BUYUK("Tarih"), st.th), hucre(250, BUYUK("Açıklama"), st.th), hucre(70, BUYUK("Borç"), { ...st.th, ...st.sag }), hucre(70, BUYUK("Ödeme"), { ...st.th, ...st.sag }), hucre(65, BUYUK("Bakiye"), { ...st.th, ...st.sag })),
       v.devirKurus !== 0 ? h(View, { style: st.tSatir, wrap: false },
-        hucre(58, ""), hucre(250, "Önceki dönemden devreden", { color: R.soluk }), hucre(70, ""), hucre(70, ""), hucre(65, tlPdf(v.devirKurus), { ...st.sag, fontWeight: 600 })) : null,
+        hucre(58, ""), hucre(250, "Önceki dönemden devreden", { color: R.soluk }), hucre(70, ""), hucre(70, ""), hucre(65, bakiyePdf(v.devirKurus), { ...st.sag, fontWeight: 600, ...bakiyeStil(v.devirKurus) })) : null,
       ...v.hareketler.map((x, i) => h(View, { key: i, style: st.tSatir, wrap: false },
         hucre(58, TR(x.tarih)),
         hucre(250, x.aciklama + (x.yaklasan ? " (yaklaşan)" : "")),
         hucre(70, x.borcKurus ? tlPdf(x.borcKurus) : "", { ...st.sag, color: R.borc }),
         hucre(70, x.odemeKurus ? tlPdf(x.odemeKurus) : "", { ...st.sag, color: R.alacak }),
-        hucre(65, tlPdf(x.bakiyeKurus), { ...st.sag, fontWeight: 600 }))),
+        hucre(65, bakiyePdf(x.bakiyeKurus), { ...st.sag, fontWeight: 600, ...bakiyeStil(x.bakiyeKurus) }))),
       h(View, { style: [st.tSatir, { backgroundColor: R.zemin }], wrap: false },
-        hucre(58, ""), hucre(250, "Toplam kalan (vadesi gelmiş + yaklaşan)", { fontWeight: 700 }), hucre(70, ""), hucre(70, ""), hucre(65, tlPdf(v.kalanKurus), { ...st.sag, fontWeight: 700 })));
+        hucre(58, ""), hucre(250, "Toplam kalan (vadesi gelmiş + yaklaşan)", { fontWeight: 700 }), hucre(70, ""), hucre(70, ""), hucre(65, bakiyePdf(v.kalanKurus), { ...st.sag, fontWeight: 700, ...bakiyeStil(v.kalanKurus) })));
 
-  const acik = v.acikKalemler.length === 0
-    ? h(Text, { style: st.bosNot }, "Vadesi geçmiş açık kalem bulunmuyor.")
+  const acikYok = v.acikKalemler.length === 0;
+  const acik = acikYok
+    ? h(Text, { style: [st.bosNot, { color: R.alacak, fontWeight: 600 }] }, "Vadesi geçmiş borcunuz bulunmuyor.")
     : h(View, null,
       h(View, { style: st.tHead, fixed: true },
         ...[["Dönem", false], ["Kalem", false], ["Vade", false], ["Kalan tutar", true], ...(v.tazminatGoster ? [["Gecikme tazminatı", true] as [string, boolean]] : [])]
@@ -138,7 +144,7 @@ export function HesapDurumuBelgesi({ v }: { v: HesapDurumuVeri }) {
           h(View, { style: st.odemeSatir }, h(Text, { style: st.odemeEtiket }, "Açıklama"), h(Text, { style: { fontWeight: 600 } }, `Lütfen ödeme açıklamasına daire kodunu yazınız: ${v.daireKodu}`))),
         h(Text, { style: st.bolum, minPresenceAhead: 60 }, "Hesap hareketleri"),
         tablo,
-        h(Text, { style: st.bolum, minPresenceAhead: 60 }, "Vadesi geçmiş açık kalemler"),
+        acikYok ? null : h(Text, { style: st.bolum, minPresenceAhead: 60 }, "Vadesi geçmiş açık kalemler"),
         acik)));
 }
 

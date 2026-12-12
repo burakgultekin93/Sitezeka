@@ -84,6 +84,14 @@ async function main() {
   const pk = await hesapDurumuPdf(await V.hesapDurumuVeri(ornek.id, "KIRACI", { kisiGorur: true }));
   for (const p of [pm, pk]) { assert.equal(p.subarray(0, 5).toString(), "%PDF-"); assert.ok(p.length > 8_000); }
 
+  const sayfaSayisi = (b: Buffer) => (b.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  const { tlPdf, bakiyePdf } = await import("../apps/web/src/lib/hesap-durumu-pdf");
+  assert.equal(bakiyePdf(-149400), "1.494,00 ₺ alacak"); assert.equal(bakiyePdf(0), "0,00 ₺"); assert.equal(bakiyePdf(123456), tlPdf(123456));
+  for (const d of daireler) {
+    const v = await V.hesapDurumuVeri(d.id, "MALIK", { kisiGorur: true });
+    if (v.acikKalemler.length === 0 && v.hareketler.length <= 12) assert.equal(sayfaSayisi(await hesapDurumuPdf(v)), 1, `${d.id}: açık kalemsiz kısa belge tek sayfa`);
+  }
+
   adim("4) API: tek PDF, toplu, DenetimIzi");
   const once = await db.denetimIzi.count({ where: { tablo: "HesapDurumuPdf" } });
   const r1 = await RP.GET(new Request(`http://x/api/hesap-durumu/pdf?daire=${ornek.id}&rol=MALIK`));
