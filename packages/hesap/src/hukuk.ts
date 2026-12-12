@@ -186,8 +186,10 @@ export function ihtarKademesi(g: IhtarGirdi): IhtarSonuc {
   tamsayiKurus(g.kalanTazminatKurus, "kalanTazminatKurus");
   const acik = g.donemler.filter((d) => d.kalanAnaparaKurus > 0 && d.vade < g.hesapTarihi);
   const baslamisAy = acik.length;
-  const toplam = g.donemler.reduce((s, d) => s + d.kalanAnaparaKurus, 0);
-  const esik = a.ihtarEsikTutarKurus ?? ihtarEsikVarsayilan(g.donemler);
+  // YK-B / HS-55 (ONAY-25 S-3): vadesi gelmemiş (Yaklaşan) dönemler ne toplama ne varsayılan eşiğe girer; yalnız muaccel anapara sayılır.
+  const muaccel = g.donemler.filter((d) => d.vade <= g.hesapTarihi);
+  const toplam = muaccel.reduce((s, d) => s + d.kalanAnaparaKurus, 0);
+  const esik = a.ihtarEsikTutarKurus ?? ihtarEsikVarsayilan(muaccel);
   const notlar: string[] = [];
   const sonuc = (kademe: IhtarKademe): IhtarSonuc => ({
     kademe,

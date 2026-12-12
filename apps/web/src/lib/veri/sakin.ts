@@ -59,14 +59,11 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   // Son 6 ödeme ve her birinin mahsubu: artımlı hesap (her ödeme kendi mahsup dilimini ekler).
   const sirali = [...d.odemeler].sort((a, b) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : 0));
   const sonOdemeler: SakinOdeme[] = [];
-  let oncekiMahsup = 0;
-  let oncekiAlacak = 0;
+  // YK-B: tek hesap; her mahsup kaynak ödemesine (odemeSira) yazılır (avans vade gününde mahsup edilebilir).
+  const r = bakiyeHesapla(d.borclar, sirali, BUGUN, ayar);
   for (let k = 0; k < sirali.length; k++) {
-    const r = bakiyeHesapla(d.borclar, sirali.slice(0, k + 1), BUGUN, ayar);
-    const dilim = r.mahsuplar.slice(oncekiMahsup);
-    oncekiMahsup = r.mahsuplar.length;
-    const avans = r.alacakBakiyesiKurus - oncekiAlacak;
-    oncekiAlacak = r.alacakBakiyesiKurus;
+    const dilim = r.mahsuplar.filter((m) => m.odemeSira === k);
+    const avans = sirali[k]!.tutarKurus - dilim.reduce((t, m) => t + m.tutarKurus, 0);
     sonOdemeler.push({
       tarih: sirali[k]!.tarih, tutarKurus: sirali[k]!.tutarKurus, avansKurus: avans,
       mahsup: dilim.map((m) => ({ kalem: kalemAdi(borcBilgi.get(m.borcId)?.kalem ?? "DIGER"), donem: borcBilgi.get(m.borcId)?.donem ?? "", tur: m.tur, tutarKurus: m.tutarKurus })),

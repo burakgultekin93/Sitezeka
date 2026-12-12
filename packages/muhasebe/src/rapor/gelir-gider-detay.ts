@@ -17,6 +17,8 @@ export interface GelirGiderDetay {
   gelirDisiTahsil: number;
   /** Dönemde avans (fazla ödeme) olarak alınan kasa/banka girişi (340). */
   avansAlinan: number;
+  /** RP-5: dönemde kasa/bankaya giren ÜYE tahsilatının gelir kalemlerine (600-603, 642) giden kısmı (harici gelir hariç). */
+  uyeGelirTahsil: number;
   /** Gider olmayan ödemeler (demirbaş 255 faturası vb.) — nakit çıkış, gider değil. */
   giderDisiOdeme: number;
   /** Önceden alınmış avansın borca mahsubu (kasaya para girmez; bilgi). */
@@ -62,7 +64,7 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
   const odenen = new Map<string, number>();
   const odenenFis = new Map<string, number>();
   const ekle = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
-  let eslesmeyen = 0, gelirDisi = 0, avans = 0, giderDisi = 0, mahsup = 0;
+  let eslesmeyen = 0, gelirDisi = 0, avans = 0, giderDisi = 0, mahsup = 0, uyeGelir = 0;
 
   // Fatura (gider tahakkuk) dizinleri: belge no + firma, ve tedarikçi cari
   const faturalar = fisler.filter((f) => f.tur === "GIDER_TAHAKKUK");
@@ -94,7 +96,7 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
         if (s.hesapKod !== "120") continue;
         const net = s.alacakKurus - s.borcKurus;
         const h = gelirHesabi(s);
-        if (h) ekle(tahsil, h, net);
+        if (h) { ekle(tahsil, h, net); uyeGelir += net; }
         else gelirDisi += net;
       }
       for (const s of f.satirlar) if (s.hesapKod === "340") avans += s.alacakKurus - s.borcKurus;
@@ -127,5 +129,5 @@ export function gelirGiderDetay(fisler: Fis[], d: RaporDonem): GelirGiderDetay {
       }
     }
   }
-  return { tahsil, odenen, odenenFis, eslesmeyenOdeme: eslesmeyen, gelirDisiTahsil: gelirDisi, avansAlinan: avans, giderDisiOdeme: giderDisi, avansMahsup: mahsup };
+  return { tahsil, odenen, odenenFis, eslesmeyenOdeme: eslesmeyen, gelirDisiTahsil: gelirDisi, avansAlinan: avans, uyeGelirTahsil: uyeGelir, giderDisiOdeme: giderDisi, avansMahsup: mahsup };
 }

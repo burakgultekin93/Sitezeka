@@ -77,6 +77,7 @@ async function main() {
       anapara: daireler.reduce((t, d) => t + d.bakiye.anaparaToplamKurus, 0), vgAnapara: daireler.reduce((t, d) => t + d.bakiye.vadesiGelmisAnaparaKurus, 0),
       cari120: cariler.filter((c) => c.tur === "MALIK" || c.tur === "KIRACI").reduce((t, c) => t + c.bakiyeKurus, 0),
       cari340: cariler.filter((c) => c.tur === "MALIK" || c.tur === "KIRACI").reduce((t, c) => t + c.avansKurus, 0),
+      fissizYk: daireler.reduce((t, d) => t + (d.bakiye.borcBakiyesiKurus - d.defterBorcKurus), 0),
       listeBorc: liste.satirlar.reduce((t, x) => t + x.borcKurus, 0), listeYaklasan: liste.satirlar.reduce((t, x) => t + x.yaklasanKurus, 0), listeAlacak: liste.satirlar.reduce((t, x) => t + x.alacakKurus, 0),
     };
 
@@ -103,14 +104,14 @@ async function main() {
     assert.equal(s.vg + s.yk, s.acik, `${m} vadesi gelmiş + yaklaşan = borcBakiyesi`);
     assert.equal(bor.ozet.toplam, s.vg, `${m} borçlu listesi Borç = Σ vadesi gelmiş`);
     assert.equal(bor.ozet.tumYaklasan, s.yk, `${m} borçlu listesi yaklaşan`);
-    assert.equal(bor.ozet.tumBorcToplam, s.m120, `${m} borçlu listesi Borç+Yaklaşan = defter 120`);
+    assert.equal(bor.ozet.tumBorcToplam - bor.ozet.yaklasanFissiz!, s.m120, `${m} borçlu listesi Borç + fişli Yaklaşan = defter 120 (YK-B: fişi vade gününde kesilen yaklaşan defterde değil)`);
     assert.equal(bor.ozet.defter120, s.m120);
     assert.equal(yas.ozet.vadesiGelmisAnapara + bor.ozet.tazminat, bor.ozet.tumVadesiGelmis, `${m} yaşlandırma (vadesi gelmiş anapara) + tazminat = Borç`);
     assert.equal(yas.ozet.yaklasan, s.yk, `${m} yaşlandırma yaklaşan`);
     assert.equal(yas.ozet.toplam, s.anapara, `${m} yaşlandırma toplam = Σ açık anapara`);
     assert.equal(s.vgAnapara + s.tazKalan, s.vg, `${m} Borç = vadesi gelmiş anapara + tazminat`);
     assert.equal(s.cari120, s.m120, `${m} cari Σ 120 = mizan 120`);
-    assert.equal(s.cari120, s.acik, `${m} cari Σ 120 = motor Borç+Yaklaşan`);
+    assert.equal(s.cari120, s.acik - s.fissizYk, `${m} cari Σ 120 = motor Borç + fişli Yaklaşan (YK-B)`);
     assert.equal(s.cari340, s.m340, `${m} cari avans = mizan 340`);
     assert.equal(s.avans, s.m340, `${m} motor avans = defter 340`);
     assert.equal(panel.avansKurus, s.avans);

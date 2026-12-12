@@ -474,21 +474,27 @@ async function uygulaCekirdek(girdi: BorclandirmaGirdi, secenek: { islemId?: str
       });
       tahIds.push(t.id);
     }
-    const fis = borclandirmaFisi({
-      siteId, tarih, kalem: g.tur, aciklama: `${g.aciklama} (${g.donem})`, kaynakTur: "BorclandirmaIslem", kaynakId: islem.id,
-      paylar: o.satirlar.map((s) => ({ cariId: s.cariId, tutarKurus: s.tutarKurus })),
-    });
-    const yazilan = await fisYaz(tx, siteId, fis, kilit);
-    await tx.tahakkuk.updateMany({ where: { islemId: islem.id }, data: { fisId: yazilan.id } });
-    await tx.borclandirmaIslem.update({ where: { id: islem.id }, data: { fisId: yazilan.id } });
+    // YK-B (ONAY-24 2-A, ONAY-25): fiş vade tarihinde kesilir. Vadesi gelmemiş borçlandırma tahakkuk olarak kaydedilir ama gelire ve 120'ye girmez;
+    // vade günü gelince `vadesiGelenleriFisle` (istek anı + günlük cron) fişi vade tarihli keser.
+    const vadesiGelmedi = g.vade > bugun;
+    let fisBilgi: { id: string; no: number } | null = null;
+    if (!vadesiGelmedi) {
+      const fis = borclandirmaFisi({
+        siteId, tarih, kalem: g.tur, aciklama: `${g.aciklama} (${g.donem})`, kaynakTur: "BorclandirmaIslem", kaynakId: islem.id,
+        paylar: o.satirlar.map((s) => ({ cariId: s.cariId, tutarKurus: s.tutarKurus })),
+      });
+      fisBilgi = await fisYaz(tx, siteId, fis, kilit);
+      await tx.tahakkuk.updateMany({ where: { islemId: islem.id }, data: { fisId: fisBilgi.id } });
+      await tx.borclandirmaIslem.update({ where: { id: islem.id }, data: { fisId: fisBilgi.id } });
+    }
     await tx.denetimIzi.createMany({
       data: [
-        { siteId, tablo: "BorclandirmaIslem", kayitId: islem.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ durum: "UYGULANDI", fisNo: yazilan.no, toplamKurus: o.toplamKurus, tahakkukSayisi: tahIds.length, ...(g.yuvarlama && g.yuvarlama.adim !== "YOK" ? { yuvarlama: yuvarlamaEtiketi(g.yuvarlama), toplamHam: o.toplamHam } : {}) }), neden: g.yuvarlama && g.yuvarlama.adim !== "YOK" ? `Borçlandırma uygulandı (${yuvarlamaEtiketi(g.yuvarlama)})` : "Borçlandırma uygulandı" },
+        { siteId, tablo: "BorclandirmaIslem", kayitId: islem.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ durum: "UYGULANDI", fisNo: fisBilgi?.no ?? null, fisBekliyor: vadesiGelmedi ? g.vade : undefined, toplamKurus: o.toplamKurus, tahakkukSayisi: tahIds.length, ...(g.yuvarlama && g.yuvarlama.adim !== "YOK" ? { yuvarlama: yuvarlamaEtiketi(g.yuvarlama), toplamHam: o.toplamHam } : {}) }), neden: (g.yuvarlama && g.yuvarlama.adim !== "YOK" ? `Borçlandırma uygulandı (${yuvarlamaEtiketi(g.yuvarlama)})` : "Borçlandırma uygulandı") + (vadesiGelmedi ? `; vadesi gelmediği için muhasebe fişi vade tarihinde (${g.vade}) kesilecek` : "") },
         ...tahIds.map((id, i) => ({ siteId, tablo: "Tahakkuk", kayitId: id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daireKod: o.satirlar[i]!.daireKod, tutarKurus: o.satirlar[i]!.tutarKurus, donem: g.donem, kalem: g.tur, islemId: islem.id }), neden: g.aciklama })),
       ],
     });
     const ek = await defterEsitle(tx, siteId, o.satirlar.map((s) => s.daireId), bugun, islem.id, ayar, kilit);
-    return { islemId: islem.id, durum: "UYGULANDI" as const, fisId: yazilan.id, fisNo: yazilan.no, toplamKurus: o.toplamKurus, tahakkukSayisi: tahIds.length, ekFisSayisi: ek, uyarilar: o.uyarilar };
+    return { islemId: islem.id, durum: "UYGULANDI" as const, fisId: fisBilgi?.id, fisNo: fisBilgi?.no, toplamKurus: o.toplamKurus, tahakkukSayisi: tahIds.length, ekFisSayisi: ek, uyarilar: o.uyarilar };
   }, { timeout: 60_000, maxWait: 10_000 });
 }
 
@@ -549,7 +555,8 @@ export async function borclandirmaGeriAl(islemId: string, gerekce: string, bugun
     const islem = await tx.borclandirmaIslem.findFirst({ where: { id: islemId, siteId } });
     if (!islem) throw new BorclandirmaHatasi("İşlem bulunamadı.");
     if (islem.durum === "GERI_ALINDI") throw new BorclandirmaHatasi("Bu işlem zaten geri alınmış.");
-    if (islem.durum !== "UYGULANDI" || !islem.fisId) throw new BorclandirmaHatasi(`Yalnız uygulanmış işlem geri alınabilir (durum: ${islem.durum}).`);
+    if (islem.durum !== "UYGULANDI") throw new BorclandirmaHatasi(`Yalnız uygulanmış işlem geri alınabilir (durum: ${islem.durum}).`);
+    // YK-B: vadesi gelmemiş işlemde fiş henüz kesilmemiştir (islem.fisId boş): geri almada ters fiş gerekmez, tahakkuklar İPTAL edilir.
     // KY-B: düzeltme talebiyle tek satırı düzeltilmiş işlem toplu geri alınamaz (satırın payı kısmi ters fişle zaten çevrildi; çift ters olur).
     if (await tx.tahakkuk.count({ where: { siteId, islemId, durum: "IPTAL" } })) throw new BorclandirmaHatasi("Bu işlemde düzeltme talebiyle iptal edilmiş borç satırı var; toplu geri alınamaz. Kalan satırları tek tek düzeltin.");
     const tah = await tx.tahakkuk.findMany({ where: { siteId, islemId, durum: "AKTIF" }, include: { daire: { include: { blok: true } } } });
@@ -560,27 +567,31 @@ export async function borclandirmaGeriAl(islemId: string, gerekce: string, bugun
     }
     const ayar = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
     const kilit = ayar.kilitTarihi ? iso(ayar.kilitTarihi) : null;
-    const fisRow = await tx.yevmiyeFis.findFirst({ where: { id: islem.fisId, siteId }, include: { satirlar: true } });
-    if (!fisRow) throw new BorclandirmaHatasi("Borçlandırma fişi bulunamadı.");
-    if (fisRow.durum !== "AKTIF") throw new BorclandirmaHatasi(`Borçlandırma fişi zaten ters edilmiş (durum: ${fisRow.durum}).`);
-
-    let ters: Fis;
-    try { ters = tersFis(fisDonustur(fisRow), gerekce, bugun, { kilitTarihi: kilit }).ters; }
-    catch (e) { throw new BorclandirmaHatasi((e as Error).message); }
-    ters.kaynakTur = "BorclandirmaIslem"; ters.kaynakId = islemId; ters.siteId = siteId;
-    const yazilan = await fisYaz(tx, siteId, ters, kilit);
-    await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
+    let yazilan: { id: string; no: number } | null = null;
+    let fisNo: number | null = null;
+    if (islem.fisId) {
+      const fisRow = await tx.yevmiyeFis.findFirst({ where: { id: islem.fisId, siteId }, include: { satirlar: true } });
+      if (!fisRow) throw new BorclandirmaHatasi("Borçlandırma fişi bulunamadı.");
+      if (fisRow.durum !== "AKTIF") throw new BorclandirmaHatasi(`Borçlandırma fişi zaten ters edilmiş (durum: ${fisRow.durum}).`);
+      let ters: Fis;
+      try { ters = tersFis(fisDonustur(fisRow), gerekce, bugun, { kilitTarihi: kilit }).ters; }
+      catch (e) { throw new BorclandirmaHatasi((e as Error).message); }
+      ters.kaynakTur = "BorclandirmaIslem"; ters.kaynakId = islemId; ters.siteId = siteId;
+      yazilan = await fisYaz(tx, siteId, ters, kilit);
+      await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
+      fisNo = fisRow.no;
+    }
 
     await tx.tahakkuk.updateMany({ where: { siteId, islemId, durum: "AKTIF" }, data: { durum: "IPTAL" } });
     await tx.denetimIzi.createMany({
       data: [
-        ...tah.map((t) => ({ siteId, tablo: "Tahakkuk", kayitId: t.id, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "AKTIF", tutarKurus: t.tutarKurus }), sonraki: JSON.stringify({ durum: "IPTAL", tersFisNo: yazilan.no }), neden: gerekce.trim() })),
-        { siteId, tablo: "BorclandirmaIslem", kayitId: islemId, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "UYGULANDI", fisNo: fisRow.no }), sonraki: JSON.stringify({ durum: "GERI_ALINDI", tersFisNo: yazilan.no }), neden: gerekce.trim() },
+        ...tah.map((t) => ({ siteId, tablo: "Tahakkuk", kayitId: t.id, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "AKTIF", tutarKurus: t.tutarKurus }), sonraki: JSON.stringify({ durum: "IPTAL", tersFisNo: yazilan?.no ?? null }), neden: gerekce.trim() })),
+        { siteId, tablo: "BorclandirmaIslem", kayitId: islemId, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "UYGULANDI", fisNo }), sonraki: JSON.stringify({ durum: "GERI_ALINDI", tersFisNo: yazilan?.no ?? null }), neden: gerekce.trim() },
       ],
     });
-    await tx.borclandirmaIslem.update({ where: { id: islemId }, data: { durum: "GERI_ALINDI", tersFisId: yazilan.id } });
+    await tx.borclandirmaIslem.update({ where: { id: islemId }, data: { durum: "GERI_ALINDI", tersFisId: yazilan?.id ?? null } });
     const ek = await defterEsitle(tx, siteId, tah.map((t) => t.daireId), bugun, islemId, ayar, kilit);
-    return { islemId, tersFisId: yazilan.id, tersFisNo: yazilan.no, iptalTahakkukSayisi: tah.length, ekFisSayisi: ek };
+    return { islemId, tersFisId: yazilan?.id ?? "", tersFisNo: yazilan?.no ?? 0, iptalTahakkukSayisi: tah.length, ekFisSayisi: ek };
   }, { timeout: 60_000, maxWait: 10_000 });
 }
 

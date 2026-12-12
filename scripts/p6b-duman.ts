@@ -123,8 +123,16 @@ async function main() {
   assert.equal(await db.tahakkuk.count({ where: { siteId, donem: "2027-03", kalem: { kod: "AIDAT" } } }), 31, "aidat etkilenmedi");
   const fisler = await db.yevmiyeFis.findMany({ where: { siteId }, include: { satirlar: true } });
   for (const f of fisler) assert.equal(f.satirlar.reduce((s, x) => s + x.borcKurus, 0), f.satirlar.reduce((s, x) => s + x.alacakKurus, 0), `fiş ${f.no} dengeli`);
+  // YK-B (ONAY-24 2-A): vadesi gelmemiş (2027-03-31) avans tahakkuku 341'e girmez; fiş vade gününde kesilir (idempotent).
+  const s341o = await db.yevmiyeSatir.aggregate({ where: { siteId, hesapKod: "341" }, _sum: { alacakKurus: true } });
+  assert.equal(s341o._sum.alacakKurus ?? 0, 0, "vadesi gelmemiş avans: 341 alacak yok");
+  assert.equal(await db.tahakkuk.count({ where: { siteId, donem: "2027-03", fisId: null, durum: "AKTIF" } }), 62, "62 tahakkuk fişsiz bekliyor");
+  const VF = await import("../apps/web/src/lib/veri/vade-fis");
+  const vf = await VF.vadesiGelenleriFisle(siteId, "2027-03-31");
+  assert.equal(vf.tahakkukSayisi, 62, "vade günü 62 tahakkuk fişlendi");
+  assert.equal((await VF.vadesiGelenleriFisle(siteId, "2027-03-31")).tahakkukSayisi, 0, "ikinci çalıştırma: idempotent");
   const s341 = await db.yevmiyeSatir.aggregate({ where: { siteId, hesapKod: "341" }, _sum: { alacakKurus: true, borcKurus: true } });
-  assert.equal(s341._sum.alacakKurus, 13_876_500, "341 alacak = avans toplamı");
+  assert.equal(s341._sum.alacakKurus, 13_876_500, "341 alacak = avans toplamı (vade gününde)");
   assert.ok(await db.hesap.findFirst({ where: { siteId, kod: "341" } }), "341 hesap satırı");
   assert.equal(MUH.kalemHesabi("ISLETME_AVANSI"), "341");
   // sabit tutar avansı (3 aylık) ayrı dönemde

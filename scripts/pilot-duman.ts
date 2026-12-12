@@ -219,7 +219,8 @@ async function main() {
     const pv = await PN.panelVeri();
     if (vade > bugunTr) {
       assert.equal(pv.tahsilatVadesiGelenKurus, 0, "vadesi gelmiş anapara yok: payda 0 (panel '—' gösterir)");
-      assert.ok(pv.grafik.some((g) => g.tahakkukKurus > 0), "tahakkuk var ama vadesi gelmedi");
+      assert.ok(pv.grafik.every((g) => g.tahakkukKurus === 0), "YK-B: vadesi gelmemiş tahakkuk gelire girmez (muhasebe fişi vade tarihinde kesilir)");
+      assert.equal(await ham.yevmiyeFis.count({ where: { tur: "BORCLANDIRMA" } }), 0, "YK-B: vadesi gelmemiş tahakkukta borçlandırma fişi yok");
     } else {
       assert.ok(pv.tahsilatVadesiGelenKurus > 0 && pv.tahsilatOrani < 100, "vadesi gelmiş borç ödenmemiş: oran 100'ün altında");
     }
@@ -230,8 +231,15 @@ async function main() {
     assert.ok((await BO.borclandirmaUygula(on2.onizleme)).ok);
     const A1c = (await DR.daireleriGetir()).find((x) => x.id === "A-1")!;
     console.log("   A-1 2. ay sonrası:", { borc: A1c.borcKurus, alacak: A1c.bakiye.alacakBakiyesiKurus });
-    assert.equal(A1c.borcKurus, 0, "2 aylık avans iki tahakkuku da kapattı");
-    assert.equal(A1c.bakiye.alacakBakiyesiKurus, 0);
+    if (vade > bugunTr) {
+      // YK-B / ONAY-25 S-7: vadesi gelmemiş tahakkuka avans otomatik mahsup EDİLMEZ; alacak durur, Borç (vadesi gelmiş) 0, Yaklaşan 2.000
+      assert.equal(A1c.bakiye.vadesiGelmisKurus, 0, "vadesi gelmiş borç yok");
+      assert.equal(A1c.bakiye.yaklasanKurus, 200_000, "iki aylık tahakkuk Yaklaşan");
+      assert.equal(A1c.bakiye.alacakBakiyesiKurus, 200_000, "2 aylık avans alacak olarak durur (vade gününde mahsup edilir)");
+    } else {
+      assert.equal(A1c.borcKurus, 0, "2 aylık avans iki tahakkuku da kapattı");
+      assert.equal(A1c.bakiye.alacakBakiyesiKurus, 0);
+    }
     assert.equal((await DR.daireleriGetir()).find((x) => x.id === "A-2")!.borcKurus, 200_000, "avanssız daire 2 aylık borçlu");
     // Arsa payına göre: YAKIT toplam 10.000,00 TL, paylar 300/200/200/200/100 (+C-1 yok -> 5 daire)
     // Arsa payı girilmemişken (kurulumda "sonra") ARSA_PAYI/M2 borçlandırma ENGELLENİR; kısmi girişte girilenlere fazla yazılmaz.

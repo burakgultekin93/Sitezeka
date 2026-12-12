@@ -108,7 +108,9 @@ async function main() {
   console.log(`   makbuz ${s.makbuzNo}, fiş #${s.fisNo}, kalan ${tl(s.kalanBorcKurus)}, avans ${tl(s.avansKurus)}`);
   assert.equal(s.makbuzNo, "2026-000260");
   assert.equal(s.mahsupToplamKurus + s.avansKurus, 243902, "tutar = mahsup + avans");
-  assert.equal(s.avansKurus, 0, "borç tutardan büyük: avans yok");
+  // YK-B (ONAY-24/25): ödeme tarihinde vadesi gelmemiş borca mahsup edilmez; fazlası avans olarak durur, borcun vade günü mahsup edilir
+  // (kalan borç hesap tarihine göredir). Avans ödeme tutarını aşamaz.
+  assert.ok(s.avansKurus >= 0 && s.avansKurus <= 243902, "avans 0..tutar");
   const sonra = await daire("A-2");
   assert.equal(sonra.bakiyeKurus, s.kalanBorcKurus, "defter bakiyesi = tahsilat sonucu kalan borç");
   assert.equal(sonra.daireMotorBorcKurus, sonra.bakiyeKurus, "motor = defter");

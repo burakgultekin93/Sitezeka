@@ -45,6 +45,11 @@ export interface DaireOzet {
   kiraciBaslangic: string | null;
   malikBaslangic: string | null;
   borcKurus: number;
+  /**
+   * YK-B: defterdeki 120 (üye alacağı) bakiyesinin BEKLENEN değeri = vadesi gelmiş borç (anapara + tazminat) + muhasebe fişi kesilmiş yaklaşan borç.
+   * Fişi henüz kesilmemiş yaklaşan (vade gelmemiş) tahakkuk 120'ye girmez (ONAY-24 2-A). Defter/motor uzlaştırması bununla yapılır.
+   */
+  defterBorcKurus: number;
   gecikmis: boolean;
   bakiye: BakiyeSonuc;
   /** Ham girdiler (önizleme ve döküm için): bakiye bunlarla bakiyeHesapla'dan çıkar. */
@@ -77,6 +82,8 @@ export const siteGetir = cache(async () => {
 export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
   const site = await siteGetir();
   const ayar = ayarDonustur(site.ayar!);
+  // YK-B: vadesi gelen tahakkukların muhasebe fişi (idempotent; bekleyen yoksa yazma yok). Dinamik import: vade-fis bu dosyayı içe aktarır.
+  await (await import("./vade-fis")).vadeFisleKosullu(site.id, BUGUN);
 
   const satirlar = await db.daire.findMany({
     where: { siteId: site.id },
@@ -91,6 +98,7 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
   const dis = await cezaMahsupDisiSeti(db, site.id);
   const liste = satirlar.map((d): DaireOzet => {
     const borclar = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, tutarKurus: t.tutarKurus, mahsupDisi: dis.has(t.id) }));
+    const fisli = new Set(d.tahakkuklar.filter((t) => t.fisId).map((t) => t.id));
     const odemeler = d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus }));
     const bakiye = bakiyeHesapla(borclar, odemeler, BUGUN, ayar);
     const oturan = d.kisiler.find((k) => k.rol === "KIRACI") ?? d.kisiler.find((k) => k.rol === "MALIK");
@@ -111,6 +119,7 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
       kiraciBaslangic: enGec(d.kisiler.filter((k) => k.rol === "KIRACI").map((k) => k.baslangic)),
       malikBaslangic: enGec(d.kisiler.filter((k) => k.rol === "MALIK").map((k) => k.baslangic)),
       borcKurus: bakiye.borcBakiyesiKurus,
+      defterBorcKurus: bakiye.borclar.filter((b) => b.vade <= BUGUN || fisli.has(b.id)).reduce((t, b) => t + b.toplamKurus, 0),
       gecikmis: bakiye.borclar.some((b) => b.anaparaKurus > 0 && b.vade < BUGUN),
       bakiye,
       borclar,

@@ -27,12 +27,16 @@ describe("RP-3b K3 vade bölümü", () => {
     const y = bakiyeHesapla([B("a", "2026-11-29", 5000)], [], BUGUN, AYAR);
     expect([y.vadesiGelmisKurus, y.yaklasanKurus]).toEqual([0, 5000]);
   });
-  it("avans yaklaşana mahsup edilir (A-1): alacak yalnız borç aşımıdır; yaklaşan kalan 0, vadesi gelmiş 0", () => {
-    // 1 vadesi gelmiş 1542,00 + yaklaşan 208,34; ödeme 1204 fazla: vadesi gelmiş kapanır, fazlanın 208,34'ü yaklaşana, 995,66 alacak
+  it("YK-B (HS-53): fazla ödeme vadesi gelmemiş borca OTOMATİK mahsup edilmez; alacak olarak durur, yaklaşan aynen", () => {
+    // 1 vadesi gelmiş 1542,00 + yaklaşan 208,34; ödeme 2746,00: vadesi gelmiş kapanır, kalan 1204,00 avans, yaklaşan 208,34 dokunulmaz
     const r = bakiyeHesapla([B("a", "2026-11-05", 154200), B("b", "2026-12-15", 20834, "ELEKTRIK")], [{ tarih: "2026-11-05", tutarKurus: 274600 }], BUGUN, AYAR);
     expect(r.vadesiGelmisKurus).toBe(0);
-    expect(r.yaklasanKurus).toBe(0);
-    expect(r.alacakBakiyesiKurus).toBe(274600 - 154200 - 20834);
+    expect(r.yaklasanKurus).toBe(20834);
+    expect(r.alacakBakiyesiKurus).toBe(274600 - 154200);
+    // vade günü gelince avans otomatik mahsup edilir (S-7): yaklaşan 0, alacak = fazla
+    const v = bakiyeHesapla([B("a", "2026-11-05", 154200), B("b", "2026-12-15", 20834, "ELEKTRIK")], [{ tarih: "2026-11-05", tutarKurus: 274600 }], "2026-12-15", AYAR);
+    expect([v.vadesiGelmisKurus, v.yaklasanKurus]).toEqual([0, 0]);
+    expect(v.alacakBakiyesiKurus).toBe(274600 - 154200 - 20834);
   });
   it("kısmi ödeme: önce eski borç; kalan vadesi gelmiş anapara doğru; yaklaşan dokunulmaz", () => {
     const r = bakiyeHesapla([B("a", "2026-11-05", 100000), B("b", "2026-12-05", 100000)], [{ tarih: "2026-11-28", tutarKurus: 30000 }], BUGUN, ({ ...(AYAR as object), tazminatSirasi: "ANAPARA_ONCE" }) as never);

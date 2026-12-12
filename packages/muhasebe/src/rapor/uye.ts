@@ -101,6 +101,8 @@ export interface BorcluGirdi {
   kalemler: Record<string, { anaparaKurus: number; tazminatKurus: number }>;
   /** K3: vadesi gelmemiş açık borç ("Yaklaşan"; bakiyeHesapla.yaklasanKurus). Yoksa 0. */
   yaklasanKurus?: number;
+  /** YK-B: yaklaşan içinde muhasebe fişi HENÜZ kesilmemiş (vade gününde kesilir) kısım; defter 120'de yoktur. */
+  yaklasanFissizKurus?: number;
   avansKurus?: number;
 }
 export interface BorcluFiltre { blok?: string; minBorcKurus?: number; tazminatDahil?: boolean; avansGoster?: boolean; rol?: string }
@@ -169,10 +171,14 @@ export function borcluListesi(b: RaporBaglam, donem: RaporDonem, girdi: BorcluGi
   const tumVadesiGelmis = tum.reduce((s, x) => s + x.toplamKurus, 0);
   const tumYaklasan = tum.reduce((s, x) => s + x.yaklasanKurus, 0);
   const tumToplam = tumVadesiGelmis + tumYaklasan;
-  r.ozet = { ...topl, borcluDaireSayisi: secili.length, tumVadesiGelmis, tumYaklasan, tumBorcToplam: tumToplam, defter120 };
+  // YK-B (ONAY-24 2-A): fişi vade gününde kesilecek yaklaşan defter 120'de değildir; defter 120 = Borç + fişli yaklaşan.
+  const yaklasanFissiz = girdi.reduce((t, x) => t + (x.yaklasanFissizKurus ?? 0), 0);
+  const defterBeklenen = tumToplam - yaklasanFissiz;
+  r.ozet = { ...topl, borcluDaireSayisi: secili.length, tumVadesiGelmis, tumYaklasan, tumBorcToplam: tumToplam, defter120, yaklasanFissiz };
   const kanit = kanitHesapla(b);
-  r.kanit = { ...kanit, defterMotorEsit: kanit.defterMotorEsit && tumToplam === defter120 };
-  if (tumToplam !== defter120) r.dipnotlar.unshift(`UYARI: motor toplamı — vadesi gelmiş ${tlYaz(tumVadesiGelmis)} + yaklaşan ${tlYaz(tumYaklasan)} = ${tlYaz(tumToplam)} — ile defter 120 bakiyesi (${tlYaz(defter120)}) eşit değil.`);
+  r.kanit = { ...kanit, defterMotorEsit: kanit.defterMotorEsit && defterBeklenen === defter120 };
+  if (defterBeklenen !== defter120) r.dipnotlar.unshift(`UYARI: motor toplamı — vadesi gelmiş ${tlYaz(tumVadesiGelmis)} + defterde kayıtlı yaklaşan ${tlYaz(tumYaklasan - yaklasanFissiz)} = ${tlYaz(defterBeklenen)} — ile defter 120 bakiyesi (${tlYaz(defter120)}) eşit değil.`);
+  if (yaklasanFissiz > 0) r.dipnotlar.push(`Yaklaşan ${tlYaz(tumYaklasan)} içinde ${tlYaz(yaklasanFissiz)} tutarın muhasebe fişi vade gününde kesilir (şimdilik defterde ve gelirde yoktur).`);
   if (!tazDahil) r.dipnotlar.push("Gecikme tazminatı hariç gösterilmektedir.");
   return r;
 }

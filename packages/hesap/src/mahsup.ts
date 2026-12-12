@@ -20,6 +20,12 @@ export interface HesapAyar {
    * CARI_SIRASI: malik carisindeki normal mahsup sırası. // ONAY-18 (2026-12-04) onaylı varsayılan
    */
   kiraciOdemeMahsup?: "KIRA_DONEMI_ONCE" | "CARI_SIRASI";
+  /**
+   * YK-B / ONAY-25 S-7 (hukuk onaylı): vadesi gelmemiş borca ödeme otomatik mahsup EDİLMEZ; fazla ödeme avans (alacak) olarak durur
+   * ve borcun vade günü ESKI_BORC_ONCE/mahsup sırasıyla otomatik mahsup edilir. false: avans vadede de mahsup edilmez (yönetici elle).
+   * Varsayılan true. Borçlunun açık beyanı (Odeme.borcId, S-5) yaklaşan borca doğrudan mahsup eder.
+   */
+  avansVadedeMahsup?: boolean;
 }
 
 export const VARSAYILAN_AYAR: HesapAyar = {
@@ -31,6 +37,7 @@ export const VARSAYILAN_AYAR: HesapAyar = {
   kalemSirasi: "AIDAT,YAKIT,DEMIRBAS,ELEKTRIK,SU,DOGALGAZ,DIGER",
   tazminatsizKalemler: ["DEVIR"],
   kiraciOdemeMahsup: "KIRA_DONEMI_ONCE", // ONAY-18 (2026-12-04) onaylı varsayılan (Q-2)
+  avansVadedeMahsup: true, // ONAY-25 S-7
 };
 
 export interface Borc {
@@ -54,7 +61,12 @@ export interface Odeme {
 }
 
 export interface MahsupSatiri {
+  /** Kaynak ödemenin tarihi. */
   odemeTarihi: Tarih;
+  /** Kaynak ödemenin `odemeler` dizisindeki sırası (YK-B: avans vadede mahsup edildiğinde mahsup ödemeden sonra doğar). */
+  odemeSira: number;
+  /** Mahsubun gerçekleştiği tarih (peşin ödeme/borç vadesinde ise vade günü; yoksa odemeTarihi). */
+  mahsupTarihi: Tarih;
   borcId: string;
   tur: "TAZMINAT" | "ANAPARA";
   tutarKurus: number;

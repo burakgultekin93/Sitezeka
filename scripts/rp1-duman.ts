@@ -82,7 +82,7 @@ async function main() {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await raporuXlsx(r)) as never);
     const metin = JSON.stringify(wb.worksheets.flatMap((w) => { const l: unknown[] = []; w.eachRow((row) => l.push(row.values)); return l; }));
-    assert.ok(metin.includes("Nakit (giren / çıkan)") && metin.includes("Doğan (tahakkuk / fatura)"), "xlsx sütun başlıkları");
+    assert.ok(metin.includes("Nakit (kasaya giren / çıkan)") && metin.includes("Doğan (tahakkuk / fatura)"), "xlsx sütun başlıkları");
     const tl = (k: number) => (k / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 });
     console.log(`   gelir ${tl(r.ozet.toplamGelir!)} tahsil ${tl(r.ozet.tahsilEdilen!)} kalan ${tl(r.ozet.gelirKalan!)} | gider ${tl(r.ozet.toplamGider!)} ödenen ${tl(r.ozet.odenen!)} ödenmemiş ${tl(r.ozet.giderOdenmemis!)} | fazla tahakkuk ${tl(r.ozet.tahakkukFazla!)} nakit ${tl(r.ozet.nakitFazla!)}`);
   }

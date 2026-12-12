@@ -426,6 +426,37 @@ export async function odenecekler(f: OdenecekFiltre = {}, bugun: string = BUGUN)
   };
 }
 
+/**
+ * Fatura dağıtım payı tahakkuklarını (sorumlu kuralıyla cari seçilerek) tek BORCLANDIRMA fişine bağlar, mahsup ve defteri motorla eşitler.
+ * Hem fatura onayında (vadesi gelmiş paylar) hem de vade günü (`vadesiGelenleriFisle`) kullanılır. Çağıran transaction'ı açar.
+ */
+export async function giderDagitimiFisleTx(
+  tx: Istemci, siteId: string,
+  p: { giderId: string; kalemKod: string; donem: string; tedAd: string; tah: { id: string; daireId: string; tutarKurus: number }[]; tarih: string; bugun: string; ayarSatiri: Parameters<typeof mahsupYenile>[3]; kilit: string | null },
+): Promise<{ fisNo: number; fisId: string; ek: number }> {
+  const ayarS = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
+  let kural: Record<string, string> = {};
+  try { kural = JSON.parse(ayarS.sorumluKurallari) as Record<string, string>; } catch { /* varsayılan MALIK */ }
+  const sorumlu = kural[p.kalemKod] ?? "MALIK";
+  const cariler = await tx.cariHesap.findMany({ where: { siteId, daireId: { in: p.tah.map((t) => t.daireId) }, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } } });
+  const cariOf = (daireId: string) => {
+    const m = cariler.find((c) => c.daireId === daireId && c.tur === "UYE_MALIK" && !c.kapanis) ?? cariler.find((c) => c.daireId === daireId && c.tur === "UYE_MALIK");
+    const k = cariler.find((c) => c.daireId === daireId && c.tur === "UYE_KIRACI" && !c.kapanis);
+    const secilen = sorumlu === "KIRACI" ? k ?? m : sorumlu === "KIRACI_YOKSA_MALIK" ? k ?? m : m;
+    if (!secilen) throw new FinansHatasi("Dairenin carisi yok; fatura dağıtımı muhasebeye bağlanamadı.");
+    return secilen.id;
+  };
+  const paylar = p.tah.map((t) => ({ cariId: cariOf(t.daireId), tutarKurus: t.tutarKurus }));
+  const bf = borclandirmaFisi({
+    tarih: p.tarih, kalem: p.kalemKod, paylar, aciklama: `${p.tedAd} ${p.donem} faturası dağıtımı`, kaynakTur: "Gider", kaynakId: p.giderId, siteId,
+  });
+  const y = await fisYaz(tx, siteId, bf, p.kilit);
+  for (let i = 0; i < p.tah.length; i++) await tx.tahakkuk.update({ where: { id: p.tah[i]!.id }, data: { cariId: paylar[i]!.cariId, fisId: y.id } });
+  await mahsupYenile(tx, siteId, p.tah.map((t) => t.daireId), p.ayarSatiri, p.bugun); // mevcut ödemelerin yeni tahakkuklara mahsup dağılımı
+  const ek = await defterEsitle(tx, siteId, p.tah.map((t) => t.daireId), p.bugun, p.giderId, p.ayarSatiri, p.kilit, "Gider");
+  return { fisNo: y.no, fisId: y.id, ek };
+}
+
 // ---------------------------------------------------------------- ADAPTÖR: fatura onayı (dağıtımlı) -> muhasebe
 export interface FaturaFisSonuc {
   giderId: string; tedarikciId: string; giderFisNo: number; dagitimFisNo?: number; tahakkukSayisi: number; ekFisSayisi: number; atlandi: boolean;
@@ -472,33 +503,17 @@ export async function faturaDagitimiFisle(giderId: string, bugun: string = BUGUN
     const gf = await fisYaz(tx, siteId, fis, kilit);
     await tx.gider.update({ where: { id: gider.id }, data: { tedarikciId: ted.id, giderGrubuId: grup.id, fisId: gf.id } });
 
-    // Dağıtım: tahakkuk -> cari (sorumlu kuralı), BORCLANDIRMA fişi
-    const tah = await tx.tahakkuk.findMany({ where: { siteId, giderId: gider.id, durum: "AKTIF", fisId: null } });
+    // Dağıtım: tahakkuk -> cari (sorumlu kuralı), BORCLANDIRMA fişi. YK-B: yalnız vadesi gelmiş paylar şimdi fişlenir;
+    // vadesi gelmemiş (fatura son ödeme tarihi ileride) paylar tahakkuk olarak kalır, fiş vade gününde `vadesiGelenleriFisle` ile kesilir.
+    const tahTum = await tx.tahakkuk.findMany({ where: { siteId, giderId: gider.id, durum: "AKTIF", fisId: null } });
+    const tah = tahTum.filter((t) => iso(t.vade) <= bugun);
     let dagitimFisNo: number | undefined;
     let ek = 0;
     if (tah.length) {
-      let kural: Record<string, string> = {};
-      try { kural = JSON.parse(ayarSatiri.sorumluKurallari) as Record<string, string>; } catch { /* varsayılan MALIK */ }
-      const sorumlu = kural[gider.kalem.kod] ?? "MALIK";
-      const cariler = await tx.cariHesap.findMany({ where: { siteId, daireId: { in: tah.map((t) => t.daireId) }, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } } });
-      const cariOf = (daireId: string) => {
-        const m = cariler.find((c) => c.daireId === daireId && c.tur === "UYE_MALIK" && !c.kapanis) ?? cariler.find((c) => c.daireId === daireId && c.tur === "UYE_MALIK");
-        const k = cariler.find((c) => c.daireId === daireId && c.tur === "UYE_KIRACI" && !c.kapanis);
-        const secilen = sorumlu === "KIRACI" ? k ?? m : sorumlu === "KIRACI_YOKSA_MALIK" ? k ?? m : m;
-        if (!secilen) throw new FinansHatasi("Dairenin carisi yok; fatura dağıtımı muhasebeye bağlanamadı.");
-        return secilen.id;
-      };
-      const paylar = tah.map((t) => ({ cariId: cariOf(t.daireId), tutarKurus: t.tutarKurus }));
-      const bf = borclandirmaFisi({
-        tarih: bugun, kalem: gider.kalem.kod, paylar, aciklama: `${ted.ad} ${gider.donem} faturası dağıtımı`, kaynakTur: "Gider", kaynakId: gider.id, siteId,
-      });
-      const y = await fisYaz(tx, siteId, bf, kilit);
-      dagitimFisNo = y.no;
-      for (let i = 0; i < tah.length; i++) await tx.tahakkuk.update({ where: { id: tah[i]!.id }, data: { cariId: paylar[i]!.cariId, fisId: y.id } });
-      await mahsupYenile(tx, siteId, tah.map((t) => t.daireId), ayarSatiri); // mevcut ödemelerin yeni tahakkuklara mahsup dağılımı
-      ek = await defterEsitle(tx, siteId, tah.map((t) => t.daireId), bugun, gider.id, ayarSatiri, kilit, "Gider");
+      const r = await giderDagitimiFisleTx(tx, siteId, { giderId: gider.id, kalemKod: gider.kalem.kod, donem: gider.donem, tedAd: ted.ad, tah, tarih: bugun, bugun, ayarSatiri, kilit });
+      dagitimFisNo = r.fisNo; ek = r.ek;
     }
-    await tx.denetimIzi.create({ data: { siteId, tablo: "Gider", kayitId: gider.id, islem: "DUZELT", kullanici: KULLANICI, sonraki: JSON.stringify({ tedarikciId: ted.id, giderFisNo: gf.no, dagitimFisNo: dagitimFisNo ?? null, tahakkukSayisi: tah.length }), neden: "Fatura onayı muhasebeye bağlandı" } });
-    return { giderId, tedarikciId: ted.id, giderFisNo: gf.no, dagitimFisNo, tahakkukSayisi: tah.length, ekFisSayisi: ek, atlandi: false };
+    await tx.denetimIzi.create({ data: { siteId, tablo: "Gider", kayitId: gider.id, islem: "DUZELT", kullanici: KULLANICI, sonraki: JSON.stringify({ tedarikciId: ted.id, giderFisNo: gf.no, dagitimFisNo: dagitimFisNo ?? null, tahakkukSayisi: tahTum.length, fisiBekleyen: tahTum.length - tah.length }), neden: "Fatura onayı muhasebeye bağlandı" } });
+    return { giderId, tedarikciId: ted.id, giderFisNo: gf.no, dagitimFisNo, tahakkukSayisi: tahTum.length, ekFisSayisi: ek, atlandi: false };
   }, yeniTx);
 }

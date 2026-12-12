@@ -411,46 +411,64 @@ async function uygula(tx: Istemci, c: UygulamaCtx, talep: { kayitTuru: KayitTuru
     uyarilar.push(...yeni.uyarilar);
   } else {
     const t = await tx.tahakkuk.findFirstOrThrow({ where: { id: k.id, siteId }, include: { kalem: true } });
-    // Yeni borç fişi orijinal fişin tarihinde (kilitliyse açık dönemin ilk günü); ters fiş bugün (kilitliyse kilit tarihi).
-    const ft = fisTarihleri(kilit, bugun, k.fisTarihi ?? null, k.fisTarihi ?? bugun);
-    uyarilar.push(...ft.uyarilar);
-    const fisRow = await tx.yevmiyeFis.findFirstOrThrow({ where: { id: t.fisId!, siteId }, include: { satirlar: true } });
-    if (fisRow.durum !== "AKTIF") throw new DuzeltmeHatasi(`Borçlandırma fişi ters edilmiş (durum: ${fisRow.durum}); satır düzeltilemez.`);
-    const orijinal = fisDonustur(fisRow);
-    const borcSatiri = orijinal.satirlar.filter((s) => s.hesapKod === "120");
-    // Kısmi ters: yalnız bu satırın payı geri çevrilir (aynı fişteki diğer dairelerin payı AKTIF kalır). Fiş tek satırlıysa tam ters.
-    let tersF: Fis;
-    if (borcSatiri.length === 1) {
-      tersF = tersFis(orijinal, gerekceMetni, ft.ters, { kilitTarihi: kilit }).ters;
-      await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
+    if (!t.fisId) {
+      // YK-B: vadesi gelmemiş tahakkukun muhasebe fişi henüz kesilmemiştir: ters fiş gerekmez; kayıt İPTAL edilir, yeni tahakkuk açılır
+      // (vadesi gelmişse aşağıda vadeFisleTx fişi vade tarihli keser). Silme yok; denetim izi yazılır.
+      await tx.tahakkuk.update({ where: { id: t.id }, data: { durum: "IPTAL" } });
+      const yeniT = await tx.tahakkuk.create({
+        data: {
+          siteId, daireId: t.daireId, kalemId: t.kalemId, donem: t.donem, tutarKurus: Number(yeniDeg.tutarKurus), vade: gun(String(yeniDeg.vade)), cariId: t.cariId,
+          islemId: t.islemId, giderId: t.giderId, aciklama: t.aciklama, duzeltilenId: t.id,
+        },
+      });
+      await tx.denetimIzi.create({ data: { siteId, tablo: "Tahakkuk", kayitId: t.id, islem: "IPTAL", kullanici: c.kararVerenAd, onceki: JSON.stringify({ durum: "AKTIF", ...k.degerler }), sonraki: JSON.stringify({ durum: "IPTAL", fisYok: true, yeniTahakkukId: yeniT.id }), neden: gerekceMetni } });
+      await (await import("./vade-fis")).vadeFisleTx(tx, siteId, bugun, c.kararVerenAd);
+      await mahsupYenile(tx, siteId, [t.daireId], ayarSatiri, bugun);
+      await defterEsitle(tx, siteId, [t.daireId], bugun, t.id, ayarSatiri, kilit, "Tahakkuk");
+      Object.assign(sonuc, { eskiTahakkukId: t.id, yeniTahakkukId: yeniT.id });
     } else {
-      const pay = borcSatiri.find((s) => s.cariId === t.cariId && s.borcKurus === t.tutarKurus);
-      const gelir = orijinal.satirlar.find((s) => s.hesapKod !== "120" && s.alacakKurus >= t.tutarKurus);
-      if (!pay || !gelir) throw new DuzeltmeHatasi("Borçlandırma fişinde bu satırın payı bulunamadı; düzeltilemez.");
-      tersF = {
-        siteId, tarih: ft.ters, tur: "TERS", durum: "TERS", tersiOlanFisId: orijinal.id, kaynakTur: "Tahakkuk", kaynakId: t.id,
-        aciklama: `Fiş #${orijinal.no} kısmi ters kaydı (borç satırı düzeltme) — ${gerekceMetni}`,
-        satirlar: [{ ...pay, borcKurus: 0, alacakKurus: pay.borcKurus }, { ...gelir, borcKurus: t.tutarKurus, alacakKurus: 0 }],
-      };
+      // Yeni borç fişi orijinal fişin tarihinde (kilitliyse açık dönemin ilk günü); ters fiş bugün (kilitliyse kilit tarihi).
+      const ft = fisTarihleri(kilit, bugun, k.fisTarihi ?? null, k.fisTarihi ?? bugun);
+      uyarilar.push(...ft.uyarilar);
+      const fisRow = await tx.yevmiyeFis.findFirstOrThrow({ where: { id: t.fisId!, siteId }, include: { satirlar: true } });
+      if (fisRow.durum !== "AKTIF") throw new DuzeltmeHatasi(`Borçlandırma fişi ters edilmiş (durum: ${fisRow.durum}); satır düzeltilemez.`);
+      const orijinal = fisDonustur(fisRow);
+      const borcSatiri = orijinal.satirlar.filter((s) => s.hesapKod === "120");
+      // Kısmi ters: yalnız bu satırın payı geri çevrilir (aynı fişteki diğer dairelerin payı AKTIF kalır). Fiş tek satırlıysa tam ters.
+      let tersF: Fis;
+      if (borcSatiri.length === 1) {
+        tersF = tersFis(orijinal, gerekceMetni, ft.ters, { kilitTarihi: kilit }).ters;
+        await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
+      } else {
+        const pay = borcSatiri.find((s) => s.cariId === t.cariId && s.borcKurus === t.tutarKurus);
+        const gelir = orijinal.satirlar.find((s) => s.hesapKod !== "120" && s.alacakKurus >= t.tutarKurus);
+        if (!pay || !gelir) throw new DuzeltmeHatasi("Borçlandırma fişinde bu satırın payı bulunamadı; düzeltilemez.");
+        tersF = {
+          siteId, tarih: ft.ters, tur: "TERS", durum: "TERS", tersiOlanFisId: orijinal.id, kaynakTur: "Tahakkuk", kaynakId: t.id,
+          aciklama: `Fiş #${orijinal.no} kısmi ters kaydı (borç satırı düzeltme) — ${gerekceMetni}`,
+          satirlar: [{ ...pay, borcKurus: 0, alacakKurus: pay.borcKurus }, { ...gelir, borcKurus: t.tutarKurus, alacakKurus: 0 }],
+        };
+      }
+      tersF.kaynakTur = "Tahakkuk"; tersF.kaynakId = t.id; tersF.siteId = siteId;
+      const tf = await fisYaz(tx, siteId, tersF, kilit);
+      await tx.tahakkuk.update({ where: { id: t.id }, data: { durum: "IPTAL" } });
+      const yeniFis = borclandirmaFisi({
+        siteId, tarih: ft.yeni, kalem: t.kalem.kod, aciklama: `${t.aciklama ?? t.kalem.kod} (${t.donem}) — ${aciklama}`, kaynakTur: "Tahakkuk", kaynakId: t.id,
+        paylar: [{ cariId: t.cariId!, tutarKurus: Number(yeniDeg.tutarKurus) }],
+      });
+      // YK-B: yeni vade ileri tarihliyse fiş şimdi kesilmez (vade gününde kesilir).
+      const yf = String(yeniDeg.vade) > bugun ? null : await fisYaz(tx, siteId, yeniFis, kilit);
+      const yeniT = await tx.tahakkuk.create({
+        data: {
+          siteId, daireId: t.daireId, kalemId: t.kalemId, donem: t.donem, tutarKurus: Number(yeniDeg.tutarKurus), vade: gun(String(yeniDeg.vade)), cariId: t.cariId,
+          islemId: t.islemId, giderId: t.giderId, fisId: yf?.id ?? null, aciklama: t.aciklama, duzeltilenId: t.id,
+        },
+      });
+      await tx.denetimIzi.create({ data: { siteId, tablo: "Tahakkuk", kayitId: t.id, islem: "IPTAL", kullanici: c.kararVerenAd, onceki: JSON.stringify({ durum: "AKTIF", ...k.degerler }), sonraki: JSON.stringify({ durum: "IPTAL", tersFisNo: tf.no, yeniTahakkukId: yeniT.id }), neden: gerekceMetni } });
+      await mahsupYenile(tx, siteId, [t.daireId], ayarSatiri);
+      await defterEsitle(tx, siteId, [t.daireId], bugun, t.id, ayarSatiri, kilit, "Tahakkuk");
+      Object.assign(sonuc, { eskiTahakkukId: t.id, yeniTahakkukId: yeniT.id, tersFisId: tf.id, yeniFisId: yf?.id });
     }
-    tersF.kaynakTur = "Tahakkuk"; tersF.kaynakId = t.id; tersF.siteId = siteId;
-    const tf = await fisYaz(tx, siteId, tersF, kilit);
-    await tx.tahakkuk.update({ where: { id: t.id }, data: { durum: "IPTAL" } });
-    const yeniFis = borclandirmaFisi({
-      siteId, tarih: ft.yeni, kalem: t.kalem.kod, aciklama: `${t.aciklama ?? t.kalem.kod} (${t.donem}) — ${aciklama}`, kaynakTur: "Tahakkuk", kaynakId: t.id,
-      paylar: [{ cariId: t.cariId!, tutarKurus: Number(yeniDeg.tutarKurus) }],
-    });
-    const yf = await fisYaz(tx, siteId, yeniFis, kilit);
-    const yeniT = await tx.tahakkuk.create({
-      data: {
-        siteId, daireId: t.daireId, kalemId: t.kalemId, donem: t.donem, tutarKurus: Number(yeniDeg.tutarKurus), vade: gun(String(yeniDeg.vade)), cariId: t.cariId,
-        islemId: t.islemId, fisId: yf.id, aciklama: t.aciklama, duzeltilenId: t.id,
-      },
-    });
-    await tx.denetimIzi.create({ data: { siteId, tablo: "Tahakkuk", kayitId: t.id, islem: "IPTAL", kullanici: c.kararVerenAd, onceki: JSON.stringify({ durum: "AKTIF", ...k.degerler }), sonraki: JSON.stringify({ durum: "IPTAL", tersFisNo: tf.no, yeniTahakkukId: yeniT.id }), neden: gerekceMetni } });
-    await mahsupYenile(tx, siteId, [t.daireId], ayarSatiri);
-    await defterEsitle(tx, siteId, [t.daireId], bugun, t.id, ayarSatiri, kilit, "Tahakkuk");
-    Object.assign(sonuc, { eskiTahakkukId: t.id, yeniTahakkukId: yeniT.id, tersFisId: tf.id, yeniFisId: yf.id });
   }
 
   await tx.denetimIzi.create({

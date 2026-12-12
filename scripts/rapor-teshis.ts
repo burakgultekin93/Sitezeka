@@ -61,6 +61,7 @@ async function main() {
     }
     if (!process.env.OTURUM_GIZLI || process.env.OTURUM_GIZLI.length < 16) process.env.OTURUM_GIZLI = "teshis-gecici-anahtar-0123456789abcdef"; // yalnız bu süreçte imza için
     const demo = process.env.DEMO_MODE !== "false";
+    const BUGUN_T = (await import("../apps/web/src/lib/veri/daireler")).BUGUN;
 
     const { db } = await import("../apps/web/src/lib/db");
     const IM = await import("../apps/web/src/lib/oturum-imza");
@@ -119,7 +120,10 @@ async function main() {
       // ---------------------------------------------------------------- B. fişsiz kayıtlar
       yaz("B. FİŞSİZ KAYIT (motor görür, muhasebe raporu görmez) — beklenen hepsi 0");
       const fissiz = async (ad: string, adet: Promise<number>, tutar: Promise<number>) => { const a = await adet, t = await tutar; if (a) farkSayisi++; yaz(`  [${a ? "FARK" : "OK  "}] ${ad}: ${a} adet, ${tl(t)}`); };
-      await fissiz("tahakkuk (aktif, fisId yok)", db.tahakkuk.count({ where: { ...W, durum: "AKTIF", fisId: null } }), top(db.tahakkuk.aggregate({ where: { ...W, durum: "AKTIF", fisId: null }, _sum: { tutarKurus: true } })));
+      // YK-B: vadesi gelmemiş tahakkukun fişi vade gününde kesilir (fişsiz olması NORMAL, "yaklaşan"); yalnız vadesi gelmiş fişsiz tahakkuk FARK'tır.
+      const vadeGelmisW = { ...W, durum: "AKTIF" as const, fisId: null, vade: { lte: new Date(`${BUGUN_T}T00:00:00.000Z`) } };
+      await fissiz("tahakkuk (aktif, vadesi gelmiş, fisId yok)", db.tahakkuk.count({ where: vadeGelmisW }), top(db.tahakkuk.aggregate({ where: vadeGelmisW, _sum: { tutarKurus: true } })));
+      bilgi("tahakkuk (aktif, vadesi gelmemiş, fiş vade gününde kesilecek)", await db.tahakkuk.count({ where: { ...W, durum: "AKTIF", fisId: null, vade: { gt: new Date(`${BUGUN_T}T00:00:00.000Z`) } } }));
       await fissiz("tahsilat/Odeme (aktif, fisId yok)", db.odeme.count({ where: { ...W, durum: "AKTIF", fisId: null } }), top(db.odeme.aggregate({ where: { ...W, durum: "AKTIF", fisId: null }, _sum: { tutarKurus: true } })));
       await fissiz("gider (iptal değil, fisId yok)", db.gider.count({ where: { ...W, durum: { not: "IPTAL" }, fisId: null } }), top(db.gider.aggregate({ where: { ...W, durum: { not: "IPTAL" }, fisId: null }, _sum: { tutarKurus: true } })));
       await fissiz("gider ödemesi (aktif, fisId yok)", db.giderOdeme.count({ where: { ...W, durum: "AKTIF", fisId: null } }), top(db.giderOdeme.aggregate({ where: { ...W, durum: "AKTIF", fisId: null }, _sum: { tutarKurus: true } })));
@@ -156,6 +160,13 @@ async function main() {
       if (erkenGelir.length) farkSayisi++;
       yaz(`  [${erkenGelir.length ? "FARK" : "OK  "}] vadesi gelmemiş ama fişi kesilmiş tahakkuk (gelir/120 bugünkü döneme girmiş; YK-B): ${erkenGelir.length} adet, ${tl(erkenGelir.reduce((s, t) => s + t.tutarKurus, 0))}`);
 
+      // B4 (YK-B): ödeme vadesi gelmemiş borca mahsup edilmemeli; fazlası avans (340) olarak durur (açık beyan S-5 hariç, ayrıca ödeme-borç eşleşmesi gerekir).
+      {
+        const mh = await db.mahsup.findMany({ where: { siteId, durum: "AKTIF", tur: "ANAPARA", tahakkuk: { vade: { gt: new Date(`${BUGUN}T00:00:00.000Z`) } } }, select: { tutarKurus: true } });
+        if (mh.length) farkSayisi++;
+        yaz(`  [${mh.length ? "FARK" : "OK  "}] vadesi gelmemiş borca mahsup edilmiş ödeme (YK-B: avans olmalı): ${mh.length} satır, ${tl(mh.reduce((t, m) => t + m.tutarKurus, 0))}`);
+      }
+
       // ---------------------------------------------------------------- E. motor ↔ defter
       yaz("E. MOTOR (bakiyeHesapla) ↔ DEFTER (120/340)");
       const daireler = await daireleriGetir();
@@ -190,8 +201,9 @@ async function main() {
         esit("işletme defteri dönem geliri = gelir-gider nakit gelir", id!.ozet.donemGelir, gg!.ozet.nakitGelir);
         esit("işletme defteri dönem gideri = gelir-gider nakit gider", id!.ozet.donemGider, gg!.ozet.nakitGider);
         esit("gelir-gider toplam gider (7xx) = gider raporu toplam", gg!.ozet.toplamGider, gi!.ozet.toplam, "255 demirbaş gideri ya da dönem/belge tarihi ayrımı");
-        esit("gelir-gider tahsil edilen = nakit gelir", gg!.ozet.tahsilEdilen, gg!.ozet.nakitGelir);
-        bilgi("tahsilat raporu toplam | gelir-gider tahakkuk geliri | tahsil edilen", th!.ozet.toplam, gg!.ozet.toplamGelir, gg!.ozet.tahsilEdilen);
+        esit("gelir-gider nakit gelir = tahsil edilen (gelir) + gelir dışı + avans + harici gelir", gg!.ozet.nakitGelir, (gg!.ozet.tahsilEdilen ?? 0) + (gg!.ozet.gelirDisiTahsil ?? 0) + (gg!.ozet.avansAlinan ?? 0));
+        esit("gelir-gider kasaya giren üye tahsilatı = tahsilat raporu", gg!.ozet.uyeTahsilatToplam, th!.ozet.toplam);
+        bilgi("tahsilat raporu toplam | gelir-gider tahakkuk geliri | tahsil edilen (gelir) | gelir dışı | avans", th!.ozet.toplam, gg!.ozet.toplamGelir, gg!.ozet.tahsilEdilen, gg!.ozet.gelirDisiTahsil, gg!.ozet.avansAlinan);
         esit("bilanço aktif = pasif", bil!.ozet.aktifToplam, bil!.ozet.pasifToplam);
         if (d.bitis === BUGUN && d.baslangic === `${BUGUN.slice(0, 7)}-01`) esit("panel 'bu ay toplanan' = tahsilat raporu (bu ay)", panel.buAyToplananKurus, th!.ozet.toplam);
         if (ad.startsWith("TÜM")) tumR = { mz: mz!, bil: bil!, kd: kd!, id: id!, th: th!, gg: gg!, gi: gi!, bor: bor!, yas: yas! };
@@ -220,7 +232,7 @@ async function main() {
         const vadesiGelmisMotor = motorBorcTum - motorYaklasan;
         esit("panel toplam alacak (vadesi gelmiş) = borçlu listesi toplamı", panel.toplamAlacakKurus, borcluTop);
         esit("panel toplam alacak = motor Σ(borç − yaklaşan)", panel.toplamAlacakKurus, vadesiGelmisMotor);
-        esit("motor Σ borç (yaklaşan dahil) = cari listesi Σ üye 120", motorBorcTum, uyeCari.reduce((s, c) => s + c.bakiyeKurus, 0), "defter/cari ile motor ayrışması (devir bölümü E'ye bak)");
+        esit("motor Σ borç (vadesi gelmiş + fişli yaklaşan; YK-B) = cari listesi Σ üye 120", daireler.reduce((t, d) => t + d.defterBorcKurus, 0), uyeCari.reduce((s, c) => s + c.bakiyeKurus, 0), "defter/cari ile motor ayrışması (devir bölümü E'ye bak)");
         esit("cari listesi Σ üye 120 = mizan 120 net", uyeCari.reduce((s, c) => s + c.bakiyeKurus, 0), net("120"), "kiracı/eski malik carisi ya da tedarikçi dışı 120 hareketi");
         esit("motor Σ avans = cari listesi Σ üye 340", motorAvans, uyeCari.reduce((s, c) => s + c.avansKurus, 0));
         bilgi("yaşlandırma: toplam | vadesi gelmiş anapara | yaklaşan", yas.ozet.toplam, yas.ozet.vadesiGelmisAnapara, yas.ozet.yaklasan);

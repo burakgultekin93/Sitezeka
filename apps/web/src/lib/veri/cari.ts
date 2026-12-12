@@ -75,7 +75,7 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
   const b = new Map<string, { b: number; a: number }>();
   for (const g of gruplar) b.set(`${g.cariId}|${g.hesapKod}`, { b: g._sum.borcKurus ?? 0, a: g._sum.alacakKurus ?? 0 });
   const daireListesi = await daireleriGetir();
-  const motor = new Map(daireListesi.map((d) => [d.id, d.bakiye.borcBakiyesiKurus]));
+  const motor = new Map(daireListesi.map((d) => [d.id, d.defterBorcKurus])); // YK-B: defter 120 beklenen (vadesi gelmiş + fişli yaklaşan)
   const vadeBolum = new Map(daireListesi.map((d) => [d.id, { vg: d.bakiye.vadesiGelmisKurus, yk: d.bakiye.yaklasanKurus }]));
 
   let liste: CariSatiri[] = cariler.map((c) => {

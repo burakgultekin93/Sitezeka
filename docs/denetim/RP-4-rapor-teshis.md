@@ -65,3 +65,33 @@ Komutlar:
 - B7 (banka eşleştirmede AI istemcisi) rapor kapsamı dışı; pilotta anahtar var mı kontrol edilmeli.
 - Betikler `scripts/` altında izlenmeyen (untracked) dosya olarak duruyor; `rapor-teshis.ts` commit'e uygun, `rp4-senaryo.ts` isteğe bağlı (RP4-6'da kalıcı teste dönüşür).
 - Devir düzeltmesi (RP4-1) pilot veriyi etkiler (idempotent doldurma); uygulamadan önce teşhis betiği çıktısı ve yedek (`pnpm pilot:yedek`) şart.
+
+---
+
+# RP-5 sonuç (YK-B + gelir-gider "tahsil edilen" + veri onarımı) — backend
+
+**Şema değişikliği YOK (migration yok).** Kural kaynağı: ONAY-24 (1-A, 2-A) ve ONAY-25 S-1…S-7; HS-51…58.
+
+## Ne değişti
+1. **Gelir-gider (B4 / "tahsil edilen 0")**: Kök neden = pilotta tahsilat vadesi gelmemiş borca mahsup edilip (a) fiş "devir/işletme avansı" sınıfına, (b) tahsil edilen 0'a düşüyordu. Artık nakit sütunu "Nakit (kasaya giren / çıkan)"; özette ayrı satırlar: `uyeTahsilatToplam` (kasaya giren üye tahsilatı = Tahsilat Raporu), `uyeTahsilatGelir`, `uyeTahsilatGelirDisi`, `avansAlinan` (340, "Alınan avans (peşin ödeme, vadesi gelince borca mahsup edilir)"), `avansMahsup` (avansın vade günü borca mahsubu, nakit değil). Eski anahtarlar (`tahsilEdilen`, `nakitGelir`…) korundu. Dosya: `packages/muhasebe/src/rapor/{gelir-gider-detay,finans}.ts`, `apps/web/src/components/rapor/gelir-gider-sonuc.tsx` (yalnız bir paragraf + etiket).
+2. **Motor (`packages/hesap/src/bakiye.ts`, `mahsup.ts`, `hukuk.ts`)**: ödeme yalnız `vade <= ödeme tarihi` borca (ya da açık `borcId` beyanına, S-5) uygulanır; fazlası avans havuzuna girer ve her vade gününde (S-2: vade günü Borç) `ESKI_BORC_ONCE` / `siraKur` sırasıyla o gün vadesi gelen borçlara mahsup edilir (S-7; ayar `avansVadedeMahsup`, varsayılan açık, kapalıysa avans alacak kalır). İhtar eşiği yalnız vadesi gelmiş anaparadan (HS-55). Mahsup satırı `odemeSira` + `mahsupTarihi` taşır.
+3. **Muhasebe**: tahakkukun fişi **vade tarihinde** kesilir. Vadesi gelmemiş tahakkuk `fisId = null` doğar (gelir ve 120'ye girmez). Kimlik: defter 120 = vadesi gelmiş borç + (fişi kesilmiş) yaklaşan; defter 340 = motor alacak. `DaireOzet.defterBorcKurus`, borçlu listesi `yaklasanFissiz`, kontrol K-C/K-J1 buna göre.
+4. **Mekanizma (`apps/web/src/lib/veri/vade-fis.ts`)**: `vadeFisleTx` / `vadesiGelenleriFisle(siteId, bugun)` idempotent. Çağrı noktaları: `daireleriGetir`, `baglamHesapla` (raporlar), `tahsilatTx` (istek anı; site başına tek uçuş, hata yalnız loglanır) + günlük cron: `./scripts/pilot.sh vade-fisle` (`scripts/pilot-vade-fisle.ts`; örnek cron satırı pilot.sh başlığında). Fatura dağıtımı (`faturaDagitimiFisle`) ve düzeltme (`duzeltme.ts`) aynı kurala uyar. İhlal/cezai şart tahakkuku tasarım gereği anında fişlenir (kesinleşme akışı ayrı).
+5. **Onarım (`scripts/yk-onarim.ts`)**: ilk satırda yorum; aşağıda "Onarım kullanımı".
+
+## Onarım kullanımı (Müdür, sunucuda)
+1. `./scripts/pilot.sh yedek` (ZORUNLU, onarımdan önce).
+2. `./scripts/pilot.sh yk-onarim` → KURU ÇALIŞTIRMA, yalnız sayı. Pilotta beklenen: erken fişli tahakkuk 31 adet / 2.092.200 ₺, mahsup dağılımı değişecek ödeme 1. `elle incelenecek` > 0 ise o tahakkuklara dokunulmaz (aynı fişte vadesi gelmiş/iptal satır var); bana bildirin.
+3. `./scripts/pilot.sh yk-onarim --uygula`. Kayıt silinmez: erken fiş TERS fişle iptal (asıl fiş `TERS_EDILDI`), tahakkuk fişsiz kalır (vade gününde kesilir), vadesi gelmemiş borca yapılan mahsup satırları `IPTAL` + yeni doğru satırlar, tahsilat fişi ters + yeni (120 kırılımı + 340 avans), defter eşitleme; hepsi `DenetimIzi`'nde (kullanıcı "sistem (yk-onarim)"). Tek transaction; hata olursa hiçbir şey yazılmaz.
+4. İkinci çalıştırma sıfır iş yapar (test edildi). Konteyner içi doğrudan: `node_modules/.bin/tsx --tsconfig apps/web/tsconfig.json scripts/yk-onarim.ts [--uygula] [--site <ad|id>] [--bugun YYYY-MM-DD]`.
+5. Sonra `./scripts/pilot.sh vade-fisle` (isteğe bağlı) ve ekranlarda doğrulama: Borç 0, Yaklaşan 2.092.200 ₺, avans 10.000 ₺, gelir-gider "tahsil edilen" 0 + "Alınan avans" 10.000 ₺.
+
+## Test
+- `packages/hesap/tests/yk-b.test.ts` (HS-51…58 + sıfır, ay sonu/şubat, S-7 kapalı, kısmi avans, kuruş, karışık) · `rp3-vade-bolumu.test.ts` yeni kurala uyarlandı · `packages/muhasebe/tests/rp1-gelir-gider.test.ts` (3 yeni).
+- `scripts/rp5-duman.ts` (test zincirinde, her faz ayrı süreç + DEMO_BUGUN): ileri vadeli aidat (fiş yok, gelir 0, 120 = 0) → erken ödeme (avans 340, tahsil edilen 0 / alınan avans / üye tahsilatı) → vade günü (S-2, S-7 otomatik mahsup, idempotent fişleme) → ikinci vade (avans tükenir) → onarım: eski hatalı durum taklidi → kuru (hiçbir şey yazmaz, iki kez) → uygula → tekrar (sıfır) → vade günü; her adımda panel/borçlu/yaşlandırma/cari/mizan/bilanço/rozet değişmezleri; sonda `rapor-teshis.ts` senaryo DB'sinde 0 `[FARK]` (B3 ve B4 dahil).
+- `rapor-teshis.ts` güncellendi: B3 yalnız "vadesi gelmiş ama fişsiz" tahakkuku FARK sayar; B4 = vadesi gelmemiş borca mahsup; tahsil edilen satırları yeni anahtarlarla; cari ↔ motor karşılaştırması `defterBorcKurus` ile. `prisma/kontrol.ts` K-A…K-J yeşil (demo DB). Eski demo/duman testlerinden "vadesi gelmemiş borç anında fişli / ödeme yaklaşana mahsup" varsayan satırlar yeni kurala uyarlandı (p05, p6b, pilot, ky, rp3).
+
+## Notlar
+- Davranış değişikliği: vadesi gelmemiş borca yapılan ödeme artık avans (340) olarak görünür; "Borç" azalmaz, vade günü kendiliğinden mahsup edilir (S-7, ayarla kapatılabilir). Sessiz para işlemi değildir: avans alacak bakiyesi olarak görünür.
+- Pilot avans tahakkuku büyük olasılıkla ISLETME_AVANSI (341) kalemi; aynı mantık (fişi vade gününde).
+- Bu görevde YAPILMADI: RP4-1 (devir motorda yok), seed C blok çatı ek bütçesi 3×30.000 (ONAY-24 3-A), hesap-motor dışı frontend metin düzenlemeleri.

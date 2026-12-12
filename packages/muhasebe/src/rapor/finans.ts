@@ -203,7 +203,7 @@ const GG_SUTUN: RaporSutun[] = [
   { anahtar: "grup", ad: "Grup", tur: "METIN" },
   { anahtar: "kod", ad: "Hesap", tur: "METIN" },
   { anahtar: "ad", ad: "Hesap adı", tur: "METIN" },
-  { anahtar: "nakit", ad: "Nakit (giren / çıkan)", tur: "TUTAR" },
+  { anahtar: "nakit", ad: "Nakit (kasaya giren / çıkan)", tur: "TUTAR" },
   { anahtar: "donem", ad: "Doğan (tahakkuk / fatura)", tur: "TUTAR" },
   { anahtar: "kalan", ad: "Doğan − nakit", tur: "TUTAR" },
   { anahtar: "onceki", ad: "Önceki dönem (doğan)", tur: "TUTAR" },
@@ -344,6 +344,8 @@ export function gelirGiderTablosu(b: RaporBaglam, donem: RaporDonem): Rapor {
     oncekiGelir: toplam.GELIR[1], oncekiGider: toplam.GIDER[1], oncekiFazla: doganOnceki,
     tahsilEdilen: nakitGelir - det.avansAlinan - det.gelirDisiTahsil, gelirKalan: toplam.GELIR[0] - (nakitGelir - det.avansAlinan - det.gelirDisiTahsil),
     odenen: nakitGider, giderOdenmemis: toplam.GIDER[0] - nakitGider,
+    // RP-5: bu dönemde kasa/bankaya giren üye tahsilatı = gelir kalemlerine + gelir dışı (devir/işletme avansı) + avans (340). Mahsup edildiği tahakkukun vadesinden bağımsızdır (nakit esası).
+    uyeTahsilatToplam: det.uyeGelirTahsil + det.gelirDisiTahsil + det.avansAlinan, uyeTahsilatGelir: det.uyeGelirTahsil, uyeTahsilatGelirDisi: det.gelirDisiTahsil,
     avansAlinan: det.avansAlinan, gelirDisiTahsil: det.gelirDisiTahsil, giderDisiOdeme: det.giderDisiOdeme, avansMahsup: det.avansMahsup,
     isletmeDefteriGelir: dd.donemGelirToplamKurus, isletmeDefteriGider: dd.donemGiderToplamKurus,
   };

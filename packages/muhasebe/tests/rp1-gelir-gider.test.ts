@@ -166,3 +166,37 @@ describe("RP-2 gider ana grup / alt grup kırılımı", () => {
     expect(r.satirlar.some((s) => s.seviye)).toBe(false);
   });
 });
+
+describe("RP-5 gelir-gider: bu dönem kasaya giren üye tahsilatı (mahsup edildiği tahakkukun vadesinden bağımsız)", () => {
+  it("vadesi gelmemiş borca ödeme avans (340) olur: kasaya giren toplam = gelir + gelir dışı + avans; gelir tahsili 0, avans ayrı", () => {
+    const r = gelirGiderTablosu(baglam(numarala([
+      tahsilatFisi({ tarih: "2026-11-10", kasa: NAKIT, cariId: "c1", tutarKurus: 1_000_000, kirilim: [], avansKurus: 1_000_000 }),
+    ])), AY);
+    expect(r.ozet.uyeTahsilatToplam).toBe(1_000_000);
+    expect(r.ozet.avansAlinan).toBe(1_000_000);
+    expect(r.ozet.uyeTahsilatGelir).toBe(0);
+    expect(r.ozet.uyeTahsilatGelirDisi).toBe(0);
+    expect(r.ozet.tahsilEdilen).toBe(0);
+    expect(r.ozet.nakitGelir).toBe(1_000_000);
+  });
+  it("karışık: aidata 600,00 + devir 100,00 + avans 50,00 + harici gelir 20,00: üye tahsilatı 750,00, harici gelir üye tahsilatına girmez", () => {
+    const r = gelirGiderTablosu(baglam(numarala([
+      borclandirmaFisi({ tarih: "2026-11-01", kalem: "AIDAT", paylar: [{ cariId: "c1", tutarKurus: 60_000 }] }),
+      tahsilatFisi({ tarih: "2026-11-10", kasa: NAKIT, cariId: "c1", tutarKurus: 75_000, kirilim: [{ kalemKodu: "AIDAT", tutarKurus: 60_000 }, { kalemKodu: "DEVIR", tutarKurus: 10_000 }], avansKurus: 5_000 }),
+      hariciGelirFisi({ tarih: "2026-11-12", kasa: NAKIT, tutarKurus: 2_000, grup: "Otopark" }),
+    ])), AY);
+    expect(r.ozet.uyeTahsilatToplam).toBe(75_000);
+    expect(r.ozet.uyeTahsilatGelir).toBe(60_000);
+    expect(r.ozet.uyeTahsilatGelirDisi).toBe(10_000);
+    expect(r.ozet.avansAlinan).toBe(5_000);
+    expect(r.ozet.nakitGelir).toBe(75_000 + 2_000);
+  });
+  it("sıfır dönem: üye tahsilatı 0; iptal (ters fiş) tahsilatı geri alır", () => {
+    expect(gelirGiderTablosu(baglam([]), AY).ozet.uyeTahsilatToplam).toBe(0);
+    const l = numarala([tahsilatFisi({ tarih: "2026-11-02", kasa: NAKIT, cariId: "c1", tutarKurus: 40_000, kirilim: [], avansKurus: 40_000 })]);
+    const t = tersFis(l[0]!, "hatalı", "2026-11-03");
+    const r = gelirGiderTablosu(baglam([t.orijinal, { ...t.ters, id: "T1", no: 2 }]), AY);
+    expect(r.ozet.uyeTahsilatToplam).toBe(0);
+    expect(r.ozet.avansAlinan).toBe(0);
+  });
+});

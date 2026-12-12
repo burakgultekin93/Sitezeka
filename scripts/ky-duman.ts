@@ -127,7 +127,7 @@ async function main() {
   const kasa = await db.kasaHesap.findFirstOrThrow({ where: { siteId, hesapKod: "100" } });
   const gider0 = await db.gider.findFirstOrThrow({ where: { siteId, durum: "ONAYLI", tedarikciId: { not: null } } });
   const tahGirdi = { daireKod: "B-7", tutarKurus: 10000, tarih: "2026-11-20", kasaId: kasa.id, odeyenSifat: "MALIK" as const };
-  const borcGirdi = { tur: "EK_BUTCE" as const, donem: "2026-12", vade: "2026-12-31", yontem: "SABIT" as const, tutarKurus: 1000, hedef: "DAIRELER" as const, dairelerIds: ["B-7"], aciklama: "x", sorumlu: "MALIK" as const };
+  const borcGirdi = { tur: "EK_BUTCE" as const, donem: "2026-11", vade: "2026-11-28", yontem: "SABIT" as const, tutarKurus: 1000, hedef: "DAIRELER" as const, dairelerIds: ["B-7"], aciklama: "x", sorumlu: "MALIK" as const };
   // KULLANICI (Ayşe): paket -> tahsilat.gir var; gider.onayla/borclandir/iletisim.gonder/ayar.degistir/okuma.kisi/kullanici.yonet/duzeltme.karar YOK
   await girisYap(ayseTel);
   red(await G.giderOde({ giderId: gider0.id, tutarKurus: 100, kasaId: kasa.id, tarih: "2026-11-20" }), /izniniz yok \(gider\.onayla\)/, "KULLANICI giderOde");

@@ -59,6 +59,7 @@ export async function raporBaglamiKur(): Promise<RaporVeriKaynagi> {
 
 async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promise<RaporVeriKaynagi> {
   const siteId = site.id;
+  await (await import("./vade-fis")).vadeFisleKosullu(siteId, BUGUN); // YK-B: fişler okunmadan önce vadesi gelenler fişlenir
   const [fisSatirlari, kasalar, cariRows, daireRows, odemeler, giderler, daireler, giderGruplari] = await Promise.all([
     db.yevmiyeFis.findMany({ where: { siteId }, include: { satirlar: true }, orderBy: [{ tarih: "asc" }, { no: "asc" }] }),
     db.kasaHesap.findMany({ where: { siteId }, orderBy: { sira: "asc" } }),
@@ -77,7 +78,8 @@ async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promi
   const uzlastirmaFisleri: Fis[] = fisler.map((f) => ({ ...f, satirlar: f.satirlar.map((x) => (x.cariId && uyeDaire.has(x.cariId) ? { ...x, cariId: uyeDaire.get(x.cariId)! } : x)) }));
   const motorBakiyeleri: MotorBakiye[] = [...new Set(uyeDaire.values())].map((k) => {
     const d = daireler.find((x) => x.id === k);
-    return { cariId: k, borcBakiyesiKurus: d?.bakiye.borcBakiyesiKurus ?? 0, alacakBakiyesiKurus: d?.bakiye.alacakBakiyesiKurus ?? 0 };
+    return { cariId: k, borcBakiyesiKurus: d?.defterBorcKurus ?? 0, // YK-B: defter 120 = vadesi gelmiş + fişi kesilmiş yaklaşan
+       alacakBakiyesiKurus: d?.bakiye.alacakBakiyesiKurus ?? 0 };
   });
   const odenenGider = new Map(odemeler.map((o) => [o.giderId, o._sum.tutarKurus ?? 0]));
   const giderOdenen: Record<string, number> = {};
@@ -94,7 +96,7 @@ async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promi
   }
 
   const malik = new Map(cariler.filter((c) => c.tur === "UYE_MALIK" && c.daireKod).map((c) => [c.daireKod!, c.ad]));
-  // K3 (RP-3b): "Borç" = vadesi gelmiş (anapara + tazminat), "Yaklaşan" ayrı; Borç + Yaklaşan = defter 120.
+  // K3 (RP-3b): "Borç" = vadesi gelmiş (anapara + tazminat), "Yaklaşan" ayrı. YK-B: fişi kesilmemiş Yaklaşan defter 120'ye girmez.
   const borclu: BorcluGirdi[] = daireler.map((d) => {
     const kalemler: BorcluGirdi["kalemler"] = {};
     for (const x of d.bakiye.borclar) {
@@ -102,7 +104,7 @@ async function baglamHesapla(site: Awaited<ReturnType<typeof siteGetir>>): Promi
       const k = (kalemler[x.kalem] ??= { anaparaKurus: 0, tazminatKurus: 0 });
       k.anaparaKurus += x.anaparaKurus; k.tazminatKurus += x.tazminatKurus;
     }
-    return { daireKod: d.id, blok: d.blok, cariAd: malik.get(d.id) ?? d.sakin, rol: "MALIK", kalemler, yaklasanKurus: d.bakiye.yaklasanKurus, avansKurus: d.bakiye.alacakBakiyesiKurus };
+    return { daireKod: d.id, blok: d.blok, cariAd: malik.get(d.id) ?? d.sakin, rol: "MALIK", kalemler, yaklasanKurus: d.bakiye.yaklasanKurus, yaklasanFissizKurus: d.bakiye.borcBakiyesiKurus - d.defterBorcKurus, avansKurus: d.bakiye.alacakBakiyesiKurus };
   });
   const oran = tahsilatOrani(
     daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id, anaparaKurus: b.anaparaKurus, vade: b.vade }))),
