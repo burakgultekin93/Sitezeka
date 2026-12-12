@@ -89,7 +89,7 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
               {eski.map((k) => (
                 <TR key={`${k.kisiId}-${k.daireId}-${k.bitis}`} data-testid="eski-satir" data-secili={secili.has(k.kisiId)}>
                   <TD><input type="checkbox" className="size-5" checked={secili.has(k.kisiId)} onChange={() => degistir(k.kisiId)} aria-label={`${k.ad} kişisini seç`} data-testid="satir-sec" /></TD>
-                  <TD className="font-medium">{k.ad}<span className="block text-xs font-normal text-muted-foreground sm:hidden">{tarihBicim(k.baslangic)} – {tarihBicim(k.bitis)}</span></TD>
+                  <TD className="font-medium"><KisiAdiDugmesi ad={k.ad} onClick={() => baglanti.kisiAc(k.kisiId, false)} testid="eski-kisi-ad" /><span className="block text-xs font-normal text-muted-foreground sm:hidden">{tarihBicim(k.baslangic)} – {tarihBicim(k.bitis)}</span></TD>
                   <TD className="whitespace-nowrap"><button type="button" onClick={() => kartAc(k.daireKodu)} className="-my-2 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">{k.daireKodu}</button></TD>
                   <TD className="hidden whitespace-nowrap tabular-nums sm:table-cell">{tarihBicim(k.baslangic)} – {tarihBicim(k.bitis)}</TD>
                   <TD align="right">{k.kalanBakiyeKurus === undefined ? <span className="text-muted-foreground" title="Bu kişi için ayrı cari hesap yok">—</span> : <Tutar kurus={k.kalanBakiyeKurus} tur={k.kalanBakiyeKurus < 0 ? "alacak" : "borc"} />}</TD>

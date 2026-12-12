@@ -23,7 +23,7 @@ import {
 import { daireBulSite, daireKisiGecmisiOku, kisiKartiOku, kisiSiteyeAitGetir, type DaireKisiGecmisi, type KisiKarti } from "./kisi-karti";
 import { sakinSarmala, type SakinSonuc } from "./sakin-erisim";
 
-export type { DaireKisiGecmisi, DaireKisiGecmisiOlay, DaireKisiGecmisiSatir, KisiKarti, KisiKartiAktifDaire, KisiKartiCari, KisiKartiIslem, KisiKartiKisi, KisiKartiRol } from "./kisi-karti";
+export type { DaireKisiGecmisi, DaireKisiGecmisiOlay, DaireKisiGecmisiSatir, KisiKarti, KisiKartiAktifDaire, KisiKartiCari, KisiKartiEskiDonem, KisiKartiIslem, KisiKartiKisi, KisiKartiRol } from "./kisi-karti";
 export type { BorcBildirimGirdisi, BorcPortalBildirimi, BorcSmsBildirimi, BorcYaziSatiri, BorcYazisi } from "./bildirim-sablon";
 
 const izinli = async (izin: Izin): Promise<boolean> => izinKontrol(await aktifBaglam(), izin);

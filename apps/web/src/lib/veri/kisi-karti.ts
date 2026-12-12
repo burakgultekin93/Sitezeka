@@ -6,7 +6,7 @@ import { kurusToplam } from "@sitezeka/hesap";
 import { istanbulTarihi } from "@/lib/bugun";
 import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
-import { cariListesi } from "./cari";
+import { cariEkstre, cariListesi } from "./cari";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
 import { FinansHatasi } from "./finans-ortak";
 import { ISLEM_ETIKET, TABLO_ETIKET, farkHesapla, istanbulZaman, type HareketDegisiklik } from "./kullanici-hareket";
@@ -31,6 +31,18 @@ export interface KisiKartiAktifDaire {
   vadesiGelmisKurus: number; yaklasanKurus: number; avansKurus: number;
 }
 export interface KisiKartiCari { cariId: string; tur: string; daireKodu: string | null; aktif: boolean; bakiyeKurus: number; avansKurus: number; netKurus: number }
+/** Eski (bitmiş) malik/kiracı görevi: o hesabın borç, ödeme ve kalan tutarları (cari defterinden; yeni hesap yok). */
+export interface KisiKartiEskiDonem {
+  daireId: string; daireKodu: string; rol: "MALIK" | "KIRACI"; baslangic: string; bitis: string;
+  /** Bu görevin cari hesabı yoksa null: borç/ödeme tutarı kişiye ayrılmamıştır, daire hesabında durur. */
+  cariId: string | null;
+  /** Aynı daire ve rolde birden çok görev kaydı varsa tutarlar yalnız en yeni kayıtta gösterilir; diğerleri buna işaret eder. */
+  ayniHesap: boolean;
+  borclandirilanKurus: number; odenenKurus: number;
+  /** + = borçlu (kalan borç), - = alacak (fazla ödeme). */
+  kalanKurus: number;
+  satirlar: { tarih: string; fisTuru: string; aciklama: string; borcKurus: number; alacakKurus: number }[];
+}
 export interface KisiKartiIslem {
   id: string; zaman: string; zamanMetni: string; kullaniciAd: string; tablo: string; tabloEtiket: string; kayitId: string;
   islem: string; islemEtiket: string; neden: string | null;
@@ -48,6 +60,10 @@ export interface KisiKarti {
   cariler: KisiKartiCari[];
   /** Kişinin artık aktif olmadığı dairelerdeki (ya da dairesiz) carileri; toplama katılmaz. */
   eskiCariler: KisiKartiCari[];
+  /** Eski görev dönemleri (en yeni önce). Aktif rolle aynı kişide ayrı satır olarak durur. */
+  eskiDonemler: KisiKartiEskiDonem[];
+  /** Eski görevlerdeki cari kalanların özeti (aktif toplama katılmaz): borç = pozitif kalanlar, avans = negatif kalanların mutlağı. */
+  eskiToplam: { borcKurus: number; avansKurus: number };
   sonIslemler: KisiKartiIslem[];
 }
 
@@ -146,13 +162,37 @@ export async function kisiKartiOku(kisiId: string, s: KisiKartiSecenek = {}): Pr
     (c.daireId && aktifHarita.has(c.daireId) ? cariler : eskiCariler).push(kart);
   }
 
+  // Eski görev dönemleri: bitmiş DaireKisi kayıtları; kalan = cari net (cariListesi), toplamlar/satırlar cari ekstresinden.
+  const turOf = (r: string) => (r === "MALIK" ? "UYE_MALIK" : "UYE_KIRACI");
+  const kullanilanCari = new Set<string>();
+  const eskiDonemler: KisiKartiEskiDonem[] = [];
+  for (const x of dk.filter((y) => y.bitis !== null)) {
+    const cari = cariHam.find((c) => c.daireId === x.daireId && c.tur === turOf(x.rol));
+    const ayni = !!cari && kullanilanCari.has(cari.id);
+    if (cari) kullanilanCari.add(cari.id);
+    let borc = 0, odenen = 0, kalan = 0, satirlar: KisiKartiEskiDonem["satirlar"] = [];
+    if (cari && !ayni) {
+      const e = await cariEkstre(cari.id);
+      borc = e.toplamBorcKurus; odenen = e.toplamAlacakKurus; kalan = satirOf.get(cari.id)?.netKurus ?? e.kapanisBakiyeKurus;
+      satirlar = e.satirlar.slice(-100).reverse().map((l) => ({ tarih: l.tarih, fisTuru: l.fisTuru, aciklama: l.aciklama, borcKurus: l.borcKurus, alacakKurus: l.alacakKurus }));
+    }
+    eskiDonemler.push({
+      daireId: x.daireId, daireKodu: kodOf(x.daire), rol: x.rol as "MALIK" | "KIRACI", baslangic: istanbulTarihi(x.baslangic), bitis: istanbulTarihi(x.bitis!),
+      cariId: cari?.id ?? null, ayniHesap: ayni, borclandirilanKurus: borc, odenenKurus: odenen, kalanKurus: kalan, satirlar,
+    });
+  }
+  const eskiToplam = {
+    borcKurus: kurusToplam(eskiDonemler.filter((d) => d.kalanKurus > 0).map((d) => d.kalanKurus)),
+    avansKurus: kurusToplam(eskiDonemler.filter((d) => d.kalanKurus < 0).map((d) => -d.kalanKurus)),
+  };
+
   const { ad, soyad } = adAyir(k.ad);
   const kisi: KisiKartiKisi = gorur
     ? { id: k.id, ad, soyad, adSoyad: k.ad, telefon: k.telefon, eposta: k.eposta, adres: k.adres, maskeli: false }
     : { id: k.id, ad: kisiMaskele(ad), soyad: kisiMaskele(soyad), adSoyad: kisiMaskele(k.ad), telefon: telefonMaske(k.telefon), eposta: epostaMaske(k.eposta), adres: k.adres ? "***" : null, maskeli: true };
 
   const sonIslemler = await sonIslemleriOku(siteId, k.id, dk.map((x) => x.id), cariHam.map((c) => c.id), gorur, s.sonIslemKullaniciId);
-  return { hesapTarihi: BUGUN, kisi, roller, aktifDaireler, toplam, cariler, eskiCariler, sonIslemler };
+  return { hesapTarihi: BUGUN, kisi, roller, aktifDaireler, toplam, cariler, eskiCariler, eskiDonemler, eskiToplam, sonIslemler };
 }
 
 // ---------------------------------------------------------------- daire kişi geçmişi

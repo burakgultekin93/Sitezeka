@@ -183,7 +183,7 @@ export function KisilerSekmesi({ daireKod, duzenle, bugun, kisiAc, yenile, gecmi
         <ol className="grid gap-2">
           {gecmis.kayitlar.map((k) => (
             <li key={k.daireKisiId} className="rounded-lg border border-border px-3 py-2" data-testid="gecmis-satir" data-aktif={k.aktif}>
-              <p className="flex flex-wrap items-center gap-2 text-sm"><span className="font-medium">{k.ad}</span><RolRozeti rol={k.rol} /><span className="tabular-nums text-muted-foreground">{tarihBicim(k.baslangic)} – {k.bitis ? tarihBicim(k.bitis) : "devam ediyor"}</span>{k.aktif ? <Badge tone="success">Şu an</Badge> : <Badge tone="neutral">Eski</Badge>}</p>
+              <p className="flex flex-wrap items-center gap-2 text-sm"><KisiAdiDugmesi ad={k.ad} onClick={() => kisiAc(k.kisiId)} testid="gecmis-kisi-ad" /><RolRozeti rol={k.rol} /><span className="tabular-nums text-muted-foreground">{tarihBicim(k.baslangic)} – {k.bitis ? tarihBicim(k.bitis) : "devam ediyor"}</span>{k.aktif ? <Badge tone="success">Şu an</Badge> : <Badge tone="neutral">Eski</Badge>}</p>
               {k.degisiklikler.length > 0 && (
                 <ul className="mt-1 grid gap-0.5 text-xs text-muted-foreground">
                   {k.degisiklikler.map((o) => <li key={o.id}><span className="tabular-nums">{o.zamanMetni}</span> · {o.kullaniciAd} · {o.islemEtiket}{o.neden ? ` — ${o.neden}` : ""}</li>)}

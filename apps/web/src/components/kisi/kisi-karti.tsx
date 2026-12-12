@@ -15,7 +15,7 @@ import type { KasaSecenek } from "@/components/tahsilat/tahsilat-ekrani";
 import { AdimBasligi, EpostaBaglantisi, HataKutusu, IletisimEylemleri, RolRozeti, TelBaglantisi, Yukleniyor } from "@/components/kisi/kisi-ortak";
 import { KisiBilgiFormu } from "@/components/kisi/kisi-bilgi-formu";
 import { tarihBicim } from "@/lib/format";
-import { kisiKartiGetir, type KisiKarti, type KisiKartiCari } from "@/lib/veri/kisi-karti-actions";
+import { kisiKartiGetir, type KisiKarti, type KisiKartiCari, type KisiKartiEskiDonem } from "@/lib/veri/kisi-karti-actions";
 import { Users } from "lucide-react";
 import { KisayolCubugu, type Kisayol } from "@/components/ortak/kisayol-cubugu";
 import { kartKisayollariUret } from "@/components/daire/daire-kisayollari";
@@ -38,11 +38,20 @@ export function useKisiKarti(kisiId: string | null, anahtar: number): Durum | nu
 export function kisiBasligi(k: KisiKarti | undefined): { baslik: string; alt: string } {
   if (!k) return { baslik: "Kişi kartı", alt: "" };
   const roller = [...new Set(k.aktifDaireler.flatMap((d) => d.roller))].map((r) => (r === "MALIK" ? "Malik" : "Kiracı"));
-  return { baslik: k.kisi.adSoyad, alt: roller.length ? `${roller.join(" · ")} · ${k.aktifDaireler.map((d) => d.daireKodu).join(", ")}` : "Şu an aktif görevi yok" };
+  if (roller.length) return { baslik: k.kisi.adSoyad, alt: `${roller.join(" · ")} · ${k.aktifDaireler.map((d) => d.daireKodu).join(", ")}` };
+  const e = k.eskiDonemler[0];
+  if (!e) return { baslik: k.kisi.adSoyad, alt: "Şu an aktif görevi yok" };
+  return { baslik: k.kisi.adSoyad, alt: `${eskiDonemEtiketi(e)}${k.eskiDonemler.length > 1 ? ` · +${k.eskiDonemler.length - 1} eski görev` : ""}` };
 }
 
-type Sekme = "ozet" | "daireler" | "cari" | "tahsilat" | "gecmis";
+/** "Eski malik · A-2 · 01.03.2024–15.09.2026" */
+export function eskiDonemEtiketi(e: KisiKartiEskiDonem): string {
+  return `Eski ${e.rol === "MALIK" ? "malik" : "kiracı"} · ${e.daireKodu} · ${tarihBicim(e.baslangic)}–${tarihBicim(e.bitis)}`;
+}
+
+type Sekme = "ozet" | "daireler" | "donemler" | "cari" | "tahsilat" | "gecmis";
 const SEKMELER = [{ value: "ozet", label: "Özet" }, { value: "daireler", label: "Daireler" }, { value: "cari", label: "Cari" }, { value: "tahsilat", label: "Tahsilat" }, { value: "gecmis", label: "Geçmiş" }];
+const SEKMELER_ESKI = [{ value: "ozet", label: "Özet" }, { value: "daireler", label: "Daireler" }, { value: "donemler", label: "Eski görevler" }, { value: "cari", label: "Cari" }, { value: "tahsilat", label: "Tahsilat" }, { value: "gecmis", label: "Geçmiş" }];
 
 export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuYenile, geriDaire }: {
   durum: Durum | null; kasalar: KasaSecenek[]; bugun: string; daireAc: (kod: string, sekme?: DaireSekmeIstegi) => void; yenile: () => void; tumunuYenile: () => void; /** Daire kartından gelindiyse ← tuşu buna bağlanır. */ geriDaire?: () => void;
@@ -57,7 +66,12 @@ export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuY
   React.useEffect(() => { setSekme("ozet"); setAdim(null); setBilgi(null); setSecim(null); setYardim(false); }, [kisiId]);
   const kartHazir = durum?.kart;
   // KART-2: tahsilat/hatırlatma için öncelikli bölüm = en çok vadesi gelmiş borcu olan aktif bölüm (borç yoksa ilki).
-  const oncelikli = kartHazir ? [...kartHazir.aktifDaireler].sort((a, b) => b.vadesiGelmisKurus - a.vadesiGelmisKurus)[0] : undefined;
+  // Aktif bölüm yoksa, kalan borcu olan eski görev bölümü (tahsilat o bölümün hesabına işlenir).
+  const eskiBorclu = kartHazir ? kartHazir.eskiDonemler.filter((e) => e.kalanKurus > 0 && !e.ayniHesap) : [];
+  const oncelikli = kartHazir
+    ? ([...kartHazir.aktifDaireler].sort((a, b) => b.vadesiGelmisKurus - a.vadesiGelmisKurus)[0]
+      ?? (eskiBorclu[0] ? { daireId: eskiBorclu[0].daireId, daireKodu: eskiBorclu[0].daireKodu, roller: [eskiBorclu[0].rol], vadesiGelmisKurus: eskiBorclu[0].kalanKurus, yaklasanKurus: 0, avansKurus: 0 } : undefined))
+    : undefined;
   const tahsilatYetki = izinVar("tahsilat.gir");
   const yaziKodlari = kartHazir ? kartHazir.aktifDaireler.filter((d) => d.vadesiGelmisKurus > 0).map((d) => d.daireKodu) : [];
   const yaziHrefTek = kartHazir && yaziKodlari.length === 1 ? `/yazdir/borc-yazisi?daire=${encodeURIComponent(yaziKodlari[0]!)}&kisi=${encodeURIComponent(kartHazir.kisi.id)}` : undefined;
@@ -82,20 +96,30 @@ export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuY
 
   return (
     <div className="grid gap-4" data-testid="kisi-karti-govde">
-      <PanelSekmeleri><Tabs label="Kişi kartı bölümleri" items={SEKMELER} value={sekme} onChange={(v) => setSekme(v as Sekme)} /></PanelSekmeleri>
+      <PanelSekmeleri><Tabs label="Kişi kartı bölümleri" items={kart.eskiDonemler.length > 0 ? SEKMELER_ESKI : SEKMELER} value={sekme} onChange={(v) => setSekme(v as Sekme)} /></PanelSekmeleri>
       <KisiKisayollari kart={kart} izinVar={izinVar} secim={secim} setSecim={setSecim} sekmeGit={(s) => { setSekme(s); setSecim(null); }} daireAc={daireAc} />
       <KisayolYardimi acik={yardim} kapat={() => setYardim(false)} satirlar={[{ tus: "T", ad: "Tahsilat formunu aç" }, { tus: "K", ad: "Daire kartını aç" }, { tus: "Y", ad: "Borç yazısı yazdır" }, ...(geriDaire ? [{ tus: "←", ad: "Daire kartına dön" }] : []), { tus: "?", ad: "Bu listeyi göster/gizle" }]} />
+      {kart.aktifDaireler.length === 0 && kart.eskiDonemler.length > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="kisi-eski-etiket"><Badge tone="neutral">Eski görev</Badge><span>{kart.eskiDonemler.map(eskiDonemEtiketi).join(" · ")}</span></p>
+      )}
       <section aria-label="Güncel durum" className="grid grid-cols-[1.4fr_1fr_1fr] gap-2 sm:gap-3">
-        <Kutu ad="Borç" yardim="Vadesi gelmiş" kurus={kart.toplam.vadesiGelmisKurus} tur="borc" testid="kisi-borc" ana />
-        <Kutu ad="Yaklaşan" yardim="Vadesi gelmedi" kurus={kart.toplam.yaklasanKurus} tur="notr" testid="kisi-yaklasan" />
-        <Kutu ad="Avans" yardim="Fazla ödeme" kurus={kart.toplam.avansKurus} tur="alacak" testid="kisi-avans" />
+        {kart.aktifDaireler.length === 0 && kart.eskiDonemler.length > 0 ? (<>
+          <Kutu ad="Kalan borç" yardim="Eski görevden kalan" kurus={kart.eskiToplam.borcKurus} tur="borc" testid="kisi-borc" ana />
+          <Kutu ad="Yaklaşan" yardim="Vadesi gelmedi" kurus={0} tur="notr" testid="kisi-yaklasan" />
+          <Kutu ad="Avans" yardim="Fazla ödeme" kurus={kart.eskiToplam.avansKurus} tur="alacak" testid="kisi-avans" />
+        </>) : (<>
+          <Kutu ad="Borç" yardim="Vadesi gelmiş" kurus={kart.toplam.vadesiGelmisKurus} tur="borc" testid="kisi-borc" ana />
+          <Kutu ad="Yaklaşan" yardim="Vadesi gelmedi" kurus={kart.toplam.yaklasanKurus} tur="notr" testid="kisi-yaklasan" />
+          <Kutu ad="Avans" yardim="Fazla ödeme" kurus={kart.toplam.avansKurus} tur="alacak" testid="kisi-avans" />
+        </>)}
       </section>
       {bilgi && <p role="status" data-testid="kisi-bilgi" className="rounded-lg bg-success-soft px-3 py-2.5 text-sm text-success-text">{bilgi}</p>}
       <div role="tabpanel" aria-labelledby={`tab-${sekme}`} data-testid={`kisi-sekme-${sekme}`}>
         {sekme === "ozet" && <Ozet kart={kart} duzenle={() => { setBilgi(null); setAdim("duzenle"); }} />}
-        {sekme === "daireler" && <Daireler kart={kart} daireAc={daireAc} />}
+        {sekme === "daireler" && <Daireler kart={kart} daireAc={daireAc} donemeGit={() => setSekme("donemler")} />}
+        {sekme === "donemler" && <EskiDonemler kart={kart} cariAc={(c) => setAdim({ cari: c })} tahsilatAc={() => { setSekme("tahsilat"); setSecim(null); }} tahsilatYetki={tahsilatYetki} />}
         {sekme === "cari" && <Cariler kart={kart} ac={(c) => setAdim({ cari: c })} />}
-        {sekme === "tahsilat" && <Tahsilat kart={kart} onsecili={oncelikli?.daireKodu} kasalar={kasalar} bugun={bugun} kaydedildi={() => { yenile(); tumunuYenile(); }} />}
+        {sekme === "tahsilat" && <Tahsilat kart={kart} eskiBorclu={eskiBorclu} onsecili={oncelikli?.daireKodu} kasalar={kasalar} bugun={bugun} kaydedildi={() => { yenile(); tumunuYenile(); }} />}
         {sekme === "gecmis" && <Gecmis kart={kart} />}
       </div>
       {oncelikli && (
@@ -140,7 +164,7 @@ function Ozet({ kart, duzenle }: { kart: KisiKarti; duzenle: () => void }) {
   );
 }
 
-function Daireler({ kart, daireAc }: { kart: KisiKarti; daireAc: (kod: string) => void }) {
+function Daireler({ kart, daireAc, donemeGit }: { kart: KisiKarti; daireAc: (kod: string) => void; donemeGit: () => void }) {
   if (kart.roller.length === 0) return <BosDurum ikon={Users} baslik="Bu kişi hiçbir bağımsız bölümde kayıtlı değil" aciklama="Daire kartından malik ya da kiracı olarak eklenebilir." />;
   return (
     <ul className="grid gap-2" data-testid="kisi-daireler">
@@ -150,9 +174,50 @@ function Daireler({ kart, daireAc }: { kart: KisiKarti; daireAc: (kod: string) =
           <RolRozeti rol={r.rol} />
           <span className="text-sm tabular-nums text-muted-foreground">{tarihBicim(r.baslangic)} – {r.bitis ? tarihBicim(r.bitis) : "devam ediyor"}</span>
           {r.bitis && <Badge tone="neutral">Eski</Badge>}
+          {r.bitis && <button type="button" onClick={donemeGit} data-testid="kisi-donem-detay" className="ml-auto inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-2 hover:underline">Borç ve ödemeler</button>}
         </li>
       ))}
     </ul>
+  );
+}
+
+function EskiDonemler({ kart, cariAc, tahsilatAc, tahsilatYetki }: { kart: KisiKarti; cariAc: (c: KisiKartiCari) => void; tahsilatAc: () => void; tahsilatYetki: boolean }) {
+  return (
+    <div className="grid gap-4" data-testid="kisi-eski-donemler">
+      <p className="text-sm text-muted-foreground">Bu kişinin bitmiş görevleri. Tutarlar o görevin cari hesabındandır; toplam borca katılmaz.</p>
+      {kart.eskiDonemler.map((e, i) => {
+        const cari = kart.eskiCariler.find((c) => c.cariId === e.cariId);
+        return (
+          <section key={`${e.daireId}-${e.rol}-${e.baslangic}-${i}`} aria-label={eskiDonemEtiketi(e)} className="grid gap-3 rounded-[var(--radius-card)] border border-border bg-card p-3 sm:p-4" data-testid="kisi-eski-donem" data-daire={e.daireKodu} data-rol={e.rol} data-kalan={e.kalanKurus}>
+            <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold"><Badge tone="neutral">Eski</Badge><span data-testid="kisi-eski-donem-etiket">{eskiDonemEtiketi(e)}</span></h3>
+            {!e.cariId ? <p className="text-sm text-muted-foreground" data-testid="kisi-eski-cari-yok">Bu görev için kişiye ayrılmış cari hesap yok; borç ve ödemeler bölümün hesabında durur.</p>
+              : e.ayniHesap ? <p className="text-sm text-muted-foreground">Aynı bölümde aynı görevle başka bir kayıt var; tutarlar yukarıdaki en yeni kayıtta gösterilir.</p>
+              : (<>
+                <dl className="grid grid-cols-3 gap-2 text-sm">
+                  <div><dt className="text-xs text-muted-foreground">Borçlandırılan</dt><dd className="font-semibold" data-testid="eski-borclandirilan" data-kurus={e.borclandirilanKurus}><Tutar kurus={e.borclandirilanKurus} tur="notr" /></dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Ödenen</dt><dd className="font-semibold" data-testid="eski-odenen" data-kurus={e.odenenKurus}><Tutar kurus={e.odenenKurus} tur="alacak" /></dd></div>
+                  <div><dt className="text-xs text-muted-foreground">{e.kalanKurus < 0 ? "Alacak" : "Kalan borç"}</dt><dd className="font-semibold" data-testid="eski-kalan" data-kurus={e.kalanKurus}><Tutar kurus={Math.abs(e.kalanKurus)} tur={e.kalanKurus < 0 ? "alacak" : "borc"} /></dd></div>
+                </dl>
+                {e.kalanKurus > 0 && <p className="text-xs text-muted-foreground" data-testid="eski-devredilmis">Bu tutar görev bittiğinde kapanmamış, açık borç olarak kalmıştır.</p>}
+                {e.satirlar.length === 0 ? <p className="text-sm text-muted-foreground">Bu hesapta hareket yok.</p> : (
+                  <ul className="grid gap-1" data-testid="eski-hareketler">
+                    {e.satirlar.map((l, j) => (
+                      <li key={j} className="flex items-baseline justify-between gap-3 border-b border-border py-1 text-sm last:border-0" data-testid="eski-hareket">
+                        <span className="min-w-0"><span className="tabular-nums text-muted-foreground">{tarihBicim(l.tarih)}</span> · {l.aciklama}</span>
+                        {l.borcKurus > 0 ? <Tutar kurus={l.borcKurus} tur="borc" /> : <Tutar kurus={l.alacakKurus} tur="alacak" />}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {cari && <Button type="button" variant="outline" className="max-sm:w-full" onClick={() => cariAc(cari)} data-testid="eski-ekstre-ac">Cari ekstresi</Button>}
+                  {tahsilatYetki && e.kalanKurus > 0 && <Button type="button" className="max-sm:w-full" onClick={tahsilatAc} data-testid="eski-tahsilat"><Wallet aria-hidden /> Tahsilat işle</Button>}
+                </div>
+              </>)}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -182,19 +247,22 @@ function Cariler({ kart, ac }: { kart: KisiKarti; ac: (c: KisiKartiCari) => void
   );
 }
 
-function Tahsilat({ kart, onsecili, kasalar, bugun, kaydedildi }: { kart: KisiKarti; onsecili?: string; kasalar: KasaSecenek[]; bugun: string; kaydedildi: () => void }) {
-  const [daire, setDaire] = React.useState(onsecili ?? kart.aktifDaireler[0]?.daireKodu ?? "");
-  React.useEffect(() => { if (!kart.aktifDaireler.some((d) => d.daireKodu === daire)) setDaire(kart.aktifDaireler[0]?.daireKodu ?? ""); }, [kart, daire]);
-  if (kart.aktifDaireler.length === 0) return <BosDurum ikon={Users} baslik="Tahsilat için aktif bağımsız bölüm yok" aciklama="Tahsilat bir bağımsız bölümün hesabına işlenir. Kişi şu an hiçbir bölümde aktif değil." />;
-  const d = kart.aktifDaireler.find((x) => x.daireKodu === daire) ?? kart.aktifDaireler[0]!;
+function Tahsilat({ kart, eskiBorclu, onsecili, kasalar, bugun, kaydedildi }: { kart: KisiKarti; eskiBorclu: KisiKartiEskiDonem[]; onsecili?: string; kasalar: KasaSecenek[]; bugun: string; kaydedildi: () => void }) {
+  // Seçenekler: aktif bölümler + eski göreve ait, kalan borcu olan bölümler (aynı bölüm iki kez çıkmaz).
+  const secenekler = [...kart.aktifDaireler.map((d) => ({ daireId: d.daireId, daireKodu: d.daireKodu, vadesiGelmisKurus: d.vadesiGelmisKurus, eski: false }))];
+  for (const e of eskiBorclu) if (!secenekler.some((x) => x.daireKodu === e.daireKodu)) secenekler.push({ daireId: e.daireId, daireKodu: e.daireKodu, vadesiGelmisKurus: e.kalanKurus, eski: true });
+  const [daire, setDaire] = React.useState(onsecili ?? secenekler[0]?.daireKodu ?? "");
+  React.useEffect(() => { if (!secenekler.some((d) => d.daireKodu === daire)) setDaire(secenekler[0]?.daireKodu ?? ""); }, [kart, daire]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (secenekler.length === 0) return <BosDurum ikon={Users} baslik={kart.eskiDonemler.length > 0 ? "Tahsil edilecek kalan borç yok" : "Tahsilat için aktif bağımsız bölüm yok"} aciklama={kart.eskiDonemler.length > 0 ? "Eski görevlerinden kalan borcu yok; tahsilat işlenemez." : "Tahsilat bir bağımsız bölümün hesabına işlenir. Kişi şu an hiçbir bölümde aktif değil."} />;
+  const d = secenekler.find((x) => x.daireKodu === daire) ?? secenekler[0]!;
   return (
     <div className="grid gap-4" data-testid="kisi-tahsilat">
-      {kart.aktifDaireler.length > 1 ? (
+      {secenekler.length > 1 ? (
         <label className="grid gap-1 text-sm font-medium">Hangi bağımsız bölüme işlensin?
-          <Select value={d.daireKodu} onChange={(e) => setDaire(e.target.value)} data-testid="kisi-tahsilat-daire">{kart.aktifDaireler.map((x) => <option key={x.daireId} value={x.daireKodu}>{x.daireKodu}</option>)}</Select>
+          <Select value={d.daireKodu} onChange={(e) => setDaire(e.target.value)} data-testid="kisi-tahsilat-daire">{secenekler.map((x) => <option key={x.daireId} value={x.daireKodu}>{x.daireKodu}{x.eski ? " (eski görev)" : ""}</option>)}</Select>
         </label>
       ) : <p className="text-sm">Tahsilat <strong>{d.daireKodu}</strong> bölümünün hesabına işlenir.</p>}
-      <p className="text-sm text-muted-foreground">Güncel borç: <Tutar kurus={d.vadesiGelmisKurus} tur="borc" />. Para bölümün hesabına işlenir; fazla ödeme avans olarak görünür.</p>
+      <p className="text-sm text-muted-foreground">{d.eski ? "Eski görevden kalan borç" : "Güncel borç"}: <Tutar kurus={d.vadesiGelmisKurus} tur="borc" />. Para bölümün hesabına işlenir; fazla ödeme avans olarak görünür.</p>
       <DaireTahsilatFormu daireKod={d.daireKodu} borcKurus={d.vadesiGelmisKurus} kasalar={kasalar} bugun={bugun} kaydedildi={kaydedildi} />
     </div>
   );
