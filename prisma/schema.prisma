@@ -1282,6 +1282,7 @@ model Kullanici {
   kvkkOnayTarihi   DateTime? // aydınlatma metni onayı (kayıt anı)
   kosulOnayTarihi  DateTime? // kullanım koşulları onayı
   kosulSurumu      String?
+  menuKonumu       String?   // UM-1 (ONAY-68): "UST" | "SOL"; null = site varsayılanı (demo: Sol, diğer: Üst). Arayüz tercihi, kişisel veri değil.
   platformYonetici PlatformYonetici?
 
   roller KullaniciRol[]

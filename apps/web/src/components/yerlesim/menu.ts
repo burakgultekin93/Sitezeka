@@ -21,7 +21,7 @@ const YAZMA_IZNI: Record<string, string> = {
 /** Kurul üyesi yalnız rapor ve genel kurul görür (middleware yolIzni ile aynı). */
 const KURUL_MENUSU = new Set(["/raporlar", "/genel-kurul"]);
 
-export interface MenuMadde { href: string; ad: string; ikon: LucideIcon; /** Madde yanında küçük bekleyen iş sayısı. */ rozet?: RozetAnahtar }
+export interface MenuMadde { href: string; ad: string; ikon: LucideIcon; /** Madde yanında küçük bekleyen iş sayısı. */ rozet?: RozetAnahtar; /** UM-1: üst menü panelinde adın altında tek satır sade açıklama (yoksa gizlenir). */ aciklama?: string }
 export type RozetAnahtar = "eksikYukumluluk" | "gecikmisDaire" | "bankaBekleyen" | "eksikFatura" | "bildirimBekleyen" | "duzeltmeBekleyen" | "buHaftaYukumluluk" | "tahsilatEylem" | "giderOnayBekleyen";
 export interface MenuGrup {
   id: string;
@@ -38,27 +38,27 @@ export interface MenuGrup {
 export const MENU_GRUPLARI: MenuGrup[] = [
   {
     id: "ana", ad: "Ana Sayfa", ikon: Home, renk: "bg-sky-500",
-    maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock }, { href: "/ay-sonu", ad: "Ay sonu paketi", ikon: PackageCheck }, { href: "/duzeltme-talepleri", ad: "Düzeltme talepleri", ikon: ClipboardCheck, rozet: "duzeltmeBekleyen" }, { href: "/hesap/sifre", ad: "Şifremi değiştir", ikon: Lock }],
+    maddeler: [{ href: "/panel", ad: "Gösterge Paneli", ikon: LayoutDashboard, aciklama: "Bugün yapılacaklar tek ekranda" }, { href: "/takvim", ad: "Takvim", ikon: CalendarClock, aciklama: "Yasal işler ve vade tarihleri" }, { href: "/ay-sonu", ad: "Ay sonu paketi", ikon: PackageCheck, aciklama: "Ay sonu kontrolü ve belgeler" }, { href: "/duzeltme-talepleri", ad: "Düzeltme talepleri", ikon: ClipboardCheck, rozet: "duzeltmeBekleyen" }, { href: "/hesap/sifre", ad: "Şifremi değiştir", ikon: Lock }],
     rozet: { anahtar: "buHaftaYukumluluk", href: "/takvim", metin: (n) => `${n} yasal yükümlülük bu hafta vadeli` },
   },
   {
     id: "daireler", ad: "Daireler ve Sakinler", ikon: Building2, renk: "bg-violet-500",
-    maddeler: [{ href: "/daireler", ad: "Daireler", ikon: Building2 }, { href: "/cari", ad: "Cari hesaplar", ikon: BookUser }, { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet }],
+    maddeler: [{ href: "/daireler", ad: "Daireler", ikon: Building2, aciklama: "Daire, malik ve kiracı bilgileri" }, { href: "/cari", ad: "Cari hesaplar", ikon: BookUser }, { href: "/bakiye", ad: "Bakiyeler", ikon: Wallet, aciklama: "Kimin ne kadar borcu var" }],
     rozet: { anahtar: "gecikmisDaire", href: "/daireler?durum=gecikmis", metin: (n) => `${n} gecikmiş daire` },
   },
   {
     id: "tahsilat", ad: "Tahsilat ve Kasa", ikon: HandCoins, renk: "bg-emerald-500",
-    maddeler: [{ href: "/tahsilat", ad: "Tahsilat", ikon: HandCoins }, { href: "/kasa", ad: "Kasa ve banka", ikon: PiggyBank }, { href: "/banka", ad: "Banka", ikon: Landmark }, { href: "/tahsilat/bildirimler", ad: "Ödeme bildirimleri", ikon: BellRing, rozet: "bildirimBekleyen" }],
+    maddeler: [{ href: "/tahsilat", ad: "Tahsilat", ikon: HandCoins, aciklama: "Gelen ödemeyi kaydedin" }, { href: "/kasa", ad: "Kasa ve banka", ikon: PiggyBank }, { href: "/banka", ad: "Banka", ikon: Landmark, aciklama: "Banka hareketlerini dairelerle eşleştirin" }, { href: "/tahsilat/bildirimler", ad: "Ödeme bildirimleri", ikon: BellRing, rozet: "bildirimBekleyen", aciklama: "Sakinin bildirdiği ödemeleri onaylayın" }],
     rozet: { anahtar: "tahsilatEylem", href: "/tahsilat/bildirimler", metin: (n) => `${n} onay bekleyen ödeme bildirimi` },
   },
   {
     id: "gider", ad: "Gider ve Faturalar", ikon: ReceiptText, renk: "bg-amber-500",
-    maddeler: [{ href: "/giderler", ad: "Giderler", ikon: ReceiptText }, { href: "/faturalar", ad: "Faturalar", ikon: FileText }, { href: "/talimat", ad: "Ödeme talimatı", ikon: Send }],
+    maddeler: [{ href: "/giderler", ad: "Giderler", ikon: ReceiptText, aciklama: "Giderleri kaydedin ve dağıtın" }, { href: "/faturalar", ad: "Faturalar", ikon: FileText, aciklama: "Faturayı fotoğraftan okutun" }, { href: "/talimat", ad: "Ödeme talimatı", ikon: Send }],
     rozet: { anahtar: "giderOnayBekleyen", href: "/giderler", metin: (n) => `${n} onay bekleyen gider` },
   },
   {
     id: "borclandir", ad: "Borçlandır", ikon: Receipt, renk: "bg-rose-500",
-    maddeler: [{ href: "/borclandir", ad: "Aidat ve ek borç", ikon: Receipt }, { href: "/sayac", ad: "Sayaç ve yakıt", ikon: Flame }, { href: "/ileri-tarihli", ad: "İleri tarihli borçlar", ikon: CalendarPlus }],
+    maddeler: [{ href: "/borclandir", ad: "Aidat ve ek borç", ikon: Receipt, aciklama: "Aylık aidatı tüm dairelere işleyin" }, { href: "/sayac", ad: "Sayaç ve yakıt", ikon: Flame }, { href: "/ileri-tarihli", ad: "İleri tarihli borçlar", ikon: CalendarPlus }],
   },
   { id: "rapor", ad: "Raporlar", ikon: BarChart3, renk: "bg-blue-500", maddeler: [{ href: "/raporlar", ad: "Raporlar", ikon: BarChart3 }] },
   {

@@ -9,6 +9,9 @@ import { TemaSecici } from "./tema";
 import { cikisAction } from "@/lib/oturum-actions";
 import type { KullaniciGostergesi } from "@/lib/oturum";
 import { KomutCubugu } from "./komut-cubugu";
+import { UstMenu } from "./ust-menu";
+import { MenuKonumuDugmesi, type MenuKonumu } from "./menu-konumu-anahtari";
+import { menuKonumuKaydet } from "@/lib/veri/menu-tercih-actions";
 import { BildirimSaglayici } from "@/components/ortak/bildirim";
 import { DestekSeridi } from "@/components/platform/destek-seridi";
 import { siteSec } from "@/lib/veri/kurulum-actions";
@@ -16,18 +19,7 @@ import { YetkiSaglayici } from "@/components/duzeltme/yetki-baglami";
 import { GizlilikKapisi } from "@/components/duzeltme/gizlilik-kapisi";
 import type { SiteKisa } from "@/lib/veri/site-secim";
 
-/** UI-1: menü ikon kutuları soluk (yarı saydam zemin, renk yalnız ikonda); seçili/üzerine gelince doygun. Sınıflar tam yazılı (Tailwind taraması). */
-const KUTU_RENK: Record<string, { soluk: string; dolgun: string; hover: string }> = {
-  "bg-sky-500": { soluk: "text-sky-300 [[data-tema=acik]_&]:text-sky-600", dolgun: "!bg-sky-500 !text-white", hover: "group-hover:!bg-sky-500 group-hover:!text-white" },
-  "bg-violet-500": { soluk: "text-violet-300 [[data-tema=acik]_&]:text-violet-600", dolgun: "!bg-violet-500 !text-white", hover: "group-hover:!bg-violet-500 group-hover:!text-white" },
-  "bg-emerald-500": { soluk: "text-emerald-300 [[data-tema=acik]_&]:text-emerald-600", dolgun: "!bg-emerald-500 !text-white", hover: "group-hover:!bg-emerald-500 group-hover:!text-white" },
-  "bg-amber-500": { soluk: "text-amber-300 [[data-tema=acik]_&]:text-amber-600", dolgun: "!bg-amber-500 !text-white", hover: "group-hover:!bg-amber-500 group-hover:!text-white" },
-  "bg-rose-500": { soluk: "text-rose-300 [[data-tema=acik]_&]:text-rose-600", dolgun: "!bg-rose-500 !text-white", hover: "group-hover:!bg-rose-500 group-hover:!text-white" },
-  "bg-blue-500": { soluk: "text-blue-300 [[data-tema=acik]_&]:text-blue-600", dolgun: "!bg-blue-500 !text-white", hover: "group-hover:!bg-blue-500 group-hover:!text-white" },
-  "bg-indigo-500": { soluk: "text-indigo-300 [[data-tema=acik]_&]:text-indigo-600", dolgun: "!bg-indigo-500 !text-white", hover: "group-hover:!bg-indigo-500 group-hover:!text-white" },
-  "bg-slate-500": { soluk: "text-slate-300 [[data-tema=acik]_&]:text-slate-600", dolgun: "!bg-slate-500 !text-white", hover: "group-hover:!bg-slate-500 group-hover:!text-white" },
-};
-const rozetMetni = (n: number) => (n > 99 ? "99+" : String(n));
+import { KUTU_RENK, rozetMetni } from "./menu-renk";
 const ROZET_SINIF = "inline-flex min-w-6 items-center justify-center rounded-full bg-sidebar-hover px-2 py-0.5 text-xs font-bold text-sidebar-foreground ring-1 ring-sidebar-line";
 
 function Gezinti({ rol, izinler, rozetler, onGit, dar = false }: { rol: MenuRol; izinler: readonly string[]; rozetler: Partial<Record<RozetAnahtar, number>>; onGit?: () => void; /** MN-1: daraltılmış (yalnız simge) görünüm. */ dar?: boolean }) {
@@ -303,8 +295,10 @@ function SiteSecici({ siteler, aktif }: { siteler: SiteKisa[]; aktif: SiteKisa }
 }
 
 const MENU_TERCIH = "sz-menu-daraltilmis";
+/** UM-1: menü konumu tarayıcı önbelleği (titreme önleyici; asıl kayıt sunucuda, kullanıcı başına). */
+const KONUM_ONBELLEK = "sz-menu-konumu";
 
-export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinler = [], children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; /** KY-F: etkin izin anahtarları (menü + düzeltme düğmesi gösterimi). */ izinler?: readonly string[]; children: React.ReactNode }) {
+export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinler = [], menuKonumu = "SOL", children }: { siteler: SiteKisa[]; aktif: SiteKisa; kullanici: KullaniciGostergesi; rozetler?: Partial<Record<RozetAnahtar, number>>; /** KY-F: etkin izin anahtarları (menü + düzeltme düğmesi gösterimi). */ izinler?: readonly string[]; /** UM-1: sunucudan gelen menü konumu (kullanıcı seçimi ya da site varsayılanı). */ menuKonumu?: MenuKonumu; children: React.ReactNode }) {
   const [acik, setAcik] = React.useState(false);
   // MN-1: sol menü daraltılabilir. Tercih yalnız bu arayüz ayarıdır (localStorage; kişisel veri değil). Kayıt yoksa <1280px'te daraltılmış başlar.
   const [dar, setDar] = React.useState(false);
@@ -314,6 +308,20 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
     setDar(kayitli === "1" ? true : kayitli === "0" ? false : window.innerWidth < 1280);
   }, []);
   const darDegistir = () => setDar((o) => { const y = !o; try { window.localStorage.setItem(MENU_TERCIH, y ? "1" : "0"); } catch { /* yoksay */ } return y; });
+  // UM-1: menü konumu. Giriş yapmış kullanıcıda sunucu değeri esastır (önbellek yalnız ona eşitlenir); oturumsuz demoda yalnız tarayıcı önbelleği.
+  const [konum, setKonum] = React.useState<MenuKonumu>(menuKonumu);
+  React.useEffect(() => {
+    try {
+      if (kullanici.giris) window.localStorage.setItem(KONUM_ONBELLEK, menuKonumu);
+      else { const k = window.localStorage.getItem(KONUM_ONBELLEK); if (k === "UST" || k === "SOL") setKonum(k); }
+    } catch { /* özel mod: yoksay */ }
+  }, [menuKonumu, kullanici.giris]);
+  const konumDegistir = (k: MenuKonumu) => {
+    setKonum(k);
+    try { window.localStorage.setItem(KONUM_ONBELLEK, k); } catch { /* yoksay */ }
+    void menuKonumuKaydet(k);
+  };
+  const ust = konum === "UST";
   const rol: MenuRol = kullanici.gercekRol;
   const yol = usePathname();
   // Sayfa değişince mobil menü kapanır.
@@ -330,9 +338,9 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
   return (
     <YetkiSaglayici deger={{ rol, izinler }}>
     <DestekSeridi destekModu={kullanici.destekModu} siteAd={aktif.ad} />
-    <div className="min-h-screen lg:flex">
+    <div className={cn("min-h-screen", !ust && "lg:flex")} data-menu-konumu={konum}>
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
-      <aside data-testid="yan-menu" data-dar={dar ? "true" : "false"} className={cn("hidden print:!hidden shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 transition-[width] duration-200 motion-reduce:transition-none lg:block", dar ? "w-16" : "w-72")}>
+      {!ust && <aside data-testid="yan-menu" data-dar={dar ? "true" : "false"} className={cn("hidden print:!hidden shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 transition-[width] duration-200 motion-reduce:transition-none lg:block", dar ? "w-16" : "w-72")}>
         <div className="sticky top-0 max-h-screen overflow-y-auto overflow-x-hidden">
           {dar ? (
             <>
@@ -348,8 +356,9 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
             </div>
           )}
           <Gezinti rol={rol} izinler={izinler} rozetler={rozetler} dar={dar} />
+          <MenuKonumuDugmesi hedef="UST" onSec={konumDegistir} bicim="kenar" dar={dar} />
         </div>
-      </aside>
+      </aside>}
 
       {acik && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menü">
@@ -368,8 +377,9 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
         </div>
       )}
 
-      <div className="lg:min-w-0 lg:flex-1">
-        <header className="sticky top-0 z-20 flex print:!hidden h-16 items-center gap-1 border-b border-border border-t-[3px] border-t-primary bg-card/90 px-3 backdrop-blur sm:gap-3 sm:px-6">
+      <div className={cn(!ust && "lg:min-w-0 lg:flex-1")}>
+        <div className={cn(ust && "sticky top-0 z-20 print:!hidden")}>
+        <header className={cn("z-20 flex print:!hidden h-16 items-center gap-1 border-b border-border border-t-[3px] border-t-primary bg-card/90 px-3 backdrop-blur sm:gap-3 sm:px-6", !ust && "sticky top-0")}>
           <button
             aria-label="Menüyü aç"
             aria-expanded={acik}
@@ -378,9 +388,17 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
           >
             <Menu className="size-5" />
           </button>
+          {ust && (
+            <Link href="/panel" aria-label="Doku Yönetim ana sayfa" title="Doku Yönetim" data-testid="ust-logo" className="hidden shrink-0 items-center gap-2 rounded-lg pr-2 lg:flex">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/marka/logo-ikon.png" alt="" width={32} height={32} className="size-8 shrink-0 rounded-lg bg-white p-0.5 shadow ring-1 ring-border" />
+              <span className="hidden text-sm font-semibold tracking-tight xl:inline">Doku Yönetim</span>
+            </Link>
+          )}
           <div className="min-w-0 flex-1"><SiteSecici siteler={siteler} aktif={aktif} /></div>
           {rol !== "SAKIN" && <KomutCubugu />}
           <UstCubukKisayol rol={rol} izinler={izinler} />
+          {ust && <MenuKonumuDugmesi hedef="SOL" onSec={konumDegistir} bicim="baslik" />}
           <TemaSecici />
           {kullanici.demo && (
             <span
@@ -392,6 +410,12 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
           )}
           <KullaniciMenusu k={kullanici} />
         </header>
+        {ust && (
+          <div data-testid="ust-menu-seridi" className="hidden border-b border-sidebar-line bg-gradient-to-r from-sidebar to-sidebar-2 shadow-baslik lg:block">
+            <div className="flex h-12 items-center"><UstMenu rol={rol} izinler={izinler} rozetler={rozetler} /></div>
+          </div>
+        )}
+        </div>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
           {children}
         </main>

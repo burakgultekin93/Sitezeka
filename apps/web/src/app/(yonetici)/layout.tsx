@@ -10,6 +10,7 @@ import { BirimSaglayici } from "@/components/birim-baglam";
 import { siteGetir } from "@/lib/veri/daireler";
 import { IHLAL_GIZLI, SAYAC_GIZLI } from "@/components/yerlesim/menu";
 import { ihlalAyariOku } from "@/lib/veri/ihlal";
+import { menuKonumuGetir } from "@/lib/veri/menu-tercih";
 import { IZINLER, kullaniciEtkinIzinleri } from "@/lib/yetki";
 
 export const dynamic = "force-dynamic";
@@ -28,5 +29,6 @@ export default async function YoneticiLayout({ children }: { children: ReactNode
   if (!(await ihlalAyariOku().then((a) => a.ihlalModulu).catch(() => false))) izinler.push(IHLAL_GIZLI); // KI-2
   const abonelik = await aktifAbonelikOzeti().catch(() => null);
   const birimAdi = await siteGetir().then((s) => s.birimAdi).catch(() => "Daire");
-  return <BirimSaglayici birimAdi={birimAdi}><AbonelikBandi ozet={abonelik} /><UygulamaKabugu siteler={siteler} aktif={aktif} kullanici={kullanici} rozetler={rozetler} izinler={izinler}>{children}</UygulamaKabugu></BirimSaglayici>;
+  const menuKonumu = await menuKonumuGetir(aktif.demo); // UM-1
+  return <BirimSaglayici birimAdi={birimAdi}><AbonelikBandi ozet={abonelik} /><UygulamaKabugu siteler={siteler} aktif={aktif} kullanici={kullanici} rozetler={rozetler} izinler={izinler} menuKonumu={menuKonumu}>{children}</UygulamaKabugu></BirimSaglayici>;
 }
