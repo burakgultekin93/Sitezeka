@@ -78,3 +78,6 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 | ONAY-69 | Varsayılan menü konumu | A) Pim 6 + yeni siteler üst, demo sol / B) herkes üst / C) yalnız Pim 6 | A | e2e demo solda sabit | — | ✅ Burak 2026-12-12 |
 | ONAY-70 | Üst menü alt öğe açıklaması | evet (~10 madde) / hayır | evet | menu.ts aciklama alanı | — | ✅ Burak 2026-12-12 |
 | ONAY-71 | Rapor düzeltme sırası (RP-4) | 1) tahsil edilen sütunu + YK-B 2) banka onayı tek işlem 3) devir motora | sıra 1→2→3; pilot veri düzeltmesi ters+yeni fiş, önce yedek | Pim 6 fişleri değişir | — | ✅ Burak 2026-12-12 |
+| ONAY-72 | Kişi kartı ana düğmesi | "Tahsilat işle" / mevcut | "Tahsilat işle" | KART-2 | — | ✅ Burak 2026-12-12 |
+| ONAY-73 | WhatsApp bağlantısı pilotta | açık (yalnız sohbet açar, metin yazmaz) + hukuk KVKK notu / kapalı | açık + not | KART-2; hukuk notu TASLAK | — | ✅ Burak 2026-12-12 |
+| ONAY-74 | Karta hızlı not | ilk tur / ikinci tur | ikinci tur | KART-2 kapsamı küçülür | — | ✅ Burak 2026-12-12 |

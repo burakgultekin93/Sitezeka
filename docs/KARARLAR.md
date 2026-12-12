@@ -85,3 +85,4 @@
 | 2026-12-11 | Burak dışarıdayken: ekranlar sadeleştirilir (UI-1), ara QA turları yapılmaz; tüm işler bitince tek toplu QA, sonra push (Burak dönünce). Ajanlar kendi hedef testlerini koşmaya devam eder. | Hız; Burak talimatı | Burak |
 | 2026-12-12 | Pilot güncellendi: c2c27c0 → d87c687 (yedek 20261212T084923Z; 4 migration uygulandı). Sunucu /opt/sitezeka git deposu değil: yükleme = git archive → yeni klasör + pilot.env kopyası → klasör takası → pilot.sh baslat. Eski sürüm /opt/sitezeka-c2c27c0 (geri dönüş). SSH: ubuntu@185.184.209.101 (root kapalı). | Burak talimatı | Müdür |
 | 2026-12-12 | Üst menü (ONAY-68 A, 69 A, 70 evet) ve RP-4 düzeltme sırası (ONAY-71) onaylandı. | Burak | Burak |
+| 2026-12-12 | ONAY-72/73/74 onaylandı; KART-2 ilk tur frontend'e, WhatsApp KVKK notu hukuka. Pilot 507c24e yüklemesi başladı (yedek 20261212T181420Z). | Burak onayı | Müdür |
