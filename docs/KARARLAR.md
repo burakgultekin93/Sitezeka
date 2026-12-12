@@ -86,3 +86,4 @@
 | 2026-12-12 | Pilot güncellendi: c2c27c0 → d87c687 (yedek 20261212T084923Z; 4 migration uygulandı). Sunucu /opt/sitezeka git deposu değil: yükleme = git archive → yeni klasör + pilot.env kopyası → klasör takası → pilot.sh baslat. Eski sürüm /opt/sitezeka-c2c27c0 (geri dönüş). SSH: ubuntu@185.184.209.101 (root kapalı). | Burak talimatı | Müdür |
 | 2026-12-12 | Üst menü (ONAY-68 A, 69 A, 70 evet) ve RP-4 düzeltme sırası (ONAY-71) onaylandı. | Burak | Burak |
 | 2026-12-12 | ONAY-72/73/74 onaylandı; KART-2 ilk tur frontend'e, WhatsApp KVKK notu hukuka. Pilot 507c24e yüklemesi başladı (yedek 20261212T181420Z). | Burak onayı | Müdür |
+| 2026-12-12 | Pilot 507c24e canlı (yedek 20261212T181420Z). yk-onarim kuru: Pim 6 31 tahakkuk/2.092.200 ₺/1 ödeme; '1213' sitesi Burak'ın test sitesi, onarılmayacak. ONAY-75/76 onaylandı. | Burak | Müdür |

@@ -81,3 +81,5 @@ Format: `[ONAY-xx] Konu | Seçenekler | Müdür önerisi + neden | Etki | Son ta
 | ONAY-72 | Kişi kartı ana düğmesi | "Tahsilat işle" / mevcut | "Tahsilat işle" | KART-2 | — | ✅ Burak 2026-12-12 |
 | ONAY-73 | WhatsApp bağlantısı pilotta | açık (yalnız sohbet açar, metin yazmaz) + hukuk KVKK notu / kapalı | açık + not | KART-2; hukuk notu TASLAK | — | ✅ Burak 2026-12-12 |
 | ONAY-74 | Karta hızlı not | ilk tur / ikinci tur | ikinci tur | KART-2 kapsamı küçülür | — | ✅ Burak 2026-12-12 |
+| ONAY-75 | WhatsApp uyarısı + aydınlatma ek cümlesi | uyarı şimdi, ek cümle avukattan sonra / ikisi şimdi / hiçbiri | uyarı şimdi, ek cümle avukattan sonra | KART-2; docs/hukuk/kvkk/whatsapp-baglantisi-notu.md | — | ✅ Burak 2026-12-12 |
+| ONAY-76 | WhatsApp tıklama izi | DenetimIzi'ne kişi+tarih (içerik yok) / yazma | yaz | KART-2 ek iş | — | ✅ Burak 2026-12-12 |
