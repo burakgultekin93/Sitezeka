@@ -340,7 +340,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
     <DestekSeridi destekModu={kullanici.destekModu} siteAd={aktif.ad} />
     <div className={cn("min-h-screen", !ust && "lg:flex")} data-menu-konumu={konum}>
       {/* Arka plan sayfa sonuna kadar uzar; menü içeriği ekranda sabit kalır. */}
-      {!ust && <aside data-testid="yan-menu" data-dar={dar ? "true" : "false"} className={cn("hidden print:!hidden shrink-0 border-r border-sidebar-line bg-gradient-to-b from-sidebar to-sidebar-2 transition-[width] duration-200 motion-reduce:transition-none lg:block", dar ? "w-16" : "w-72")}>
+      {!ust && <aside data-testid="yan-menu" data-dar={dar ? "true" : "false"} className={cn("hidden print:!hidden shrink-0 border-r border-sidebar-line menu-zemin transition-[width] duration-200 motion-reduce:transition-none lg:block", dar ? "w-16" : "w-72")}>
         <div className="sticky top-0 max-h-screen overflow-y-auto overflow-x-hidden">
           {dar ? (
             <>
@@ -363,7 +363,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
       {acik && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menü">
           <button aria-label="Menüyü kapat" className="absolute inset-0 bg-black/40" onClick={() => setAcik(false)} />
-          <div data-testid="mobil-menu" className="absolute inset-y-0 left-0 flex w-80 max-w-[88%] flex-col bg-gradient-to-b from-sidebar to-sidebar-2 shadow-xl animate-in slide-in-from-left duration-200">
+          <div data-testid="mobil-menu" className="absolute inset-y-0 left-0 flex w-80 max-w-[88%] flex-col menu-zemin shadow-xl animate-in slide-in-from-left duration-200">
             <div className="flex shrink-0 items-center justify-between border-b border-sidebar-line pr-2">
               <Logo siteAd={kullanici.giris ? aktif.ad : null} />
               <button aria-label="Menüyü kapat" className="grid size-11 place-items-center rounded-lg text-sidebar-foreground hover:bg-sidebar-hover" onClick={() => setAcik(false)}>
@@ -411,7 +411,7 @@ export function UygulamaKabugu({ siteler, aktif, kullanici, rozetler = {}, izinl
           <KullaniciMenusu k={kullanici} />
         </header>
         {ust && (
-          <div data-testid="ust-menu-seridi" className="hidden border-b border-sidebar-line bg-gradient-to-r from-sidebar to-sidebar-2 shadow-baslik lg:block">
+          <div data-testid="ust-menu-seridi" className="hidden border-b border-sidebar-line menu-zemin-yatay shadow-baslik lg:block">
             <div className="flex h-12 items-center"><UstMenu rol={rol} izinler={izinler} rozetler={rozetler} /></div>
           </div>
         )}

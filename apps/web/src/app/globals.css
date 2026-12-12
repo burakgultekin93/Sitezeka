@@ -213,3 +213,10 @@ dialog.katman-onay::backdrop { background: rgb(0 0 0 / 0.3); }
 @keyframes bildirim-gir { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 .bildirim-kutu { animation: bildirim-gir 160ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .bildirim-kutu { animation: none; } }
+
+/* MENÜ-ZEMİN: menü yüzeyleri (sol menü, mobil çekmece, üst menü şeridi) DÜZ RENK + üstüne degrade.
+   Tailwind'in bg-gradient-* sınıfı "in oklab" ara değerlemesi yazar; bunu tanımayan tarayıcı (eski Safari/Chrome, gömülü
+   görünümler) bildirimi tümden geçersiz sayar ve yüzey şeffaf kalır: açık renkli sayfanın üstünde beyaz menü yazısı kaybolur.
+   Burada düz renk her zaman vardır; degrade yalnız süs (klasik sRGB sözdizimi, tüm tarayıcılarda geçerli). */
+.menu-zemin { background-color: var(--color-sidebar); background-image: linear-gradient(to bottom, var(--color-sidebar), var(--color-sidebar-2)); }
+.menu-zemin-yatay { background-color: var(--color-sidebar); background-image: linear-gradient(to right, var(--color-sidebar), var(--color-sidebar-2)); }
