@@ -12,6 +12,14 @@ async function b7Net(page: Page): Promise<number> {
   return Number(await s.getAttribute("data-net"));
 }
 
+// Yaklaşan = vadesi gelmemiş borç (ONAY-24/25); bakiye ekranında daire satırında görünür, cari nete girmez.
+async function b7Yaklasan(page: Page): Promise<number> {
+  await page.goto("/bakiye");
+  const s = page.locator('[data-testid="bakiye-satir"][data-daire="B-7"]');
+  await expect(s).toHaveCount(1);
+  return Number(await s.getAttribute("data-yaklasan"));
+}
+
 async function geriAlGecmisten(page: Page, ad: string) {
   await page.goto("/borclandir");
   await page.getByRole("tab", { name: "İşlem geçmişi" }).click();
@@ -30,6 +38,7 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await page.setViewportSize({ width: 1440, height: 900 });
   const net0 = await b7Net(page);
   expect(net0).toBe(458978);
+  const yak0 = await b7Yaklasan(page);
 
   // Önizle: yöntem değişince tutar etiketi değişir
   await page.goto("/borclandir");
@@ -65,14 +74,16 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await ekranKaydet(page, { path: `${EKRAN}/mukerrer.png`, fullPage: true });
   await page.getByTestId("duzelt").click();
 
-  // B-7 arttı
+  // Vade 2026-12-15 > demo bugünü 2026-11-28: cari net değişmez, Yaklaşan artar
   const net1 = await b7Net(page);
-  expect(net1).toBeGreaterThan(net0);
+  expect(net1).toBe(net0);
+  expect(await b7Yaklasan(page)).toBeGreaterThan(yak0);
 
   // Geri al (geçmişten, gerekçe zorunlu)
   await geriAlGecmisten(page, "Aralık 2026 aidatı");
   await ekranKaydet(page, { path: `${EKRAN}/gecmis.png`, fullPage: true });
   expect(await b7Net(page)).toBe(458978);
+  expect(await b7Yaklasan(page)).toBe(yak0);
 
   // Bekleyen taslaklar: seed taslağı varsa önizlenir (onaylanmaz; demo için korunur)
   await page.goto("/borclandir");
@@ -106,9 +117,12 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await expect(taslak.getByTestId("taslak-ne-olacak")).toContainText(/48 daireye toplam 36\.000,00 ₺/);
   await taslak.getByTestId("taslak-onayla").click();
   await expect(page.getByTestId("taslak-sonuc")).toContainText("onaylandı");
-  expect(await b7Net(page)).toBeGreaterThan(458978);
+  // Vade 2027-03-10: cari net değişmez, Yaklaşan artar
+  expect(await b7Net(page)).toBe(458978);
+  expect(await b7Yaklasan(page)).toBeGreaterThan(yak0);
   await geriAlGecmisten(page, AD);
   expect(await b7Net(page)).toBe(458978);
+  expect(await b7Yaklasan(page)).toBe(yak0);
 
   // Planlar sekmesi görünür
   await page.goto("/borclandir");

@@ -26,7 +26,7 @@ export interface CariSatiri {
   netKurus: number;
   /** Üye: dairenin motor borcBakiyesi (bakiyeHesapla). Dairede tek cari/borçlu varsa bakiyeKurus ile birebir aynıdır; kiracı carisi varsa malik+kiracı toplamı ile aynıdır. */
   daireMotorBorcKurus?: number;
-  /** K3 (RP-3b): dairenin "Borç"u = vadesi gelmiş anapara + tazminat (bakiyeHesapla.vadesiGelmisKurus). bakiyeKurus (120) = Borç + Yaklaşan. */
+  /** K3 (RP-3b): dairenin "Borç"u = vadesi gelmiş anapara + tazminat (bakiyeHesapla.vadesiGelmisKurus). cari net (120 − 340) yalnız vadesi gelmiş ve fişi kesilmiş borcu içerir; Yaklaşan cari nete girmez (ONAY-24/25). */
   daireVadesiGelmisKurus?: number;
   /** K3: dairenin "Yaklaşan"ı = vadesi gelmemiş açık borç (bakiyeHesapla.yaklasanKurus). */
   daireYaklasanKurus?: number;
@@ -75,7 +75,7 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
   const b = new Map<string, { b: number; a: number }>();
   for (const g of gruplar) b.set(`${g.cariId}|${g.hesapKod}`, { b: g._sum.borcKurus ?? 0, a: g._sum.alacakKurus ?? 0 });
   const daireListesi = await daireleriGetir();
-  const motor = new Map(daireListesi.map((d) => [d.id, d.defterBorcKurus])); // YK-B: defter 120 beklenen (vadesi gelmiş + fişli yaklaşan)
+  const motor = new Map(daireListesi.map((d) => [d.id, d.defterBorcKurus])); // YK-B: defter 120 beklenen (yalnız vadesi gelmiş, fişi kesilmiş borç)
   const vadeBolum = new Map(daireListesi.map((d) => [d.id, { vg: d.bakiye.vadesiGelmisKurus, yk: d.bakiye.yaklasanKurus }]));
 
   let liste: CariSatiri[] = cariler.map((c) => {
