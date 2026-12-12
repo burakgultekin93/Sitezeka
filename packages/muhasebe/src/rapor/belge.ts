@@ -47,7 +47,12 @@ function maliOzet(b: RaporBaglam, d: { baslangic: string; bitis: string }, tahsi
   const borclular = [...per.values()].filter((v) => v > 0);
   const net = hesapNetleri(b.fisler, d);
   const giderK = [...net].filter(([k, v]) => hesapTuru(k) === "GIDER" && v !== 0).sort(([a], [c]) => (a < c ? -1 : 1)).map(([k, v]) => ({ ad: hesapAdi(k), tutar: v }));
-  const tazT = -(net.get("642") ?? 0);
+  // ONAY-65: tazminat geliri (642) tahsilde doğar; "tahakkuk" = dönemde üyeye yazılan tazminat alacağı (TAZMINAT_TAHAKKUK fişlerinde 120 borç − alacak).
+  let tazT = 0;
+  for (const f of b.fisler) {
+    if (!icinde(f.tarih, d) || f.tur !== "TAZMINAT_TAHAKKUK") continue;
+    for (const s of f.satirlar) if (s.hesapKod === "120") tazT += s.borcKurus - s.alacakKurus;
+  }
   let tazTahsil = 0;
   for (const f of b.fisler) {
     if (!icinde(f.tarih, d)) continue;
@@ -116,8 +121,8 @@ export function denetimRaporuVerisi(b: RaporBaglam, donem: RaporDonem, g: Deneti
     gonderim_yontemi: el(g.gonderimYontemi, "gönderim yöntemi"), gonderim_tarihi: el(g.gonderimTarihi, "gönderim tarihi"),
   };
   if (!b.hazirlayanYonetici) eksikler.push("yönetici adı");
-  const r = bosRapor("Denetim Raporu (TASLAK — AVUKAT ONAYI BEKLİYOR)", b, d, BELGE_SUTUN, [
-    "TASLAK — AVUKAT ONAYI BEKLİYOR. Denetçi görevi, sıklığı ve gönderim yöntemi DOĞRULANMADI; hüküm cümlesini denetçi seçer/yazar.",
+  const r = bosRapor("Denetim Raporu", b, d, BELGE_SUTUN, [
+    "Denetçi görevi, sıklığı ve gönderim yöntemi için kaynağı kontrol edin; hüküm cümlesini denetçi seçer/yazar.",
   ]);
   r.satirlar = [
     { alan: "Dönem tahakkuku", deger: tlYaz(m.tahakkuk) }, { alan: "Dönem tahsilatı", deger: tlYaz(m.tahsilat) },
@@ -188,8 +193,8 @@ export function faaliyetRaporuVerisi(b: RaporBaglam, donem: RaporDonem, g: Faali
   };
   if (!b.hazirlayanYonetici) eksikler.push("yönetici adı");
   if (!b.yoneticiUnvan) eksikler.push("yönetici unvanı");
-  const r = bosRapor("Yönetim Faaliyet Raporu (TASLAK — AVUKAT ONAYI BEKLİYOR)", b, d, BELGE_SUTUN, [
-    "TASLAK — AVUKAT ONAYI BEKLİYOR. KMK'da faaliyet raporu biçimi tarif edilmiş görünmüyor (DOĞRULANMADI); işletme projesi akışı (7579 sonrası) DOĞRULANMADI.",
+  const r = bosRapor("Yönetim Faaliyet Raporu", b, d, BELGE_SUTUN, [
+    "KMK'da faaliyet raporu biçimi tarif edilmiş görünmüyor; işletme projesi akışı (7579 sonrası) için kaynağı kontrol edin.",
     ...butce.dipnotlar.filter((x) => /tahmin|Bütçe/i.test(x)).slice(0, 1),
   ]);
   r.satirlar = [

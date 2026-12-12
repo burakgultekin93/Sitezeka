@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, Plus, ShieldQuestion } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,8 @@ import { KATEGORI_ADI, periyotMetni, vadeMetni } from "./durum";
 
 export function DogrulanmadiRozeti() {
   return (
-    <Badge tone="warning" title="Bu periyot mevzuata göre henüz doğrulanmadı; kendi sözleşmenize ve mevzuata bakın.">
-      <ShieldQuestion className="size-3.5" aria-hidden /> mevzuat doğrulanmadı
+    <Badge tone="warning" title="Bu periyodu mevzuattan ve kendi sözleşmenizden kontrol edin.">
+      <ShieldQuestion className="size-3.5" aria-hidden /> mevzuat kaynağını kontrol edin
     </Badge>
   );
 }
@@ -30,7 +31,7 @@ export function YukumlulukListesi({ yukumlulukler, sablonlar }: { yukumlulukler:
         const s = await sablonEkle(secili);
         setBildirim({ ok: s.tamam, mesaj: s.mesaj });
         if (s.tamam) { setSecili([]); setAcik(false); }
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setBildirim({ ok: false, mesaj: "Eklenemedi. Tekrar deneyin." });
       }

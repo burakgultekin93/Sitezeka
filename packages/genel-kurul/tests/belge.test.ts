@@ -28,16 +28,13 @@ const TURLER = ["CAGRI", "HAZIRUN", "TUTANAK", "KARAR_DEFTERI"] as const;
 describe("belgeUret", () => {
   const veri = demoBelgeVerisi();
   for (const tur of TURLER) {
-    it(`${tur}: geçerli zip, TASLAK ilk paragraf kalın, Türkçe karakter`, async () => {
+    it(`${tur}: geçerli zip, TASLAK başlığı yok, Türkçe karakter`, async () => {
       const buf = await belgeUret(tur, veri);
       expect(buf.subarray(0, 2).toString()).toBe("PK");
       expect(buf.length).toBeGreaterThan(2000);
       const doc = zipOku(buf).get("word/document.xml")!;
       expect(doc).toBeDefined();
-      expect(doc.indexOf(TASLAK_BASLIK)).toBeGreaterThan(-1);
-      const ilk = doc.slice(doc.indexOf("<w:p>"), doc.indexOf("</w:p>"));
-      expect(ilk).toContain("<w:b/>");
-      expect(ilk).toContain(TASLAK_BASLIK);
+      expect(doc.indexOf(TASLAK_BASLIK)).toBe(-1);
       expect(doc).toContain("Kalevar Demo Sitesi");
       expect(doc).toMatch(/[ğüşıöçĞÜŞİÖÇ]/);
     });

@@ -18,8 +18,23 @@ export interface RaporKaniti {
 
 export interface RaporDonem { baslangic?: Tarih; bitis?: Tarih }
 
+/** RP-3b K6: raporun hesap esası. NAKIT = kasa/bankaya giren-çıkan; TAHAKKUK = doğan (6xx/7xx, fiş tarihi); ANLIK = tek tarihli durum (bakiye, bugüne göre). */
+export type RaporEsasi = "NAKIT" | "TAHAKKUK" | "ANLIK";
+export const ESAS_ETIKETI: Record<RaporEsasi, string> = {
+  NAKIT: "Nakit esaslı (kasa/bankaya giren ve çıkan)",
+  TAHAKKUK: "Tahakkuk esaslı (doğan gelir ve gider)",
+  ANLIK: "Anlık durum (hesap tarihi itibarıyla bakiye)",
+};
+
 export interface Rapor {
   baslik: string;
+  /** K6: hesap esası ve etiketi (ekranda başlık altında gösterilir). */
+  esas: RaporEsasi;
+  esasEtiketi: string;
+  /** K6: verinin üretildiği an (ISO 8601 UTC); önbellekten geliyorsa önbelleğin kurulduğu an. */
+  veriZamani?: string;
+  /** K6: seçili dönemin BİTİŞİNDEN SONRA tarihli en son fiş tarihi (yoksa alan yok): "dönem dışında daha yeni kayıt var" uyarısı için. */
+  donemDisiSonKayit?: Tarih;
   siteAdi?: string;
   uretimTarihi?: Tarih;
   donem: RaporDonem;
@@ -46,6 +61,8 @@ export interface RaporBaglam {
   siteAdi?: string;
   siteAdres?: string;
   uretimTarihi?: Tarih;
+  /** K6: bağlamın kurulduğu an (ISO 8601). */
+  veriZamani?: string;
   hazirlayanYonetici?: string;
   yoneticiUnvan?: string;
   /** Sitenin TÜM fişleri (aktif + ters edilen + ters); fonksiyonlar dönemi kendileri süzer. */
@@ -58,10 +75,14 @@ export interface RaporBaglam {
   uzlastirmaFisleri?: Fis[];
   /** GIDER_TAHAKKUK fiş id → ödenen kuruş (GiderOdeme tablosundan). Yoksa belgeNo+firma eşleşmesi. */
   giderOdenen?: Record<string, number>;
+  /** GD-1 hazırlığı: gider hesap kodu -> ana grup / alt grup (gelir-gider tablosunda kırılım sütunları). Yoksa kırılım görünmez. */
+  giderGrupHaritasi?: Record<string, { grup: string; altGrup?: string }>;
+  /** RP-2: GIDER_TAHAKKUK (veya doğrudan masraf) fiş id → ana/alt grup (Gider.giderGrubuId'den). Verilirse gelir-gider tablosunda gider bölümü ana grup + alt grup satırlarıyla gösterilir; haritada olmayan fiş "Sınıflandırılmamış". */
+  giderFisGrubu?: Record<string, { grup: string; altGrup?: string; grupSira?: number; altSira?: number }>;
 }
 
 export const RAPOR_TASLAK_NOTU =
-  "Bu rapor bilgilendirme/taslak niteliğindedir; resmî veya noter onaylı defter yerine geçmez (docs/hukuk/defter-rapor.md).";
+  "Bu rapor bilgilendirme niteliğindedir; resmî veya noter onaylı defter yerine geçmez (docs/hukuk/defter-rapor.md).";
 
 // ---------------------------------------------------------------- tarih
 const ayrisir = (t: Tarih) => ({ y: +t.slice(0, 4), m: +t.slice(5, 7), g: +t.slice(8, 10) });
@@ -116,13 +137,16 @@ export function tlYaz(kurus: number): string {
   return `${kurus < 0 ? "-" : ""}${tam},${String(m % 100).padStart(2, "0")} ₺`;
 }
 
-/** (şimdi − önceki) / önceki, % cinsinden 1 ondalık, yarım yukarı (mutlak değerde). Önceki 0 ise null. */
+/** Bundan büyük değişim yüzdesi yanıltıcıdır (%1000 ve üstü); yüzde yerine "ilk dönem" gösterilir. */
+export const YUZDE_TAVAN = 1000;
+/** (şimdi − önceki) / önceki, % cinsinden 1 ondalık, yarım yukarı (mutlak değerde). Önceki 0 ya da önceki çok küçük olduğundan sonuç ≥ %1000 ise null ("ilk dönem"). */
 export function yuzdeDegisim(simdi: number, onceki: number): number | null {
   if (onceki === 0) return null;
   const fark = simdi - onceki;
   const pay = Math.abs(fark), payda = Math.abs(onceki);
   const onda = Math.floor((pay * 2000 + payda) / (2 * payda));
   const v = (fark < 0 ? -onda : onda) / 10;
+  if (Math.abs(v) >= YUZDE_TAVAN) return null;
   return v === 0 ? 0 : v;
 }
 /** 18.04 -> "%18,0" */
@@ -163,9 +187,19 @@ export function cariDaire(b: RaporBaglam, cariId?: string): string {
   return c?.daireKod ?? "";
 }
 
-export function bosRapor(baslik: string, b: RaporBaglam, donem: RaporDonem, sutunlar: RaporSutun[], dipnotlar: string[] = []): Rapor {
+/** Dönem bitişinden sonra tarihli en son (ters olmayan) fiş tarihi; yoksa undefined. */
+export function donemDisiSonKayit(b: RaporBaglam, donem: RaporDonem): Tarih | undefined {
+  if (!donem.bitis) return undefined;
+  let son: Tarih | undefined;
+  for (const f of b.fisler) if (f.tarih > donem.bitis && (!son || f.tarih > son)) son = f.tarih;
+  return son;
+}
+
+export function bosRapor(baslik: string, b: RaporBaglam, donem: RaporDonem, sutunlar: RaporSutun[], dipnotlar: string[] = [], esas: RaporEsasi = "TAHAKKUK"): Rapor {
+  const son = donemDisiSonKayit(b, donem);
   return {
-    baslik, siteAdi: b.siteAdi, uretimTarihi: b.uretimTarihi, donem, sutunlar, satirlar: [], toplamlar: null, ozet: {},
+    baslik, esas, esasEtiketi: ESAS_ETIKETI[esas], ...(b.veriZamani ? { veriZamani: b.veriZamani } : {}), ...(son ? { donemDisiSonKayit: son } : {}),
+    siteAdi: b.siteAdi, uretimTarihi: b.uretimTarihi, donem, sutunlar, satirlar: [], toplamlar: null, ozet: {},
     dipnotlar: [...dipnotlar, RAPOR_TASLAK_NOTU], kanit: kanitHesapla(b),
   };
 }

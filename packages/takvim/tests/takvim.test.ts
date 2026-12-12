@@ -148,10 +148,33 @@ describe("varsayılan şablonlar", () => {
   it("yasal periyotlar doğrulanmadı işaretli; şablondan yükümlülük üretilir", () => {
     const yasal = VARSAYILAN_YUKUMLULUKLER.filter((s) => s.kategori === "YASAL");
     expect(yasal.length).toBeGreaterThan(0);
-    expect(yasal.every((s) => !s.dogrulandi && s.not.includes("DOĞRULANMADI"))).toBe(true);
+    expect(yasal.every((s) => !s.dogrulandi && s.not.includes("kaynağını kontrol edin"))).toBe(true);
     expect(dogrulanmamisSablonlar().length).toBeGreaterThanOrEqual(yasal.length);
     const k = sablondanOlustur("kazan-bakim", "K1", "2026-06-01");
     expect(vadeler(k, "2026-01-01", "2026-12-31")).toEqual(["2026-06-15", "2026-11-15"]);
     expect(() => sablondanOlustur("yok", "X", "2026-01-01")).toThrow();
+  });
+});
+
+import { donemleriUret as _du, genelKurulPeriyodu, VARSAYILAN_YUKUMLULUKLER as _V, GENEL_KURUL_ANAHTARI } from "../src/index.js";
+describe("P6-B olağan genel kurul periyodu", () => {
+  const yuk = (periyot: "YILLIK" | "IKI_YILLIK") => ({ id: "gk", ad: "Olağan genel kurul toplantısı", kategori: "YASAL" as const, periyot, baslangic: "2027-03-01", vadeGunu: "SON_GUN" as const });
+  it("her yıl: 2027, 2028, 2029 Mart sonu", () => {
+    expect(_du(yuk("YILLIK"), "2027-01-01", "2029-12-31").map((o) => o.vade)).toEqual(["2027-03-31", "2028-03-31", "2029-03-31"]);
+  });
+  it("2 yılda bir: 2027 ve 2029", () => {
+    expect(_du(yuk("IKI_YILLIK"), "2027-01-01", "2030-12-31").map((o) => o.vade)).toEqual(["2027-03-31", "2029-03-31"]);
+  });
+  it("2 yılda bir: şubat sonu (artık yıl) ve bitiş sınırı", () => {
+    const y = { ...yuk("IKI_YILLIK"), baslangic: "2026-02-01" };
+    expect(_du(y, "2026-01-01", "2030-12-31").map((o) => o.vade)).toEqual(["2026-02-28", "2028-02-29", "2030-02-28"]);
+    expect(_du({ ...y, bitis: "2027-12-31" }, "2026-01-01", "2030-12-31").map((o) => o.vade)).toEqual(["2026-02-28"]);
+  });
+  it("ayar çevirisi ve şablon varlığı", () => {
+    expect(genelKurulPeriyodu("IKI_YILLIK")).toBe("IKI_YILLIK");
+    expect(genelKurulPeriyodu("YILLIK")).toBe("YILLIK");
+    expect(genelKurulPeriyodu("saçma")).toBe("YILLIK");
+    expect(genelKurulPeriyodu(null)).toBe("YILLIK");
+    expect(_V.find((s) => s.anahtar === GENEL_KURUL_ANAHTARI)?.dogrulandi).toBe(false);
   });
 });

@@ -29,19 +29,19 @@ const ihtar = (daire: string): BelgeVeri => ({
 });
 
 describe("V2-10 hukuk şablonları", () => {
-  it("ihtar: TASLAK başlığı, kiracı kopya bloğu basılmaz, boş alan yok", async () => {
+  it("ihtar: TASLAK başlığı yok, kiracı kopya bloğu basılmaz, boş alan yok", async () => {
     const r = await belgeUretDetay("IHTAR", ihtar("B-3"));
-    expect(r.metin.startsWith(TASLAK_BASLIK)).toBe(true);
+    expect(r.metin).not.toContain(TASLAK_BASLIK);
     expect(r.metin).not.toContain("Bilgi (kopya)");
     expect(r.uyarilar).toEqual([]);
     expect(r.metin).toContain("1.290,00");
     expect(r.buffer.length).toBeGreaterThan(1000);
   });
-  it("birleşik docx: her metin ayrı sayfa, TASLAK başlığı her sayfada", async () => {
+  it("birleşik docx: her metin ayrı sayfa, TASLAK başlığı yok", async () => {
     const a = await belgeUretDetay("IHTAR", ihtar("B-3")), b = await belgeUretDetay("IHTAR", ihtar("B-7"));
     const xml = docXml(await metindenDocx([a.metin, b.metin], "Toplu"));
     expect((xml.match(/w:pageBreakBefore/g) ?? []).length).toBe(1);
-    expect((duz(xml).match(/TASLAK — AVUKAT ONAYI BEKLİYOR/g) ?? []).length).toBe(2);
+    expect(duz(xml)).not.toContain("TASLAK");
     expect(duz(xml)).toContain("B-3");
     expect(duz(xml)).toContain("B-7");
   });

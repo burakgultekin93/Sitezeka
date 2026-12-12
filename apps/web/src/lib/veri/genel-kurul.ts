@@ -1,14 +1,24 @@
-import { nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
+import { nisapAyari } from "./genel-kurul-ayar";
+import { istanbulTarihi } from "@/lib/bugun";
+import { blokGorunen, daireKodu } from "@/lib/daire-kod";
+import { bilgiAmacliCiktiNotu, ibraMaddesiMi, nisapAlanlari, nisapHesapla, type BelgeVeri, type Daire, type Katilim, type NisapSonucu, type Oy } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { siteGetir } from "./daireler";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const D = demoModuAcik();
+const BOS = "________________";
+const iso = (d: Date) => istanbulTarihi(d);
 const trTarih = (d: Date) => iso(d).split("-").reverse().join(".");
-const kodOf = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+const kodOf = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.ad, d.no)}`;
 const siraAnahtari = (k: string) => { const [b, n] = k.split("-"); return [b!, Number(n)] as const; };
 export const kodSirala = (a: string, b: string) => { const x = siraAnahtari(a), y = siraAnahtari(b); return x[0].localeCompare(y[0]) || x[1] - y[1]; };
 
-export interface GundemSatiri { id: string; sira: number; baslik: string; nisapTuru: "BASIT" | "NITELIKLI" | "OYBIRLIGI" }
+export interface GundemSatiri {
+  id: string; sira: number; baslik: string; nisapTuru: "BASIT" | "NITELIKLI" | "OYBIRLIGI";
+  /** GK-5: ibra maddesi (işaretli ya da başlıkta "ibra") ve bu maddede oy kullanamayan bölüm kodları (ONAY-60). */
+  ibra: boolean; ibraEdilenDaireKodlari: string[];
+}
 export interface KatilimSatiri {
   daireKod: string; katilanAd: string | null; vekilMi: boolean; vekaletVerenAd: string | null; vekaletBelgeNo: string | null;
 }
@@ -24,6 +34,8 @@ export interface ToplantiVeri {
 }
 export interface MalikSatiri { daireId: string; kod: string; blok: string; malikler: string[]; arsaPayi: number; payda: number; payli: boolean }
 
+function idDizisi(j: string): string[] { try { const a = JSON.parse(j) as unknown; return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : []; } catch { return []; } }
+
 /** Sahte demo vekil adı sütunu için. */
 export async function toplantiGetir(): Promise<ToplantiVeri> {
   const site = await siteGetir();
@@ -38,10 +50,16 @@ export async function toplantiGetir(): Promise<ToplantiVeri> {
   });
   const kisiler = await db.kisi.findMany({ where: { siteId: site.id } });
   const ad = new Map(kisiler.map((k) => [k.id, k.ad]));
+  const ibraIdleri = t.gundem.flatMap((g) => idDizisi(g.ibraEdilenDaireIds));
+  const ibraDaireler = ibraIdleri.length ? await db.daire.findMany({ where: { siteId: site.id, id: { in: ibraIdleri } }, include: { blok: true } }) : [];
+  const ibraKod = new Map(ibraDaireler.map((d) => [d.id, kodOf(d)]));
   return {
     id: t.id, siteId: site.id, siteAd: site.ad, tur: t.tur, birinciTarih: iso(t.birinciTarih),
     ikinciTarih: t.ikinciTarih ? iso(t.ikinciTarih) : null, saat: t.saat, yer: t.yer, durum: t.durum,
-    gundem: t.gundem.map((g) => ({ id: g.id, sira: g.sira, baslik: g.baslik, nisapTuru: g.nisapTuru })),
+    gundem: t.gundem.map((g) => {
+      const ibra = g.ibra || ibraMaddesiMi(g.baslik);
+      return { id: g.id, sira: g.sira, baslik: g.baslik, nisapTuru: g.nisapTuru, ibra, ibraEdilenDaireKodlari: ibra ? idDizisi(g.ibraEdilenDaireIds).map((id) => ibraKod.get(id)).filter((x): x is string => !!x) : [] };
+    }),
     katilimlar: t.katilimlar.map((k) => ({
       daireKod: kodOf(k.daire), katilanAd: k.katilanAd, vekilMi: k.vekilMi,
       vekaletVerenAd: k.vekaletVerenKisiId ? (ad.get(k.vekaletVerenKisiId) ?? null) : null, vekaletBelgeNo: k.vekaletBelgeNo,
@@ -62,7 +80,7 @@ export async function malikListesi(): Promise<MalikSatiri[]> {
     include: { blok: true, kisiler: { where: { rol: "MALIK", bitis: null }, include: { kisi: true } } },
   });
   return daireler.map((d) => ({
-    daireId: d.id, kod: kodOf(d), blok: d.blok.ad.replace(" Blok", ""), malikler: d.kisiler.map((k) => k.kisi.ad),
+    daireId: d.id, kod: kodOf(d), blok: blokGorunen(d.blok.ad), malikler: d.kisiler.map((k) => k.kisi.ad),
     arsaPayi: d.arsaPayi, payda: d.arsaPayiPayda, payli: d.kisiler.length > 1,
   })).sort((a, b) => kodSirala(a.kod, b.kod));
 }
@@ -77,9 +95,9 @@ export const motorOylari = (o: OySatiri[]): Oy[] => o.map((x) => ({ gundemId: x.
 
 /** Hazirun/nisap durumu. katilimlar verilmezse DB'deki mevcut toplantıdan okunur. */
 export async function hazirunDurumu(katilimlar?: KatilimSatiri[], oylar?: OySatiri[]): Promise<NisapSonucu> {
-  const [m, t] = await Promise.all([malikListesi(), toplantiGetir()]);
-  return nisapHesapla(motorDaireleri(m), motorKatilimlari(katilimlar ?? t.katilimlar), motorOylari(oylar ?? t.oylar), {}, {
-    sira: 1, gundem: t.gundem.map((g) => ({ id: g.id, nisapTuru: g.nisapTuru })),
+  const [m, t, nAyar] = await Promise.all([malikListesi(), toplantiGetir(), nisapAyari()]);
+  return nisapHesapla(motorDaireleri(m), motorKatilimlari(katilimlar ?? t.katilimlar), motorOylari(oylar ?? t.oylar), nAyar, {
+    sira: 1, gundem: t.gundem.map((g) => ({ id: g.id, nisapTuru: g.nisapTuru, ibra: g.ibra, ibraEdilenDaireler: g.ibraEdilenDaireKodlari })),
   });
 }
 
@@ -87,6 +105,7 @@ export async function hazirunDurumu(katilimlar?: KatilimSatiri[], oylar?: OySati
 export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: ToplantiVeri }> {
   const [m, t] = await Promise.all([malikListesi(), toplantiGetir()]);
   const r = await hazirunDurumu(t.katilimlar, t.oylar);
+  const bilgiDurumu = (await db.siteAyar.findUnique({ where: { siteId: t.siteId }, select: { katMulkiyetiDurumu: true } }))?.katMulkiyetiDurumu;
   const katilim = new Map(t.katilimlar.map((k) => [k.daireKod, k]));
   const dusen = new Set(r.vekalet.dusenDaireler);
   const malikler: BelgeVeri[] = m.map((x, i) => {
@@ -106,27 +125,28 @@ export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: Top
     const alinmaz = kararAlinmazMi(gd.baslik);
     const sonuc = alinmaz ? "KARAR ALINMAZ" : g.sonuc === "KABUL" ? "KABUL" : g.sonuc === "RET" ? "RET" : "NİSAP SAĞLANMADI";
     return {
-      sira: String(gd.sira), metin: gd.baslik, gorusme_ozeti: "Madde görüşüldü (demo taslak özet).",
+      sira: String(gd.sira), metin: gd.baslik, gorusme_ozeti: D ? "Madde görüşüldü (demo taslak özet)." : "Madde görüşüldü.",
       kabul_oy: String(g.kabulOy), ret_oy: String(g.retOy), cekimser_oy: String(g.cekimserOy),
       kabul_pay: String(g.kabulPay), ret_pay: String(g.retPay), cekimser_pay: String(g.cekimserPay),
       nisap_turu_aciklama: "Toplam üzerinden sayı ve arsa payı çoğunluğu", sonuc,
-      karar_metni: alinmaz ? "Bu maddede karar alınmaz; dilek ve temenniler tutanağa geçirilmiştir (demo taslak)." : (k?.metin ?? kararMetni(gd.sira, g.sonuc)), karar_no: `${yil}/${gd.sira}`, muhalifler: [],
+      karar_metni: alinmaz ? "Bu maddede karar alınmaz; dilek ve temenniler tutanağa geçirilmiştir" + (D ? " (demo taslak)." : ".") : (k?.metin ?? kararMetni(gd.sira, g.sonuc)), karar_no: `${yil}/${gd.sira}`, muhalifler: [],
     };
   });
   const ikinci = t.ikinciTarih;
   const veri: BelgeVeri = {
-    site_adi: t.siteAd, site_adres: "Demo Mah. Örnek Sok. No:1 (sahte)",
-    yonetici_ad: "Demo Yönetici", yonetici_unvan: "Site Yöneticisi", malik_hitap: "Kat Maliki",
+    site_adi: t.siteAd, site_adres: D ? "Demo Mah. Örnek Sok. No:1 (sahte)" : BOS,
+    yonetici_ad: D ? "Demo Yönetici" : BOS, yonetici_unvan: "Site Yöneticisi", malik_hitap: "Kat Maliki",
     toplanti_turu: t.tur === "OLAGAN" ? "Olağan" : "Olağanüstü", toplanti_sirasi: "1",
     toplanti_tarihi: trTarih(new Date(t.birinciTarih)), toplanti_saati: t.saat, toplanti_yeri: t.yer,
     cagri_tarihi: trTarih(new Date(Date.parse(t.birinciTarih) - 18 * 86400000)), cagri_yontemi: "imza karşılığı çağrı",
     ikinci_toplanti: !!ikinci,
     ...(ikinci ? { ikinci_toplanti_tarihi: trTarih(new Date(ikinci)), ikinci_toplanti_saati: t.saat, ikinci_toplanti_yeri: t.yer } : {}),
     gundem: t.gundem.map((g) => ({ sira: String(g.sira), metin: g.baslik })),
-    acilis_saati: "19:10", kapanis_saati: "21:00", acilis_yapan: "Demo Yönetici",
-    divan_baskan: "Demo Malik 1", divan_yazman: "Demo Malik 2", divan_oy_toplayici: "Demo Malik 3", divan_oylama_sonucu: "Oybirliğiyle kabul edildi",
+    acilis_saati: "19:10", kapanis_saati: "21:00", acilis_yapan: D ? "Demo Yönetici" : BOS,
+    divan_baskan: D ? "Demo Malik 1" : BOS, divan_yazman: D ? "Demo Malik 2" : BOS, divan_oy_toplayici: D ? "Demo Malik 3" : BOS, divan_oylama_sonucu: "Oybirliğiyle kabul edildi",
     sayfa_sayisi: "3", nusha_sayisi: "2", hazirun_sayfa: "2", iptal_sure_hatirlatma: "karar tarihinden itibaren 1 ay (bilgi)",
     ...nisapAlanlari(r),
+    ...((): BelgeVeri => { const n = bilgiAmacliCiktiNotu(bilgiDurumu); return n ? { bilgi_amacli_notu: n } : {}; })(),
     malikler, maddeler, kararlar: maddeler.filter((m) => m.sonuc !== "KARAR ALINMAZ"),
     imzalar: malikler.filter((x) => x.katildi === "Evet").map((x) => ({ daire_kodu: x.daire_kodu, ad: x.vekil_ad !== "—" ? x.vekil_ad : x.malik_ad })),
   };
@@ -137,5 +157,5 @@ export async function belgeVerisiKur(): Promise<{ veri: BelgeVeri; toplanti: Top
 export const kararAlinmazMi = (baslik: string) => /dilek/i.test(baslik);
 
 export function kararMetni(sira: number, sonuc: string): string {
-  return `Gündemin ${sira}. maddesi (demo taslak): ${sonuc === "KABUL" ? "kabul edilmiştir" : sonuc === "RET" ? "kabul edilmemiştir" : "toplantı/karar nisabı sağlanamadığından karar alınamamıştır"}.`;
+  return `Gündemin ${sira}. maddesi${D ? " (demo taslak)" : ""}: ${sonuc === "KABUL" ? "kabul edilmiştir" : sonuc === "RET" ? "kabul edilmemiştir" : "toplantı/karar nisabı sağlanamadığından karar alınamamıştır"}.`;
 }

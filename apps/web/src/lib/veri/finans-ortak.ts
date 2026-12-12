@@ -1,14 +1,16 @@
 // V2-S2 ortak yardımcılar (tahsilat / kasa / gider). Sunucu tarafı; para kuruş Int.
 // Kurallar: tek transaction; fiş silinmez (ters fiş); her yazma DenetimIzi'ne.
 import type { Prisma } from "@prisma/client";
+import { istanbulTarihi } from "@/lib/bugun";
 import { fisHatalari, MuhasebeHatasi, type Fis, type KasaRef } from "@sitezeka/muhasebe";
 import { BorclandirmaHatasi } from "./borclandirma";
-import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
+import { YetkiHatasi, okumaYetkisi } from "@/lib/oturum";
+import { izinGerekli, type Izin } from "@/lib/yetki";
 
 export type Istemci = Prisma.TransactionClient;
 export const KULLANICI = "yonetici";
 export const INT32_MAX = 2_147_483_647;
-export const iso = (d: Date) => d.toISOString().slice(0, 10);
+export const iso = (d: Date) => istanbulTarihi(d);
 export const gun = (s: string) => new Date(`${s}T00:00:00.000Z`);
 export const gecerliTarih = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(gun(s)) === s;
 
@@ -19,11 +21,11 @@ export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
 /**
  * Server action sarmalayıcı: bilinen hatalar Türkçe mesajla, bilinmeyenler genel mesajla döner.
  * V2-09: yetki ilk adımda kontrol edilir. sar = OKUMA (yönetici/denetçi; oturumsuz DEMO = yönetici),
- * sarY = YAZMA (yalnız yönetici; denetçi "Denetçi rolü değişiklik yapamaz" ile reddedilir).
+ * sarY = YAZMA (KY-B: izin bazlı; yönetici hepsi; denetçi "Denetçi rolü değişiklik yapamaz" ile reddedilir).
  */
-async function sarCekirdek<T extends object>(ad: string, f: () => Promise<T>, yazma: boolean): Promise<Sonuc<T>> {
+async function sarCekirdek<T extends object>(ad: string, f: () => Promise<T>, yazma: Izin | false): Promise<Sonuc<T>> {
   try {
-    await (yazma ? yazmaYetkisi() : okumaYetkisi());
+    await (yazma ? izinGerekli(yazma) : okumaYetkisi());
     return { ok: true, ...(await f()) };
   } catch (e) {
     if (e instanceof FinansHatasi || e instanceof BorclandirmaHatasi || e instanceof MuhasebeHatasi || e instanceof YetkiHatasi) return { ok: false, hata: e.message };
@@ -32,7 +34,8 @@ async function sarCekirdek<T extends object>(ad: string, f: () => Promise<T>, ya
   }
 }
 export const sar = <T extends object>(ad: string, f: () => Promise<T>) => sarCekirdek(ad, f, false);
-export const sarY = <T extends object>(ad: string, f: () => Promise<T>) => sarCekirdek(ad, f, true);
+/** YAZMA: KY-B izin gerekir. Varsayılan "ayar.degistir" (yalnız yönetici; unutulan bağlama güvenli yönde kapanır). */
+export const sarY = <T extends object>(ad: string, f: () => Promise<T>, izin: Izin = "ayar.degistir") => sarCekirdek(ad, f, izin);
 
 export function tutarDogrula(k: unknown, ad = "Tutar"): number {
   if (typeof k !== "number" || !Number.isInteger(k) || k <= 0) throw new FinansHatasi(`${ad} kuruş cinsinden 0'dan büyük tam sayı olmalı.`);

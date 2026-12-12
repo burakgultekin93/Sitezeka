@@ -1,7 +1,9 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, ShieldAlert, Undo2, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -88,7 +90,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
     basla(async () => {
       const r = await aktarimUygula(form(dosya, esleme));
       if (!r.ok) { setOnayAcik(false); setHata(r.hata); return; }
-      setOnayAcik(false); setSonuc(r.sonuc); setAdim(5); router.refresh();
+      setOnayAcik(false); setSonuc(r.sonuc); setAdim(5); sonraYenile(router);
     });
   }
 
@@ -142,14 +144,19 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
             <a href={`/api/aktarim/sablon?tur=${tur}`} download data-testid="sablon-indir" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted"><Download className="size-4" aria-hidden />Şablonu indir (.xlsx)</a>
           </CardContent></Card>
           {tur !== "BANKA" && (
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4">
-              <input type="checkbox" checked={yonetimcell} onChange={(e) => setYonetimcell(e.target.checked)} className="mt-1 size-5" data-testid="yonetimcell" />
-              <span>
-                <span className="font-medium">Yönetimcell&apos;den mi geliyorsunuz?</span>
-                <span className="block text-sm text-muted-foreground">Yönetimcell&apos;den aldığınız Excel dosyasındaki sütunlar otomatik tanınır. Dosyayı olduğu gibi yükleyin.</span>
-                {yonetimcell && <Badge tone="warning" className="mt-2">Sütun adları tahminidir, sütunlar doğrulanmadı — eşleştirme adımında kontrol edin.</Badge>}
-              </span>
-            </label>
+            <fieldset className="rounded-[var(--radius-card)] border border-border bg-card p-4">
+              <legend className="px-1 font-medium">Başka bir programdan mı geçiyorsunuz?</legend>
+              <p className="mb-2 text-sm text-muted-foreground">Önceki programınızdan aldığınız Excel dosyasını olduğu gibi yükleyin; sütunları otomatik tanımaya çalışırız, önizlemede kontrol edin.</p>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input type="radio" name="gecis" checked={!yonetimcell} onChange={() => setYonetimcell(false)} className="size-5" data-testid="gecis-hayir" />
+                <span>Hayır, Doku şablonunu kullanıyorum</span>
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input type="radio" name="gecis" checked={yonetimcell} onChange={() => setYonetimcell(true)} className="size-5" data-testid="gecis-evet" />
+                <span>Evet, önceki programımın Excel&apos;ini yükleyeceğim</span>
+              </label>
+              {yonetimcell && <Badge tone="warning" className="mt-2">Önceki programın sütun adları tahminidir, sütunlar doğrulanmadı — eşleştirme adımında kontrol edin.</Badge>}
+            </fieldset>
           )}
           <div className="flex justify-end"><Button onClick={() => { setHata(null); setAdim(2); }} data-testid="adim1-devam">Devam</Button></div>
         </section>
@@ -178,7 +185,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
             <p className="flex items-center gap-2 text-sm text-muted-foreground"><FileSpreadsheet className="size-4" aria-hidden />{dosya?.name} · başlık satırı {yanit.baslikSatiri}</p>
           </div>
           <p className="text-sm text-muted-foreground">Sütunları sizin için tahmin ettik. Yanlış olanı listeden değiştirin; <span className="text-danger">*</span> işaretliler zorunludur.</p>
-          {yanit.tahmin.bicimEtiketi && <Badge tone="warning">Yönetimcell sütun adları tahminidir ({yanit.tahmin.bicimEtiketi})</Badge>}
+          {yanit.tahmin.bicimEtiketi && <Badge tone="warning">Önceki programın sütun adları tahminidir ({yanit.tahmin.bicimEtiketi})</Badge>}
           <Card className="divide-y divide-border">
             {alanlar[tur].map((a) => {
               const sec = esleme[a.alan];
@@ -231,7 +238,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
           {tur === "DEVIR" && (
             <div className="max-w-xs">
               <label htmlFor="acilis" className="text-sm font-medium">Açılış tarihi (dosyada tarih yoksa)</label>
-              <Input id="acilis" type="date" value={secenek.acilisTarihi ?? ""} onChange={(e) => secenekDegis({ acilisTarihi: e.target.value || undefined })} className="mt-1" />
+              <TarihAlani id="acilis" value={secenek.acilisTarihi ?? ""} onChange={(e) => secenekDegis({ acilisTarihi: e.target.value || undefined })} className="mt-1" />
             </div>
           )}
           {[...yanit.uyarilar, ...o.genelUyarilar].map((u, i) => (
@@ -320,7 +327,7 @@ export function AktarimSihirbazi({ alanlar, hedefAd, hedefDemo }: { alanlar: Ala
           <Button onClick={uygula} disabled={!dayanak || bekliyor} data-testid="aktar-onayla">{bekliyor ? "Aktarılıyor…" : "Aktar"}</Button>
         </div>
       </Pencere>
-      <GeriAlPenceresi hedef={geriAlAcik && sonuc && dosya ? { islemId: sonuc.islemId, dosyaAdi: dosya.name } : null} kapat={() => setGeriAlAcik(false)} bitti={(m) => { setGeriAlAcik(false); setGeriAlindi(m); router.refresh(); }} />
+      <GeriAlPenceresi hedef={geriAlAcik && sonuc && dosya ? { islemId: sonuc.islemId, dosyaAdi: dosya.name } : null} kapat={() => setGeriAlAcik(false)} bitti={(m) => { setGeriAlAcik(false); setGeriAlindi(m); sonraYenile(router); }} />
     </div>
   );
 }

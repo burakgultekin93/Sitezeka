@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 import fs from "node:fs";
 
 test("kök adres panele yönlenir", async ({ page }) => {
@@ -13,6 +14,7 @@ test("menüden gezinme", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/panel");
   const menu = page.getByRole("navigation", { name: "Ana menü" });
+  await menu.getByRole("button", { name: "Daireler ve Sakinler" }).click();
   await menu.getByRole("link", { name: "Daireler" }).click();
   await expect(page.getByRole("heading", { name: "Daireler", exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Blok filtresi" }).getByRole("link", { name: "B Blok" }).click();
@@ -23,6 +25,7 @@ test("menüden gezinme", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /B-12/ })).toBeVisible();
   await page.getByRole("tab", { name: "Birleşik" }).click();
   await expect(page.getByText("Toplam güncel borç")).toBeVisible();
+  await menu.getByRole("button", { name: "Tahsilat ve Kasa" }).click();
   await menu.getByRole("link", { name: "Banka", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Banka ekstresi" })).toBeVisible();
 });
@@ -31,7 +34,7 @@ test("bakiye: B-3 ve B-7 toplam borcu hesap motoruyla aynı", async ({ page }) =
   for (const [daire, tutar] of [["B-3", "18.241,33 ₺"], ["B-7", "4.589,78 ₺"]]) {
     await page.goto(`/bakiye/${daire}`);
     await page.getByRole("tab", { name: "Birleşik" }).click();
-    await expect(page.getByText(tutar, { exact: true })).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Birleşik" }).getByText(tutar, { exact: true })).toBeVisible();
   }
 });
 
@@ -59,6 +62,7 @@ test("mobilde menü açılır", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/panel");
   await page.getByRole("button", { name: "Menüyü aç" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Gider ve Faturalar" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Faturalar" }).click();
   await expect(page).toHaveURL(/\/faturalar$/);
 });
@@ -76,7 +80,7 @@ test("ekran görüntüleri", async ({ page }) => {
       await page.goto(yol);
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(600);
-      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: `../../demo-ekran/g19/${ad}-${boyut}.png`, fullPage: true });
+      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: `../../demo-ekran/g19/${ad}-${boyut}.png`, fullPage: true });
     }
   }
 });

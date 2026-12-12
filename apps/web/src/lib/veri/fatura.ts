@@ -1,4 +1,6 @@
 import { Decimal } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
+import { daireKodu } from "@/lib/daire-kod";
 import { dagitimOnizle, type MevcutFatura } from "@sitezeka/fatura";
 import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "./daireler";
@@ -16,6 +18,8 @@ export const ORNEKLER = [
   { ad: "asansor-bakim.svg", baslik: "Asansör bakım" },
 ];
 
+export const ARSA_YOK_NEDENI = "Kullanılamaz: arsa payları girilmemiş. Önce Daireler ekranından arsa paylarını girin ya da eşit dağıtımı seçin.";
+
 const BEKLENEN_TURLER = ["ELEKTRIK", "SU", "DOGALGAZ"] as const;
 
 /** Daireler arsa payı sırasıyla; blok + numara sırası. */
@@ -23,7 +27,7 @@ export async function dagitimDaireleri() {
   const site = await siteGetir();
   const daireler = await db.daire.findMany({ where: { siteId: site.id }, include: { blok: true } });
   return daireler
-    .map((d) => ({ id: d.id, kod: `${d.blok.ad.replace(" Blok", "")}-${d.no}`, blok: d.blok.ad, no: d.no, arsaPayi: d.arsaPayi }))
+    .map((d) => ({ id: d.id, kod: `${daireKodu(d.blok.ad, d.no)}`, blok: d.blok.ad, no: d.no, arsaPayi: d.arsaPayi }))
     .sort((a, b) => a.blok.localeCompare(b.blok) || Number(a.no) - Number(b.no));
 }
 
@@ -38,7 +42,11 @@ export async function onizlemeSeti(tutarKurus: number | null): Promise<OnizlemeS
       ozet: { minKurus: o.ozet.minKurus, maxKurus: o.ozet.maxKurus, ortalamaKurus: o.ozet.ortalamaKurus, dahilSayisi: o.ozet.dahilSayisi },
     };
   };
-  return { ESIT: hesapla("ESIT"), ARSA_PAYI: hesapla("ARSA_PAYI") };
+  const esit = hesapla("ESIT");
+  // Arsa payı girilmemiş sitede (toplam ağırlık 0) ARSA_PAYI kullanılamaz; ESIT yine çalışır.
+  if (daireler.length === 0 || daireler.every((d) => !(d.arsaPayi > 0))) return { ESIT: esit, ARSA_PAYI: null, arsaPayiNeden: ARSA_YOK_NEDENI };
+  try { return { ESIT: esit, ARSA_PAYI: hesapla("ARSA_PAYI"), arsaPayiNeden: null }; }
+  catch { return { ESIT: esit, ARSA_PAYI: null, arsaPayiNeden: ARSA_YOK_NEDENI }; }
 }
 
 /** Mükerrer denetimi için daha önce girilmiş (iptal edilmemiş) faturalar; ayrıntı denetim izinden gelir. */
@@ -57,17 +65,18 @@ export async function mevcutFaturalar(): Promise<MevcutFatura[]> {
   return liste;
 }
 
-function oncekiAy(): string {
-  const [y, m] = BUGUN.split("-").map(Number) as [number, number];
+function oncekiAy(ref: string = BUGUN): string {
+  const [y, m] = ref.split("-").map(Number) as [number, number];
   const t = y * 12 + (m - 1) - 1;
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`;
 }
 
 /** Bu ay ya da geçen ay için beklenen fatura türlerinden (elektrik, su, doğalgaz) kaydı olmayanların sayısı. */
-export async function eksikFaturaSayisi(): Promise<number> {
+/** donem verilirse (YYYY-AA, ay sonu paketi) o dönem ve önceki ay; verilmezse bugünden itibaren (rozet/panel ile aynı kural). */
+export async function eksikFaturaSayisi(donem?: string): Promise<number> {
   const site = await siteGetir();
   const giderler = await db.gider.findMany({
-    where: { siteId: site.id, durum: { not: "IPTAL" }, donem: { gte: oncekiAy() } },
+    where: { siteId: site.id, durum: { not: "IPTAL" }, donem: donem ? { gte: oncekiAy(donem), lte: donem } : { gte: oncekiAy() } },
     include: { kalem: true },
   });
   const var_ = new Set(giderler.map((g) => g.kalem.kod));
@@ -80,8 +89,8 @@ export async function faturaSayfaVeri(): Promise<FaturaSayfaVeri> {
     where: { siteId: site.id, durum: { not: "IPTAL" }, ...FATURA_KAYNAKLI }, include: { kalem: true }, orderBy: { olusturma: "desc" },
   });
   const liste: GiderOzet[] = giderler.map((g) => ({
-    id: g.id, tarih: g.olusturma.toISOString().slice(0, 10), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,
-    tutarKurus: g.tutarKurus, anahtar: g.dagitimAnahtari,
+    id: g.id, tarih: istanbulTarihi(g.olusturma), tedarikci: g.tedarikci, tur: g.kalem.kod, donem: g.donem,
+    tutarKurus: g.tutarKurus, anahtar: g.dagitimAnahtari, aciklama: g.aciklama,
   }));
-  return { giderler: liste, demoMode: demoModuAcik(), ornekler: ORNEKLER, eksikSayisi: await eksikFaturaSayisi() };
+  return { giderler: liste, demoMode: demoModuAcik(), ornekler: demoModuAcik() ? ORNEKLER : [], eksikSayisi: await eksikFaturaSayisi() };
 }

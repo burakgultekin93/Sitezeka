@@ -1,11 +1,13 @@
 import type { Kayit, Yukumluluk } from "@sitezeka/takvim";
+import { istanbulTarihi } from "@/lib/bugun";
+import { daireKodu } from "@/lib/daire-kod";
 import type { AsistanVeri } from "@sitezeka/asistan";
 import { db } from "@/lib/db";
 import { cagriKontrol } from "@sitezeka/genel-kurul";
 import { hazirunDurumu, kararAlinmazMi, toplantiGetir } from "./genel-kurul";
 import { ayarDonustur, BUGUN, daireleriGetir, siteGetir } from "./daireler";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 
 /**
  * Asistan girdisi DB'den kurulur. Bakiye ham girdilerden (tahakkuk + ödeme) hesaplanır; DB Mahsup kullanılmaz
@@ -22,7 +24,7 @@ export async function asistanVerisiKur(siteId?: string): Promise<AsistanVeri> {
     db.bankaHareket.findMany({ where: { siteId: sid, durum: { in: ["YENI", "ONERI", "ASKIDA"] }, tutarKurus: { gt: 0 } }, include: { oneriDaire: { include: { blok: true } } }, orderBy: [{ tarih: "asc" }, { id: "asc" }] }),
     db.toplanti.findFirst({ where: { siteId: sid }, orderBy: { birinciTarih: "desc" } }),
   ]);
-  const kod = (d: { blok: { ad: string }; no: string }) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+  const kod = (d: { blok: { ad: string }; no: string }) => `${daireKodu(d.blok.ad, d.no)}`;
   const malikOf = new Map<string, string[]>();
   for (const k of kisiler) {
     const l = malikOf.get(kod(k.daire)) ?? [];

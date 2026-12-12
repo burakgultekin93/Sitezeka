@@ -21,6 +21,7 @@ const tarihHucre = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const tl = (k: number) => Number((k / 100).toFixed(2)); // kuruş -> sayı hücresi (2 ondalık, tam)
 
 function hucreDegeri(s: RaporSutun, v: string | number | null | undefined): ExcelJS.CellValue {
+  if ((v === null || v === undefined || v === "") && s.tur === "YUZDE" && s.ad.startsWith("Değişim")) return "ilk dönem";
   if (v === null || v === undefined || v === "") return null;
   if (s.tur === "TUTAR" && typeof v === "number") return tl(v);
   if (s.tur === "TARIH" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return tarihHucre(v);
@@ -31,7 +32,7 @@ const hucreFormati = (s: RaporSutun): string | undefined =>
 
 export async function raporuXlsx(r: Rapor): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "SiteZeka (demo)";
+  wb.creator = "Doku Yönetim";
   wb.created = new Date(`${r.uretimTarihi ?? "2026-11-28"}T00:00:00.000Z`);
   const ws = wb.addWorksheet(sayfaAdi(r.baslik), { views: [{ showGridLines: true }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
   const n = Math.max(1, r.sutunlar.length);
@@ -95,5 +96,29 @@ export async function raporuXlsx(r: Rapor): Promise<Buffer> {
     for (const v of r.satirlar) { const x = v[s.anahtar]; en = Math.max(en, s.tur === "TUTAR" ? 16 : s.tur === "TARIH" ? 12 : String(x ?? "").length + 2); }
     ws.getColumn(i + 1).width = Math.min(48, Math.max(10, en));
   });
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+/** HR-1: kullanıcı hareketleri -> .xlsx (metin hücreleri; değişiklikler "Alan: önceki → sonraki" satırları). */
+export async function hareketlerXlsx(
+  satirlar: { zamanMetni: string; kullaniciAd: string; islemEtiket: string; kayitEtiket: string; neden: string | null; degisiklikler: { alan: string; onceki: string; sonraki: string }[] }[],
+  meta: { siteAdi: string; baslangic?: string; bitis?: string; toplam: number },
+): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Doku Yönetim";
+  const ws = wb.addWorksheet("Kullanıcı hareketleri", { pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const t = ws.addRow(["Kullanıcı hareketleri"]); t.font = { bold: true, size: 14 }; ws.mergeCells(t.number, 1, t.number, 6);
+  const gg = (s?: string) => (s ? s.split("-").reverse().join(".") : "…");
+  const b = ws.addRow([`${meta.siteAdi} · Dönem: ${gg(meta.baslangic)} – ${gg(meta.bitis)} · ${meta.toplam} kayıt`]); ws.mergeCells(b.number, 1, b.number, 6);
+  ws.addRow([]);
+  const h = ws.addRow(["Zaman", "Kullanıcı", "İşlem", "Kayıt", "Neden", "Değişiklikler (önceki → sonraki)"]);
+  h.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  h.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F766E" } };
+  ws.views = [{ state: "frozen", ySplit: h.number }];
+  for (const s of satirlar) {
+    const r = ws.addRow([s.zamanMetni, s.kullaniciAd, s.islemEtiket, s.kayitEtiket, s.neden ?? "", s.degisiklikler.map((d) => `${d.alan}: ${d.onceki} → ${d.sonraki}`).join("\n")]);
+    r.alignment = { vertical: "top", wrapText: true };
+  }
+  [17, 22, 22, 36, 36, 70].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

@@ -1,10 +1,16 @@
 // Kurulum sihirbazının saf (veritabanından bağımsız) kuralları: adlandırma, önizleme, doğrulama.
 // Hem tarayıcıda (canlı önizleme) hem sunucuda (yeniden doğrulama) kullanılır. Para: kuruş tamsayı.
 
+import { vknDogrula } from "@/lib/dogrulama";
+import type { BirimAdi, BolumTuruKodu } from "@/lib/birim";
+
 export type YonetimTipi = "apartman" | "site";
 export type Adlandirma = "harf" | "sayi";
 export type ArsaPayiSecimi = "esit" | "sonra";
 export type AidatYontemi = "sabit" | "arsa_payi";
+
+/** BT-1: bölüm türü (Daire.tur) ve site birim adı (arayüz etiketi). Varsayılan KONUT / "Daire". */
+export type { BolumTuruKodu, BirimAdi };
 
 export interface BlokGirdi {
   mod: "kat" | "toplam";
@@ -25,6 +31,11 @@ export interface KurulumGirdi {
   arsaPayi: ArsaPayiSecimi;
   aidatYontem: AidatYontemi;
   aidatTL: string; // "1.250,00" biçimi; boş = sonra girilecek
+  /** BT-1 (isteğe bağlı): tüm bölümlerin türü; verilmezse KONUT. ISYERI ise birimAdi varsayılanı "İşyeri". */
+  bolumTuru?: BolumTuruKodu;
+  birimAdi?: BirimAdi;
+  /** Ticari sürüm B1: site profili (hepsi opsiyonel). IBAN BİLEREK yok: tam IBAN saklama kararı ONAY-42'de. */
+  profil?: { unvan?: string; vkn?: string; vergiDairesi?: string; adres?: string };
 }
 
 export const KURULUM_LIMIT = { blokEn: 26, daireBlokEn: 500, daireToplamEn: 1000 } as const;
@@ -134,17 +145,32 @@ export function dogrula(g: KurulumGirdi, adim: 1 | 2 | 3): AdimHatalari {
       else if (k <= 0) h.aidatTL = "Aidat tutarı sıfırdan büyük olmalı. Henüz bilmiyorsanız boş bırakın.";
       else if (k > 100_000_000) h.aidatTL = "Bu tutar çok yüksek görünüyor; lütfen kontrol edin.";
     }
-    if (g.aidatYontem === "arsa_payi" && g.arsaPayi !== "esit") {
+    // KUR-FIX: yöntem yalnız "sabit" | "arsa_payi" (pilot:kur'da "sabir" gibi yazım hatası sessizce kabul ediliyordu).
+    if (g.aidatYontem !== "sabit" && g.aidatYontem !== "arsa_payi") {
+      h.aidatYontem = "Aidat yöntemi yalnız “sabit” (sabit tutar) ya da “arsa_payi” (arsa payına göre) olabilir.";
+    } else if (g.aidatYontem === "arsa_payi" && g.arsaPayi !== "esit") {
       h.aidatYontem = "Arsa payına göre aidat için arsa paylarının girilmiş olması gerekir. Paylar eşitse “Eşit dağıt”ı seçin; değilse “Sabit tutar”ı seçin.";
     }
   }
   return h;
 }
 
+/** Site profili (opsiyonel alanlar; yazıldıysa geçerli olmalı). VKN: 10 hane + kontrol algoritması. */
+export function profilDogrula(g: KurulumGirdi): AdimHatalari {
+  const h: AdimHatalari = {};
+  const p = g.profil;
+  if (!p) return h;
+  if (p.vkn && p.vkn.trim() !== "" && !vknDogrula(p.vkn)) h.vkn = "Vergi kimlik numarası geçersiz (10 haneli olmalı; kontrol hanesi tutmuyor).";
+  if ((p.unvan ?? "").length > 120) h.unvan = "Unvan en fazla 120 karakter olabilir.";
+  if ((p.vergiDairesi ?? "").length > 60) h.vergiDairesi = "Vergi dairesi en fazla 60 karakter olabilir.";
+  if ((p.adres ?? "").length > 300) h.adres = "Adres en fazla 300 karakter olabilir.";
+  return h;
+}
+
 export function tumunuDogrula(g: KurulumGirdi): AdimHatalari {
-  return { ...dogrula(g, 1), ...dogrula(g, 2), ...dogrula(g, 3) };
+  return { ...dogrula(g, 1), ...dogrula(g, 2), ...dogrula(g, 3), ...profilDogrula(g) };
 }
 
 export type KurulumSonuc =
-  | { tamam: true; siteId: string; blokSayisi: number; daireSayisi: number }
+  | { tamam: true; siteId: string; blokSayisi: number; daireSayisi: number; /** ONAY-44: ek site, ödeme bekler (salt-okunur) */ ekSite?: boolean }
   | { tamam: false; mesaj: string };

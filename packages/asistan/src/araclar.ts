@@ -214,7 +214,7 @@ export function genelKurulDurumu(veri: AsistanVeri): AracSonucu {
     arac: "genel_kurul_durumu",
     girdi: {},
     ozet: [bas, ...ekler].join(" "),
-    filtre: "Kaynak: Genel Kurul kayıtları; nisap ve çağrı süresi genel kurul hesap motoru ile (eşikler DOĞRULANMADI, avukat onayı bekliyor).",
+    filtre: "Kaynak: Genel Kurul kayıtları; nisap ve çağrı süresi genel kurul hesap motoru ile (eşiklerin kaynağını kontrol edin).",
     veri: g ?? null,
     llmVeri: g ? { sonToplantiTarihi: g.sonToplantiTarihi ?? null, planliToplantiTarihi: g.planliToplantiTarihi ?? null, cagriGonderildi: !!g.cagriGonderildi, cagri: g.cagri ?? null, hazirun: g.hazirun ?? null, maddeler: g.maddeler ?? null } : null,
     tablo: { basliklar: ["Konu", "Durum"], satirlar },

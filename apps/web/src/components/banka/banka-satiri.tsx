@@ -1,5 +1,7 @@
 "use client";
 import * as React from "react";
+import { DaireSecici } from "@/components/ortak/daire-secici";
+import { useBirim } from "@/components/birim-baglam";
 import { Bot, Check, ChevronDown, Pencil, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ export function BankaSatiri({
   onGiderOnayla: (hareketId: string) => void;
   onAskiya: (hareketId: string) => void;
 }) {
+  const b = useBirim();
   const [neden, setNeden] = React.useState(false);
   const tahsilat = satir.tutarKurus > 0 && satir.tur !== "FAIZ_GELIRI";
   const yuksek = satir.durum === "ONERI_YUKSEK";
@@ -61,7 +64,7 @@ export function BankaSatiri({
             )}
           </p>
         ) : (
-          <p className="text-sm text-muted-foreground">{tahsilat ? "Eşleşen daire bulunamadı. Daireyi siz seçin ya da askıya alın." : "Gider türü anlaşılamadı. Satır kaybolmaz; onaylayabilirsiniz."}</p>
+          <p className="text-sm text-muted-foreground">{tahsilat ? `Eşleşen ${b.kucukTekil} bulunamadı. ${b.belirtme.replace(/^./, (c) => c.toLocaleUpperCase("tr"))} siz seçin ya da askıya alın.` : "Gider türü anlaşılamadı. Satır kaybolmaz; onaylayabilirsiniz."}</p>
         )}
         {satir.durum !== "ESLESMEDI" && <GuvenCubugu guven={satir.guven} />}
         {satir.kaynak && (
@@ -78,35 +81,33 @@ export function BankaSatiri({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {satir.nedenler.length > 0 && (
-          <Button variant="ghost" size="sm" aria-expanded={neden} aria-controls={nedenId} onClick={() => setNeden(!neden)}>
+          <Button variant="ghost" size="sm" className="max-sm:h-11" aria-expanded={neden} aria-controls={nedenId} onClick={() => setNeden(!neden)}>
             Neden? <ChevronDown className={neden ? "rotate-180" : ""} />
           </Button>
         )}
         {secimGoster && (
           <>
-            <label className="sr-only" htmlFor={`daire-${satir.id}`}>Daire seçin</label>
-            <select id={`daire-${satir.id}`} value={secili} onChange={(e) => setSecili(e.target.value)}
-              className="h-11 min-w-44 rounded-lg border border-border bg-card px-3 text-sm">
-              <option value="">Daire seçin…</option>
-              {daireler.map((d) => <option key={d.kod} value={d.kod}>{d.kod} · {d.sakin}</option>)}
-            </select>
+                        <div className="w-full min-w-44 sm:w-72">
+              <DaireSecici id={`daire-${satir.id}`} data-testid="banka-daire-sec" ariaLabel={`${b.tekil} seçin`} placeholder={`${b.tekil} ara…`} value={secili} onChange={(k) => setSecili(k)}
+                daireler={daireler.map((d) => ({ kod: d.kod, sakin: d.sakin }))} />
+            </div>
           </>
         )}
         <div className="ml-auto flex flex-wrap gap-2">
           {tahsilat && yuksek && !duzelt && (
-            <Button variant="ghost" size="sm" onClick={() => setDuzelt(true)}><Pencil /> Düzelt</Button>
+            <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={() => setDuzelt(true)}><Pencil /> Düzelt</Button>
           )}
           {tahsilat && satir.durum === "ESLESMEDI" && !askida && (
-            <Button variant="outline" size="sm" disabled={mesgul} onClick={() => onAskiya(satir.id)}>Askıya al</Button>
+            <Button variant="outline" size="sm" className="max-sm:h-11" disabled={mesgul} onClick={() => onAskiya(satir.id)}>Askıya al</Button>
           )}
           {tahsilat ? (
             (!yuksek || duzelt) && (
-              <Button size="sm" variant={ai ? "accent" : "default"} disabled={mesgul || !secili} onClick={() => onOnayla(satir.id, secili)}>
+              <Button size="sm" className="max-sm:h-11" variant={ai ? "accent" : "default"} disabled={mesgul || !secili} onClick={() => onOnayla(satir.id, secili)}>
                 <Check /> {ai && secili === satir.daire ? "AI önerisini onayla" : "Onayla"}
               </Button>
             )
           ) : (
-            <Button size="sm" variant="outline" disabled={mesgul} onClick={() => onGiderOnayla(satir.id)}><Check /> Onayla</Button>
+            <Button size="sm" className="max-sm:h-11" variant="outline" disabled={mesgul || satir.aciklama.trim().length < 3} title={satir.aciklama.trim().length < 3 ? "Önce açıklama ekleyin" : undefined} onClick={() => onGiderOnayla(satir.id)}><Check /> Onayla</Button>
           )}
         </div>
       </div>

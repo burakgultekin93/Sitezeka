@@ -50,6 +50,17 @@ enum KalemKodu {
   DIGER
   EK_BUTCE
   DEVIR
+  ISLETME_AVANSI // P6-B: tek seferlik işletme avansı (aidattan ayrı kalem; hesap 341)
+  CEZAI_SART // KI-1: kural ihlali bedeli (görünen ad: "Cezai şart (kural ihlali bedeli)"); mahsupta en son, gecikme tazminatı işlemez; hesap 602
+}
+
+/// BT-1: bağımsız bölüm türü (Daire.tur). Site.birimAdi arayüz etiketidir ("Daire" | "İşyeri" | "Bölüm").
+enum BolumTuru {
+  KONUT
+  ISYERI
+  DEPO
+  OTOPARK
+  DIGER
 }
 
 enum KayitDurumu {
@@ -86,6 +97,7 @@ enum Periyot {
   UC_AYLIK
   ALTI_AYLIK
   YILLIK
+  IKI_YILLIK // P6-B: 2 yılda bir (olağan genel kurul ayarı)
   MEVSIMLIK // eski YAZ_KIS; aylar alanında vade ayları (ör. [6,11])
 }
 
@@ -136,12 +148,36 @@ model Site {
   id        String   @id @default(cuid())
   ad        String
   olusturma DateTime @default(now())
+  birimAdi  String   @default("Daire") // BT-1: arayüz etiketi: "Daire" | "İşyeri" | "Bölüm"
+
+  // ---- Ticari sürüm B1: site profili (hepsi opsiyonel; mevcut siteler bozulmaz). VKN/IBAN doğrulaması uygulama katmanında (lib/dogrulama.ts).
+  durum           SiteDurumu @default(AKTIF)
+  deneme          Boolean    @default(false) // PL-SIL (ONAY-56 A): yalnız deneme=true siteler platform panelinden kalıcı silinebilir
+  pilot           Boolean    @default(false) // Pim 6 gibi ücretsiz pilot; abonelik planKodu=PILOT, salt-okunura düşmez
+  il              String?
+  ilce            String?
+  unvan           String?    // fatura/resmi unvan (yönetim kurulu/site yönetimi tüzel adı)
+  vkn             String?    // 10 hane, kontrol algoritmasıyla doğrulanır
+  vergiDairesi    String?
+  adres           String?
+  logoYol         String?
+  // ONAY-42 BEKLİYOR: tüzel site IBAN'ı tam saklama kararı Burak'ta. Alan şemada; YAZMA işlemi henüz yok (kişisel IBAN kuralı değişmedi: yalnız maske).
+  siteIban        String?
+  siteIbanSahibi  String?    // hesap sahibi unvanı (site/yönetim kuruluna ait olmalı)
+  abonelik        Abonelik?
+  siteIndirimleri SiteIndirim[]
+  odemeKayitlari  OdemeKaydi[]
+  faturaBilgisi   FaturaBilgisi?
 
   kullaniciRolleri KullaniciRol[]
 
   ayar          SiteAyar?
   bloklar       Blok[]
   daireler      Daire[]
+  odemeBildirimleri OdemeBildirimi[]
+  aydinlatmaOkundular AydinlatmaOkundu[]
+  rizaKayitlari RizaKaydi[]
+  kvkkBasvurulari KvkkBasvuru[]
   kisiler       Kisi[]
   daireKisileri DaireKisi[]
   kalemler      Kalem[]
@@ -157,6 +193,8 @@ model Site {
   gundemMaddeleri  GundemMaddesi[]
   katilimlar       Katilim[]
   oylar            Oy[]
+  cagriTebligleri  CagriTebligi[]
+  dilekTemennileri DilekTemenni[]
   kararlar         Karar[]
   denetimIzleri    DenetimIzi[]
   taslakMesajlar   TaslakMesaj[]
@@ -181,6 +219,17 @@ model Site {
   sayacDagitimlari SayacDagitim[]
   hukukDosyalari   HukukDosyasi[]
   hukukBelgeleri   HukukBelgesi[]
+  avukatlar        Avukat[]
+  icraDosyalari    IcraDosyasi[]
+  bankaTalimatlari BankaTalimati[]
+  sakinDavetleri   SakinDavet[]
+  siteBelgeleri    SiteBelgesi[]
+  duyurular        Duyuru[]
+  yonetimPlanlari  YonetimPlani[]
+  yonetimPlaniOnerileri YonetimPlaniOneri[]
+  ihlalKayitlari   IhlalKaydi[]
+  ihlalAdimlari    IhlalAdimi[]
+  cezaKararlari    CezaKarari[]
 }
 
 model SiteAyar {
@@ -201,7 +250,22 @@ model SiteAyar {
   sorumluKurallari    String         @default("{\"AIDAT\":\"MALIK\",\"YAKIT\":\"MALIK\",\"DEMIRBAS\":\"MALIK\",\"EK_BUTCE\":\"MALIK\",\"ELEKTRIK\":\"MALIK\",\"SU\":\"MALIK\",\"DOGALGAZ\":\"MALIK\",\"DIGER\":\"MALIK\",\"DEVIR\":\"MALIK\"}") // ONAY-14 demo varsayılanı
   devirTazminat       Boolean        @default(false) // ONAY-15: devir bakiyesine tazminat işlemez
   smsKredi            Int            @default(500)   // V2-07 / ONAY-16: demo SMS kredisi (simülasyon; gerçek gönderim yok)
+  // ---- P6-B
+  avansTazminat       Boolean        @default(false) // Burak onayı bekliyor: işletme avansına gecikme tazminatı işlemez (varsayılan)
+  genelKurulPeriyot   String         @default("YILLIK")  // YILLIK | IKI_YILLIK (olağan toplantı)
+  nisapModu           String         @default("KANUNI")  // KANUNI | SABIT_SAYI | OZEL_ORAN (toplantı nisabı)
+  nisapSabitSayi      Int?           // SABIT_SAYI: en az kaç bağımsız bölüm
+  nisapOzelYuzde      Int?           // OZEL_ORAN: en az % kaç (1-100)
   sayacOrtakYuzde     String?        // V2-08 / ONAY-16: ısı sayacı ortak alan payı % — VARSAYILANSIZ (null = ayarlanmadı; DOĞRULANMADI, İŞ-07)
+  sayacKullan         Boolean        @default(true)  // SY-1: "Binada ortak sayaç/ısınma dağıtımı var mı?" Mevcut siteler true; yeni kurulumda false (kurulum-cekirdek). false: /sayac menüde gizli.
+  planElektronikCagri Boolean        @default(false) // GK-5: yönetim planında elektronik çağrı hükmü var (e-posta çağrısı yalnız bu işaretliyse seçilebilir)
+  katMulkiyetiDurumu  String         @default("KAT_MULKIYETI") // GK-5: KAT_MULKIYETI | KAT_IRTIFAKI | PAYLI_BILINMIYOR (KAT_MULKIYETI dışı = genel kurul çıktıları bilgi amaçlı)
+  otomatikTaslak      Boolean        @default(false) // BR-3: açıksa yeni ayın aidat TASLAĞI hazırlanır (tahakkuk YAZILMAZ; yönetici onayı gerekir)
+  // ---- KI-1: kural ihlali ve cezai şart (TASLAK — AVUKAT ONAYI BEKLİYOR; KARARLAR 2026-12-10, ONAY-59/62)
+  ihlalModulu         Boolean        @default(false) // modül açık/kapalı (dayanak zorunluluğu YOK)
+  uyariZorunlu        Boolean        @default(true)  // ceza öncesi yazılı uyarı; gerekçeyle atlanabilir (DenetimIzi)
+  cezaUstSinirKurus   Int?                           // boş = üst sınır yok
+  itirazGun           Int            @default(15)    // itiraz süresi (gün)
   guncelleme          DateTime       @updatedAt
 }
 
@@ -225,21 +289,28 @@ model Daire {
   blokId  String
   blok    Blok   @relation(fields: [blokId], references: [id])
   no      String
+  tur     BolumTuru @default(KONUT) // BT-1
   m2      Int // brüt m2 (tam sayı); küsurat gerekirse m2Yuzde alanı eklenir
   kisiSayisi Int @default(1)
   arsaPayi      Int // pay
   arsaPayiPayda Int // payda (toplam siteyle uyumu kodla doğrulanır)
+  kat           String? // KR-2: "Zemin" | "-1" | "3" (serbest metin, isteğe bağlı)
   aidatGrubuId  String? // V2-M2
   aidatGrubu    AidatGrubu? @relation(fields: [aidatGrubuId], references: [id])
 
   kisiler     DaireKisi[]
   tahakkuklar Tahakkuk[]
   odemeler    Odeme[]
+  odemeBildirimleri OdemeBildirimi[]
   giderDagitimlari GiderDagitim[]
   bankaHareketleri BankaHareket[] @relation("OneriDaire")
   katilimlar Katilim[]
   oylar      Oy[]
   hukukDosyalari HukukDosyasi[]
+  icraDosyalari  IcraDosyasi[]
+  sakinDavetleri SakinDavet[]
+  ihlalKayitlari IhlalKaydi[]
+  cezaKararlari  CezaKarari[]
 
   @@unique([siteId, blokId, no])
   @@index([siteId])
@@ -253,6 +324,7 @@ model Kisi {
   ad     String // SAHTE veri
   telefon String? // SAHTE
   eposta  String? // SAHTE
+  adres   String? // KK-1b: posta/tebligat adresi (SAHTE veri; ≤300 karakter)
   iletisimTercihi String @default("IKISI") // V2-07 K8: SMS | EPOSTA | IKISI | YOK
 
   daireler DaireKisi[]
@@ -314,6 +386,7 @@ model Tahakkuk {
   olusturma DateTime @default(now())
 
   mahsuplar Mahsup[]
+  ceza      CezaKarari?
 
   @@index([siteId])
   @@index([siteId, daireId, donem])
@@ -388,6 +461,7 @@ model Gider {
   giderGrubuId String? // V2-M2
   belgeNo      String?
   belgeTarihi  DateTime?
+  aciklama     String  @default("") // GA-2: gider açıklaması (onay için en az 3 karakter); eski kayıtlar DenetimIzi OLUSTUR'dan doldurulur
   fisId        String? // GIDER_TAHAKKUK fişi
   duzeltilenId String? @unique
   duzeltilen   Gider?  @relation("GiderDuzeltme", fields: [duzeltilenId], references: [id])
@@ -513,6 +587,8 @@ model Toplanti {
   katilimlar Katilim[]
   oylar      Oy[]
   kararlar   Karar[]
+  tebligler  CagriTebligi[]
+  dilekler   DilekTemenni[]
 
   @@index([siteId])
 }
@@ -526,6 +602,8 @@ model GundemMaddesi {
   sira       Int
   baslik     String
   nisapTuru  NisapTuru @default(BASIT)
+  ibra       Boolean   @default(false) // GK-5: ibra maddesi; ibraEdilenDaireIds bu maddede oy kullanamaz (ONAY-60)
+  ibraEdilenDaireIds String @default("[]") // JSON dizi: Daire.id
 
   oylar   Oy[]
   karar   Karar?
@@ -585,6 +663,37 @@ model Karar {
   kabulPay   Int
   retPay     Int
   cekimserPay Int
+
+  @@index([siteId])
+}
+
+// GK-5: çağrı tebliğ kanıtı (her malik için yöntem + tarih + isteğe bağlı belge ekleri). Silinmez; düzeltme yeni kayıt + DenetimIzi.
+model CagriTebligi {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  toplantiId String
+  toplanti   Toplanti @relation(fields: [toplantiId], references: [id])
+  daireId    String
+  kisiId     String // malik (Kisi.id)
+  yontem     String // ELDEN_IMZALI | IADELI_TAAHHUTLU | EPOSTA | DIGER
+  tarih      DateTime
+  ekler      String   @default("[]") // JSON dizi: belge adı/referansı (isteğe bağlı)
+  olusturma  DateTime @default(now())
+
+  @@unique([toplantiId, kisiId])
+  @@index([siteId])
+}
+
+// GK-5: gündem dışı öneri = dilek ve temenni; karar sonucu ÜRETMEZ.
+model DilekTemenni {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  toplantiId String
+  toplanti   Toplanti @relation(fields: [toplantiId], references: [id])
+  metin      String
+  olusturma  DateTime @default(now())
 
   @@index([siteId])
 }
@@ -671,6 +780,7 @@ enum DagitimYontemi {
   ARSA_PAYI
   KISI_BASI
   ESIT
+  M2_BIRIM // P6-B: m² başına birim tutar (oran × m²)
   HAZIR_TUTAR // ONAY-16: daire başı hazır tutar (SQLite'ta enum DB kısıtı yok; migration SQL'i gerekmez)
 }
 
@@ -782,6 +892,37 @@ model KasaHesap {
   @@index([siteId])
 }
 
+enum BildirimDurumu {
+  BEKLIYOR
+  ONAYLANDI
+  REDDEDILDI
+}
+
+// P0-5: sakinin "ödedim" bildirimi. Bakiyeyi DEĞİŞTİRMEZ; yönetici onaylayınca tahsilat (Odeme+Mahsup+fiş+Makbuz) kaydedilir.
+// Karar tek yönlüdür (BEKLIYOR -> ONAYLANDI | REDDEDILDI); kayıt silinmez.
+model OdemeBildirimi {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id])
+  daireId     String
+  daire       Daire    @relation(fields: [daireId], references: [id])
+  tutarKurus  Int
+  tarih       DateTime // sakinin bildirdiği ödeme tarihi
+  not         String?
+  bildiren    String   // "sakin:B-7"
+  durum       BildirimDurumu @default(BEKLIYOR)
+  olusturma   DateTime @default(now())
+  kararZamani DateTime?
+  kararVeren  String?
+  redNedeni   String?
+  odemeId        String? @unique // onaylanınca oluşan Odeme
+  bankaHareketId String? @unique // eşleştirilen banka hareketi (aynı hareket iki bildirime bağlanamaz)
+  makbuzNo       String? // "2026-000123"
+
+  @@index([siteId, durum])
+  @@index([siteId, daireId])
+}
+
 model Makbuz {
   id          String       @id @default(cuid())
   siteId      String
@@ -862,9 +1003,18 @@ model GiderGrubu {
   ad        String
   hesapKod  String // 7xx
   kalemKodu KalemKodu?
+  // GD-1: iki seviyeli ağaç. ustGrupId null = ANA grup; dolu = ALT grup. Gider/tedarikçi/fatura her zaman ALT grubu seçer.
+  kod       String? // sabit anahtar (varsayılan ağaç; özel gruplarda null). Fatura türü eşlemesi buna bağlı
+  ustGrupId String?
+  ustGrup   GiderGrubu?  @relation("GiderGrubuAgac", fields: [ustGrupId], references: [id])
+  altGruplar GiderGrubu[] @relation("GiderGrubuAgac")
+  sira      Int        @default(0)
+  aktif     Boolean    @default(true) // silme yok; pasif grup yeni girişte seçilmez, eski kayıtlar görünür kalır
 
   @@unique([siteId, ad])
+  @@unique([siteId, kod])
   @@index([siteId])
+  @@index([ustGrupId])
 }
 
 model Tedarikci {
@@ -1073,6 +1223,7 @@ model HukukDosyasi {
   daireId    String
   daire      Daire      @relation(fields: [daireId], references: [id])
   cariId     String?    // üye (malik) carisi
+  konu       String     @default("AIDAT") // AIDAT | CEZA (kural ihlali cezai şart); ceza dosyası aidat ihtar/hukuk işaretini etkilemez
   tur        HukukAsama @default(IHTAR) // aşama: IHTAR | ICRA_HAZIRLIK | ICRADA | KAPANDI
   acilis     DateTime
   borcAnlik  String     // JSON: açılış anındaki kalem bazlı borç + tazminat (motor çıktısı); değişmez
@@ -1109,16 +1260,47 @@ enum Rol {
   KURUL_UYESI
   DENETCI
   SAKIN
+  KULLANICI // KY-B: personel / muhasebe yardımcısı (rol = hazır izin paketi + kişi başı VER/KALDIR)
 }
 
 model Kullanici {
   id        String   @id @default(cuid())
-  telefon   String   @unique // normalize: yalnız rakam (05550000001)
+  telefon   String?  @unique // normalize: yalnız rakam (05550000001). DOĞRULANMIŞ giriş telefonu (kod ile giriş); e-posta+şifre ile kayıt olanlarda null (B1: opsiyonel yapıldı)
   ad        String
   aktif     Boolean  @default(true)
+  eposta    String?  // KY-B: iletişim e-postası (giriş için KULLANILMAZ)
   olusturma DateTime @default(now())
 
+  // ---- Ticari sürüm B1/B2: e-posta + şifre kimliği. Hepsi opsiyonel: pilot kullanıcıları yalnız telefon+kodla girer.
+  girisEposta      String?   @unique // küçük harf, kırpılmış; giriş kimliği
+  epostaDogrulandi Boolean   @default(false) // F2'ye kadar e-posta doğrulama servisi yok: kayıtta false kalır, hesap yine aktiftir
+  sifreOzeti       String?   // scrypt çıktısı (hex); düz şifre asla saklanmaz
+  sifreTuzu        String?   // kullanıcıya özgü rastgele tuz (hex)
+  sifreDegistirmeli Boolean  @default(false) // SG-1: yönetici/CLI geçici şifre verdi; ilk girişte /hesap/sifre'ye zorlanır
+  iletisimTelefon  String?   // kayıtta beyan edilen, DOĞRULANMAMIŞ telefon (telefon alanına yazılmaz: kod ile giriş kimliği çalınmasın)
+  sonGiris         DateTime?
+  kvkkOnayTarihi   DateTime? // aydınlatma metni onayı (kayıt anı)
+  kosulOnayTarihi  DateTime? // kullanım koşulları onayı
+  kosulSurumu      String?
+  menuKonumu       String?   // UM-1 (ONAY-68): "UST" | "SOL"; null = site varsayılanı (demo: Sol, diğer: Üst). Arayüz tercihi, kişisel veri değil.
+  platformYonetici PlatformYonetici?
+
   roller KullaniciRol[]
+  izinler KullaniciIzin[]
+  kurulumTaslagi KurulumTaslagi?
+}
+
+// KR-2: yarım kalan kurulum tablosu (sunucuda taslak). BİLİNÇLİ İSTİSNA: siteId yok (site henüz kurulmadı; kullanıcıya bağlı, kullanıcı başına 1 taslak).
+// veriJson kişisel veri içerir (ad/telefon): 30 gün sonra okuma anında silinir; başarılı kurulumda hemen silinir.
+model KurulumTaslagi {
+  id          String   @id @default(cuid())
+  kullaniciId String   @unique
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+  adim        Int      @default(1)
+  surum       Int      @default(1)
+  veriJson    String
+  olusturma   DateTime @default(now())
+  guncellendi DateTime @default(now())
 }
 
 model KullaniciRol {
@@ -1145,4 +1327,626 @@ model GirisKodu {
   olusturma     DateTime @default(now())
 
   @@index([telefon])
+}
+
+// ---- P1-7b: Avukat tanımı + İcra dosyası listesi (yalnız ekleme). Silme yok: Avukat.aktif=false, IcraDosyasi.durum=IPTAL (DenetimIzi).
+// Kalan borç TABLODA TUTULMAZ: her okumada bakiye motorundan (daireleriGetir) hesaplanır. Bilgi bankası tablo değil, docs/hukuk/bilgi-bankasi/*.md.
+model Avukat {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  ad        String   // sahte ("Av. Demo Bir")
+  baroSicil String?
+  aktif     Boolean  @default(true)
+  olusturma DateTime @default(now())
+
+  icraDosyalari IcraDosyasi[]
+
+  @@unique([siteId, ad])
+  @@index([siteId])
+}
+
+model IcraDosyasi {
+  id         String   @id @default(cuid())
+  siteId     String
+  site       Site     @relation(fields: [siteId], references: [id])
+  daireId    String
+  daire      Daire    @relation(fields: [daireId], references: [id])
+  avukatId   String?
+  avukat     Avukat?  @relation(fields: [avukatId], references: [id])
+  dosyaNo    String   // icra dosya no (sahte), site içinde tekil
+  acilis     DateTime
+  durum      String   @default("ACIK") // ACIK | KAPANDI | IPTAL (silme yok)
+  takipKurus Int      // takip tutarı (kuruş)
+  not        String?
+  olusturma  DateTime @default(now())
+  guncelleme DateTime @updatedAt
+
+  @@unique([siteId, dosyaNo])
+  @@index([siteId])
+  @@index([daireId])
+  @@index([avukatId])
+}
+
+// F-2 Ödeme talimatı (spec docs/spec/banka-talimati.md, ONAY-20). Taslak ödeme listesi; bankaya gönderim YOK.
+// Talimat/satır silinmez: TASLAK -> ODENDI (gider ödeme servisi, 320/335 B / 102 A) ya da IPTAL. IBAN'ın yalnız maskeli hali saklanır (tam IBAN bu tabloda YOK).
+// Personel maaşı: Tedarikci(tur=PERSONEL) + onaylı Gider (335) üzerinden gelir; ayrı maaş tablosu yok.
+model BankaTalimati {
+  id             String   @id @default(cuid())
+  siteId         String
+  site           Site     @relation(fields: [siteId], references: [id])
+  no             Int      // site içinde ardışık (T-1, T-2 ...)
+  tur            String   // TEDARIKCI | PERSONEL
+  kasaHesapId    String   // 102 banka hesabı (KasaHesap.id)
+  durum          String   @default("TASLAK") // TASLAK | ODENDI | IPTAL
+  aciklama       String?
+  olusturan      String
+  tarih          DateTime // talimat tarihi
+  odemeTarihi    DateTime?
+  iptalNeden     String?
+  olusturma      DateTime @default(now())
+
+  satirlar BankaTalimatSatiri[]
+
+  @@unique([siteId, no])
+  @@index([siteId])
+}
+
+model BankaTalimatSatiri {
+  id            String        @id @default(cuid())
+  siteId        String
+  talimatId     String
+  talimat       BankaTalimati @relation(fields: [talimatId], references: [id])
+  sira          Int
+  giderId       String
+  tedarikciId   String
+  cariId        String
+  aliciAd       String
+  tutarKurus    Int
+  aciklama      String?
+  belgeNo       String?
+  ibanMaske     String?       // TR** **** **** **** **** **26; tam IBAN saklanmaz
+  giderOdemeId  String?       // ödendi onayında GiderOdeme.id (çift ödeme engeli)
+  fisNo         Int?
+
+  @@index([siteId])
+  @@index([talimatId])
+  @@index([giderId])
+}
+
+// V3-H2b: KVKK kayıtları (docs/hukuk/kvkk/yerlesim.md §2, acik-riza.md §4). Aydınlatma "okudum" kaydı RIZA DEĞİLDİR; ayrı tablo.
+// AydinlatmaOkundu: (daire, metinKodu, sürüm) başına tek kayıt; sürüm değişince yeni kayıt gerekir (yeniden gösterilir).
+model AydinlatmaOkundu {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id])
+  daireId   String   // sakin portalı kimliği (daire kodu: "B-7"); kişi bazlı kimlik yok
+  metinKodu String   // KV-1 vb. ("aydinlatma")
+  surum     String
+  tarih     DateTime @default(now())
+
+  @@unique([siteId, daireId, metinKodu, surum])
+  @@index([siteId])
+}
+
+// RizaKaydi: APPEND-ONLY. Rıza ve geri alma ayrı satırlardır; güncellenmez/silinmez (db.ts uzantısı da engeller).
+model RizaKaydi {
+  id       String   @id @default(cuid())
+  siteId   String
+  site     Site     @relation(fields: [siteId], references: [id])
+  daireId  String   // "B-7"
+  rizaKodu String   // R-1 | R-2 | R-3
+  islem    String   // VERILDI | GERI_ALINDI
+  surum    String
+  kanal    String   @default("PORTAL")
+  tarih    DateTime @default(now())
+
+  @@index([siteId, daireId, rizaKodu])
+}
+
+// KvkkBasvuru: ilgili kişi başvurusu; yasal süre alinmaTarihi + 30 gün (m.13). Silinmez; durum ilerler.
+model KvkkBasvuru {
+  id           String    @id @default(cuid())
+  siteId       String
+  site         Site      @relation(fields: [siteId], references: [id])
+  basvuran     String    // ad soyad (TCKN istenmez)
+  daireKod     String?
+  iletisim     String?
+  talepTuru    String    // BILGI | DUZELTME | SILME | ITIRAZ | AKTARIM | DIGER
+  aciklama     String
+  alinmaTarihi DateTime
+  sonTarih     DateTime  // alinmaTarihi + 30 gün
+  durum        String    @default("ACIK") // ACIK | YANITLANDI
+  yanitSablonu String?   // Y-1 ... Y-6
+  yanitMetni   String?
+  yanitTarihi  DateTime?
+
+  @@index([siteId, durum])
+}
+
+// ---- P1-1-B: Sakin portalı v2a (docs/spec/sakin-portali-v2.md). Gerçek SMS YOK: "gönder" = önizleme metni + GONDERILDI_DEMO kaydı.
+// SakinDavet: yönetici onayı olmadan gönderilmez (TASLAK -> ONAYLANDI -> GONDERILDI_DEMO). Jeton: düz saklanmaz (sha256), tek kullanımlık, süreli.
+// Telefon SAHTE seri (0555 000 0xxx); listede yalnız maskeli gösterilir. Kayıt silinmez.
+model SakinDavet {
+  id             String    @id @default(cuid())
+  siteId         String
+  site           Site      @relation(fields: [siteId], references: [id])
+  daireId        String
+  daire          Daire     @relation(fields: [daireId], references: [id])
+  telefon        String    // normalize 05xxxxxxxxx (sahte); arayüzde maskelenir
+  durum          String    @default("TASLAK") // TASLAK | ONAYLANDI | GONDERILDI_DEMO
+  jetonHash      String?   @unique // sha256(jeton); düz jeton yalnız gönderim yanıtında bir kez döner
+  sonGecerlilik  DateTime?
+  onayTarihi     DateTime?
+  onaylayan      String?
+  gonderimTarihi DateTime?
+  gonderimId     String?   // IletisimGonderim.id (demo kaydı)
+  metin          String?   // gönderilen önizleme metni (jeton maskeli)
+  girisTarihi    DateTime? // jeton + OTP ile ilk giriş (jeton bununla tüketilir)
+  olusturma      DateTime  @default(now())
+
+  @@index([siteId, durum])
+  @@index([siteId, daireId])
+}
+
+// SiteBelgesi: sakine açık belgeler. sakineAcik varsayılan FALSE (ONAY-21); açma/kapama DenetimIzi'ne yazılır.
+model SiteBelgesi {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id])
+  tur           String    // KARAR | BILANCO | DIGER | YONETIM_PLANI (YP-AI; sakineAcik her zaman false, dosya sunucuda saklanır)
+  baslik        String
+  tarih         DateTime
+  dosyaYolu     String    // repo içi göreli yol (demo-dosyalar/belgeler/...)
+  sakineAcik    Boolean   @default(false)
+  acilmaTarihi  DateTime? // sakine en son ne zaman açıldı
+  acan          String?
+  olusturma     DateTime  @default(now())
+  yonetimPlanlari YonetimPlani[]
+
+  @@index([siteId, sakineAcik])
+}
+
+// YP-AI Aşama 1: yönetim planı sürümleri. Silinmez: yeni kayıt = yeni sürüm (eski sürüm ARSIV). alanlarJson: PlanAlanlari (packages/yonetim-plani).
+// Para alanı yok. Plan PDF'i SiteBelgesi(tur=YONETIM_PLANI); gerçek plan yalnız pilot sunucuda (repoya/sohbete yazılmaz).
+enum YonetimPlaniKaynak {
+  MANUEL
+  AI
+}
+
+enum YonetimPlaniDurum {
+  TASLAK
+  KONTROL_EDILDI
+  ARSIV
+}
+
+enum YonetimPlaniKarar {
+  BEKLIYOR
+  UYGULANDI
+  YOKSAYILDI
+}
+
+model YonetimPlani {
+  id          String             @id @default(cuid())
+  siteId      String
+  site        Site               @relation(fields: [siteId], references: [id])
+  belgeId     String?
+  belge       SiteBelgesi?       @relation(fields: [belgeId], references: [id])
+  surum       Int
+  alanlarJson String
+  kaynak      YonetimPlaniKaynak @default(MANUEL)
+  durum       YonetimPlaniDurum  @default(TASLAK)
+  olusturan   String?
+  olusturma   DateTime           @default(now())
+  oneriler    YonetimPlaniOneri[]
+
+  @@unique([siteId, surum])
+  @@index([siteId])
+}
+
+// Öneri kartı. Karar TEK YÖNLÜ (BEKLIYOR -> UYGULANDI | YOKSAYILDI); geri alınmaz. UYGULANDI: ilgili SiteAyar alanı + DenetimIzi.
+model YonetimPlaniOneri {
+  id          String            @id @default(cuid())
+  siteId      String
+  site        Site              @relation(fields: [siteId], references: [id])
+  planId      String
+  plan        YonetimPlani      @relation(fields: [planId], references: [id])
+  kuralKodu   String            // YP-R01…R27
+  risk        String            // YUKSEK | ORTA | DUSUK
+  alanKodu    String?
+  ayarAlani   String?           // gecikmeOraniAylik | gecikmeYontemi | tazminatSirasi | mahsupSirasi | (desteklenmeyen) ...
+  oneriDegeri String?
+  desteklenir Boolean           @default(false)
+  uyariJson   String            // Uyari anlık görüntüsü (tavsiye metni, atıf, etiket)
+  karar       YonetimPlaniKarar @default(BEKLIYOR)
+  kararVeren  String?
+  kararTarihi DateTime?
+  gerekce     String?
+  olusturma   DateTime          @default(now())
+
+  @@unique([planId, kuralKodu])
+  @@index([siteId, karar])
+}
+
+// Duyuru: P1-3 ile uyumlu sade alanlar (çakışırsa P1-3 öncelikli). Demo seed.
+model Duyuru {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id])
+  baslik      String
+  metin       String
+  yayinTarihi DateTime
+  olusturma   DateTime @default(now())
+
+  @@index([siteId, yayinTarihi])
+}
+
+// ---- KY-B: kişi başı izin istisnası. Yalnız ekleme (geçmiş korunur); (kullaniciId, izin) için SON kayıt geçerlidir.
+// Etkin izin = rol paketi (kodda: lib/yetki-paket.ts) + VER - KALDIR. YONETICI kapatılamaz; kullanici.yonet/donem.kilitle/duzeltme.karar yönetici dışına verilemez.
+model KullaniciIzin {
+  id          String    @id @default(cuid())
+  siteId      String
+  kullaniciId String
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id])
+  izin        String    // kodda sabit liste (IZINLER)
+  islem       String    // VER | KALDIR
+  tarih       DateTime  @default(now())
+  veren       String    // yöneticinin adı / kullanıcı id
+
+  @@index([siteId, kullaniciId])
+}
+
+// ---- KY-B: düzeltme talebi (mevcut kayıttaki veri hatası). Para kayıtlarında onay = ters fiş + yeni fiş (silme/üzerine yazma YOK).
+// kayitTuru: ODEME | GIDER | BORC_SATIRI | DAIRE_KISI · degisiklik: JSON [{alan, once, sonra}] · durum: BEKLIYOR | ONAYLANDI | REDDEDILDI
+model DuzeltmeTalebi {
+  id                 String    @id @default(cuid())
+  siteId             String
+  kayitTuru          String
+  kayitId            String
+  degisiklik         String    // JSON
+  gerekce            String
+  durum              String    @default("BEKLIYOR")
+  talepEden          String    // Kullanici.id (oturumsuz demo: "demo")
+  talepEdenAd        String
+  talepTarihi        DateTime  @default(now())
+  kararVeren         String?
+  kararVerenAd       String?
+  kararGerekcesi     String?
+  kararTarihi        DateTime?
+  uygulananFisIdleri String?   // JSON [fisId,...] (onayda yazılan ters + yeni fişler)
+  kayitSurum         String?   // talep anındaki kayıt imzası: onayda değişmişse engellenir
+
+  @@index([siteId, durum])
+  @@index([siteId, kayitTuru, kayitId])
+}
+
+
+// =====================================================================================================================
+// TİCARİ SÜRÜM B1 (ONAY-40..46; fiyat/deneme değerleri henüz KESİN DEĞİL: fiyatlar verideki PlanFiyat'ta, deneme süresi ayardan).
+//
+// MULTI-TENANT İSTİSNASI (açık): aşağıdaki tablolar siteId TAŞIMAZ çünkü site'ye ait değil, platforma/ziyaretçiye aittir:
+//   Plan, PlanFiyat, PlatformYonetici, PlatformIzi, KayitDenemesi.
+// Site sorgularından (lib/veri/*) bunlara erişilmez; yalnız lib/platform/ (B6) ve kimlik katmanı (lib/kimlik.ts) okur/yazar.
+// Abonelik, OdemeKaydi, FaturaBilgisi siteId TAŞIR ve site filtresiyle sorgulanır.
+// =====================================================================================================================
+
+enum SiteDurumu {
+  KURULUYOR
+  AKTIF
+  ASKIDA
+}
+
+enum AbonelikDurumu {
+  DENEME
+  AKTIF
+  SURESI_DOLDU
+  ASKIDA
+  IPTAL
+  PILOT
+}
+
+enum AbonelikDonemi {
+  AYLIK
+  YILLIK
+}
+
+enum AbonelikOdemeYontemi {
+  HAVALE
+  KART_F2
+}
+
+enum OdemeKaydiDurumu {
+  BEKLIYOR
+  ONAYLANDI
+  REDDEDILDI
+}
+
+enum KayitDenemeTuru {
+  KAYIT
+  GIRIS
+}
+
+enum KayitDenemeSonucu {
+  BASARILI
+  BASARISIZ
+  ENGELLENDI // hız sınırı / kilit nedeniyle reddedildi (kilidi uzatmaz)
+  HONEYPOT
+}
+
+/// Platform tablosu (siteId'siz, bilinçli istisna). Fiyat KODDA değil burada: kod = TEMEL | PROFESYONEL | PILOT.
+model Plan {
+  kod         String   @id
+  ad          String
+  aktif       Boolean  @default(true)
+  ozellikJson String?
+  olusturma   DateTime @default(now())
+
+  fiyatlar    PlanFiyat[]
+  abonelikler Abonelik[]
+}
+
+/// Platform tablosu (siteId'siz). Fiyat değişimi = yeni satır (gecerlilikBaslangic); eski abonelik fiyatKilidiJson ile kendi fiyatını korur. Para kuruş Int.
+model PlanFiyat {
+  id                 String         @id @default(cuid())
+  planKodu           String
+  plan               Plan           @relation(fields: [planKodu], references: [kod])
+  donem              AbonelikDonemi
+  daireBasiKurus     Int
+  tabanKurus         Int
+  kademeJson         String         @default("[]") // [{ustDaire, indirimYuzde}]
+  gecerlilikBaslangic DateTime      @default(now())
+
+  @@index([planKodu, donem, gecerlilikBaslangic])
+}
+
+model Abonelik {
+  id                   String         @id @default(cuid())
+  siteId               String         @unique
+  site                 Site           @relation(fields: [siteId], references: [id])
+  planKodu             String
+  plan                 Plan           @relation(fields: [planKodu], references: [kod])
+  donem                AbonelikDonemi @default(AYLIK)
+  durum                AbonelikDurumu
+  baslangic            DateTime       @default(now())
+  denemeBitis          DateTime?      // DENEME'de zorunlu (süre ayardan: DENEME_GUN, varsayılan 30); PILOT/AKTIF'te null
+  donemBaslangic       DateTime?
+  donemBitis           DateTime?
+  daireSayisiFiyatlanan Int?
+  faturaDaireSayisi    Int?           // B7: platform geçersiz kılması; null = gerçek daire sayısı. Daire kayıtlarına DOKUNMAZ.
+  fiyatKilidiJson      String?
+  notPlatform          String?
+  olusturma            DateTime       @default(now())
+  guncelleme           DateTime       @updatedAt
+
+  odemeKayitlari OdemeKaydi[]
+
+  @@index([durum, denemeBitis])
+}
+
+/// Platformun müşteriden havale/EFT ile aldığı abonelik ödemesi. (Sakin tahsilatı OdemeBildirimi ile KARIŞTIRMA.)
+model OdemeKaydi {
+  id             String            @id @default(cuid())
+  siteId         String
+  site           Site              @relation(fields: [siteId], references: [id])
+  abonelikId     String
+  abonelik       Abonelik          @relation(fields: [abonelikId], references: [id])
+  tutarKurus     Int
+  kdvKurus       Int               @default(0)
+  yontem         AbonelikOdemeYontemi     @default(HAVALE)
+  bildirimTarihi DateTime          @default(now())
+  havaleTarihi   DateTime?
+  aciklamaKodu   String?
+  dekontNo       String?
+  faturaNo       String?
+  durum          OdemeKaydiDurumu  @default(BEKLIYOR)
+  onaylayan      String?
+  onayTarihi     DateTime?
+  redNedeni      String?
+
+  @@index([siteId, durum])
+}
+
+model FaturaBilgisi {
+  id           String @id @default(cuid())
+  siteId       String @unique
+  site         Site   @relation(fields: [siteId], references: [id])
+  unvan        String
+  vkn          String
+  vergiDairesi String
+  adres        String
+  eposta       String?
+}
+
+/// Platform tablosu (siteId'siz). Tek kişi; site izni VERMEZ. TOTP sırrı şifreli saklanır (B6).
+model PlatformYonetici {
+  id          String    @id @default(cuid())
+  kullaniciId String    @unique
+  kullanici   Kullanici @relation(fields: [kullaniciId], references: [id])
+  aktif       Boolean   @default(true)
+  totpSir     String?
+  olusturma   DateTime  @default(now())
+}
+
+/// Platform tablosu (siteId'siz): platform yöneticisi eylemleri; site DenetimIzi'nden AYRI. Append-only (silinmez).
+model PlatformIzi {
+  id                 String   @id @default(cuid())
+  zaman              DateTime @default(now())
+  platformKullaniciId String
+  eylem              String
+  hedefSiteId        String?
+  neden              String?
+  onceki             String?  // B7: JSON, eski değer
+  sonraki            String?  // B7: JSON, yeni değer
+
+  @@index([zaman])
+}
+
+enum SiteIndirimTuru {
+  YUZDE
+  SABIT
+}
+
+/// B7: siteye özel abonelik indirimi (yalnız platform yöneticisi). Silinmez; kaldırma = pasifleştirme.
+/// Aynı anda tek aktif: aktifSiteId aktifken siteId'ye eşit, pasifken null (UNIQUE -> ikinci aktif DB'de reddedilir).
+model SiteIndirim {
+  id           String          @id @default(cuid())
+  siteId       String
+  site         Site            @relation(fields: [siteId], references: [id])
+  aktifSiteId  String?         @unique
+  tur          SiteIndirimTuru
+  yuzdeBp      Int?            // YUZDE: baz puan (%12,5 = 1250); 1..10000
+  sabitKurus   Int?            // SABIT: dönem tutarından düşülen kuruş
+  bitis        DateTime?       // dahil; null = süresiz
+  aciklama     String
+  olusturma    DateTime        @default(now())
+  olusturanId  String
+  pasifTarihi  DateTime?
+  pasifNedeni  String?
+
+  @@index([siteId, olusturma])
+}
+
+/// Platform/ziyaretçi tablosu (siteId'siz: kayıt anında site yok). Hız sınırı + kilit sayacı; DB'de (yeniden başlatmada sıfırlanmaz).
+/// Ham e-posta/IP SAKLANMAZ: HMAC özetleri (OTURUM_GIZLI anahtarlı).
+model KayitDenemesi {
+  id          String            @id @default(cuid())
+  tur         KayitDenemeTuru
+  epostaOzeti String
+  ipOzeti     String
+  zaman       DateTime          @default(now())
+  sonuc       KayitDenemeSonucu
+
+  @@index([tur, epostaOzeti, zaman])
+  @@index([tur, ipOzeti, zaman])
+  @@index([zaman])
+}
+
+// ---- KI-1: kural ihlali ve cezai şart (spec: docs/spec/kural-ihlali.md). TASLAK — AVUKAT ONAYI BEKLİYOR.
+// Kayıt silinmez: iptal = ters kayıt (IhlalAdimi SONUC / ters fiş). Tanık adı ve foto yalnız yönetici/avukat; sakin portalında görünmez.
+enum IhlalTuru {
+  GURULTU
+  OTOPARK
+  COP_CEVRE
+  EVCIL_HAYVAN
+  ORTAK_ALAN_HASAR
+  TADILAT
+  CEPHE_BALKON
+  YANGIN_RISK
+  GUVENLIK
+  ORTAK_ALAN_KULLANIM
+  KULLANIM_AMACI
+  DIGER_PLAN_IHLALI
+}
+
+enum IhlalAdimTuru {
+  UYARI
+  IHTAR
+  CEZA
+  ITIRAZ
+  SONUC
+}
+
+enum DayanakTuru {
+  YP_MADDESI
+  KURUL_KARARI
+  YONETIM_KARARI
+  YOK
+}
+
+enum CezaDurumu {
+  AKTIF
+  ITIRAZLI
+  KESINLESTI
+  IPTAL
+}
+
+model IhlalKaydi {
+  id          String     @id @default(cuid())
+  siteId      String
+  site        Site       @relation(fields: [siteId], references: [id])
+  daireId     String
+  daire       Daire      @relation(fields: [daireId], references: [id])
+  tur         IhlalTuru
+  tarih       DateTime   // olay günü
+  saat        String?    // "HH:MM"
+  yer         String
+  aciklama    String
+  ihlalEden   String     @default("MALIK") // MALIK | KIRACI | MISAFIR (bilgi; muhatap CezaKarari.muhatap)
+  tutanakNo   String?    // R-04: boşsa ceza kararı yok. "IHL-<yıl>-<sıra>"
+  tutanakTutan String?   // tutanağı tutan (kullanıcı adı)
+  taniklar    String     @default("[]") // JSON dizi (kimlik minimum); yalnız yönetici/avukat
+  fotolar     String     @default("[]") // JSON [{yol, ad, boyut}]; dosyalar planKoku()/ihlal-dosyalari/<siteId>/ altında (0600); sakine gösterilmez
+  durum       String     @default("ACIK") // ACIK | KAPANDI (ceza kesinleşti/iptal) | IPTAL (kayıt geçersiz; silme yok)
+  kapanis     DateTime?  // saklama: kapanış + 2 yıl sonra foto silinir, kayıt maskelenir (ayrı iş)
+  olusturan   String?
+  olusturma   DateTime   @default(now())
+
+  adimlar IhlalAdimi[]
+  cezalar CezaKarari[]
+
+  @@unique([siteId, tutanakNo])
+  @@index([siteId])
+  @@index([siteId, daireId])
+}
+
+model IhlalAdimi {
+  id         String        @id @default(cuid())
+  siteId     String
+  site       Site          @relation(fields: [siteId], references: [id])
+  ihlalId    String
+  ihlal      IhlalKaydi    @relation(fields: [ihlalId], references: [id])
+  cezaId     String?       // CEZA/ITIRAZ/SONUC adımlarında ilgili karar
+  ceza       CezaKarari?   @relation(fields: [cezaId], references: [id])
+  tur        IhlalAdimTuru
+  tarih      DateTime
+  sonuc      String?       // SONUC: KESINLESTI | IPTAL | IHLAL_IPTAL; ITIRAZ: KAYNAK SAKIN | YONETICI
+  gerekce    String?
+  sureGun    Int?          // İHTAR: ihlalin giderilmesi için verilen süre
+  atlama     Boolean       @default(false) // CEZA adımında uyarı gerekçeyle atlandı
+  yontem     String?       // İHTAR gönderim yöntemi (yönetici seçimi; ürün göndermez)
+  metin      String?       // üretilen belgenin ad içermeyen dökümü (denetim)
+  metinHash  String?
+  olusturan  String?
+  olusturma  DateTime      @default(now())
+
+  @@index([siteId])
+  @@index([ihlalId])
+  @@index([cezaId])
+}
+
+model CezaKarari {
+  id           String      @id @default(cuid())
+  siteId       String
+  site         Site        @relation(fields: [siteId], references: [id])
+  ihlalId      String
+  ihlal        IhlalKaydi  @relation(fields: [ihlalId], references: [id])
+  daireId      String
+  daire        Daire       @relation(fields: [daireId], references: [id])
+  dayanakTuru  DayanakTuru
+  ypMadde      String?     // YP_MADDESI için zorunlu (R-02)
+  kararTarihi  DateTime
+  kararNo      String?
+  tutarKurus   Int
+  muhatap      String      @default("MALIK") // MALIK | KIRACI (varsayılan malik)
+  cariId       String?     // tahakkukun işlendiği üye carisi
+  gerekce      String?
+  bilgiMetni   String      // R-01: sabit bilgi metni (yazdırma biçimi); ceza bildirimi ve portal satırı bunu basar
+  durum        CezaDurumu  @default(AKTIF)
+  uyariAtlandi Boolean     @default(false)
+  tahakkukId   String?     @unique
+  tahakkuk     Tahakkuk?   @relation(fields: [tahakkukId], references: [id])
+  fisId        String?
+  tersFisId    String?     // iptalde ters fiş
+  bildirimTarihi DateTime  // itiraz süresinin başladığı gün (cezanın kaydedilip bildirildiği gün)
+  itirazGun    Int         // karar anındaki ayar değeri (sonradan ayar değişse de bu karar için sabit)
+  itirazSonTarih DateTime  // bildirimTarihi + itirazGun
+  olusturan    String?
+  olusturma    DateTime    @default(now())
+  kapanis      DateTime?
+
+  adimlar IhlalAdimi[]
+
+  @@index([siteId])
+  @@index([ihlalId])
+  @@index([siteId, daireId])
 }

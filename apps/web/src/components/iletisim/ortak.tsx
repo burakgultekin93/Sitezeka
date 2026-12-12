@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { birimEtiketi, type BirimEtiketi } from "@/lib/birim";
 
 export const DURUM: Record<string, { ad: string; tone: "success" | "warning" | "neutral" | "primary" }> = {
   SIMULE_EDILDI: { ad: "Simüle edildi", tone: "success" },
@@ -16,7 +17,9 @@ export function DurumRozeti({ durum }: { durum: string }) {
 
 export const PARAMETRELER = ["ad", "daire", "borc", "anapara", "tazminat", "son_odeme", "tarih", "site_ad", "iletisim", "portal_linki", "malik_ad", "kiraci_ad", "donem", "toplanti_tarihi", "saat", "yer"];
 
-export const KITLE_ADI: Record<string, string> = {
-  TUMU: "Tüm sakinler", BLOK: "Seçili bloklar", BORCLULAR: "Borçlular", YAS_DILIMI: "Gecikme dilimine göre borçlular", KIRACILAR: "Kiracılar", MALIKLER: "Daire sahipleri (malikler)",
-  KIRACI_BORCLU_MALIKLER: "Kiracısı borçlu olan dairelerin sahipleri",
-};
+/** Kitle adları site birim adına göre ("Daire sahipleri" / "İşyeri sahipleri"). */
+export const kitleAdlari = (b: BirimEtiketi): Record<string, string> => ({
+  TUMU: "Tüm sakinler", BLOK: "Seçili bloklar", BORCLULAR: "Borçlular", YAS_DILIMI: "Gecikme dilimine göre borçlular", KIRACILAR: "Kiracılar", MALIKLER: `${b.tekil} sahipleri (malikler)`,
+  KIRACI_BORCLU_MALIKLER: `Kiracısı borçlu olan ${b.cogulTamlayan} sahipleri`,
+});
+export const KITLE_ADI = kitleAdlari(birimEtiketi("Daire"));

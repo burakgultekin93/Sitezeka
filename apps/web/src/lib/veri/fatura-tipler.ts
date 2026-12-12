@@ -23,7 +23,8 @@ export interface OnizlemeSonuc {
   satirlar: OnizlemeSatir[];
   ozet: { minKurus: number; maxKurus: number; ortalamaKurus: number; dahilSayisi: number };
 }
-export type OnizlemeSeti = Record<Anahtar, OnizlemeSonuc> | null;
+/** ARSA_PAYI hesaplanamıyorsa (arsa payları girilmemiş) null; neden metni arsaPayiNeden'de. */
+export type OnizlemeSeti = { ESIT: OnizlemeSonuc; ARSA_PAYI: OnizlemeSonuc | null; arsaPayiNeden: string | null } | null;
 
 export interface OkumaSonucu {
   tamam: boolean;
@@ -34,7 +35,7 @@ export interface OkumaSonucu {
   onizleme: OnizlemeSeti;
 }
 
-export interface GiderOzet { id: string; tarih: string; tedarikci: string; tur: string; donem: string; tutarKurus: number; anahtar: Anahtar }
+export interface GiderOzet { id: string; tarih: string; tedarikci: string; tur: string; donem: string; tutarKurus: number; anahtar: Anahtar; aciklama: string }
 
 export interface FaturaSayfaVeri { giderler: GiderOzet[]; demoMode: boolean; ornekler: { ad: string; baslik: string }[]; eksikSayisi: number }
 

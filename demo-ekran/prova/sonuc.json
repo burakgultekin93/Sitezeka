@@ -6,7 +6,7 @@
       "beklenen": "16 gecikmiş · tahsilat %88,7",
       "gercek": "16 gecikmiş · tahsilat %88,7",
       "durum": "GEÇTİ",
-      "sure_ms": 592,
+      "sure_ms": 638,
       "not": ""
     },
     {
@@ -15,8 +15,8 @@
       "beklenen": "4 daire · 32.227,79 ₺ · 4 taslak",
       "gercek": "4 satır · 32.227,79 ₺ · 4 taslak · cevap 1.4 sn",
       "durum": "GEÇTİ",
-      "sure_ms": 1942,
-      "not": ""
+      "sure_ms": 3338,
+      "not": "YAVAŞ (3.3 sn)"
     },
     {
       "no": "03",
@@ -24,7 +24,7 @@
       "beklenen": "B-7 4.589,78 ₺",
       "gercek": "Birleşik toplam 4.589,78 ₺ · kalem sekmesi var",
       "durum": "GEÇTİ",
-      "sure_ms": 620,
+      "sure_ms": 2266,
       "not": ""
     },
     {
@@ -33,7 +33,7 @@
       "beklenen": "önizleme ve 1.000,00 ₺ dağılımı",
       "gercek": "önizleme alanı görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 451,
+      "sure_ms": 1291,
       "not": ""
     },
     {
@@ -42,8 +42,8 @@
       "beklenen": "200 satır · 131 yüksek · 63 kontrol · 6 eşleşmedi",
       "gercek": "200 satır · 131/63/6 · neden açıldı · bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 6140,
-      "not": "YAVAŞ (6.1 sn)"
+      "sure_ms": 10394,
+      "not": "YAVAŞ (10.4 sn)"
     },
     {
       "no": "06",
@@ -51,7 +51,7 @@
       "beklenen": "onay penceresi 131 · bekleyen 69",
       "gercek": "onay 131 · özet 69 satır",
       "durum": "GEÇTİ",
-      "sure_ms": 2421,
+      "sure_ms": 2167,
       "not": ""
     },
     {
@@ -60,7 +60,7 @@
       "beklenen": "banka bekleyen 69",
       "gercek": "bekleyen 69",
       "durum": "GEÇTİ",
-      "sure_ms": 496,
+      "sure_ms": 1140,
       "not": ""
     },
     {
@@ -69,8 +69,8 @@
       "beklenen": "200 satır · bekleyen 200",
       "gercek": "bekleyen 200",
       "durum": "GEÇTİ",
-      "sure_ms": 3774,
-      "not": "YAVAŞ (3.8 sn)"
+      "sure_ms": 6177,
+      "not": "YAVAŞ (6.2 sn)"
     },
     {
       "no": "09",
@@ -78,8 +78,8 @@
       "beklenen": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "gercek": "4.872,35 ₺ · 48 daireye dağıtıldı",
       "durum": "GEÇTİ",
-      "sure_ms": 6678,
-      "not": "YAVAŞ (6.7 sn)"
+      "sure_ms": 7901,
+      "not": "YAVAŞ (7.9 sn)"
     },
     {
       "no": "10",
@@ -87,7 +87,7 @@
       "beklenen": "faturaTuru ve aboneNo sarı (data-dusuk=evet)",
       "gercek": "sarı: fatura türü + abone no · AI notu görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 2277,
+      "sure_ms": 2405,
       "not": ""
     },
     {
@@ -96,8 +96,8 @@
       "beklenen": "Henüz fatura girilmedi",
       "gercek": "sıfırlandı",
       "durum": "GEÇTİ",
-      "sure_ms": 3287,
-      "not": "YAVAŞ (3.3 sn)"
+      "sure_ms": 3889,
+      "not": "YAVAŞ (3.9 sn)"
     },
     {
       "no": "12",
@@ -105,17 +105,17 @@
       "beklenen": "Kasım 2026: 4 eksik (Bakım 3, Fatura 1)",
       "gercek": "Kasım 2026: 4 eksik",
       "durum": "GEÇTİ",
-      "sure_ms": 709,
-      "not": ""
+      "sure_ms": 3263,
+      "not": "YAVAŞ (3.3 sn)"
     },
     {
       "no": "13",
       "adim": "Genel kurul: hazırlık ve çağrı kontrolü",
-      "beklenen": "DOĞRULANMADI rozeti · 48 malik",
-      "gercek": "DOĞRULANMADI rozeti görüldü",
+      "beklenen": "kaynak kontrol rozeti · 48 malik",
+      "gercek": "kaynak kontrol rozeti görüldü",
       "durum": "GEÇTİ",
-      "sure_ms": 662,
-      "not": ""
+      "sure_ms": 6650,
+      "not": "YAVAŞ (6.7 sn)"
     },
     {
       "no": "14",
@@ -123,7 +123,7 @@
       "beklenen": "32/48 hazır · SAĞLANDI",
       "gercek": "Hazır: 32/48 bölüm · 8.067/12.000 arsa payı · '32/34' geçen yerler: 4 (ör: yaklaşık 5 dakikada. Hazırlık 2 Hazirun 3 Oylama 4 Belgeler 32 bölüm katıldı (demo) CANLI )",
       "durum": "GEÇTİ",
-      "sure_ms": 298,
+      "sure_ms": 448,
       "not": ""
     },
     {
@@ -132,7 +132,7 @@
       "beklenen": "madde 4 KABUL değil · sayı var/pay yok",
       "gercek": "madde 1 KABUL · madde 4 RET · uyarı var",
       "durum": "GEÇTİ",
-      "sure_ms": 928,
+      "sure_ms": 914,
       "not": ""
     },
     {
@@ -141,7 +141,7 @@
       "beklenen": "4 link · 200 · wordprocessingml",
       "gercek": "cagri:200 hazirun:200 tutanak:200 karar-defteri:200",
       "durum": "GEÇTİ",
-      "sure_ms": 563,
+      "sure_ms": 2751,
       "not": ""
     },
     {
@@ -150,7 +150,7 @@
       "beklenen": "Hazır: 0/48",
       "gercek": "Hazır: 0/48",
       "durum": "GEÇTİ",
-      "sure_ms": 718,
+      "sure_ms": 1825,
       "not": ""
     },
     {
@@ -159,8 +159,8 @@
       "beklenen": "4.589,78 ₺ · 'Paranız nereye gitti?'",
       "gercek": "4.589,78 ₺ · site aidat oranı %88,7",
       "durum": "GEÇTİ",
-      "sure_ms": 1373,
-      "not": ""
+      "sure_ms": 6112,
+      "not": "YAVAŞ (6.1 sn)"
     },
     {
       "no": "19",
@@ -168,7 +168,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 964,
+      "sure_ms": 1262,
       "not": ""
     },
     {
@@ -177,7 +177,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 872,
+      "sure_ms": 908,
       "not": ""
     },
     {
@@ -186,7 +186,7 @@
       "beklenen": "yatay taşma yok",
       "gercek": "taşma yok",
       "durum": "GEÇTİ",
-      "sure_ms": 1495,
+      "sure_ms": 1588,
       "not": ""
     }
   ],
@@ -195,6 +195,26 @@
       "adim": "05 Banka: sıfırla, 200 bekleyen, 131 yüksek",
       "tip": "requestfailed",
       "metin": "http://localhost:3101/ayarlar/tahsilat net::ERR_ABORTED"
+    },
+    {
+      "adim": "07 Panel: bekleyen düşer",
+      "tip": "requestfailed",
+      "metin": "http://localhost:3101/banka?_rsc=PT9HplTJcwmLcVcZ net::ERR_ABORTED"
+    },
+    {
+      "adim": "10 Fatura: asansör sarı alanlar",
+      "tip": "requestfailed",
+      "metin": "http://localhost:3101/faturalar?_rsc=v6ayL-3p3Ituhupi net::ERR_ABORTED"
+    },
+    {
+      "adim": "12 Takvim: 4 eksik",
+      "tip": "requestfailed",
+      "metin": "http://localhost:3101/faturalar?_rsc=v6ayL-3p3Ituhupi net::ERR_ABORTED"
+    },
+    {
+      "adim": "13 Genel kurul: hazırlık ve çağrı kontrolü",
+      "tip": "requestfailed",
+      "metin": "http://localhost:3101/takvim?_rsc=3CHDrHer5RpKQHhN net::ERR_ABORTED"
     }
   ],
   "gorsel": []

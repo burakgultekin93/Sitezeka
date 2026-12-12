@@ -1,7 +1,11 @@
 "use client";
+import { useBirim } from "@/components/birim-baglam";
+import { ilkBuyuk } from "@/lib/birim";
 import * as React from "react";
+import { ListeAltBilgi, ListeAraclari, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CheckCircle2, Eye, Info, Undo2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +21,7 @@ import type { DagitimGirdisi, DagitimKaydi, DagitimOnizleme, OkumaListesi } from
 
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const donemAdi = (d: string) => `${AYLAR[Number(d.slice(5)) - 1]} ${d.slice(0, 4)}`;
-const ANAHTAR: Record<string, string> = { ARSA_PAYI: "Arsa payına göre", M2: "Daire büyüklüğüne (m²) göre", ESIT: "Eşit" };
+const anahtarAdlari = (birim: string): Record<string, string> => ({ ARSA_PAYI: "Arsa payına göre", M2: `${birim} büyüklüğüne (m²) göre`, ESIT: "Eşit" });
 
 /** "1234,500" -> binde birim tamsayı (yalnız örnek veri doldurmak için; hesap motoru değildir). */
 const milli = (m: string) => { const [t = "0", o = ""] = m.replace(",", ".").split("."); return Number(t) * 1000 + Number(o.padEnd(3, "0").slice(0, 3)); };
@@ -25,8 +29,11 @@ const milli = (m: string) => { const [t = "0", o = ""] = m.replace(",", ".").spl
 const okumaGoster = (m: string) => m.replace(".", ",");
 const metin = (n: number) => `${Math.floor(n / 1000)},${String(n % 1000).padStart(3, "0")}`;
 
-export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: { donem: string; donemler: string[]; canliDonem: string; liste: OkumaListesi; dagitimlar: DagitimKaydi[] }) {
+export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar, demo = true }: { demo?: boolean; donem: string; donemler: string[]; canliDonem: string; liste: OkumaListesi; dagitimlar: DagitimKaydi[] }) {
+  const b = useBirim();
+  const ANAHTAR = anahtarAdlari(b.tekil);
   const router = useRouter();
+  const ol = useListe(liste.satirlar, (x) => `${x.daireKod} ${x.seriNo ?? ""}`, 50);
   const salt = donem !== canliDonem; // Kasım ve öncesi: salt görüntü
   const uygulanan = dagitimlar.find((d) => d.durum === "UYGULANDI") ?? null;
   const kilitli = liste.kilitli || !!uygulanan;
@@ -51,7 +58,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     const o: Record<string, string> = {};
     liste.satirlar.forEach((s, i) => { if (s.yeni === null) o[s.sayacId] = metin(milli(s.onceki) + (150 + (i % 9) * 11 + (i === 11 ? 600 : 0)) * 1000); });
     setGirdi(o);
-    bildir("ok", "Örnek okumalar dolduruldu (sahte veri). Kaydetmeden önce gözden geçirin.");
+    bildir("ok", demo ? "Örnek okumalar dolduruldu (sahte veri). Kaydetmeden önce gözden geçirin." : "Örnek okumalar dolduruldu. Kaydetmeden önce gözden geçirin.");
   };
 
   const kaydet = () => basla(async () => {
@@ -60,8 +67,8 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     const s = await sayacOkumaKaydet(donem, okumalar);
     if (!s.ok) return bildir("hata", s.hata);
     setGirdi({});
-    bildir("ok", `${s.sonuc.kaydedilen} okuma kaydedildi${s.sonuc.guncellenen ? `, ${s.sonuc.guncellenen} güncellendi` : ""}${s.sonuc.uyarilar.length ? `. ${s.sonuc.uyarilar.length} dairede olağandışı tüketim var, kontrol edin.` : "."}`);
-    router.refresh();
+    bildir("ok", `${s.sonuc.kaydedilen} okuma kaydedildi${s.sonuc.guncellenen ? `, ${s.sonuc.guncellenen} güncellendi` : ""}${s.sonuc.uyarilar.length ? `. ${s.sonuc.uyarilar.length} ${b.bulunma} olağandışı tüketim var, kontrol edin.` : "."}`);
+    sonraYenile(router);
   });
 
   const girdiYap = (): DagitimGirdisi | null => {
@@ -84,8 +91,8 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     setOnayAcik(false);
     if (!s.ok) return bildir("hata", s.hata);
     setOnizleme(null);
-    bildir("ok", `Yakıt payı ${s.sonuc.borclandirma.tahakkukSayisi} daireye borç olarak yazıldı. İsterseniz aşağıdan geri alabilirsiniz.`);
-    router.refresh();
+    bildir("ok", `Yakıt payı ${s.sonuc.borclandirma.tahakkukSayisi} ${b.yonelme} borç olarak yazıldı. İsterseniz aşağıdan geri alabilirsiniz.`);
+    sonraYenile(router);
   });
   const geriAl = () => basla(async () => {
     if (!geriAlId) return;
@@ -93,7 +100,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
     if (!s.ok) return bildir("hata", s.hata);
     setGeriAlId(null); setGerekce("");
     bildir("ok", "Dağıtım geri alındı; borçlar silindi, okumalar yeniden düzenlenebilir.");
-    router.refresh();
+    sonraYenile(router);
   });
 
   return (
@@ -123,7 +130,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
           <div>
             <h2 id="okuma-baslik" className="text-base font-semibold">1. Sayaç okumaları</h2>
             <p className="text-sm text-muted-foreground" data-testid="okuma-ozet">
-              {liste.ozet.okunan} / {liste.ozet.toplam} daire okundu{liste.ozet.eksik > 0 && <> · {liste.ozet.eksik} eksik</>}{liste.ozet.uyari + liste.ozet.hata > 0 && <> · <span className="text-warning-text">{liste.ozet.uyari + liste.ozet.hata} dairede kontrol gerekli</span></>}
+              {liste.ozet.okunan} / {liste.ozet.toplam} {b.kucukTekil} okundu{liste.ozet.eksik > 0 && <> · {liste.ozet.eksik} eksik</>}{liste.ozet.uyari + liste.ozet.hata > 0 && <> · <span className="text-warning-text">{liste.ozet.uyari + liste.ozet.hata} {b.bulunma} kontrol gerekli</span></>}
             </p>
           </div>
           {duzenlenebilir && (
@@ -135,16 +142,17 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
         </div>
         {kilitli && !salt && <p className="border-b border-border bg-muted px-4 py-2 text-sm text-muted-foreground">Bu dönem borçlandırıldı; okumalar kilitli. Düzeltmek için önce aşağıdan dağıtımı geri alın.</p>}
         {liste.satirlar.length === 0 ? (
-          <div className="p-4"><BosDurum ikon={Info} baslik="Henüz sayaç tanımlı değil" aciklama="Daireler için ısı sayacı eklendiğinde okumalar burada listelenir." /></div>
-        ) : (
+          <div className="p-4"><BosDurum ikon={Info} baslik="Henüz sayaç tanımlı değil" aciklama={`${b.cogul} için ısı sayacı eklendiğinde okumalar burada listelenir.`} eylem={{ href: "/sayac?sekme=sayaclar", etiket: "Sayaç tanımla" }} /></div>
+        ) : (<>
+          <div className="px-4 pt-3"><ListeAraclari liste={ol} aramaYer={`${b.tekil} no ara…`} excel={{ baslik: `Sayaç okumaları ${donemAdi(donem)}`, dosya: `sayac-okumalari-${donem}`, sutunlar: [{ ad: b.tekil, tur: "METIN" }, { ad: "Önceki okuma", tur: "METIN" }, { ad: "Yeni okuma", tur: "METIN" }, { ad: "Tüketim", tur: "METIN" }], satirlar: ol.suzulen.map((x) => [x.daireKod, okumaGoster(x.onceki), x.yeni !== null ? okumaGoster(x.yeni) : "", x.tuketim !== null ? okumaGoster(x.tuketim) : ""]) }} /></div>
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full min-w-[40rem] text-sm">
               <caption className="sr-only">{donemAdi(donem)} sayaç okumaları</caption>
               <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
-                <tr><th scope="col" className="px-4 py-2 font-medium">Daire</th><th scope="col" className="px-4 py-2 text-right font-medium">Önceki okuma</th><th scope="col" className="px-4 py-2 text-right font-medium">Yeni okuma</th><th scope="col" className="px-4 py-2 text-right font-medium">Tüketim</th><th scope="col" className="px-4 py-2 font-medium">Durum</th></tr>
+                <tr><th scope="col" className="px-4 py-2 font-medium">{b.tekil}</th><th scope="col" className="px-4 py-2 text-right font-medium">Önceki okuma</th><th scope="col" className="px-4 py-2 text-right font-medium">Yeni okuma</th><th scope="col" className="px-4 py-2 text-right font-medium">Tüketim</th><th scope="col" className="px-4 py-2 font-medium">Durum</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {liste.satirlar.map((s) => {
+                {ol.gorunen.map((s) => {
                   const giren = girdi[s.sayacId] ?? "";
                   return (
                     <tr key={s.sayacId} data-testid="okuma-satir" data-daire={s.daireKod} data-uyari={s.uyari ? s.uyari.seviye : undefined}>
@@ -165,7 +173,8 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
               </tbody>
             </table>
           </div>
-        )}
+        </>)}
+        <div className="px-4"><ListeAltBilgi liste={ol} /></div>
         <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">Uyarı işareti: tüketim son aylık ortalamanın 3 katı ve üstüyse ya da çok düşükse çıkar. Okumayı kontrol edin; kayıt yine de yapılabilir.</p>
       </section>
 
@@ -173,7 +182,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
       {!salt && (
         <section aria-labelledby="dagitim-baslik" className="rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-card">
           <h2 id="dagitim-baslik" className="text-base font-semibold">2. Yakıt faturasını paylaştır</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Fatura tutarının bir kısmı ortak alanlara ayrılır, kalanı daire tüketimine göre bölünür.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Fatura tutarının bir kısmı ortak alanlara ayrılır, kalanı {b.kucukTekil} tüketimine göre bölünür.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <label className="grid gap-1 text-sm font-medium">Fatura tutarı (₺)
               <Input inputMode="decimal" value={fatura} onChange={(e) => setFatura(e.target.value)} className="text-right tabular-nums" data-testid="fatura-tutar" disabled={kilitli} />
@@ -192,7 +201,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
               {!yuzde.trim() && (
                 <p role="note" data-testid="mevzuat-uyari" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>Ortak alan yüzdesi boş. Bu oranı yönetim planınız veya genel kurul kararınız belirler; <strong>mevzuat doğrulanmadı</strong>, bir oran yazmadan borçlandırma yapılamaz.</span>
+                  <span>Ortak alan yüzdesi boş. Bu oranı yönetim planınız veya genel kurul kararınız belirler; <strong>mevzuat kaynağını kontrol edin</strong>, bir oran yazmadan borçlandırma yapılamaz.</span>
                 </p>
               )}
               {onizleme.engeller.map((e) => <p key={e} role="alert" className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-text"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{e}</p>)}
@@ -200,15 +209,15 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
               {onizleme.satirlar.length > 0 && (
                 <>
                   <dl className="grid gap-3 sm:grid-cols-3">
-                    {[["Fatura", onizleme.toplamKurus], ["Ortak alan payı", onizleme.ortakToplamKurus], ["Daire tüketimi", onizleme.tuketimToplamKurus]].map(([a, k]) => (
+                    {[["Fatura", onizleme.toplamKurus], ["Ortak alan payı", onizleme.ortakToplamKurus], [`${b.tekil} tüketimi`, onizleme.tuketimToplamKurus]].map(([a, k]) => (
                       <div key={a as string} className="rounded-lg bg-muted px-4 py-3"><dt className="text-xs text-muted-foreground">{a}</dt><dd className="text-lg font-semibold tabular-nums">{paraBicim(k as number)}</dd></div>
                     ))}
                   </dl>
-                  <p className="text-sm" data-testid="toplam-kontrol">{onizleme.toplamEsit ? <span className="inline-flex items-center gap-1 text-success-text"><CheckCircle2 className="size-4" aria-hidden /> Daire paylarının toplamı faturaya tam eşit.</span> : <span className="text-warning-text">Daire paylarının toplamı faturaya eşit değil; uygulanamaz.</span>}</p>
+                  <p className="text-sm" data-testid="toplam-kontrol">{onizleme.toplamEsit ? <span className="inline-flex items-center gap-1 text-success-text"><CheckCircle2 className="size-4" aria-hidden /> {b.tekil} paylarının toplamı faturaya tam eşit.</span> : <span className="text-warning-text">{b.tekil} paylarının toplamı faturaya eşit değil; uygulanamaz.</span>}</p>
                   <div className="max-h-96 overflow-auto rounded-lg border border-border">
                     <table className="w-full min-w-[36rem] text-sm">
-                      <caption className="sr-only">Daire bazında yakıt payı önizlemesi</caption>
-                      <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground"><tr><th scope="col" className="px-3 py-2 font-medium">Daire</th><th scope="col" className="px-3 py-2 text-right font-medium">Tüketim</th><th scope="col" className="px-3 py-2 text-right font-medium">Ortak pay</th><th scope="col" className="px-3 py-2 text-right font-medium">Tüketim payı</th><th scope="col" className="px-3 py-2 text-right font-medium">Toplam</th></tr></thead>
+                      <caption className="sr-only">{b.tekil} bazında yakıt payı önizlemesi</caption>
+                      <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground"><tr><th scope="col" className="px-3 py-2 font-medium">{b.tekil}</th><th scope="col" className="px-3 py-2 text-right font-medium">Tüketim</th><th scope="col" className="px-3 py-2 text-right font-medium">Ortak pay</th><th scope="col" className="px-3 py-2 text-right font-medium">Tüketim payı</th><th scope="col" className="px-3 py-2 text-right font-medium">Toplam</th></tr></thead>
                       <tbody className="divide-y divide-border">
                         {onizleme.satirlar.map((s) => (
                           <tr key={s.daireKod} data-testid="dagitim-satir" title={s.gerekce}>
@@ -245,7 +254,7 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-medium">{d.ad}</p>
-                    <p className="text-sm text-muted-foreground">Fatura {paraBicim(d.toplamKurus)} · ortak alan %{d.ortakYuzde.replace(".", ",")} · {d.satirlar.length} daire</p>
+                    <p className="text-sm text-muted-foreground">Fatura {paraBicim(d.toplamKurus)} · ortak alan %{d.ortakYuzde.replace(".", ",")} · {d.satirlar.length} {b.kucukTekil}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={d.durum === "UYGULANDI" ? "success" : d.durum === "TASLAK" ? "warning" : "neutral"}>{d.durum === "UYGULANDI" ? "Borçlandırıldı" : d.durum === "TASLAK" ? "Taslak" : "Geri alındı"}</Badge>
@@ -254,9 +263,9 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
                 </div>
                 {salt && d.durum === "TASLAK" && (
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-sm font-medium text-primary">Daire paylarını göster</summary>
+                    <summary className="cursor-pointer text-sm font-medium text-primary">{b.tekil} paylarını göster</summary>
                     <div className="mt-2 max-h-80 overflow-auto rounded-lg border border-border">
-                      <table className="w-full text-sm"><thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground"><tr><th scope="col" className="px-3 py-2 font-medium">Daire</th><th scope="col" className="px-3 py-2 text-right font-medium">Toplam pay</th></tr></thead>
+                      <table className="w-full text-sm"><thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground"><tr><th scope="col" className="px-3 py-2 font-medium">{b.tekil}</th><th scope="col" className="px-3 py-2 text-right font-medium">Toplam pay</th></tr></thead>
                         <tbody className="divide-y divide-border">{d.satirlar.map((s) => <tr key={s.daireKod}><th scope="row" className="px-3 py-1.5 text-left font-medium">{s.daireKod}</th><td className="px-3 py-1.5 text-right"><Tutar kurus={s.toplamKurus} tur="notr" /></td></tr>)}</tbody></table>
                     </div>
                   </details>
@@ -268,11 +277,11 @@ export function SayacEkrani({ donem, donemler, canliDonem, liste, dagitimlar }: 
       </section>
 
       <Pencere acik={onayAcik} kapat={() => setOnayAcik(false)} baslik="Yakıt payı borç olarak yazılsın mı?" testid="uygula-pencere">
-        <p className="mt-2 text-sm text-muted-foreground">{onizleme?.satirlar.length ?? 0} daireye toplam {paraBicim(onizleme?.toplamKurus ?? 0)} borç yazılacak. Sonradan geri alabilirsiniz.</p>
+        <p className="mt-2 text-sm text-muted-foreground">{onizleme?.satirlar.length ?? 0} {b.yonelme} toplam {paraBicim(onizleme?.toplamKurus ?? 0)} borç yazılacak. Sonradan geri alabilirsiniz.</p>
         <div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setOnayAcik(false)}>Vazgeç</Button><Button onClick={uygula} disabled={bekliyor} data-testid="uygula-onayla">Evet, borçlandır</Button></div>
       </Pencere>
       <Pencere acik={geriAlId !== null} kapat={() => setGeriAlId(null)} baslik="Dağıtım geri alınsın mı?" testid="geri-al-pencere">
-        <p className="mt-2 text-sm text-muted-foreground">Dairelere yazılan yakıt borçları silinir. Neden geri aldığınızı kısaca yazın.</p>
+        <p className="mt-2 text-sm text-muted-foreground">{ilkBuyuk(b.cogulYonelme)} yazılan yakıt borçları silinir. Neden geri aldığınızı kısaca yazın.</p>
         <label className="mt-3 grid gap-1 text-sm font-medium">Gerekçe<Input value={gerekce} onChange={(e) => setGerekce(e.target.value)} data-testid="geri-al-gerekce" placeholder="örn. Fatura tutarı yanlış girildi" /></label>
         <div className="mt-5 flex justify-end gap-2"><Button variant="ghost" onClick={() => setGeriAlId(null)}>Vazgeç</Button><Button onClick={geriAl} disabled={bekliyor || gerekce.trim().length < 3} data-testid="geri-al-onayla">Geri al</Button></div>
       </Pencere>

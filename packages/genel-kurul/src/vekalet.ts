@@ -37,7 +37,7 @@ export function vekaletKontrol(katilimlar: Katilim[], toplamOy: number, ayar: Pa
     if (dusenler.length > 0) {
       hatalar.push(
         `Vekil ${vekilId}: ${daireler.length} bölüm adına vekil; sınır ${sinir}. ${dusenler.length} vekâlet sayım dışı (${dusenler.join(", ")}). ` +
-          `Hangi vekâletin düşeceği kullanıcıya sorulmalıdır (K-19 DOĞRULANMADI).`,
+          `Hangi vekâletin düşeceği kullanıcıya sorulmalıdır (K-19, kaynağı kontrol edin).`,
       );
     }
   }

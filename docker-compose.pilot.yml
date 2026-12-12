@@ -1,0 +1,52 @@
+# SiteZeka PILOT (ayrı kurulum; demo ile ilgisi yok). Kullanım ayrıntısı: docs/pilot/kurulum-adimlari.md
+#   cp pilot.env.example pilot.env   # ve değerleri doldurun (pilot.env repoya GİRMEZ)
+#   ./scripts/pilot.sh baslat          # (HTTPS dahil). Tüm compose komutları bu betikten geçer: -f ve --env-file'ı o ekler.
+# NEDEN: caddy servisindeki ${ALAN_ADI} compose değişken yerleştirmesidir; pilot.env'den yalnız --env-file ile okunur (env_file: yalnız konteyner ortamı).
+# Elle compose çağırırsanız HER komuta ekleyin (exec/logs/ps dahil, aksi halde ALAN_ADI hatası alırsınız): docker compose -f docker-compose.pilot.yml --env-file pilot.env ...
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.pilot
+    image: sitezeka-pilot
+    container_name: sitezeka-pilot
+    restart: unless-stopped
+    env_file: pilot.env
+    environment:
+      DEMO_MODE: "false"
+      DATABASE_URL: "file:/data/sitezeka.db"
+      YEDEK_DIZIN: "/data/yedek"
+      LOG_DIZIN: "/data/log"       # hata kaydı (JSON satır, günlük dosya, 30 gün)
+      TZ: "Europe/Istanbul"
+    volumes:
+      - sitezeka-data:/data        # KALICI DİSK: veritabanı + yerel yedekler. Silmeyin (docker compose down -v YAPMAYIN).
+    ports:
+      - "127.0.0.1:3000:3000"      # yalnız yerel; dışarı HTTPS ters vekil (Caddy) açar
+
+  # HTTPS (önerilen): Let's Encrypt sertifikasını kendisi alır/yeniler. Etkinleştirme: --profile https
+  caddy:
+    profiles: ["https"]
+    image: caddy:2
+    container_name: sitezeka-caddy
+    restart: unless-stopped
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ALAN_ADI: "${ALAN_ADI:?pilot.env içinde ALAN_ADI (örn. yonetim.ornek.com) tanımlı olmalı}"
+      KOK_ALAN_ADI: "${KOK_ALAN_ADI:-}"                  # tanıtım sitesi (örn. dokuyonetim.com); boşsa Caddyfile.pilot'taki yerel varsayılan
+      KOK_WWW: "${KOK_ALAN_ADI:+www.}${KOK_ALAN_ADI:-}"  # www.<kök> -> kök 301
+    volumes:
+      - ./Caddyfile.pilot:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  sitezeka-data:
+  caddy-data:
+  caddy-config:
+
+# GÜNLÜK YEDEK (sunucu cron'u; compose içinde değil): sudo crontab -e   (root crontab: docker erişimi + /var/log yazma izni)
+#   15 3 * * * /opt/sitezeka/scripts/pilot.sh yedek >> /var/log/sitezeka-yedek.log 2>&1
+# ÖNERİLEN EK CRON'LAR (ayrıntı: docs/pilot/kurulum-adimlari.md, bölüm 7-8): yedek yaşı, haftalık yedek doğrulama, günlük özet.

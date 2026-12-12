@@ -25,6 +25,7 @@ async function main() {
   const ayar = {
     gecikmeYontemi: a.gecikmeYontemi, gecikmeOraniAylik: a.gecikmeOraniAylik, gecikmeBolen: a.gecikmeBolen,
     mahsupSirasi: a.mahsupSirasi, tazminatSirasi: a.tazminatSirasi, kalemSirasi: a.kalemSirasi,
+    tazminatsizKalemler: a.avansTazminat ? ["DEVIR"] : ["DEVIR", "ISLETME_AVANSI"], // P6-B (ayarDonustur ile aynı)
   } as any;
 
   const daireler = await prisma.daire.findMany({
@@ -38,11 +39,15 @@ async function main() {
   const borclular: { no: number; ay: number; anapara: number; tazminat: number; toplam: number }[] = [];
   let fark = 0;
   const vadesiGecmisBorclu: string[] = [];
-  const motorDaire = new Map<string, { borc: number; alacak: number }>();
+  const motorDaire = new Map<string, { borc: number; defter: number; alacak: number; vg: number; yk: number; tazKalan: number; tazTah: number }>();
+  const cezaDis = new Set((await prisma.cezaKarari.findMany({ where: { durum: { in: ["AKTIF", "ITIRAZLI"] }, tahakkukId: { not: null } }, select: { tahakkukId: true } })).map((x) => x.tahakkukId!));
   for (const d of daireler) {
-    const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade) }));
+    const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), mahsupDisi: cezaDis.has(t.id) }));
     const r = bakiyeHesapla(borclar, d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus })), HESAP_TARIHI, ayar);
-    motorDaire.set(d.id, { borc: r.borcBakiyesiKurus, alacak: r.alacakBakiyesiKurus });
+    // YK-B: defter 120 beklenen = vadesi gelmiş borç + muhasebe fişi kesilmiş yaklaşan (fişsiz yaklaşan 120'ye girmez)
+    const fisliSet = new Set(d.tahakkuklar.filter((t) => t.fisId).map((t) => t.id));
+    const defterBeklenen = r.borclar.filter((b) => b.vade <= HESAP_TARIHI || fisliSet.has(b.id)).reduce((t, b) => t + b.toplamKurus, 0);
+    motorDaire.set(d.id, { borc: r.borcBakiyesiKurus, defter: defterBeklenen, alacak: r.alacakBakiyesiKurus, vg: r.vadesiGelmisKurus, yk: r.yaklasanKurus, tazKalan: r.tazminatKalanToplamKurus, tazTah: r.toplamTazminatTahakkukKurus });
     // DB tarafı: tahakkuk - mahsup (kalem bazında)
     const db: Record<string, { anapara: number; tazminatOdenen: number }> = {};
     const mot: Record<string, { anapara: number; tazminatTah: number }> = {};
@@ -116,6 +121,19 @@ async function main() {
     console.log(`Ortak gider: ${giderler.length} kayıt, bozuk ${bozuk.length}, bağlı tahakkuk ${giderTahakkuk}`);
     if (giderler.length !== 6 || bozuk.length > 0 || giderTahakkuk > 0) hata = true;
   }
+  // GA-2: ONAYLI her giderin açıklaması (Gider.aciklama) en az 3 karakter.
+  {
+    const aciklamasiz = (await prisma.gider.findMany({ where: { siteId, durum: "ONAYLI" }, select: { aciklama: true } })).filter((g) => g.aciklama.trim().length < 3).length;
+    console.log(`Gider açıklaması (GA-2): açıklamasız onaylı gider ${aciklamasiz}`);
+    if (aciklamasiz > 0) hata = true;
+  }
+
+  // KR-2: kurulum taslağı (siteId'siz belgelenmiş istisna) 30 günden eski olmamalı; Daire.kat yalnız metin/boş.
+  {
+    const eski = await prisma.kurulumTaslagi.count({ where: { guncellendi: { lt: new Date(Date.now() - 30 * 86_400_000) } } });
+    console.log(`Kurulum taslağı (KR-2): 30 günü aşan taslak ${eski}`);
+    if (eski > 0) hata = true;
+  }
 
   // ===== Finans çekirdeği K-A..K-F (V2-M2) =====
   {
@@ -133,6 +151,8 @@ async function main() {
     const kotu = fisler.filter((f) => fisHatalari(f).length > 0);
     kontrol("K-A fişler dengeli/geçerli", kotu.length === 0, `${fisler.length} fiş, hatalı ${kotu.length}${kotu[0] ? " ilk #" + kotu[0].no + ": " + fisHatalari(kotu[0]!).join("; ") : ""}`);
     kontrol("K-A fiş no ardışık, sonFisNo tutarlı", fisler.every((f, i) => f.no === i + 1) && site.ayar!.sonFisNo === fisler.length);
+    // UM-1: menü konumu tercihi yalnız UST | SOL | boş
+    kontrol("UM-1 Kullanici.menuKonumu geçerli", (await prisma.kullanici.count({ where: { menuKonumu: { notIn: ["UST", "SOL"] } } })) === 0);
     // K-B: mizan
     const mz = mizan(fisler);
     kontrol("K-B mizan borç = alacak", mz.dengeli, `toplam ${tl(mz.toplamBorcKurus)} TL, ${mz.satirlar.length} hesap`);
@@ -142,7 +162,7 @@ async function main() {
     const cariler = await prisma.cariHesap.findMany({ where: { siteId, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } } });
     const cariDaire = new Map(cariler.map((c) => [c.id, c.daireId!]));
     const fisDaire: Fis[] = fisler.map((f) => ({ ...f, satirlar: f.satirlar.map((x) => (x.cariId && cariDaire.has(x.cariId) ? { ...x, cariId: cariDaire.get(x.cariId)! } : x)) }));
-    const uz = uzlastirma(fisDaire, [...new Set(cariDaire.values())].map((daireId) => ({ cariId: daireId, borcBakiyesiKurus: motorDaire.get(daireId)?.borc ?? 0, alacakBakiyesiKurus: motorDaire.get(daireId)?.alacak ?? 0 })));
+    const uz = uzlastirma(fisDaire, [...new Set(cariDaire.values())].map((daireId) => ({ cariId: daireId, borcBakiyesiKurus: motorDaire.get(daireId)?.defter ?? 0, alacakBakiyesiKurus: motorDaire.get(daireId)?.alacak ?? 0 })));
     kontrol("K-C daire uzlaşma (malik+kiracı 120/340 = motor)", uz.tamam, `${uz.kontrolEdilenCari} daire, fark ${uz.farklar.length}`);
     for (const x of uz.farklar.slice(0, 10)) console.log("   ", JSON.stringify(x));
     // K-D: kasa/banka bakiyeleri = bağımsız hesap (ödemeler − gider ödemeleri), ≥ 0
@@ -163,21 +183,78 @@ async function main() {
     }
     console.log("KASA/BANKA: " + kasaOzet.join(" | "));
     // K-E: gelir (600+601+602+603) = aktif tahakkuk toplamı + harici gelir
-    const gelir = mz.satirlar.filter((x) => ["600", "601", "602", "603"].includes(x.hesapKod)).reduce((s, x) => s + x.alacakToplamKurus - x.borcToplamKurus, 0);
-    const thTop = (await prisma.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
+    const gelir = mz.satirlar.filter((x) => ["600", "601", "602", "6021", "6022", "6023", "603"].includes(x.hesapKod)).reduce((s, x) => s + x.alacakToplamKurus - x.borcToplamKurus, 0);
+    const thTop = (await prisma.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF", fisId: { not: null } }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0; // YK-B: gelir yalnız fişi kesilmiş (vadesi gelmiş) tahakkuktan
     const hgTop = (await prisma.hariciGelir.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
     kontrol("K-E gelir hesapları = tahakkuk + harici gelir", gelir === thTop + hgTop, `${tl(gelir)} = ${tl(thTop)} + ${tl(hgTop)}`);
-    // Tazminat 642 = motor toplam tazminat tahakkuku
+    // Tazminat 642 (ONAY-65): gelir tahsil edilince yazılır
     const tz642 = mz.satirlar.find((x) => x.hesapKod === "642");
-    kontrol("642 gecikme tazminatı fişleri yazılmış", !!tz642 && tz642.alacakToplamKurus - tz642.borcToplamKurus > 0, tz642 ? tl(tz642.alacakToplamKurus - tz642.borcToplamKurus) : "yok");
+    kontrol("642 gecikme tazminatı (tahsil edilen) fişleri yazılmış", !!tz642 && tz642.alacakToplamKurus - tz642.borcToplamKurus > 0, tz642 ? tl(tz642.alacakToplamKurus - tz642.borcToplamKurus) : "yok");
+    // K-J (RP-3b): tek sakin borcu tanımı + ONAY-65 mutabakatı. (K-H/K-I adları ticari sürümde kullanımda.)
+    {
+      // K-J1: her daire: defter 120 = vadesi gelmiş (anapara + tazminat) + yaklaşan; defter 340 = motor alacak
+      const d120 = new Map<string, number>(), d340 = new Map<string, number>();
+      for (const f of fisDaire) for (const x of f.satirlar) {
+        if (!x.cariId) continue;
+        if (x.hesapKod === "120") d120.set(x.cariId, (d120.get(x.cariId) ?? 0) + x.borcKurus - x.alacakKurus);
+        if (x.hesapKod === "340") d340.set(x.cariId, (d340.get(x.cariId) ?? 0) + x.alacakKurus - x.borcKurus);
+      }
+      let kotuK = 0;
+      for (const [daireId, m] of motorDaire) {
+        if (m.vg + m.yk !== m.borc) kotuK++;
+        if ((d120.get(daireId) ?? 0) !== m.defter || (d340.get(daireId) ?? 0) !== m.alacak) kotuK++;
+      }
+      const fisliDeg = await prisma.tahakkuk.count({ where: { siteId, durum: "AKTIF", fisId: null } });
+      const vadesiGelmisFissiz = await prisma.tahakkuk.count({ where: { siteId, durum: "AKTIF", fisId: null, vade: { lte: new Date(`${HESAP_TARIHI}T00:00:00.000Z`) }, OR: [{ islemId: { not: null } }, { giderId: { not: null } }] } });
+      kotuK += vadesiGelmisFissiz; // YK-B: vadesi gelmiş borçlandırma/fatura tahakkuku fişsiz kalamaz (vadesiGelenleriFisle)
+      kontrol("K-J1 her daire: defter 120 = vadesi gelmiş borç + fişli yaklaşan, defter 340 = avans; vadesi gelmiş fişsiz tahakkuk yok", kotuK === 0, `uyumsuz ${kotuK}, fişsiz aktif tahakkuk ${fisliDeg}${fisliDeg ? " (vadesi gelmemiş = Yaklaşan, fişi vade gününde kesilir)" : ""}`);
+      // K-J2: ONAY-65: 380 = Σ motor kalan tazminat; 642 = Σ (tahakkuk eden − kalan) tazminat
+      const net = (k: string) => { const x = mz.satirlar.find((y) => y.hesapKod === k); return x ? x.alacakToplamKurus - x.borcToplamKurus : 0; };
+      const kalanT = [...motorDaire.values()].reduce((t, m) => t + m.tazKalan, 0), tahT = [...motorDaire.values()].reduce((t, m) => t + m.tazTah, 0);
+      kontrol("K-J2 ONAY-65: 380 = kalan tazminat, 642 = tahsil edilen tazminat", net("380") === kalanT && net("642") === tahT - kalanT, `380 ${tl(net("380"))} / kalan ${tl(kalanT)}; 642 ${tl(net("642"))} / tahsil ${tl(tahT - kalanT)}`);
+    }
     // K-F: kilit rakamlar (B-3, B-7, panel 16, takvim 4 yukarıda doğrulanır)
     const b3 = borclular.find((b) => b.no === 3), b7 = borclular.find((b) => b.no === 7);
     kontrol("K-F B-3 = 18.241,33 ve B-7 = 4.589,78", b3?.toplam === 1824133 && b7?.toplam === 458978, `${tl(b3?.toplam ?? 0)} / ${tl(b7?.toplam ?? 0)}`);
     kontrol("K-F panel 16 gecikmiş daire", vadesiGecmisBorclu.length === 16);
+    // K-G (V3-D2): makbuz = ödeme (tutar, tarih, cari, kasa) ve yıl içinde no ardışık 1..N (iptal makbuz da no tüketir)
+    const mkbzlar = await prisma.makbuz.findMany({ where: { siteId }, });
+    const odMap = new Map((await prisma.odeme.findMany({ where: { siteId } })).map((o) => [o.id, o]));
+    const uyumsuz = mkbzlar.filter((m) => { const o = odMap.get(m.odemeId); return !o || o.tutarKurus !== m.tutarKurus || iso(o.tarih) !== iso(m.tarih) || o.cariId !== m.cariId || o.kasaHesapId !== m.kasaHesapId; }).length;
+    const noSirasiOk = [...new Set(mkbzlar.map((m) => m.yil))].every((y) => { const l = mkbzlar.filter((m) => m.yil === y).map((m) => m.no).sort((a, b) => a - b); return l.every((n, i) => n === i + 1); });
+    kontrol("K-G makbuz = ödeme (tutar/tarih/cari/kasa), no ardışık", uyumsuz === 0 && noSirasiOk, `${mkbzlar.length} makbuz, uyumsuz ${uyumsuz}`);
     // Referans bütünlüğü: her cari/kasa etiketi var
     const cariIds = new Set((await prisma.cariHesap.findMany({ where: { siteId }, select: { id: true } })).map((c) => c.id));
     const yetim = fisler.flatMap((f) => f.satirlar).filter((x) => x.cariId && !cariIds.has(x.cariId)).length;
     kontrol("Satır cariId yetim değil", yetim === 0);
+  }
+  // K-I (YP-AI): yönetim planı bütünlüğü — sürüm 1..N ardışık, öneri ile plan aynı site, karar verilmişse kararVeren/kararTarihi dolu, tek ARSIV olmayan en güncel sürüm
+  {
+    const planlar = await prisma.yonetimPlani.findMany({ select: { id: true, siteId: true, surum: true, durum: true } });
+    const siteIdleri = [...new Set(planlar.map((p) => p.siteId))];
+    const ardisik = siteIdleri.every((sid) => planlar.filter((p) => p.siteId === sid).map((p) => p.surum).sort((x, y) => x - y).every((n, i) => n === i + 1));
+    console.log(`${ardisik ? "OK  " : "HATA"} K-I plan sürümleri ardışık (${planlar.length} plan)`); if (!ardisik) hata = true;
+    const oneriler = await prisma.yonetimPlaniOneri.findMany({ select: { siteId: true, planId: true, karar: true, kararVeren: true, kararTarihi: true } });
+    const planSite = new Map(planlar.map((p) => [p.id, p.siteId]));
+    const kotu = oneriler.filter((o) => planSite.get(o.planId) !== o.siteId || (o.karar !== "BEKLIYOR" && (!o.kararVeren || !o.kararTarihi))).length;
+    console.log(`${kotu === 0 ? "OK  " : "HATA"} K-I öneri/plan aynı site, kararlı öneride karar veren+tarih (${oneriler.length} öneri)`); if (kotu) hata = true;
+  }
+  // K-H (ticari sürüm B1): abonelik/plan bütünlüğü + kimlik alanları
+  {
+    const kontrolH = (ad: string, ok: boolean, ayrinti = "") => { console.log(`${ok ? "OK  " : "HATA"} ${ad}${ayrinti ? " — " + ayrinti : ""}`); if (!ok) hata = true; };
+    const siteler = await prisma.site.findMany({ select: { id: true } });
+    const abonelikler = await prisma.abonelik.findMany();
+    const abSiz = siteler.filter((s) => !abonelikler.some((a) => a.siteId === s.id)).length;
+    kontrolH("K-H her sitenin tam 1 aboneliği var", abSiz === 0 && abonelikler.length === new Set(abonelikler.map((a) => a.siteId)).size, `aboneliksiz ${abSiz}`);
+    const denemeBitissiz = abonelikler.filter((a) => a.durum === "DENEME" && !a.denemeBitis).length;
+    const pilotBitisli = abonelikler.filter((a) => a.durum === "PILOT" && (a.denemeBitis || a.donemBitis)).length;
+    kontrolH("K-H DENEME aboneliğinde bitiş var, PILOT'ta bitiş yok", denemeBitissiz === 0 && pilotBitisli === 0, `${denemeBitissiz}/${pilotBitisli}`);
+    const planYok = (await prisma.plan.count({ where: { kod: { in: abonelikler.map((a) => a.planKodu) } } })) === new Set(abonelikler.map((a) => a.planKodu)).size;
+    kontrolH("K-H aboneliklerin planı var (PILOT dahil)", planYok);
+    const sifreYarim = await prisma.kullanici.count({ where: { OR: [{ sifreOzeti: { not: null }, sifreTuzu: null }, { sifreOzeti: null, sifreTuzu: { not: null } }, { sifreOzeti: { not: null }, girisEposta: null }] } });
+    kontrolH("K-H şifreli kullanıcıda özet+tuz+e-posta üçlüsü tam", sifreYarim === 0, `${sifreYarim}`);
+    const kotuVkn = (await prisma.site.findMany({ where: { vkn: { not: null } }, select: { vkn: true } })).filter((s) => !/^\d{10}$/.test(s.vkn ?? "")).length;
+    kontrolH("K-H site VKN biçimi (10 hane)", kotuVkn === 0, `${kotuVkn}`);
   }
   borclular.sort((x, y) => x.no - y.no);
   const satirlar = borclular.map((b) => `| B-${b.no} | ${b.ay} | ${tl(b.anapara)} | ${tl(b.tazminat)} | ${tl(b.toplam)} |`);
@@ -188,8 +265,14 @@ async function main() {
     "|---|---|---|---|---|", ...satirlar, "",
   ].join("\n");
   console.log(md);
-  writeFileSync(resolve(__dirname, "../demo-dosyalar/demo-veri/borc-ozeti.md"), md);
+  if (!process.env.KONTROL_OZET_YAZMA) writeFileSync(resolve(__dirname, "../demo-dosyalar/demo-veri/borc-ozeti.md"), md); // testler (geçici DB) KONTROL_OZET_YAZMA=1 ile depo dosyasını ezmez
   if (borclular.length < 4) hata = true;
+  {
+    // K-J (KK-1b): Kisi.adres — demo seed'de en az 1 sahte adres var; hiçbiri 300 karakteri aşmaz.
+    const adresli = (await prisma.kisi.findMany({ where: { siteId, adres: { not: null } }, select: { adres: true } })).map((k) => k.adres!);
+    const ok = adresli.length >= 1 && adresli.every((x) => x.length > 0 && x.length <= 300);
+    console.log(`${ok ? "OK  " : "HATA"} K-J kişi adresi (${adresli.length} adresli kişi, ≤300 karakter)`); if (!ok) hata = true;
+  }
   console.log(hata ? "KONTROL BAŞARISIZ" : "KONTROL TAMAM");
   process.exitCode = hata ? 1 : 0;
 }

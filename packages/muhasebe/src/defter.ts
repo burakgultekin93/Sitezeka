@@ -6,8 +6,8 @@ const oncesi = (t: Tarih, d: Donem) => !!d.baslangic && t < d.baslangic;
 const siraliFisler = (fisler: Fis[]) =>
   fisler.map((f, i) => ({ f, i })).sort((a, b) => (a.f.tarih < b.f.tarih ? -1 : a.f.tarih > b.f.tarih ? 1 : (a.f.no ?? 0) - (b.f.no ?? 0) || a.i - b.i)).map((x) => x.f);
 
-export const TASLAK_UYARISI = "TASLAK — AVUKAT ONAYI BEKLİYOR. Bu çıktı resmî/noter onaylı defterin yerine geçmez; yönetici imzası ve gerekirse noter tasdiki ayrıca gerekir.";
-export const MEVZUAT_NOTU = "Mevzuat dayanakları DOĞRULANMADI; avukat onayı beklenir (docs/hukuk/defter-rapor.md).";
+export const TASLAK_UYARISI = "Bu çıktı resmî/noter onaylı defterin yerine geçmez; yönetici imzası ve gerekirse noter tasdiki ayrıca gerekir.";
+export const MEVZUAT_NOTU = "Mevzuat dayanaklarının kaynağını kontrol edin.";
 
 // ---------- Mizan ----------
 export interface MizanSatiri {
@@ -216,7 +216,9 @@ export interface IsletmeDefteri {
   imzaAlani: string;
 }
 
-const GELIR_KARSI = new Set(["120", "340", "600", "601", "602", "603", "642"]);
+/** ONAY-65: tahsilat fişinde tazminatın gelire çevrilmesini gösteren 380/642 satırlarının etiketi. */
+export const TAZMINAT_TAHSIL_ETIKETI = "tazminat tahsil";
+const GELIR_KARSI = new Set(["120", "340", "600", "601", "602", "6021", "6022", "6023", "603", "642"]);
 const GIDER_KARSI = new Set(["320", "335", "159", "255", "360"]);
 const gelirKarsi = (k: string) => GELIR_KARSI.has(k);
 const giderKarsi = (k: string) => GIDER_KARSI.has(k) || hesapTuru(k) === "GIDER";
@@ -254,6 +256,7 @@ export function isletmeDefteri(fisler: Fis[], donem: Donem, baglam: IsletmeBagla
     const sekil = kasa.hesapKod === "102" ? "BANKA" : "KASA";
     for (const s of f.satirlar) {
       if (s.hesapKod === "100" || s.hesapKod === "102") continue;
+      if (s.aciklama === TAZMINAT_TAHSIL_ETIKETI) continue; // ONAY-65: tahsilat fişindeki 380/642 satırları aynı paranın ikinci yazımı (120 tazminat satırı zaten nakit gelir)
       if (gelirKarsi(s.hesapKod)) {
         const t = s.alacakKurus - s.borcKurus;
         if (s.hesapKod === "120" || s.hesapKod === "340") tahsilat += t;

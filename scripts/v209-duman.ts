@@ -187,10 +187,10 @@ async function main() {
   assert.equal(kurDen.tamam, false);
   await cikisYap();
 
-  adim("8. DEMO_MODE=false: oturumsuz reddedilir, SMS sağlayıcı yok");
+  adim("8. DEMO_MODE=false: oturumsuz reddedilir, SMS yok, kod ekranda dönmez");
   process.env.DEMO_MODE = "false";
   const kg = await O.kodGonder("0555 000 00 01");
-  assert.ok(!kg.ok && kg.hata.includes("SMS sağlayıcı tanımlı değil"), JSON.stringify(kg));
+  assert.ok(kg.ok && !kg.demoKod, "PIL-A: pilotta kod ekranda dönmez (yönetici pilot:kod ile üretir): " + JSON.stringify(kg));
   await assert.rejects(() => O.aktifSiteId(), /Giriş yapmanız gerekiyor/);
   const tz = await TA.tahsilatKaydet({} as never);
   assert.ok(!tz.ok && tz.hata.includes("Giriş"), JSON.stringify(tz));

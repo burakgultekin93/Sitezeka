@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
 
 // V2-07 iletişim: borçlulara SMS önizle -> sadeleştir açık -> simüle et -> kredi düştü -> giden kutusunda SIMULE_EDILDI
 test("iletişim: borçlulara SMS önizlenir, simüle edilir, kredi düşer, giden kutusunda görünür", async ({ page }) => {

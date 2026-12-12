@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 // V2-01/02: Borçlandır + Cari. Her adım demo durumunu geri alma ile eski haline getirir.
 const EKRAN = "../../demo-ekran/v201";
@@ -8,6 +10,14 @@ async function b7Net(page: Page): Promise<number> {
   const s = page.locator('[data-testid="cari-satir"][data-daire="B-7"]');
   await expect(s).toHaveCount(1);
   return Number(await s.getAttribute("data-net"));
+}
+
+// Yaklaşan = vadesi gelmemiş borç (ONAY-24/25); bakiye ekranında daire satırında görünür, cari nete girmez.
+async function b7Yaklasan(page: Page): Promise<number> {
+  await page.goto("/bakiye");
+  const s = page.locator('[data-testid="bakiye-satir"][data-daire="B-7"]');
+  await expect(s).toHaveCount(1);
+  return Number(await s.getAttribute("data-yaklasan"));
 }
 
 async function geriAlGecmisten(page: Page, ad: string) {
@@ -28,6 +38,7 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await page.setViewportSize({ width: 1440, height: 900 });
   const net0 = await b7Net(page);
   expect(net0).toBe(458978);
+  const yak0 = await b7Yaklasan(page);
 
   // Önizle: yöntem değişince tutar etiketi değişir
   await page.goto("/borclandir");
@@ -38,13 +49,21 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await page.getByTestId("onizle").click();
   await expect(page.getByTestId("onizleme-toplam")).toHaveAttribute("data-kurus", "4800000");
   await expect(page.getByTestId("onizleme-engel")).toHaveCount(0);
-  await page.screenshot({ path: `${EKRAN}/onizleme.png`, fullPage: true });
+  await expect(page.getByTestId("onizleme-pencere")).toBeVisible(); // önizleme pencerede açılır
+  await ekranKaydet(page, { path: `${EKRAN}/onizleme.png`, fullPage: true });
+
+  // Düzelt: pencere kapanır, form verisi korunur
+  await page.getByTestId("duzelt").click();
+  await expect(page.getByTestId("onizleme-pencere")).not.toBeVisible();
+  await expect(page.getByLabel("Toplam tutar (₺)")).toHaveValue("48.000,00");
+  await page.getByTestId("onizle").click();
 
   // Uygula -> onay penceresi
   await page.getByTestId("uygula").click();
-  await expect(page.getByTestId("uygula-ozet")).toContainText(/\d+ daireye toplam 48\.000,00 ₺ borç yazılacak/);
+  await expect(page.getByTestId("uygula-ozet")).toContainText(/\d+ bölüme toplam 48\.000,00 ₺ borç yazılacak\. Emin misiniz\?/);
   await page.getByTestId("uygula-onayla").click();
-  await expect(page.getByTestId("uygula-sonuc")).toContainText("Borçlandırıldı");
+  await expect(page.getByTestId("uygula-sonuc")).toContainText("Borçlandırıldı"); // sonuç pencerede
+  await page.getByTestId("pencere-kapat").click();
 
   // Mükerrer engeli
   await page.getByTestId("onizle").click();
@@ -52,16 +71,19 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await expect(page.getByTestId("onizleme-engel")).toContainText(/zaten|mükerrer|çift/i);
   await expect(page.locator('[data-testid="onizleme-satir"][data-mukerrer="1"]').first()).toBeVisible();
   await expect(page.getByTestId("uygula")).toBeDisabled();
-  await page.screenshot({ path: `${EKRAN}/mukerrer.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mukerrer.png`, fullPage: true });
+  await page.getByTestId("duzelt").click();
 
-  // B-7 arttı
+  // Vade 2026-12-15 > demo bugünü 2026-11-28: cari net değişmez, Yaklaşan artar
   const net1 = await b7Net(page);
-  expect(net1).toBeGreaterThan(net0);
+  expect(net1).toBe(net0);
+  expect(await b7Yaklasan(page)).toBeGreaterThan(yak0);
 
   // Geri al (geçmişten, gerekçe zorunlu)
   await geriAlGecmisten(page, "Aralık 2026 aidatı");
-  await page.screenshot({ path: `${EKRAN}/gecmis.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/gecmis.png`, fullPage: true });
   expect(await b7Net(page)).toBe(458978);
+  expect(await b7Yaklasan(page)).toBe(yak0);
 
   // Bekleyen taslaklar: seed taslağı varsa önizlenir (onaylanmaz; demo için korunur)
   await page.goto("/borclandir");
@@ -70,7 +92,7 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   if (await seed.count()) {
     await seed.getByTestId("taslak-onizle").click();
     await expect(seed.getByTestId("taslak-ne-olacak")).toContainText(/daireye toplam/);
-    await page.screenshot({ path: `${EKRAN}/taslak.png`, fullPage: true });
+    await ekranKaydet(page, { path: `${EKRAN}/taslak.png`, fullPage: true });
   }
 
   // Zamanlanmış işlem oluştur (ileri tarih) -> bekleyenlerde görünür -> onayla -> geri al
@@ -85,18 +107,22 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await page.getByLabel("İleri tarihte uygula").fill("2027-03-01");
   await page.getByTestId("onizle").click();
   await page.getByTestId("uygula").click();
-  await expect(page.getByTestId("uygula-ozet")).toContainText(/zamanlanacak/);
+  await expect(page.getByTestId("uygula-ozet")).toContainText(/kaydedilecek/);
   await page.getByTestId("uygula-onayla").click();
   await expect(page.getByTestId("uygula-sonuc")).toContainText("Zamanlandı");
+  await page.getByTestId("pencere-kapat").click();
   await page.getByRole("tab", { name: /Bekleyen taslaklar/ }).click();
   const taslak = page.locator(`[data-testid="taslak"][data-ad="${AD}"]`);
   await taslak.getByTestId("taslak-onizle").click();
   await expect(taslak.getByTestId("taslak-ne-olacak")).toContainText(/48 daireye toplam 36\.000,00 ₺/);
   await taslak.getByTestId("taslak-onayla").click();
   await expect(page.getByTestId("taslak-sonuc")).toContainText("onaylandı");
-  expect(await b7Net(page)).toBeGreaterThan(458978);
+  // Vade 2027-03-10: cari net değişmez, Yaklaşan artar
+  expect(await b7Net(page)).toBe(458978);
+  expect(await b7Yaklasan(page)).toBeGreaterThan(yak0);
   await geriAlGecmisten(page, AD);
   expect(await b7Net(page)).toBe(458978);
+  expect(await b7Yaklasan(page)).toBe(yak0);
 
   // Planlar sekmesi görünür
   await page.goto("/borclandir");
@@ -104,12 +130,12 @@ test("V2-01 borçlandır: önizle, uygula, mükerrer engeli, geri al; taslak ona
   await expect(page.getByTestId("planlar")).toBeVisible();
   await page.getByTestId("plan-yeni").click();
   await expect(page.getByLabel("Her ayın kaçında taslak hazırlansın?")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/planlar.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/planlar.png`, fullPage: true });
 
   // Mobil
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/borclandir");
-  await page.screenshot({ path: `${EKRAN}/mobil-borclandir.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-borclandir.png`, fullPage: true });
 });
 
 test("V2-02 cari: kiracılar, borçlular, B-7 ekstresi, yazdır görünümü", async ({ page }) => {
@@ -129,7 +155,7 @@ test("V2-02 cari: kiracılar, borçlular, B-7 ekstresi, yazdır görünümü", a
   await expect(page).toHaveURL(/\/cari\/.+/);
   await expect(page.getByTestId("ekstre-kapanis")).toContainText("4.589,78 ₺");
   expect(await page.getByTestId("ekstre-satir").count()).toBeGreaterThan(0);
-  await page.screenshot({ path: `${EKRAN}/ekstre.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/ekstre.png`, fullPage: true });
 
   // Dönem filtresi: boş aralık -> boş durum
   const url = page.url().split("?")[0]!;
@@ -142,10 +168,47 @@ test("V2-02 cari: kiracılar, borçlular, B-7 ekstresi, yazdır görünümü", a
   await expect(page.getByTestId("yazdir-baslik")).toBeVisible();
   await expect(page.getByTestId("yazdir-baslik")).toContainText("Cari Hesap Ekstresi");
   await expect(page.getByRole("navigation", { name: "Ana menü" })).toBeHidden();
-  await page.screenshot({ path: `${EKRAN}/yazdir.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/yazdir.png`, fullPage: true });
   await page.emulateMedia({ media: "screen" });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url);
-  await page.screenshot({ path: `${EKRAN}/mobil-ekstre.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mobil-ekstre.png`, fullPage: true });
+});
+
+test("BR-2 borçlandır: m² sütunu, tüm satırlar, yuvarlama seçimi, onay penceresi; mobil tam ekran", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/borclandir");
+  await expect(page.getByTestId("yuvarlama-alani")).toBeVisible();
+  await expect(page.getByLabel("Yok")).toBeChecked(); // varsayılan
+  await page.getByLabel("Nasıl dağıtılsın?").selectOption("M2");
+  await expect(page.getByTestId("form-m2-toplam")).toContainText("Toplam m²");
+  await page.getByLabel("Toplam tutar (₺)").fill("48.000,00");
+  await ekranKaydet(page, { path: "../../demo-ekran/borclandir/form-1440.png", fullPage: true });
+  await page.getByLabel("10 TL").check({ force: true });
+  await expect(page.getByLabel("Yukarı")).toBeVisible();
+  await page.getByTestId("onizle").click();
+  await expect(page.getByTestId("onizleme-pencere")).toBeVisible();
+  const n = Number(await page.getByTestId("onizleme-daire").innerText());
+  await expect(page.getByTestId("onizleme-satir")).toHaveCount(n); // hiçbir satır kesilmez
+  await expect(page.getByTestId("onizleme-m2")).not.toHaveText("-");
+  await expect(page.getByTestId("onizleme-fark")).toBeVisible();
+  await expect(page.getByTestId("pencere-alt")).toBeInViewport();
+  await ekranKaydet(page, { path: "../../demo-ekran/borclandir/onizleme-1440.png" });
+  await page.getByTestId("uygula").click();
+  await expect(page.getByTestId("uygula-ozet")).toContainText("Emin misiniz?");
+  await ekranKaydet(page, { path: "../../demo-ekran/borclandir/onay-1440.png" });
+  await page.getByTestId("uygula-vazgec").click();
+  await page.getByTestId("duzelt").click();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/borclandir");
+  await page.getByLabel("Nasıl dağıtılsın?").selectOption("M2");
+  await page.getByLabel("Toplam tutar (₺)").fill("48.000,00");
+  await ekranKaydet(page, { path: "../../demo-ekran/borclandir/form-390.png", fullPage: true });
+  await page.getByTestId("onizle").click();
+  await expect(page.getByTestId("pencere-alt")).toBeInViewport();
+  await ekranKaydet(page, { path: "../../demo-ekran/borclandir/onizleme-390.png" });
+  await page.getByTestId("uygula").click();
+  await ekranKaydet(page, { path: "../../demo-ekran/borclandir/onay-390.png" });
 });

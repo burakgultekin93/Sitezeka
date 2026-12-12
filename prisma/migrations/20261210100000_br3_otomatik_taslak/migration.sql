@@ -1,0 +1,1 @@
+ALTER TABLE "SiteAyar" ADD COLUMN "otomatikTaslak" BOOLEAN NOT NULL DEFAULT false;

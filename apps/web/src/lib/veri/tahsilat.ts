@@ -1,7 +1,9 @@
 // Tahsilat (V2-S2; spec §6, defter-rapor §5.6). Para kuruş Int; hesap motoru/muhasebe paketleri saf, burada yalnız DB yazımı.
 // Akış (tek transaction): Odeme + Mahsup (motor, ESKI_BORC_ONCE) + TAHSILAT fişi (fazla ödeme -> 340 avans) + Makbuz + DenetimIzi,
 // ardından defter motorla eşitlenir (tazminat farkı, avans). İptal = ters fiş + IPTAL damgası (hiçbir kayıt silinmez).
+import { cezaMahsupDisiSeti } from "./ceza-mahsup";
 import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
+import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { tahsilatFisi, tazminatFarkFisi, tersFis, type Fis, type KasaRef, type TahsilatKirilim } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
 import { defterEsitle } from "./borclandirma";
@@ -17,7 +19,7 @@ const SIFATLAR: OdeyenSifat[] = ["MALIK", "KIRACI", "DIGER"];
 const YONTEMLER: OdemeYontemi[] = ["NAKIT", "HAVALE_EFT", "KART", "CEK"];
 const YONTEM_ETIKET: Record<OdemeYontemi, string> = { NAKIT: "Nakit", HAVALE_EFT: "Havale/EFT", KART: "Kart", CEK: "Çek" };
 const KALEM_AD: Record<string, string> = {
-  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer", EK_BUTCE: "Ek bütçe", DEVIR: "Devir",
+  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer", EK_BUTCE: "Ek bütçe", DEVIR: "Devir", ISLETME_AVANSI: "İşletme avansı", CEZAI_SART: "Cezai şart (kural ihlali bedeli)",
 };
 
 export interface TahsilatGirdi {
@@ -75,13 +77,15 @@ export interface TahsilatSonuc {
 
 // ---------------------------------------------------------------- planlama (saf hesap)
 interface OdemeSatiri { id: string; tarih: string; tutarKurus: number }
-interface TahSatiri { id: string; kalem: string; tutarKurus: number; vade: string; donem: string; cariId: string }
+interface TahSatiri { mahsupDisi?: boolean; id: string; kalem: string; tutarKurus: number; vade: string; donem: string; cariId: string }
 interface Plan {
   kirilim: KirilimSatiri[];
   mahsuplar: { tahakkukId: string; tur: "ANAPARA" | "TAZMINAT"; tutarKurus: number; kalem: string; cariId: string }[];
   avansKurus: number;
   motorTazminat: Map<string, number>;
   sonrasiBorcKurus: number;
+  /** Ödeme sonrası vadesi gelmemiş (Yaklaşan) borç; ödeme ona otomatik mahsup edilmez (YK-B). */
+  sonrasiYaklasanKurus: number;
 }
 
 function planla(tah: TahSatiri[], odemeler: OdemeSatiri[], yeniId: string, ayar: ReturnType<typeof ayarDonustur>): Plan {
@@ -89,7 +93,7 @@ function planla(tah: TahSatiri[], odemeler: OdemeSatiri[], yeniId: string, ayar:
   const k = sirali.findIndex((o) => o.id === yeniId);
   if (k < 0) throw new FinansHatasi("Ödeme planlanamadı.");
   const tarih = sirali[k]!.tarih;
-  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade }));
+  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, mahsupDisi: t.mahsupDisi }));
   const m = (x: OdemeSatiri) => ({ tarih: x.tarih, tutarKurus: x.tutarKurus });
   const r1 = bakiyeHesapla(borclar, sirali.slice(0, k).map(m), tarih, ayar);
   const r2 = bakiyeHesapla(borclar, sirali.slice(0, k + 1).map(m), tarih, ayar);
@@ -107,10 +111,10 @@ function planla(tah: TahSatiri[], odemeler: OdemeSatiri[], yeniId: string, ayar:
     const cid = t.get(b.id)!.cariId;
     motorTazminat.set(cid, (motorTazminat.get(cid) ?? 0) + b.toplamTazminatTahakkuku);
   }
-  return { kirilim, mahsuplar, avansKurus: r2.alacakBakiyesiKurus - r1.alacakBakiyesiKurus, motorTazminat, sonrasiBorcKurus: r2.borcBakiyesiKurus };
+  return { kirilim, mahsuplar, avansKurus: r2.alacakBakiyesiKurus - r1.alacakBakiyesiKurus, motorTazminat, sonrasiBorcKurus: r2.borcBakiyesiKurus, sonrasiYaklasanKurus: r2.yaklasanKurus };
 }
 
-const NEDEN = "Mahsup sırası: önce en eski borç (vade), her borçta önce gecikme tazminatı sonra anapara; kalan fazla ödeme avans (340) olarak cariye alacak yazılır.";
+const NEDEN = "Mahsup sırası: önce en eski borç (vade), her borçta önce gecikme tazminatı sonra anapara; kalan fazla ödeme peşin ödeme (avans) olarak hesaba alacak yazılır.";
 
 // ---------------------------------------------------------------- bağlam (DB okuma)
 interface DaireBaglam {
@@ -121,7 +125,7 @@ interface DaireBaglam {
   cariler: { id: string; tur: string; ad: string; kisiId: string | null; aktif: boolean; kapanis: Date | null }[];
 }
 
-async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi: { daireKod?: string; cariId?: string }): Promise<DaireBaglam> {
+export async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi: { daireKod?: string; cariId?: string }): Promise<DaireBaglam> {
   let daire;
   if (girdi.cariId) {
     const cari = await c.cariHesap.findFirst({ where: { id: girdi.cariId, siteId } });
@@ -129,16 +133,16 @@ async function daireBaglami(c: Istemci | typeof db, siteId: string, girdi: { dai
     if ((cari.tur !== "UYE_MALIK" && cari.tur !== "UYE_KIRACI") || !cari.daireId) throw new FinansHatasi("Tahsilat yalnız üye (malik/kiracı) carisine yapılır.");
     daire = await c.daire.findFirst({ where: { id: cari.daireId, siteId }, include: { blok: true } });
   } else if (girdi.daireKod) {
-    const kod = girdi.daireKod.trim().toUpperCase();
+    const kod = kodNorm(girdi.daireKod);
     const hepsi = await c.daire.findMany({ where: { siteId }, include: { blok: true } });
-    daire = hepsi.find((d) => `${d.blok.ad.replace(" Blok", "")}-${d.no}`.toUpperCase() === kod || d.id === girdi.daireKod);
+    daire = hepsi.find((d) => daireKodu(d.blok.ad, d.no) === kod || d.id === girdi.daireKod);
     if (!daire) throw new FinansHatasi(`Daire bulunamadı: ${girdi.daireKod}`);
   } else throw new FinansHatasi("Daire kodu ya da cari seçilmeli.");
   if (!daire) throw new FinansHatasi("Daire bulunamadı.");
   const cariler = await c.cariHesap.findMany({ where: { siteId, daireId: daire.id, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } } });
   const malik = cariler.find((x) => x.tur === "UYE_MALIK" && !x.kapanis) ?? cariler.find((x) => x.tur === "UYE_MALIK");
   if (!malik) throw new FinansHatasi("Dairenin malik carisi yok.");
-  return { siteId, daireId: daire.id, daireKod: `${daire.blok.ad.replace(" Blok", "")}-${daire.no}`, malikCariId: malik.id, cariler };
+  return { siteId, daireId: daire.id, daireKod: `${daireKodu(daire.blok.ad, daire.no)}`, malikCariId: malik.id, cariler };
 }
 
 function cariSec(b: DaireBaglam, g: { cariId?: string; adinaOdenen?: "MALIK" | "KIRACI" }) {
@@ -156,8 +160,9 @@ function cariSec(b: DaireBaglam, g: { cariId?: string; adinaOdenen?: "MALIK" | "
 async function motorGirdileri(c: Istemci | typeof db, b: DaireBaglam) {
   const tah = await c.tahakkuk.findMany({ where: { siteId: b.siteId, daireId: b.daireId, durum: "AKTIF" }, include: { kalem: true } });
   const od = await c.odeme.findMany({ where: { siteId: b.siteId, daireId: b.daireId, durum: "AKTIF" } });
+  const dis = await cezaMahsupDisiSeti(c, b.siteId, b.daireId);
   return {
-    tah: tah.map((t): TahSatiri => ({ id: t.id, kalem: t.kalem.kod, tutarKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, cariId: t.cariId ?? b.malikCariId })),
+    tah: tah.map((t): TahSatiri => ({ mahsupDisi: dis.has(t.id), id: t.id, kalem: t.kalem.kod, tutarKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, cariId: t.cariId ?? b.malikCariId })),
     od: od.map((o): OdemeSatiri => ({ id: o.id, tarih: iso(o.tarih), tutarKurus: o.tutarKurus })),
   };
 }
@@ -183,7 +188,8 @@ export async function tahsilatOnizle(g: TahsilatGirdi, bugun: string = BUGUN): P
   const p = planla(tah, [...od, { id: "__yeni__", tarih: g.tarih, tutarKurus: g.tutarKurus }], "__yeni__", ayarDonustur(site.ayar!));
   const uyarilar: string[] = [];
   if (tah.length === 0) uyarilar.push("Dairenin borcu yok; tutarın tamamı avans olarak yazılır.");
-  if (p.avansKurus > 0) uyarilar.push(`Tutar borcu aşıyor: ${p.avansKurus} kuruş fazla ödeme avans (340) olarak cariye alacak yazılır.`);
+  if (p.avansKurus > 0) uyarilar.push(`Tutar borcu aşıyor: fazla ${(p.avansKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺ peşin ödeme (avans) olarak hesaba alacak yazılır; sonraki borçlandırmada, vadesi geldiğinde otomatik düşer.`);
+  if (p.avansKurus > 0 && p.sonrasiYaklasanKurus > 0) uyarilar.push(`Vadesi gelmemiş ${(p.sonrasiYaklasanKurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺ borç var (Yaklaşan): ödeme ona şimdi mahsup edilmez, avans olarak durur ve vade günü eski borç önce sırasıyla otomatik mahsup edilir.`);
   if (g.odeyenSifat === "KIRACI") uyarilar.push("Ödeme kiracı tarafından yapılıyor; kiracı ile malik arasındaki kira mahsubu taraflar arasındadır, site yönetimi mahsup hesaplamaz.");
   const ayniGun = od.filter((o) => o.tarih === g.tarih && o.tutarKurus === g.tutarKurus).length;
   if (ayniGun) uyarilar.push("Aynı gün aynı tutarda bir ödeme zaten kayıtlı; mükerrer giriş olmadığından emin olun.");
@@ -215,37 +221,124 @@ interface CekirdekGirdi {
  * DB Mahsup kayıtlarını motorla eşitler (daire düzeyi, ödemeler kronolojik): farklı olan ödemenin aktif satırları IPTAL edilir (silinmez),
  * motorun dilimi yeni satır olarak yazılır. Yeni/iptal edilen ödeme sonrası sonraki ödemelerin dağılımı da böylece doğru kalır.
  */
-async function mahsupSenkronla(tx: Istemci, siteId: string, b: DaireBaglam, ayarSatiri: Parameters<typeof ayarDonustur>[0]): Promise<number> {
+interface MahsupHedefi { odemeId: string; dilim: { borcId: string; tur: "TAZMINAT" | "ANAPARA"; tutarKurus: number }[]; eslesiyor: boolean; mevcut: { tahakkukId: string; tur: string; tutarKurus: number }[] }
+
+/** Motorun (tek hesap, YK-B) ödeme başına hedef mahsup dağılımı ile DB'deki AKTIF Mahsup satırlarını karşılaştırır. YAZMAZ. */
+async function mahsupPlanla(tx: Istemci | typeof db, siteId: string, b: DaireBaglam, ayarSatiri: Parameters<typeof ayarDonustur>[0], bugun: string): Promise<MahsupHedefi[]> {
   const { tah, od } = await motorGirdileri(tx, b);
   const sirali = od.map((o, i) => ({ o, i })).sort((x, y) => (x.o.tarih < y.o.tarih ? -1 : x.o.tarih > y.o.tarih ? 1 : x.i - y.i)).map((x) => x.o);
-  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade }));
+  const borclar: Borc[] = tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, mahsupDisi: t.mahsupDisi }));
   const ayar = ayarDonustur(ayarSatiri);
-  let onceki = 0;
-  let degisen = 0;
+  // YK-B: tek hesap; avans (vadesi gelmemiş borca gidemeyen fazla ödeme) borcun vade gününde mahsup edilir, mahsup kaynak ödemeye (odemeSira) yazılır.
+  const hesapT = sirali.length && sirali[sirali.length - 1]!.tarih > bugun ? sirali[sirali.length - 1]!.tarih : bugun;
+  const r = bakiyeHesapla(borclar, sirali.map((x) => ({ tarih: x.tarih, tutarKurus: x.tutarKurus })), hesapT, ayar);
+  const out: MahsupHedefi[] = [];
   for (let i = 0; i < sirali.length; i++) {
-    const r = bakiyeHesapla(borclar, sirali.slice(0, i + 1).map((x) => ({ tarih: x.tarih, tutarKurus: x.tutarKurus })), sirali[i]!.tarih, ayar);
-    const dilim = r.mahsuplar.slice(onceki);
-    onceki = r.mahsuplar.length;
+    const dilim = r.mahsuplar.filter((m) => m.odemeSira === i).map((m) => ({ borcId: m.borcId, tur: m.tur, tutarKurus: m.tutarKurus }));
     const hedef = new Map<string, number>();
     for (const d of dilim) hedef.set(`${d.borcId}|${d.tur}`, (hedef.get(`${d.borcId}|${d.tur}`) ?? 0) + d.tutarKurus);
     const mevcut = await tx.mahsup.findMany({ where: { siteId, odemeId: sirali[i]!.id, durum: "AKTIF" } });
     const mev = new Map<string, number>();
     for (const m of mevcut) mev.set(`${m.tahakkukId}|${m.tur}`, (mev.get(`${m.tahakkukId}|${m.tur}`) ?? 0) + m.tutarKurus);
-    if (hedef.size === mev.size && [...hedef].every(([k, v]) => mev.get(k) === v)) continue;
-    if (mevcut.length) await tx.mahsup.updateMany({ where: { siteId, odemeId: sirali[i]!.id, durum: "AKTIF" }, data: { durum: "IPTAL" } });
+    const eslesiyor = hedef.size === mev.size && [...hedef].every(([k, v]) => mev.get(k) === v);
+    out.push({ odemeId: sirali[i]!.id, dilim, eslesiyor, mevcut: mevcut.map((m) => ({ tahakkukId: m.tahakkukId, tur: m.tur, tutarKurus: m.tutarKurus })) });
+  }
+  return out;
+}
+
+/**
+ * DB Mahsup kayıtlarını motorla eşitler (daire düzeyi): farklı olan ödemenin aktif satırları IPTAL edilir (silinmez),
+ * motorun dilimi yeni satır olarak yazılır. Yeni/iptal edilen ödeme sonrası sonraki ödemelerin dağılımı da böylece doğru kalır.
+ * Dönüş: dağılımı değişen ödemelerin sayısı.
+ */
+async function mahsupSenkronla(tx: Istemci, siteId: string, b: DaireBaglam, ayarSatiri: Parameters<typeof ayarDonustur>[0], bugun: string = BUGUN): Promise<number> {
+  const plan = await mahsupPlanla(tx, siteId, b, ayarSatiri, bugun);
+  let degisen = 0;
+  for (const h of plan) {
+    if (h.eslesiyor) continue;
+    if (h.mevcut.length) await tx.mahsup.updateMany({ where: { siteId, odemeId: h.odemeId, durum: "AKTIF" }, data: { durum: "IPTAL" } });
     let sira = 1;
-    for (const d of dilim) await tx.mahsup.create({ data: { siteId, odemeId: sirali[i]!.id, tahakkukId: d.borcId, tur: d.tur, tutarKurus: d.tutarKurus, sira: sira++ } });
+    for (const d of h.dilim) await tx.mahsup.create({ data: { siteId, odemeId: h.odemeId, tahakkukId: d.borcId, tur: d.tur, tutarKurus: d.tutarKurus, sira: sira++ } });
     degisen++;
   }
   return degisen;
 }
 
+/** RP-5 onarım için: bu dairelerde mahsup dağılımı motordan farklı olan ödeme kimlikleri (YAZMAZ). */
+export async function mahsupFarkliOdemeler(c: Istemci | typeof db, siteId: string, daireIds: string[], ayarSatiri: Parameters<typeof ayarDonustur>[0], bugun: string = BUGUN): Promise<string[]> {
+  const out: string[] = [];
+  for (const id of [...new Set(daireIds)]) {
+    const d = await c.daire.findFirstOrThrow({ where: { id, siteId }, include: { blok: true } });
+    const b = await daireBaglami(c, siteId, { daireKod: `${daireKodu(d.blok.ad, d.no)}` });
+    for (const h of await mahsupPlanla(c, siteId, b, ayarSatiri, bugun)) if (!h.eslesiyor) out.push(h.odemeId);
+  }
+  return out;
+}
+
+/**
+ * RP-5 onarım: bir tahsilatın muhasebe fişini, DB mahsup kayıtlarına (motorla eşitlenmiş) göre yeniden kurar: eski fiş TERS fişle iptal edilir,
+ * yeni TAHSILAT fişi kırılımla yazılır; Odeme.fisId yeni fişe bağlanır. Dağılım zaten aynıysa HİÇBİR ŞEY YAZMAZ (idempotent).
+ * Ters ve yeni fiş tarihi: ödeme tarihi dönemi açıksa ödeme tarihi, kilitliyse bugün (ONAY-25 S-6 ilkesi).
+ */
+export async function tahsilatFisiYenileTx(tx: Istemci, siteId: string, odemeId: string, bugun: string, gerekce: string): Promise<{ yenilendi: boolean; eskiFisNo?: number; yeniFisNo?: number }> {
+  const o = await tx.odeme.findFirst({ where: { id: odemeId, siteId, durum: "AKTIF" } });
+  if (!o || !o.fisId || !o.cariId || !o.kasaHesapId) return { yenilendi: false };
+  const fisRow = await tx.yevmiyeFis.findFirst({ where: { id: o.fisId, siteId }, include: { satirlar: true } });
+  if (!fisRow || fisRow.durum !== "AKTIF" || fisRow.tur !== "TAHSILAT") return { yenilendi: false };
+  const mahsuplar = await tx.mahsup.findMany({ where: { siteId, odemeId, durum: "AKTIF" }, include: { tahakkuk: { include: { kalem: true } } }, orderBy: { sira: "asc" } });
+  const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
+  const kilit = ayarSatiri.kilitTarihi ? iso(ayarSatiri.kilitTarihi) : null;
+  const b = await daireBaglami(tx, siteId, await daireAnahtari(tx, siteId, o.daireId));
+  // hedef kırılım: cari başına (kalem, tazminat?) toplamı + avans
+  const gruplar = new Map<string, TahsilatKirilim[]>();
+  for (const m of mahsuplar) {
+    const cid = m.tahakkuk.cariId ?? b.malikCariId;
+    const liste = gruplar.get(cid) ?? gruplar.set(cid, []).get(cid)!;
+    const kod = m.tahakkuk.kalem.kod, taz = m.tur === "TAZMINAT";
+    const mevcut = liste.find((x) => x.kalemKodu === kod && !!x.tazminat === taz);
+    if (mevcut) mevcut.tutarKurus += m.tutarKurus; else liste.push({ kalemKodu: kod, tutarKurus: m.tutarKurus, tazminat: taz });
+  }
+  const mahsupToplam = mahsuplar.reduce((t, m) => t + m.tutarKurus, 0);
+  const avans = o.tutarKurus - mahsupToplam;
+  if (avans < 0) throw new FinansHatasi("Mahsup toplamı ödeme tutarını aşıyor; fiş yenilenemedi.");
+  if (avans > 0 && !gruplar.has(o.cariId)) gruplar.set(o.cariId, []);
+  // mevcut fişin 120/340 dağılımı ile karşılaştır
+  const imza = (satirlar: { hesapKod: string; kalemKodu?: string | null; aciklama?: string | null; borcKurus: number; alacakKurus: number }[]) =>
+    satirlar.filter((x) => x.hesapKod === "120" || x.hesapKod === "340").map((x) => `${x.hesapKod}|${x.kalemKodu ?? ""}|${x.aciklama === "tazminat" ? "t" : ""}|${x.alacakKurus - x.borcKurus}`).sort().join(";");
+  const eskiImza = imza(fisRow.satirlar);
+  const kasa = await kasaRef(tx, siteId, o.kasaHesapId);
+  let fis: Fis | undefined;
+  for (const [cid, kir] of gruplar) {
+    const av = cid === o.cariId ? avans : 0;
+    const parca = tahsilatFisi({
+      tarih: iso(o.tarih), kasa, cariId: cid, tutarKurus: kir.reduce((s, x) => s + x.tutarKurus, 0) + av, kirilim: kir, avansKurus: av,
+      aciklama: fisRow.aciklama, kaynakTur: "Odeme", kaynakId: odemeId, siteId,
+    });
+    if (!fis) fis = parca;
+    else { fis.satirlar[0]!.borcKurus += parca.satirlar[0]!.borcKurus; fis.satirlar.push(...parca.satirlar.slice(1)); }
+  }
+  if (!fis) return { yenilendi: false };
+  const yeniSatirlar = fis.satirlar.map((x) => ({ hesapKod: x.hesapKod, kalemKodu: x.kalemKodu ?? null, aciklama: x.aciklama ?? null, borcKurus: x.borcKurus, alacakKurus: x.alacakKurus }));
+  if (imza(yeniSatirlar) === eskiImza) return { yenilendi: false };
+  const odTarih = iso(o.tarih);
+  const fisTarihi = kilit && odTarih < kilit ? bugun : odTarih;
+  const ters = tersFis(fisDonustur(fisRow), gerekce, fisTarihi, { kilitTarihi: kilit }).ters;
+  ters.kaynakTur = "Odeme"; ters.kaynakId = odemeId; ters.siteId = siteId;
+  const tf = await fisYaz(tx, siteId, ters, kilit);
+  await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
+  fis.tarih = fisTarihi;
+  const yf = await fisYaz(tx, siteId, fis, kilit);
+  await tx.odeme.update({ where: { id: odemeId }, data: { fisId: yf.id } });
+  await tx.denetimIzi.create({ data: { siteId, tablo: "Odeme", kayitId: odemeId, islem: "DUZELT", kullanici: "sistem", onceki: JSON.stringify({ fisNo: fisRow.no }), sonraki: JSON.stringify({ tersFisNo: tf.no, yeniFisNo: yf.no, avansKurus: avans }), neden: gerekce } });
+  return { yenilendi: true, eskiFisNo: fisRow.no, yeniFisNo: yf.no };
+}
+
 /** Daire(ler)in DB Mahsup kayıtlarını motorla eşitler (fatura dağıtımı gibi dış akışlar yeni tahakkuk ekledikten sonra çağırır). */
-export async function mahsupYenile(tx: Istemci, siteId: string, daireIds: string[], ayarSatiri: Parameters<typeof ayarDonustur>[0]): Promise<number> {
+export async function mahsupYenile(tx: Istemci, siteId: string, daireIds: string[], ayarSatiri: Parameters<typeof ayarDonustur>[0], bugun: string = BUGUN): Promise<number> {
   let n = 0;
   for (const id of [...new Set(daireIds)]) {
     const d = await tx.daire.findFirstOrThrow({ where: { id, siteId }, include: { blok: true } });
-    n += await mahsupSenkronla(tx, siteId, await daireBaglami(tx, siteId, { daireKod: `${d.blok.ad.replace(" Blok", "")}-${d.no}` }), ayarSatiri);
+    n += await mahsupSenkronla(tx, siteId, await daireBaglami(tx, siteId, { daireKod: `${daireKodu(d.blok.ad, d.no)}` }), ayarSatiri, bugun);
   }
   return n;
 }
@@ -267,7 +360,7 @@ async function tahsilatCekirdek(tx: Istemci, g: CekirdekGirdi): Promise<{ fisId:
   }
 
   // 2) Mahsup kayıtları (yeni ödeme + geriye dönük tarihli ise sonraki ödemelerin motorla değişen dağılımı)
-  await mahsupSenkronla(tx, siteId, b, g.ayarSatiri);
+  await mahsupSenkronla(tx, siteId, b, g.ayarSatiri, g.bugun);
 
   // 3) TAHSILAT fişi: cari başına grup (tek kasa satırı)
   const gruplar = new Map<string, TahsilatKirilim[]>();
@@ -304,7 +397,7 @@ async function tahsilatCekirdek(tx: Istemci, g: CekirdekGirdi): Promise<{ fisId:
 
 async function kalanBorc(c: Istemci | typeof db, b: DaireBaglam, ayarSatiri: Parameters<typeof ayarDonustur>[0], bugun: string): Promise<number> {
   const { tah, od } = await motorGirdileri(c, b);
-  const r = bakiyeHesapla(tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade })), od.map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus })), bugun, ayarDonustur(ayarSatiri));
+  const r = bakiyeHesapla(tah.map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, mahsupDisi: t.mahsupDisi })), od.map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus })), bugun, ayarDonustur(ayarSatiri));
   return r.borcBakiyesiKurus;
 }
 
@@ -318,12 +411,18 @@ async function sonrakiMakbuzNo(tx: Istemci, siteId: string, yil: number): Promis
 }
 
 // ---------------------------------------------------------------- elle tahsilat
-export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): Promise<TahsilatSonuc> {
-  girdiDogrula(g, bugun);
+/** Tahsilat kaynağı seçenekleri (ödeme bildirimi onayı banka hareketini bağlayabilir). */
+export interface TahsilatSecenek { kaynak?: "MANUEL" | "BANKA"; bankaHareketId?: string; neden?: string }
+
+/**
+ * Tahsilatın tek-transaction gövdesi (Odeme + mahsup + TAHSILAT fişi + Makbuz + DenetimIzi). Çağıran transaction'ı açar:
+ * ödeme bildirimi onayı bildirim durumunu aynı transaction'da kapatır (yarım iş kalmaz).
+ */
+export async function tahsilatTx(tx: Istemci, siteId: string, g: TahsilatGirdi, bugun: string, sec: TahsilatSecenek = {}): Promise<TahsilatSonuc> {
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
-  const site = await siteGetir();
-  const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  {
+    // YK-B: vadesi gelmiş ama fişi henüz kesilmemiş tahakkuklar ödemeden ÖNCE fişlenir (120 borçlanmadan alacaklanmasın). Dinamik import: döngüsel bağ.
+    await (await import("./vade-fis")).vadeFisleTx(tx, siteId, bugun, "sistem (tahsilat öncesi)");
     const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
     const kilit = ayarSatiri.kilitTarihi ? iso(ayarSatiri.kilitTarihi) : null;
     const b = await daireBaglami(tx, siteId, g);
@@ -338,8 +437,8 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
     const makbuzNo = await sonrakiMakbuzNo(tx, siteId, yil);
     const odeme = await tx.odeme.create({
       data: {
-        siteId, daireId: b.daireId, tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kaynak: "MANUEL", cariId: cari.id, kasaHesapId: kasa.kasaHesapId,
-        yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina,
+        siteId, daireId: b.daireId, tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kaynak: sec.kaynak ?? "MANUEL", cariId: cari.id, kasaHesapId: kasa.kasaHesapId,
+        yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, ...(sec.bankaHareketId ? { bankaHareketId: sec.bankaHareketId } : {}),
       },
     });
     const fisAciklama = `Tahsilat — ${b.daireKod}${aciklama ? `: ${aciklama}` : ""}`;
@@ -350,7 +449,7 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
     const mahsupToplam = c.kirilim.reduce((s, x) => s + x.tutarKurus, 0);
     await tx.denetimIzi.createMany({
       data: [
-        { siteId, tablo: "Odeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daire: b.daireKod, cariId: cari.id, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, fisNo: c.fisNo, avansKurus: c.avansKurus }), neden: aciklama || "Elle tahsilat" },
+        { siteId, tablo: "Odeme", kayitId: odeme.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daire: b.daireKod, cariId: cari.id, tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, yontem, odeyenSifat: g.odeyenSifat, adinaOdenen: adina, fisNo: c.fisNo, avansKurus: c.avansKurus, ...(sec.bankaHareketId ? { bankaHareketId: sec.bankaHareketId } : {}) }), neden: sec.neden ?? (aciklama || "Elle tahsilat") },
         { siteId, tablo: "Makbuz", kayitId: makbuz.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ no: makbuzNoMetni(yil, makbuzNo), odemeId: odeme.id, tutarKurus: g.tutarKurus }), neden: "Tahsilat makbuzu" },
       ],
     });
@@ -359,7 +458,13 @@ export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): P
       odemeId: odeme.id, makbuzId: makbuz.id, makbuzNo: makbuzNoMetni(yil, makbuzNo), fisId: c.fisId, fisNo: c.fisNo, kirilim: c.kirilim,
       mahsupToplamKurus: mahsupToplam, avansKurus: c.avansKurus, kalanBorcKurus: kalan, ekFisSayisi: c.ekFis,
     };
-  }, yeniTx);
+  }
+}
+
+export async function tahsilatKaydet(g: TahsilatGirdi, bugun: string = BUGUN): Promise<TahsilatSonuc> {
+  girdiDogrula(g, bugun);
+  const site = await siteGetir();
+  return db.$transaction((tx) => tahsilatTx(tx, site.id, g, bugun), yeniTx);
 }
 
 // ---------------------------------------------------------------- iptal (ters fiş)
@@ -369,7 +474,16 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
   if (!gerekce || gerekce.trim().length < 3) throw new FinansHatasi("İptal gerekçesi zorunlu (en az 3 karakter).");
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => tahsilatIptalTx(tx, siteId, odemeId, gerekce, bugun), yeniTx);
+}
+
+/**
+ * tahsilatIptal gövdesi (açık transaction içinde; KY-B düzeltme talebi ters + yeni fişi tek transaction'da yazabilsin diye ayrıldı, mantık aynı).
+ * tersTarih: ters fişin tarihi (varsayılan bugun; kilitli dönem düzeltmesinde açık dönemin ilk günü).
+ */
+export async function tahsilatIptalTx(tx: Istemci, siteId: string, odemeId: string, gerekce: string, bugun: string, tersTarih: string = bugun): Promise<TahsilatIptalSonuc> {
+  {
+
     const o = await tx.odeme.findFirst({ where: { id: odemeId, siteId } });
     if (!o) throw new FinansHatasi("Ödeme bulunamadı.");
     if (o.durum === "IPTAL") throw new FinansHatasi("Bu ödeme zaten iptal edilmiş.");
@@ -382,7 +496,7 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
     if (fisRow.durum !== "AKTIF") throw new FinansHatasi(`Tahsilat fişi zaten ters edilmiş (durum: ${fisRow.durum}).`);
     const makbuz = await tx.makbuz.findUnique({ where: { odemeId } });
 
-    const ters = tersFis(fisDonustur(fisRow), gerekce, bugun, { kilitTarihi: kilit }).ters;
+    const ters = tersFis(fisDonustur(fisRow), gerekce, tersTarih, { kilitTarihi: kilit }).ters;
     ters.kaynakTur = "Odeme"; ters.kaynakId = odemeId; ters.siteId = siteId;
     const yazilan = await fisYaz(tx, siteId, ters, kilit);
     await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
@@ -399,7 +513,7 @@ export async function tahsilatIptal(odemeId: string, gerekce: string, bugun: str
     await mahsupSenkronla(tx, siteId, b, ayarSatiri);
     const ek = await defterEsitle(tx, siteId, [o.daireId], bugun, odemeId, ayarSatiri, kilit, "Odeme");
     return { odemeId, makbuzNo: makbuz ? makbuzNoMetni(makbuz.yil, makbuz.no) : undefined, tersFisId: yazilan.id, tersFisNo: yazilan.no, ekFisSayisi: ek, kalanBorcKurus: await kalanBorc(tx, b, ayarSatiri, bugun) };
-  }, yeniTx);
+  }
 }
 
 // ---------------------------------------------------------------- makbuz (yazdırma)
@@ -504,13 +618,13 @@ export async function makbuzGetir(no: string): Promise<MakbuzBilgi> {
   const odeyenAd = sifat === "MALIK" ? kisiAd(malik?.id) : sifat === "KIRACI" ? kisiAd(kiraci?.id) : null;
   const sonuc: MakbuzBilgi = {
     makbuzNo: makbuzNoMetni(mk.yil, mk.no), no: mk.no, yil: mk.yil, durum: mk.durum, tarih: iso(mk.tarih), siteAdi: site.ad,
-    blok: odeme.daire.blok.ad, daireKod: `${odeme.daire.blok.ad.replace(" Blok", "")}-${odeme.daire.no}`, malikAd: kisiAd(malik?.id) ?? malik?.ad ?? "-", cariAd: cari?.ad ?? "-",
+    blok: odeme.daire.blok.ad, daireKod: `${daireKodu(odeme.daire.blok.ad, odeme.daire.no)}`, malikAd: kisiAd(malik?.id) ?? malik?.ad ?? "-", cariAd: cari?.ad ?? "-",
     odeyenSifat: sifat, odeyenAd, adinaOdenen: (mk.adinaOdenen as "MALIK" | "KIRACI" | null) ?? null,
     odemeSekli: YONTEM_ETIKET[mk.yontem as OdemeYontemi] ?? mk.yontem, yontem: mk.yontem as OdemeYontemi, kasaAd: kasa?.ad ?? "-",
     bankaRef: odeme.bankaHareket?.aciklama ?? null, tutarKurus: mk.tutarKurus, tutarYazi: tutarYaziyla(mk.tutarKurus), dagilim,
     fazlaOdemeKurus: fazla > 0 ? fazla : 0, fazlaOdemeIslemi: fazla > 0 ? "alınan avans (340) olarak cari hesaba alacak yazıldı" : null,
     kalanBorcKurus: kalan, kiraciOdemesi: sifat === "KIRACI", aciklama: fis?.aciklama ?? null, tahsilEden: "Site yönetimi", fisNo: fis?.no ?? null,
-    taslakUyarisi: "TASLAK — AVUKAT ONAYI BEKLİYOR. Site içi tahsilat makbuzudur; resmî vergi belgesi yerine geçtiği iddia edilmez.",
+    taslakUyarisi: "Site içi tahsilat makbuzudur; resmî vergi belgesi yerine geçtiği iddia edilmez.",
   };
   if (mk.durum === "IPTAL") {
     const iz = await db.denetimIzi.findFirst({ where: { siteId, tablo: "Makbuz", kayitId: mk.id, islem: "IPTAL" }, orderBy: { zaman: "desc" } });
@@ -527,7 +641,7 @@ export async function makbuzListesi(limit = 50): Promise<MakbuzOzet[]> {
   const site = await siteGetir();
   const liste = await db.makbuz.findMany({ where: { siteId: site.id }, orderBy: [{ yil: "desc" }, { no: "desc" }], take: Math.min(Math.max(limit, 1), 500) });
   const odemeler = await db.odeme.findMany({ where: { siteId: site.id, id: { in: liste.map((x) => x.odemeId) } }, include: { daire: { include: { blok: true } } } });
-  const kod = new Map(odemeler.map((o) => [o.id, `${o.daire.blok.ad.replace(" Blok", "")}-${o.daire.no}`]));
+  const kod = new Map(odemeler.map((o) => [o.id, `${daireKodu(o.daire.blok.ad, o.daire.no)}`]));
   return liste.map((x) => ({ makbuzNo: makbuzNoMetni(x.yil, x.no), tarih: iso(x.tarih), daireKod: kod.get(x.odemeId) ?? "-", tutarKurus: x.tutarKurus, durum: x.durum, odemeId: x.odemeId }));
 }
 
@@ -571,6 +685,6 @@ export async function bankaOnayiFisle(odemeIds: string[], bugun: string = BUGUN)
 
 async function daireAnahtari(tx: Istemci, siteId: string, daireId: string): Promise<{ daireKod: string }> {
   const d = await tx.daire.findFirstOrThrow({ where: { id: daireId, siteId }, include: { blok: true } });
-  return { daireKod: `${d.blok.ad.replace(" Blok", "")}-${d.no}` };
+  return { daireKod: `${daireKodu(d.blok.ad, d.no)}` };
 }
 

@@ -2,6 +2,7 @@ import { Building2 } from "lucide-react";
 import { BosDurum } from "@/components/bos-durum";
 import { BaslarkenListesi } from "@/components/kurulum/baslarken-listesi";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { baslarkenGetir } from "@/lib/veri/baslarken";
 import { siteSecimiGetir } from "@/lib/veri/site-secim";
 
@@ -21,7 +22,7 @@ export default async function BaslarkenSayfasi() {
   return (
     <>
       <SayfaBasligi baslik="Başlarken" aciklama={`${d.ad}${d.konum ? ` · ${d.konum}` : ""} için ilk adımlar`} />
-      <BaslarkenListesi yuzde={d.yuzde} maddeler={d.maddeler} />
+      <BaslarkenListesi yuzde={d.yuzde} maddeler={d.maddeler} demo={demoModuAcik()} />
     </>
   );
 }

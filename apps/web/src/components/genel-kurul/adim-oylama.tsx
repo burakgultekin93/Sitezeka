@@ -34,14 +34,14 @@ export function AdimOylama({ veri, bekliyor, calistir }: AdimProps) {
           <p className="flex flex-wrap items-center gap-2 font-medium">Karar nisabı tabanı: {tabanAdi} <DogrulanmadiRozeti /></p>
           <p className="mt-1 text-muted-foreground">Sonuçlar nisap motorundan gelir; arayüz hesap yapmaz. Hazirunda {sayi(nisap.hazirOy)} bölüm var.</p>
         </div>
-        <Button disabled={bekliyor} onClick={() => calistir(() => hizliDemoOylama())} data-testid="hizli-oylama"><Zap /> Demo: hızlı oylama</Button>
+        {veri.demoMode && <Button disabled={bekliyor} onClick={() => calistir(() => hizliDemoOylama())} data-testid="hizli-oylama"><Zap /> Demo: hızlı oylama</Button>}
       </div>
 
       {!oyVar && (
         <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-dashed border-border bg-card px-6 py-12 text-center">
           <span className="grid size-14 place-items-center rounded-full bg-primary-soft text-primary"><Vote className="size-7" aria-hidden /></span>
           <h2 className="text-lg font-semibold">Henüz oy girilmedi</h2>
-          <p className="max-w-md text-sm text-muted-foreground">Hazirun hazırsa "Demo: hızlı oylama" ile her gündem maddesine örnek oylar girilir. Hazirun boşsa önce 32 katılımcı otomatik eklenir.</p>
+          <p className="max-w-md text-sm text-muted-foreground">{veri.demoMode ? 'Hazirun hazırsa "Demo: hızlı oylama" ile her gündem maddesine örnek oylar girilir. Hazirun boşsa önce 32 katılımcı otomatik eklenir.' : "Hazirun tamamlandıktan sonra oylar burada görünür."}</p>
         </div>
       )}
 
@@ -78,6 +78,11 @@ export function AdimOylama({ veri, bekliyor, calistir }: AdimProps) {
                 {sayiVarPayYok && (
                   <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm font-semibold text-warning-text" data-testid="sayi-var-pay-yok">
                     Sayı çoğunluğu var ({g.sayi!.deger}/{g.sayi!.taban}), arsa payı çoğunluğu yok ({g.pay!.deger}/{g.pay!.taban}): karar kabul edilmedi.
+                  </p>
+                )}
+                {gd && gd.ibraEdilenDaireKodlari.length > 0 && (
+                  <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm" data-testid="ibra-oy-yasagi">
+                    {gd.ibraEdilenDaireKodlari.join(", ")}: <span className="font-semibold">Bu maddede oy kullanamaz</span> (ibra edilen; oyu sayılmaz ve nisap paydasından düşülür). Hukuki dayanak DOĞRULANMADI.
                   </p>
                 )}
                 <details className="mt-2 text-sm">

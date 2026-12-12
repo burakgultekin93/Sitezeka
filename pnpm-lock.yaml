@@ -230,6 +230,9 @@ importers:
       '@sitezeka/takvim':
         specifier: workspace:*
         version: link:../../packages/takvim
+      '@sitezeka/yonetim-plani':
+        specifier: workspace:*
+        version: link:../../packages/yonetim-plani
       class-variance-authority:
         specifier: ^0.7.0
         version: 0.7.1
@@ -341,6 +344,9 @@ importers:
 
   packages/genel-kurul:
     dependencies:
+      '@sitezeka/hesap':
+        specifier: workspace:*
+        version: link:../hesap
       docx:
         specifier: ^9.16.1
         version: 9.16.1
@@ -394,6 +400,19 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.7
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.20.7)(lightningcss@1.33.0)
+
+  packages/yonetim-plani:
+    dependencies:
+      decimal.js:
+        specifier: ^10.4.3
+        version: 10.6.0
+    devDependencies:
       typescript:
         specifier: ^5.6.0
         version: 5.9.3

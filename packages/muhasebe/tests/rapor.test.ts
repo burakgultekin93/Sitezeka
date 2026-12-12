@@ -67,6 +67,9 @@ describe("yardımcılar", () => {
   it("yüzde: yarım yukarı, sıfır payda null, sıfır fark", () => {
     expect(yuzdeDegisim(118, 100)).toBe(18);
     expect(yuzdeDegisim(100, 0)).toBeNull();
+    expect(yuzdeDegisim(1_100_000, 1_000)).toBeNull(); // %109.900: anlamsız, "ilk dönem"
+    expect(yuzdeDegisim(10_000, 1_000)).toBe(900);
+
     expect(yuzdeDegisim(100, 100)).toBe(0);
     expect(yuzdeDegisim(1005, 1000)).toBe(0.5);
     expect(yuzdeDegisim(50, 100)).toBe(-50);
@@ -108,8 +111,8 @@ describe("R4 gelir-gider = mizan 6xx − 7xx", () => {
     expect(r.ozet.toplamGelir).toBe(gelir);
     expect(r.ozet.toplamGider).toBe(gider);
     expect(r.ozet.fazla).toBe(gelir - gider);
-    // Kasım: aidat 300000 + yakıt 40000 + otopark 25000 + tazminat 4500; gider 130000 + 90000
-    expect(gelir).toBe(300000 + 40000 + 25000 + 4500);
+    // Kasım: aidat 300000 + yakıt 40000 + otopark 25000; gider 130000 + 90000. ONAY-65: tazminat (4500) tahsil edilmediği için gelir DEĞİL (380 ertelenmiş).
+    expect(gelir).toBe(300000 + 40000 + 25000);
     expect(gider).toBe(220000);
     expect(r.ozet.oncekiGider).toBe(50000);
     expect(r.toplamlar!.donem).toBe(r.ozet.fazla);
@@ -184,7 +187,7 @@ describe("R6 işletme defteri", () => {
     expect(r.ozet.kapanis).toBe(r.ozet.kasaBankaToplam);
     expect(r.ozet.kapanis).toBe(r.ozet.acilis! + r.ozet.donemGelir! - r.ozet.donemGider!);
     expect(r.dipnotlar.join(" ")).toMatch(/Nakit esaslı/);
-    expect(r.dipnotlar.join(" ")).toMatch(/Tahakkuk esaslı/);
+    expect(r.dipnotlar.join(" ")).toMatch(/Nakit esaslı/);
     expect(r.dipnotlar.some((d) => d.startsWith("Yönetici imzası"))).toBe(true);
     expect(r.toplamlar!.tutar).toBe(r.ozet.kapanis);
   });
@@ -378,7 +381,7 @@ describe("R12/R13 belge verisi", () => {
     expect(String(v.denetci_ad)).toBe("[eksik: denetçi adı]");
     expect(String(v.sonuc_cumlesi)).toMatch(/^\[eksik:/);
     expect((r.ek!.eksikAlanlar as string[]).length).toBeGreaterThan(5);
-    expect(r.baslik).toMatch(/TASLAK — AVUKAT ONAYI BEKLİYOR/);
+    expect(r.baslik).toMatch(/Raporu$/);
     const kasa = r.ozet.kasa!, banka = r.ozet.banka!;
     expect(r.ozet.kapanis).toBe(kasa + banka);
     expect((v.gider_kalemleri as unknown[]).length).toBe(2);

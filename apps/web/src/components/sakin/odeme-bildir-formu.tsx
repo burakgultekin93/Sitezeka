@@ -1,13 +1,15 @@
 "use client";
 
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { odemeBildir } from "@/lib/veri/sakin-actions";
 
-export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: string }) {
+export function OdemeBildirFormu({ daire, bugun, salt = false }: { daire: string; bugun: string; salt?: boolean }) {
   const [acik, setAcik] = useState(false);
   const [tutar, setTutar] = useState("");
   const [tarih, setTarih] = useState(bugun);
@@ -25,6 +27,7 @@ export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: strin
       </div>
     );
   }
+  if (salt) return <Button variant="outline" className="h-12 w-full text-base" disabled data-testid="odeme-bildir-kapali" title="Önizlemede kapalı">Ödedim, bildir (önizlemede kapalı)</Button>;
   if (!acik) {
     return <Button variant="outline" className="h-12 w-full text-base" onClick={() => setAcik(true)}>Ödedim, bildir</Button>;
   }
@@ -38,7 +41,7 @@ export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: strin
           const s = await odemeBildir(daire, tutar, tarih, not);
           if (!s.ok) { setHata(s.hata ?? "Bildirim gönderilemedi."); return; }
           setMesaj("Bildiriminiz yöneticiye iletildi; onaylanınca bakiyenize yansır.");
-          router.refresh();
+          sonraYenile(router);
         });
       }}
     >
@@ -48,7 +51,7 @@ export function OdemeBildirFormu({ daire, bugun }: { daire: string; bugun: strin
       </label>
       <label className="block text-sm font-medium">
         Ödeme tarihi
-        <Input name="tarih" type="date" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} required className="mt-1 h-12 text-base" />
+        <TarihAlani name="tarih" max={bugun} value={tarih} onChange={(e) => setTarih(e.target.value)} required className="mt-1 h-12 text-base" />
       </label>
       <label className="block text-sm font-medium">
         Not (isteğe bağlı)

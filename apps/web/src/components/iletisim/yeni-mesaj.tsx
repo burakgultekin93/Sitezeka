@@ -1,6 +1,8 @@
 "use client";
+import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertTriangle, CalendarClock, CheckCircle2, Info, Send, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +12,8 @@ import { Select } from "@/components/ui/select";
 import { tarihBicim } from "@/lib/format";
 import { iletisimGonderSimule, iletisimOnizle, iletisimZamanla } from "@/lib/veri/iletisim-actions";
 import type { GonderimSonuc, KitleFiltre, Onizleme, SablonKaydi, SablonSecimi } from "@/lib/veri/iletisim";
-import { KITLE_ADI, PARAMETRELER } from "./ortak";
+import { kitleAdlari, PARAMETRELER } from "./ortak";
+import { useBirim } from "@/components/birim-baglam";
 
 type Kanal = "SMS" | "EPOSTA";
 type KitleTur = KitleFiltre["tur"];
@@ -25,6 +28,8 @@ const sablonMetni = (s: SablonKaydi | undefined, kanal: Kanal) => (!s ? "" : kan
 export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
   sablonlar: SablonKaydi[]; ilk: { kitle?: string; sablon?: string; metin?: string }; krediKalan: number; gidenKutusunaGit: () => void;
 }) {
+  const b = useBirim();
+  const KITLE_ADI = kitleAdlari(b);
   const router = useRouter();
   const ilkSablon = ilk.metin ? SERBEST : (sablonlar.find((s) => s.kod === ilk.sablon)?.kod ?? "BORC_NAZIK");
   const ilkS = sablonlar.find((s) => s.kod === ilkSablon);
@@ -107,7 +112,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
       const r = zamanla ? await iletisimZamanla({ kitle, birlestir }, sablonSecimi, kanal, tarih, secenek) : await iletisimGonderSimule({ kitle, birlestir }, sablonSecimi, kanal, secenek);
       if (!r.ok) { setHata(r.hata); return; }
       setSonuc(r.sonuc);
-      router.refresh();
+      sonraYenile(router);
     });
   }
 
@@ -118,7 +123,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
         <p className="flex items-center gap-2 font-semibold text-success-text"><CheckCircle2 className="size-5" aria-hidden />
           {zam ? `Zamanlandı: ${sonuc.aliciSayisi} alıcı, ${tarihBicim(sonuc.zamanlama ?? tarih)} tarihinde simüle edilecek.` : `Simüle edildi: ${sonuc.aliciSayisi} alıcı.`}
         </p>
-        <p className="mt-1 text-sm">Mesajlar gerçekten gönderilmedi; demo simülasyonudur. {zam ? "Kredi, simülasyon günü düşer." : <>Düşen kredi: <strong data-testid="kredi-dusen">{sonuc.krediDusen}</strong>. Kalan SMS kredisi: <strong data-testid="kredi-kalan">{sonuc.krediKalan}</strong>.</>}
+        <p className="mt-1 text-sm">Mesajlar gerçekten gönderilmedi; simülasyondur. {zam ? "Kredi, simülasyon günü düşer." : <>Düşen kredi: <strong data-testid="kredi-dusen">{sonuc.krediDusen}</strong>. Kalan SMS kredisi: <strong data-testid="kredi-kalan">{sonuc.krediKalan}</strong>.</>}
           {sonuc.atlananSayisi > 0 && ` ${sonuc.atlananSayisi} kişi atlandı (telefon/e-posta yok ya da iletişim izni yok).`}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={gidenKutusunaGit}>Giden kutusunu aç</Button>
@@ -148,7 +153,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
                 <option value={SERBEST}>Serbest metin (boş başla)</option>
               </Select>
             </label>
-            {secili?.hukuki && <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-text"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />TASLAK — AVUKAT ONAYI BEKLİYOR: bu şablonun metni avukat onayından geçmedi.</p>}
+            {secili?.hukuki && <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning-text"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />Hukuki içerikli şablon: gönderimden önce metni gözden geçirin. Bu metin genel bilgilendirme amaçlıdır; somut durumunuz için hukuki destek alın.</p>}
             {kanal === "EPOSTA" && <label className="grid gap-1.5 text-sm font-medium">Konu<Input value={konu} onChange={(e) => setKonu(e.target.value)} /></label>}
             <div>
               <label htmlFor="mesaj-metni" className="mb-1.5 block text-sm font-medium">Mesaj metni</label>
@@ -164,7 +169,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>2. Kime gidecek</CardTitle><CardDescription>Her kişi yalnız kendi dairesinin bilgisini görür.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>2. Kime gidecek</CardTitle><CardDescription>Her kişi yalnız kendi {b.kucukTekil} bilgisini görür.</CardDescription></CardHeader>
           <CardContent className="grid gap-4">
             <label className="grid gap-1.5 text-sm font-medium">Kitle
               <Select value={kitleTur} onChange={(e) => setKitleTur(e.target.value as KitleTur)} data-testid="kitle-sec">
@@ -183,7 +188,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
             )}
             {kitleTur === "BORCLULAR" && <label className="grid gap-1.5 text-sm font-medium">En az borç (isteğe bağlı, ₺)<Input inputMode="decimal" value={minBorc} onChange={(e) => setMinBorc(e.target.value)} placeholder="ör. 500" className="max-w-40" /></label>}
             <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-4" checked={birlestir} onChange={(e) => setBirlestir(e.target.checked)} data-testid="birlestir" />
-              <span><strong className="font-medium">Aynı kişiye giden mesajları birleştir</strong><br /><span className="text-muted-foreground">Birden fazla dairesi olan kişiye tek mesaj gider; tutarlar toplanır.</span></span></label>
+              <span><strong className="font-medium">Aynı kişiye giden mesajları birleştir</strong><br /><span className="text-muted-foreground">Birden fazla {b.kucukTekil} olan kişiye tek mesaj gider; tutarlar toplanır.</span></span></label>
             {kanal === "SMS" && <label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-4" checked={sadelestir} onChange={(e) => setSadelestir(e.target.checked)} data-testid="sadelestir" />
               <span><strong className="font-medium">Türkçe karakterleri sadeleştir (tek SMS)</strong><br /><span className="text-muted-foreground">ş, ğ, ı gibi harfler SMS&apos;i kısaltır (70 karakter); sadeleştirince 160 karakter tek SMS sayılır.</span></span></label>}
           </CardContent>
@@ -235,7 +240,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
             )}
             <div className="mt-1 grid gap-3 border-t border-border pt-3">
               {hata && <p role="alert" className="rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning-text" data-testid="gonderim-hata">{hata}</p>}
-              <label className="grid gap-1.5 text-sm font-medium">İleri tarihli simülasyon (isteğe bağlı)<Input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} className="max-w-48" data-testid="zamanla-tarih" /></label>
+              <label className="grid gap-1.5 text-sm font-medium">İleri tarihli simülasyon (isteğe bağlı)<TarihAlani value={tarih} onChange={(e) => setTarih(e.target.value)} className="max-w-48" data-testid="zamanla-tarih" /></label>
               <div className="flex flex-wrap gap-2">
                 <Button disabled={engel || gonderiyor} onClick={() => gonder(false)} data-testid="simule-et"><Send aria-hidden />Simüle et</Button>
                 <Button variant="outline" disabled={engel || gonderiyor || !tarih} onClick={() => gonder(true)} data-testid="zamanla"><CalendarClock aria-hidden />Zamanla</Button>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aiEslestir, daireKodlariBul, durumBelirle, ekstreOku, eslestir, kuralEslestir, maskele, tutarKurusaCevir,
-  type Baglam, type EkstreSatiri, EkstreHatasi,
+  type Baglam, type DaireBilgi, type EkstreSatiri, EkstreHatasi,
 } from "../src/index.js";
 import { normalize } from "../src/normalize.js";
 
@@ -246,5 +246,30 @@ describe("AI nedenlerinde kişi adı geçmez (ONAY-05)", () => {
       for (const ad of adlar) expect(n.includes(` ${ad} `), `${ad}: ${c.neden}`).toBe(false);
       expect(c.neden).not.toMatch(/kayıtlı kişi|ad-soyad|ad \+ soyad|Gönderen adı/i);
     }
+  });
+});
+
+describe("daire kodu: sayısal blok / bölüm (F)", () => {
+  const dk = (kod: string): DaireBilgi => { const [blok, no] = kod.split("-"); return { kod, blok: blok!, no: no!, kisiler: [] }; };
+  const tek = ["1-4", "1-5", "1-12", "2-4"].map(dk); // iki blok, 4 numaralı bölüm iki blokta
+  const bir = ["A-4", "A-7"].map(dk); // tek blok
+  it.each(["1-4", "1/4", "1 / 4", "BLOK 1/4 AIDAT", "Ahmet 1-4 aidat"])("sayısal kod: %s", (t) => {
+    expect(daireKodlariBul(t, tek)).toContain("1-4");
+    expect(daireKodlariBul(t, tek)).not.toContain("2-4");
+  });
+  it("tarih, dönem ve tutar sayısal kod sayılmaz", () => {
+    expect(daireKodlariBul("12-11-2026 AIDAT", [dk("12-11"), dk("11-20")])).toEqual([]);
+    expect(daireKodlariBul("AIDAT 2026-11", [dk("26-11"), dk("20-26")])).toEqual([]);
+    expect(daireKodlariBul("1.234,56 TL 1/4", [dk("1-23"), dk("1-4")])).toEqual(["1-4"]);
+    expect(daireKodlariBul("01/04/2026", [dk("1-4")])).toEqual([]);
+  });
+  it.each(["no 4", "NO:4", "bölüm 4", "Dükkan 4", "daire 4 aidat"])("etiketli numara, tek bölüm: %s", (t) => {
+    expect(daireKodlariBul(t, bir)).toEqual(["A-4"]);
+  });
+  it("etiketli numara belirsizse (birden çok blokta var) tahmin edilmez; yok olan numara bulunmaz", () => {
+    expect(daireKodlariBul("dükkan 4", tek)).toEqual([]);
+    expect(daireKodlariBul("bölüm 5", tek)).toEqual(["1-5"]);
+    expect(daireKodlariBul("no 9", bir)).toEqual([]);
+    expect(daireKodlariBul("FATURA NO 4567", bir)).toEqual([]);
   });
 });

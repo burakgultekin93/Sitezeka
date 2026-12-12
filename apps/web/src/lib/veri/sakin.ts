@@ -4,24 +4,26 @@
  * KVKK: siteSeffafligi() başka dairenin kodu/adı/borcu döndürmez; sakinOzeti() yalnız verilen dairenin verisini döndürür.
  */
 import { bakiyeHesapla, tahsilatOrani as tahsilatOraniHesapla } from "@sitezeka/hesap";
+import { istanbulTarihi } from "@/lib/bugun";
+import { daireKodu, kodNorm, kodBicimiGecerli } from "@/lib/daire-kod";
 import { eksikListesi } from "@sitezeka/takvim";
 import { db } from "@/lib/db";
 import { ayarDonustur, BUGUN, daireBul, siteGetir } from "./daireler";
-import { TAKIP_BASI, yukumlulukleriYukle } from "./takvim";
+import { yukumlulukleriYukle } from "./takvim";
 
 const KALEM_AD: Record<string, string> = {
-  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer",
+  AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", ELEKTRIK: "Elektrik", SU: "Su", DOGALGAZ: "Doğalgaz", DIGER: "Diğer", ISLETME_AVANSI: "İşletme avansı", CEZAI_SART: "Cezai şart (kural ihlali bedeli)",
 };
 const AY_AD = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
 /** Demo sabiti; gerçek IBAN yok. */
 export const ODEME_YOLU_METNI =
-  "Ödemenizi site yönetiminin banka hesabına havale/EFT ile yapabilirsiniz. Açıklama alanına daire kodunuzu yazın. (Demo: IBAN bu ekranda gösterilmez.) Ödeme yaptıktan sonra \"Ödedim\" bildirimi gönderebilirsiniz; bakiyeniz yönetici onayından sonra güncellenir.";
+  "Ödemenizi site yönetiminin banka hesabına havale/EFT ile yapabilirsiniz. Açıklama alanına daire kodunuzu yazın. (IBAN bilgisi için site yönetimine sorun.) Ödeme yaptıktan sonra \"Ödedim\" bildirimi gönderebilirsiniz; bakiyeniz yönetici onayından sonra güncellenir.";
 
 export const kalemAdi = (k: string) => KALEM_AD[k] ?? k;
 export const donemAdi = (d: string) => `${AY_AD[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7)} ${d.slice(0, 4)}`;
 
-export const kodGecerliMi = (k: string) => /^[A-Za-z]-\d{1,3}$/.test(k);
+export const kodGecerliMi = (k: string) => kodBicimiGecerli(kodNorm(k));
 
 export interface SakinOdeme { tarih: string; tutarKurus: number; mahsup: { kalem: string; donem: string; tur: "ANAPARA" | "TAZMINAT"; tutarKurus: number }[]; avansKurus: number }
 export interface SakinGiderPayi { gider: string; donem: string; tutarKurus: number; anahtar: string; metin: string }
@@ -42,7 +44,7 @@ export interface SakinOzeti {
 /** Sakinin kendi dairesi. Bilinmeyen/biçimsiz kod: null. */
 export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   if (!kodGecerliMi(daireKod)) return null;
-  const kod = daireKod.toUpperCase();
+  const kod = kodNorm(daireKod);
   const d = await daireBul(kod);
   if (!d) return null;
   const site = await siteGetir();
@@ -57,14 +59,11 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   // Son 6 ödeme ve her birinin mahsubu: artımlı hesap (her ödeme kendi mahsup dilimini ekler).
   const sirali = [...d.odemeler].sort((a, b) => (a.tarih < b.tarih ? -1 : a.tarih > b.tarih ? 1 : 0));
   const sonOdemeler: SakinOdeme[] = [];
-  let oncekiMahsup = 0;
-  let oncekiAlacak = 0;
+  // YK-B: tek hesap; her mahsup kaynak ödemesine (odemeSira) yazılır (avans vade gününde mahsup edilebilir).
+  const r = bakiyeHesapla(d.borclar, sirali, BUGUN, ayar);
   for (let k = 0; k < sirali.length; k++) {
-    const r = bakiyeHesapla(d.borclar, sirali.slice(0, k + 1), BUGUN, ayar);
-    const dilim = r.mahsuplar.slice(oncekiMahsup);
-    oncekiMahsup = r.mahsuplar.length;
-    const avans = r.alacakBakiyesiKurus - oncekiAlacak;
-    oncekiAlacak = r.alacakBakiyesiKurus;
+    const dilim = r.mahsuplar.filter((m) => m.odemeSira === k);
+    const avans = sirali[k]!.tutarKurus - dilim.reduce((t, m) => t + m.tutarKurus, 0);
     sonOdemeler.push({
       tarih: sirali[k]!.tarih, tutarKurus: sirali[k]!.tutarKurus, avansKurus: avans,
       mahsup: dilim.map((m) => ({ kalem: kalemAdi(borcBilgi.get(m.borcId)?.kalem ?? "DIGER"), donem: borcBilgi.get(m.borcId)?.donem ?? "", tur: m.tur, tutarKurus: m.tutarKurus })),
@@ -75,7 +74,8 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
   const buAyTahakkuklari = d.borclar.filter((b) => b.donem === buDonem)
     .map((b) => ({ kalem: b.kalem, ad: kalemAdi(b.kalem), donem: b.donem, tutarKurus: b.tutarKurus, vade: b.vade }));
 
-  const daireSatiri = await db.daire.findFirstOrThrow({ where: { siteId: site.id, no: d.no, blok: { ad: `${d.blok} Blok` } } });
+  const daireSatiri = (await db.daire.findMany({ where: { siteId: site.id, no: d.no }, include: { blok: true } })).find((x) => daireKodu(x.blok.ad, x.no) === d.id);
+  if (!daireSatiri) return null;
   const dagitimlar = await db.giderDagitim.findMany({
     where: { siteId: site.id, daireId: daireSatiri.id, gider: { durum: "ONAYLI" } },
     include: { gider: { include: { kalem: true } }, daire: true },
@@ -89,11 +89,8 @@ export async function sakinOzeti(daireKod: string): Promise<SakinOzeti | null> {
     return { gider: ad, donem: g.gider.donem, tutarKurus: g.tutarKurus, anahtar, metin: `${ad}: ${tl(g.tutarKurus)}, ${anahtar}` };
   });
 
-  const bildirimler = await db.denetimIzi.findMany({ where: { siteId: site.id, tablo: "OdemeBildirimi", kayitId: daireSatiri.id }, orderBy: { zaman: "desc" } });
-  const bekleyenBildirimler = bildirimler
-    .map((b) => JSON.parse(b.sonraki ?? "{}") as { tur?: string; durum?: string; daire?: string; tarih?: string; tutarKurus?: number; not?: string | null })
-    .filter((b) => b.tur === "ODEME_BILDIRIMI" && b.durum === "BEKLIYOR" && b.daire === kod)
-    .map((b) => ({ tarih: b.tarih ?? "", tutarKurus: b.tutarKurus ?? 0, not: b.not ?? null }));
+  const bildirimler = await db.odemeBildirimi.findMany({ where: { siteId: site.id, daireId: daireSatiri.id, durum: "BEKLIYOR" }, orderBy: [{ olusturma: "desc" }, { id: "desc" }] });
+  const bekleyenBildirimler = bildirimler.map((b) => ({ tarih: istanbulTarihi(b.tarih), tutarKurus: b.tutarKurus, not: b.not }));
 
   return {
     daire: kod, sakin: d.sakin, borcKurus: d.borcKurus, alacakKurus: d.bakiye.alacakBakiyesiKurus,
@@ -142,8 +139,8 @@ export async function siteSeffafligi(): Promise<SiteSeffafligi> {
     BUGUN,
   ).oran;
 
-  const { yuk, kayit } = await yukumlulukleriYukle();
-  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: TAKIP_BASI });
+  const { yuk, kayit, takipBasi } = await yukumlulukleriYukle();
+  const liste = eksikListesi(yuk, kayit, BUGUN, { baslangic: takipBasi });
   const yapilanlar = liste.olaylar.filter((o) => o.donem === buDonem && o.durum === "YAPILDI").map((o) => `${o.ad} yapıldı ✓`);
   const eksikler = liste.eksikler.filter((o) => o.donem === buDonem).map((o) => `${o.ad} henüz yapılmadı`);
 

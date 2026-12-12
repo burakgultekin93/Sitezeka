@@ -1,5 +1,6 @@
 "use server";
-import { YetkiHatasi, okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
+import { YetkiHatasi, okumaYetkisi } from "@/lib/oturum";
+import { izinGerekli, type Izin } from "@/lib/yetki";
 
 // Borçlandırma server action'ları (V2-S1). Hepsi { ok, ... } döner; hata mesajı kullanıcıya gösterilebilir Türkçe metindir.
 // Not: sayfa yenilemesini (router.refresh / revalidatePath) çağıran ekran yapar.
@@ -7,15 +8,16 @@ import {
   borclandirmaGeriAl as geriAlCekirdek, borclandirmaOnizle as onizleCekirdek, borclandirmaUygula as uygulaCekirdek,
   BorclandirmaHatasi, islemGecmisi as gecmisCekirdek, islemOnizle as islemOnizleCekirdek, planCalistir as planCalistirCekirdek,
   planKaydet as planKaydetCekirdek, planlariListele as planlarCekirdek, taslakOnayla as taslakOnaylaCekirdek,
-  zamanlanmisCalistir as zamanlanmisCekirdek,
+  zamanlanmisCalistir as zamanlanmisCekirdek, gecenAyinAynisiSite, otomatikTaslakAyarla as ayarlaCekirdek,
+  type GecenAySonuc,
   type BorclandirmaGirdi, type GeriAlSonuc, type IslemOzet, type Onizleme, type PlanCalistirSonuc, type PlanGirdi, type PlanKaydi, type UygulaSonuc,
 } from "./borclandirma";
 
 export type Sonuc<T> = ({ ok: true } & T) | { ok: false; hata: string };
 
-async function sar<T>(f: () => Promise<T>, yazma = false): Promise<{ ok: true } & T | { ok: false; hata: string }> {
+async function sar<T>(f: () => Promise<T>, yazma: Izin | false = false): Promise<{ ok: true } & T | { ok: false; hata: string }> {
   try {
-    await (yazma ? yazmaYetkisi() : okumaYetkisi());
+    await (yazma ? izinGerekli(yazma) : okumaYetkisi());
     return { ok: true, ...(await f()) } as { ok: true } & T;
   } catch (e) {
     if (e instanceof YetkiHatasi || e instanceof BorclandirmaHatasi) return { ok: false, hata: e.message };
@@ -23,7 +25,7 @@ async function sar<T>(f: () => Promise<T>, yazma = false): Promise<{ ok: true } 
     return { ok: false, hata: "Beklenmeyen bir hata oluştu; işlem yapılmadı. " + (e instanceof Error ? e.message : "") };
   }
 }
-const sarY = <T>(f: () => Promise<T>) => sar(f, true);
+const sarY = <T>(f: () => Promise<T>, izin: Izin = "borclandir") => sar(f, izin);
 
 export async function borclandirmaOnizle(girdi: BorclandirmaGirdi): Promise<Sonuc<{ onizleme: Onizleme }>> {
   return sar(async () => ({ onizleme: await onizleCekirdek(girdi) }));
@@ -56,4 +58,14 @@ export async function zamanlanmisCalistir(bugun?: string): Promise<Sonuc<{ sonuc
 }
 export async function islemGecmisi(): Promise<Sonuc<{ islemler: IslemOzet[] }>> {
   return sar(async () => ({ islemler: await gecmisCekirdek() }));
+}
+
+/** BR-3: son uygulanmış aidatın bir ay ileri alınmış girdisi (yazmaz). Yoksa girdi null. */
+export async function gecenAyinAynisiAl(): Promise<Sonuc<{ sonuc: GecenAySonuc | null }>> {
+  return sar(async () => ({ sonuc: await gecenAyinAynisiSite() }));
+}
+
+/** BR-3: aylık otomatik taslak anahtarı. */
+export async function otomatikTaslakAyarla(acik: boolean): Promise<Sonuc<{ acik: boolean }>> {
+  return sarY(async () => ({ acik: await ayarlaCekirdek(acik) }));
 }

@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
+import { istanbulTarihi } from "@/lib/bugun";
+import { daireKodu } from "@/lib/daire-kod";
 import { eslestir, ekstreOku, type AcikTahakkuk, type Baglam, type DaireBilgi, type EkstreSatiri, type SatirSonucu } from "@sitezeka/eslestirme";
 import { db } from "@/lib/db";
 import { siteGetir } from "./daireler";
 import type { BankaSatir, BankaVeri } from "./banka-tipler";
 
 export const demoModuAcik = () => process.env.DEMO_MODE !== "false";
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 
 /** Eşleştirme bağlamı DB'den kurulur (packages/eslestirme/tests/fixture.ts ile aynı mantık). */
 async function baglamlariKur(siteId: string, tarihler: string[]) {
@@ -14,7 +16,7 @@ async function baglamlariKur(siteId: string, tarihler: string[]) {
     db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF" }, include: { kalem: true, daire: { include: { blok: true } } } }),
     db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, include: { mahsuplar: { where: { tur: "ANAPARA" } } } }),
   ]);
-  const kodlar = new Map(daireler.map((d) => [d.id, `${d.blok.ad.replace(" Blok", "")}-${d.no}`]));
+  const kodlar = new Map(daireler.map((d) => [d.id, `${daireKodu(d.blok.ad, d.no)}`]));
   const bilgi: DaireBilgi[] = daireler.map((d) => {
     const kod = kodlar.get(d.id)!;
     const [blok, no] = kod.split("-") as [string, string];
@@ -101,6 +103,12 @@ export async function ekstreIceAktar(csv: string): Promise<{ toplam: number; ekl
         siteId: site.id, tarih: new Date(`${s.tarih}T00:00:00.000Z`), aciklama: s.aciklama, tutarKurus: s.tutarKurus,
         hamSatir: h, dosyaHash, durum: "YENI" as const,
       })),
+    });
+  }
+  if (yeni.length > 0) {
+    // İZ-1: tek özet iz (satır başına değil). kayitId = aktarım kimliği (dosya özeti; aynı dosya ikinci kez eklenmez).
+    await db.denetimIzi.create({
+      data: { siteId: site.id, tablo: "BankaHareket", kayitId: dosyaHash, islem: "OLUSTUR", kullanici: "yonetici", sonraki: JSON.stringify({ aktarimKimligi: dosyaHash.slice(0, 12), eklenen: yeni.length, tekrar: satirlar.length - yeni.length, toplam: satirlar.length }), neden: `Banka ekstresi: ${yeni.length} hareket içe aktarıldı` },
     });
   }
   return { toplam: satirlar.length, eklenen: yeni.length, tekrar: satirlar.length - yeni.length };

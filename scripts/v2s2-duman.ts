@@ -15,6 +15,7 @@ const KOK = resolve(__dirname, "..");
 const BUGUN = "2026-11-28";
 const temizEnv = () => { const e = { ...process.env }; delete e.NODE_OPTIONS; delete e.TSX_TSCONFIG_PATH; return e; };
 const tl = (k: number) => `${k < 0 ? "-" : ""}${Math.trunc(Math.abs(k) / 100)},${String(Math.abs(k) % 100).padStart(2, "0")}`;
+const SEED_MAKBUZ = 259; // V3-D2: seed her ödemeye makbuz yazar (odemeler.json: 259)
 const adim = (s: string) => console.log(`\n== ${s}`);
 
 /** kontrol.ts: K-C (daire uzlaşma) her zaman zorunlu. beklenen=true: sabit demo rakamları (K-F/FARK/README) değişmiş olabilir. */
@@ -70,7 +71,7 @@ async function main() {
   const t = ok(await tahsilatKaydet(girdi), "tahsilat").sonuc;
   console.log(`   makbuz ${t.makbuzNo}, fiş #${t.fisNo}, kalan ${tl(t.kalanBorcKurus)}, ek fiş ${t.ekFisSayisi}`);
   assert.match(t.makbuzNo, /^2026-\d{6}$/);
-  assert.equal(t.makbuzNo, "2026-000001");
+  assert.equal(t.makbuzNo, `2026-${String(SEED_MAKBUZ + 1).padStart(6, "0")}`, "seed makbuzlarından sonraki no");
   assert.equal(t.kalanBorcKurus, 358978);
   assert.equal(t.avansKurus, 0);
   assert.equal(t.mahsupToplamKurus, 100_000);
@@ -92,8 +93,8 @@ async function main() {
   console.log(`   makbuz alanları OK: ${mk.tutarYazi}; dağılım ${mk.dagilim.map((d) => `${d.donem} ${d.kalemKodu}`).join(", ")}`);
   // ardışık no
   const t2 = ok(await tahsilatKaydet({ ...girdi, daireKod: "A-1", tutarKurus: 12_345, odeyenSifat: "DIGER", aciklama: "Komşu yatırdı" }), "ikinci tahsilat").sonuc;
-  assert.equal(t2.makbuzNo, "2026-000002");
-  assert.equal(ok(await makbuzGetir("2026-000002"), "makbuz 2").makbuz.tutarYazi, "Yüz Yirmi Üç Türk Lirası Kırk Beş Kuruş");
+  assert.equal(t2.makbuzNo, `2026-${String(SEED_MAKBUZ + 2).padStart(6, "0")}`);
+  assert.equal(ok(await makbuzGetir(t2.makbuzNo), "makbuz 2").makbuz.tutarYazi, "Yüz Yirmi Üç Türk Lirası Kırk Beş Kuruş");
   hata(await tahsilatKaydet({ ...girdi, tutarKurus: 0 }), "sıfır tutar", "0'dan büyük");
   hata(await tahsilatKaydet({ ...girdi, tutarKurus: 10.5 }), "float tutar", "tam sayı");
   hata(await tahsilatKaydet({ ...girdi, tarih: "2026-12-30" }), "ileri tarih", "İleri tarihli");
@@ -118,8 +119,9 @@ async function main() {
   assert.equal(await db.mahsup.count({ where: { siteId, odemeId: t.odemeId, durum: "AKTIF" } }), 0);
   hata(await tahsilatIptal(t.odemeId, "ikinci kez"), "çift iptal", "zaten iptal");
   const t3 = ok(await tahsilatKaydet({ ...girdi, daireKod: "A-2", tutarKurus: 5_000 }), "iptal sonrası makbuz").sonuc;
-  assert.equal(t3.makbuzNo, "2026-000003", "iptal edilen makbuz no yeniden kullanılmaz");
-  assert.equal(ok(await makbuzListesi(10), "liste").makbuzlar.length, 3);
+  assert.equal(t3.makbuzNo, `2026-${String(SEED_MAKBUZ + 3).padStart(6, "0")}`, "iptal edilen makbuz no yeniden kullanılmaz");
+  assert.equal(ok(await makbuzListesi(3), "liste").makbuzlar.length, 3);
+  assert.equal(await db.makbuz.count({ where: { siteId } }), SEED_MAKBUZ + 3, "seed makbuzları + 3 yeni");
   ok(await tahsilatIptal(t2.odemeId, "Duman temizlik A-1"), "A-1 iptal");
   ok(await tahsilatIptal(t3.odemeId, "Duman temizlik A-2"), "A-2 iptal");
   kontrol("iptal sonrası");
@@ -189,7 +191,9 @@ async function main() {
   assert.equal(a1.odenenKurus, 180_000);
   assert.equal(a1.durum, "KISMI");
   assert.equal(ode1.toplamKalanKurus, ode0.toplamKalanKurus - 180_000);
-  assert.equal(ok(await odenecekler({ aralik: "GECIKMIS" }), "gecikmiş").liste.satirlar.length, ode1.satirlar.length, "tüm Ekim giderleri gecikmiş");
+  const ekim1 = ode1.satirlar.filter((s) => s.belgeTarihi?.startsWith("2026-10"));
+  const gecik = ok(await odenecekler({ aralik: "GECIKMIS" }), "gecikmiş").liste.satirlar;
+  assert.ok(ekim1.length > 0 && ekim1.every((s) => gecik.some((g) => g.giderId === s.giderId)), "tüm Ekim giderleri gecikmiş");
   assert.equal(ok(await odenecekler({ aralik: "BU_HAFTA" }), "hafta").liste.satirlar.length, 0);
   hata(await giderOde({ giderId: asansor.giderId, tutarKurus: 300_001, kasaId: banka1.id, tarih: BUGUN }), "fazla ödeme", "aşıyor");
   const ted = ok(await tedarikciler(), "tedarikçiler").tedarikciler.find((x) => x.ad.includes("ASANSOR"))!;
@@ -204,11 +208,11 @@ async function main() {
 
   adim("4b) Personel carisi + yeni gider (335)");
   const gruplar = ok(await giderGruplari(), "gruplar").gruplar;
-  const pGrup = gruplar.find((g) => g.ad === "Personel")!;
+  const pGrup = gruplar.find((g) => g.kod === "PERSONEL.MAAS")!;
   const pers = ok(await tedarikciEkle({ ad: "DEMO PERSONEL - Kapıcı (sahte)", tur: "PERSONEL", giderGrubuId: pGrup.id }), "personel ekle").tedarikci;
   hata(await tedarikciEkle({ ad: "demo personel - kapıcı (sahte)", tur: "PERSONEL" }), "aynı ad", "zaten kayıtlı");
   const maas = ok(await giderKaydet({ tedarikciId: pers.id, giderGrubuId: pGrup.id, tutarKurus: 2_500_000, tarih: "2026-11-25", vade: "2026-12-05", belgeNo: "MAAS-2026-11", aciklama: "Kasım maaşı (duman)" }), "maaş gideri").sonuc;
-  hata(await giderKaydet({ tedarikciId: pers.id, giderGrubuId: pGrup.id, tutarKurus: 100, tarih: "2026-11-25", vade: "2026-12-05", belgeNo: "MAAS-2026-11" }), "mükerrer belge", "mükerrer");
+  hata(await giderKaydet({ aciklama: "Duman testi gideri", tedarikciId: pers.id, giderGrubuId: pGrup.id, tutarKurus: 100, tarih: "2026-11-25", vade: "2026-12-05", belgeNo: "MAAS-2026-11" }), "mükerrer belge", "mükerrer");
   const mf = await db.yevmiyeFis.findUniqueOrThrow({ where: { id: maas.fisId }, include: { satirlar: true } });
   assert.equal(mf.satirlar.find((s) => s.hesapKod === "710")?.borcKurus, 2_500_000);
   assert.equal(mf.satirlar.find((s) => s.hesapKod === "335")?.alacakKurus, 2_500_000);

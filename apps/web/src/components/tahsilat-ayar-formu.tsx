@@ -1,13 +1,39 @@
 "use client";
 import * as React from "react";
+import { DaireSecici } from "@/components/ortak/daire-secici";
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowRight, Check, Scale } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
 import { KALEM_ADI, ayBicim, paraBicim } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { kaydet, onizle, type AyarDegerleri, type OnizlemeSonucu } from "@/app/(yonetici)/ayarlar/tahsilat/actions";
+
+/** GEÇİCİ metinler (docs/hukuk/ayar-mahsup-metinleri.md): madde metinleri özet/yorumdur, tam metin DOĞRULANMADI. Hukuk bağlamı yenisini yazınca burası güncellenir. */
+const DAYANAK = {
+  ESKI_BORC_ONCE: "KMK m.20: ortak gider ve avans payları her ay ödenir; geciken ödemeye geciktiği günler için aylık %5 gecikme tazminatı uygulanır. Kanunda ödemenin hangi aidata işleneceği ayrıca düzenlenmemiştir; en eski borca işlemek yaygın uygulamadır (TBK m.100/101 genel mahsup kuralları).",
+  KALEM_SIRASI: "Kanunda kalem sırası öngörülmez. Yönetim planı veya kurul kararı ödemelerin önce belirli bir gidere (ör. yakıt) işlenmesini düzenleyebilir; dayanağı varsa kullanın.",
+  TAZMINAT_ONCE: "TBK m.100 (özet): ödenen tutar borcun tamamını karşılamıyorsa önce giderlere, sonra faize, en son anaparaya mahsup edilir. Gecikme tazminatının bu anlamda faiz sayılıp sayılmadığı avukat teyidine tabidir.",
+  ANAPARA_ONCE: "Yönetim planında veya genel kurul kararında ödemelerin önce ana borca işleneceği yazıyorsa bu seçenek kullanılabilir. Kanun varsayılanından (önce tazminat) farklı sonuç doğurur; dayanağınız yoksa önermiyoruz.",
+} as const;
+const PLAN_UYARISI = "Yönetim planınızı da kontrol edin: burada kanun varsayılanı gösterilir, yönetim planında farklı hüküm veya kurul kararı olabilir. Planınıza uygun seçeneği işaretleyin.";
+
+function Dayanak({ metin }: { metin: string }) {
+  return (
+    <span className="mt-2 block rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground" data-testid="dayanak">
+      {metin}
+    </span>
+  );
+}
+
+function PlanUyarisi() {
+  return (
+    <div role="note" data-testid="plan-uyarisi" className="flex gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning-text">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <p>{PLAN_UYARISI}</p>
+    </div>
+  );
+}
 
 const ILK_KALEMLER = ["AIDAT", "YAKIT", "DEMIRBAS"];
 const kalemAd = (k: string) => KALEM_ADI[k] ?? k;
@@ -58,7 +84,7 @@ function Fark({ once, sonra }: { once: number; sonra: number }) {
 
 export function TahsilatAyarFormu({
   kayitli, daireler, varsayilanDaire,
-}: { kayitli: AyarDegerleri; daireler: { id: string; sakin: string }[]; varsayilanDaire: string }) {
+}: { kayitli: AyarDegerleri; daireler: { id: string; sakin: string; malik?: string; kiraci?: string | null }[]; varsayilanDaire: string }) {
   const [ayar, setAyar] = React.useState<AyarDegerleri>(kayitli);
   const [kayitliAyar, setKayitliAyar] = React.useState<AyarDegerleri>(kayitli);
   const [daire, setDaire] = React.useState(varsayilanDaire);
@@ -73,6 +99,7 @@ export function TahsilatAyarFormu({
 
   React.useEffect(() => {
     let iptal = false;
+    if (!daire) { setSonuc(null); setHesaplaniyor(false); setHata(false); return; }
     setHesaplaniyor(true);
     setHata(false);
     // Küçük gecikme: art arda tıklamada gereksiz hesap yapılmaz.
@@ -113,9 +140,10 @@ export function TahsilatAyarFormu({
       <div className="grid content-start gap-4">
         <Grup baslik="Ödeme hangi borçtan düşsün?" aciklama="Bir daire borcunun bir kısmını ödediğinde para önce hangi borca işlensin.">
           <Secenek ad="mahsup" deger="ESKI_BORC_ONCE" secili={ayar.mahsupSirasi === "ESKI_BORC_ONCE"} onSec={() => setAyar({ ...ayar, mahsupSirasi: "ESKI_BORC_ONCE" })}
-            baslik="En eski borç önce (önerilen)" aciklama="Vadesi en önce gelen borç kapatılır; kalem fark etmez." />
+            baslik="En eski borç önce (önerilen)" aciklama="Vadesi en önce gelen borç kapatılır; kalem fark etmez."><Dayanak metin={DAYANAK.ESKI_BORC_ONCE} /></Secenek>
           <Secenek ad="mahsup" deger="KALEM_SIRASI" secili={ayar.mahsupSirasi === "KALEM_SIRASI"} onSec={() => setAyar({ ...ayar, mahsupSirasi: "KALEM_SIRASI" })}
             baslik="Kalem sırasına göre" aciklama="Aşağıdaki kalem sırası izlenir (ör. önce yakıt, sonra aidat).">
+            <Dayanak metin={DAYANAK.KALEM_SIRASI} />
             {ayar.mahsupSirasi === "KALEM_SIRASI" && (
               <span className="mt-3 block" onClick={(e) => e.preventDefault()}>
                 <span className="mb-1 block text-xs font-medium text-muted-foreground">Kalem sırası</span>
@@ -136,13 +164,15 @@ export function TahsilatAyarFormu({
               </span>
             )}
           </Secenek>
+          <PlanUyarisi />
         </Grup>
 
-        <Grup baslik="Gecikme bedeli ile ana borç" aciklama="Ödeme bir borca ulaştığında önce hangi kısım kapansın.">
+        <Grup baslik="Önce gecikme bedeli mi, önce ana borç mu?" aciklama="Ödeme bir borca ulaştığında önce hangi kısım kapansın. İsterseniz önce faizi (gecikme bedelini) işletin, isterseniz ana borçtan düşsün.">
           <Secenek ad="tazminat" deger="TAZMINAT_ONCE" secili={ayar.tazminatSirasi === "TAZMINAT_ONCE"} onSec={() => setAyar({ ...ayar, tazminatSirasi: "TAZMINAT_ONCE" })}
-            baslik="Önce gecikme bedeli (önerilen)" aciklama="Biriken gecikme bedeli düşülür, kalan ana borca gider." />
+            baslik="Önce gecikme bedeli (önerilen)" aciklama="Biriken gecikme bedeli düşülür, kalan ana borca gider."><Dayanak metin={DAYANAK.TAZMINAT_ONCE} /></Secenek>
           <Secenek ad="tazminat" deger="ANAPARA_ONCE" secili={ayar.tazminatSirasi === "ANAPARA_ONCE"} onSec={() => setAyar({ ...ayar, tazminatSirasi: "ANAPARA_ONCE" })}
-            baslik="Önce ana borç" aciklama="Ana borç kapanır, gecikme bedeli sonra düşülür." />
+            baslik="Önce ana borç" aciklama="Ana borç kapanır, gecikme bedeli sonra düşülür."><Dayanak metin={DAYANAK.ANAPARA_ONCE} /></Secenek>
+          <PlanUyarisi />
         </Grup>
 
         <Grup baslik="Gecikme bedeli nasıl hesaplansın?" aciklama="Aylık %5 oranı kullanılır. Fark, gecikilen süreyi nasıl saydığınızdadır.">
@@ -159,8 +189,7 @@ export function TahsilatAyarFormu({
           <div className="mt-1 flex gap-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
             <Scale className="mt-0.5 size-4 shrink-0" aria-hidden />
             <div>
-              <Badge tone="warning" className="mb-1">TASLAK — avukat onayı bekliyor</Badge>
-              <p>Kat Mülkiyeti Kanunu m.20, gecikilen günler için aylık %5 öngörür; gün bazlı okuma bu ifadeye dayanır. Ödemelerin sırası için Borçlar Kanunu m.100 esas alınmıştır. İkisi de henüz avukat tarafından doğrulanmadı.</p>
+              <p>Kat Mülkiyeti Kanunu m.20, gecikilen günler için aylık %5 öngörür; gün bazlı okuma bu ifadeye dayanır. Ödemelerin sırası için Borçlar Kanunu m.100 esas alınmıştır. Madde numaralarını kaynağından kontrol edin.</p>
             </div>
           </div>
         </Grup>
@@ -175,13 +204,16 @@ export function TahsilatAyarFormu({
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
               <label htmlFor="ornek-daire" className="text-muted-foreground">Örnek daire</label>
-              <select id="ornek-daire" value={daire} onChange={(e) => setDaire(e.target.value)} className="h-11 rounded-lg border border-border bg-card px-3 text-sm">
-                {daireler.map((d) => <option key={d.id} value={d.id}>{d.id} · {d.sakin}</option>)}
-              </select>
+              <div className="w-full max-w-sm sm:w-80">
+                <DaireSecici id="ornek-daire" data-testid="ornek-daire" ariaLabel="Örnek daire" value={daire} onChange={(k) => setDaire(k)}
+                  daireler={daireler.map((d) => ({ kod: d.id, malik: d.malik || d.sakin, kiraci: d.kiraci }))} />
+              </div>
             </div>
           </CardHeader>
           <CardContent>
-            {hata ? (
+            {!daire ? (
+              <p className="text-sm text-muted-foreground" data-testid="ornek-daire-bos">Önizleme için yukarıdan bir daire seçin. Adı ya da kodu yazarak arayabilirsiniz.</p>
+            ) : hata ? (
               <p role="alert" className="text-sm text-warning-text">Önizleme hesaplanamadı. Sayfayı yenileyip tekrar deneyin.</p>
             ) : !sonuc ? (
               <div className="grid gap-2" aria-busy="true">

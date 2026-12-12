@@ -22,12 +22,20 @@
     }
   },
   "include": [
+    ".next-build/types/**/*.ts",
+    ".next-e2e-b3/types/**/*.ts",
+    ".next-e2e-da2/types/**/*.ts",
+    ".next-e2e-kr2/types/**/*.ts",
+    ".next-e2e-mk1/types/**/*.ts",
+    ".next-e2e-rp3c/types/**/*.ts",
+    ".next-e2e-web/types/**/*.ts",
     ".next-e2e/types/**/*.ts",
+    ".next-e2e209/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
-    ".next-e2e209/types/**/*.ts"
+    ".next-e2e-ui1/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
