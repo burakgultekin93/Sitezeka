@@ -3,6 +3,7 @@ import * as React from "react";
 import { ChevronLeft, Copy, MessageCircle, Phone } from "lucide-react";
 import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { Badge } from "@/components/ui/badge";
+import { iletisimTiklamaIzi } from "@/lib/veri/kisi-karti-actions";
 
 export const ROL_AD = { MALIK: "Malik", KIRACI: "Kiracı" } as const;
 
@@ -56,14 +57,20 @@ export function TelBaglantisi({ telefon, className }: { telefon: string | null; 
   return <a href={`tel:${rakam}`} className={`inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline ${className ?? ""}`} data-testid="kisi-tel">{telefon}</a>;
 }
 
+/** ONAY-75: WhatsApp düğmesi yanındaki kısa uyarı (hukuk önerisi). */
+const WA_UYARI = "WhatsApp yazışması sistem dışındadır; borç tutarı, T.C. kimlik no, IBAN gibi kişisel bilgileri yazarken dikkat edin ve gruplara değil yalnızca ilgili kişiye yazın.";
+
 /**
  * KART-2 (ONAY-73): Ara / WhatsApp / Kopyala. Pilotta (DEMO_MODE=false) `tel:` ve https://wa.me/<no> gerçek açılır;
  * WhatsApp'a mesaj metni ÖNCEDEN YAZILMAZ (yalnız sohbet açılır). Demoda hiçbir dış bağlantı açılmaz: "simüle edildi" gösterilir.
  * Maskeli/yetkisiz kişide ya da geçersiz numarada düğmeler HİÇ çıkmaz.
  */
-export function IletisimEylemleri({ telefon, maskeli, ad, className }: { telefon: string | null; maskeli?: boolean; ad: string; className?: string }) {
+export function IletisimEylemleri({ telefon, maskeli, ad, kisiId, className }: { telefon: string | null; maskeli?: boolean; ad: string; kisiId?: string; className?: string }) {
   const { demo, izinVar } = useYetki();
   const [mesaj, setMesaj] = React.useState<string | null>(null);
+  const [waUyari, setWaUyari] = React.useState(false);
+  /** ONAY-76: fire-and-forget; hata olursa sessiz, bağlantıyı geciktirmez. */
+  const izYaz = (eylem: "WHATSAPP_ACILDI" | "ARAMA_ACILDI") => { if (kisiId) void iletisimTiklamaIzi(kisiId, eylem).catch(() => undefined); };
   React.useEffect(() => { if (!mesaj) return; const t = setTimeout(() => setMesaj(null), 4000); return () => clearTimeout(t); }, [mesaj]);
   const rakam = telefonTemizle(telefon);
   if (maskeli || !rakam || !izinVar("okuma.kisi")) return null;
@@ -76,16 +83,17 @@ export function IletisimEylemleri({ telefon, maskeli, ad, className }: { telefon
     <span className={`inline-flex flex-wrap items-center gap-1.5 ${className ?? ""}`} data-testid="iletisim-eylemleri">
       {demo ? (
         <>
-          <button type="button" className={dugme} title="Ara (demo: simüle edilir)" aria-label={`${ad} kişisini ara (demo)`} data-testid="iletisim-ara" onClick={() => setMesaj("Demo: arama simüle edildi. Dış bağlantı açılmadı.")}><Phone aria-hidden /></button>
-          {wa && <button type="button" className={dugme} title="WhatsApp (demo: simüle edilir)" aria-label={`${ad} kişisine WhatsApp (demo)`} data-testid="iletisim-whatsapp" onClick={() => setMesaj("Demo: WhatsApp sohbeti simüle edildi. Dış bağlantı açılmadı.")}><MessageCircle aria-hidden /></button>}
+          <button type="button" className={dugme} title="Ara (demo: simüle edilir)" aria-label={`${ad} kişisini ara (demo)`} data-testid="iletisim-ara" onClick={() => { izYaz("ARAMA_ACILDI"); setMesaj("Demo: arama simüle edildi. Dış bağlantı açılmadı."); }}><Phone aria-hidden /></button>
+          {wa && <button type="button" className={dugme} title={`WhatsApp (demo: simüle edilir). ${WA_UYARI}`} aria-label={`${ad} kişisine WhatsApp (demo)`} data-testid="iletisim-whatsapp" onClick={() => { izYaz("WHATSAPP_ACILDI"); setWaUyari(true); setMesaj("Demo: WhatsApp sohbeti simüle edildi. Dış bağlantı açılmadı."); }}><MessageCircle aria-hidden /></button>}
         </>
       ) : (
         <>
-          <a href={`tel:${rakam}`} className={dugme} title="Ara" aria-label={`${ad} kişisini ara`} data-testid="iletisim-ara"><Phone aria-hidden /></a>
-          {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className={dugme} title="WhatsApp sohbeti aç (mesaj yazılmaz)" aria-label={`${ad} kişisiyle WhatsApp sohbeti aç (yeni sekme)`} data-testid="iletisim-whatsapp"><MessageCircle aria-hidden /></a>}
+          <a href={`tel:${rakam}`} onClick={() => izYaz("ARAMA_ACILDI")} className={dugme} title="Ara" aria-label={`${ad} kişisini ara`} data-testid="iletisim-ara"><Phone aria-hidden /></a>
+          {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" onClick={() => { izYaz("WHATSAPP_ACILDI"); setWaUyari(true); }} className={dugme} title={`WhatsApp sohbeti aç (mesaj yazılmaz). ${WA_UYARI}`} aria-label={`${ad} kişisiyle WhatsApp sohbeti aç (yeni sekme)`} data-testid="iletisim-whatsapp"><MessageCircle aria-hidden /></a>}
         </>
       )}
       <button type="button" className={dugme} title="Numarayı kopyala" aria-label={`${ad} telefon numarasını kopyala`} data-testid="iletisim-kopyala" onClick={() => void kopyala()}><Copy aria-hidden /></button>
+      {waUyari && <span role="note" data-testid="iletisim-wa-uyari" className="w-full rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">{WA_UYARI}</span>}
       {mesaj && <span role="status" data-testid="iletisim-bilgi" className="w-full rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">{mesaj}</span>}
     </span>
   );

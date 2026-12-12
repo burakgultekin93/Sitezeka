@@ -2,6 +2,7 @@ import { test, expect } from "./yardimci/test";
 import type { Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { PrismaClient } from "@prisma/client";
 
 // KART-2 (ilk tur): ortak alt çubuk, en çok 3 simge + ⋯, rozet şeridi, iletişim eylemleri (demo), klavye (T/K/Y/?), 390 px.
 // İzole DB ile koşun: pnpm test:e2e:izole --uretim kart2
@@ -132,4 +133,28 @@ test("kart2: 390 px mobil: taşma yok, alt çubuk görünür, dokunma hedefleri 
   await expect(kisi.getByTestId("kisi-hizli-tahsilat")).toBeInViewport();
   await tasmaYok(page, 390);
   await page.screenshot({ path: `${EKRAN}/kisi-karti-390.png`, caret: "initial" });
+});
+
+// ONAY-75/76: WhatsApp uyarısı + tıklama izi (numara/içerik yazılmaz).
+test("kart2: WhatsApp uyarısı görünür; Ara/WhatsApp tıklaması DenetimIzi'ne yazılır (numara yok)", async ({ page }) => {
+  const dbYolu = process.env.DATABASE_URL?.startsWith("file:") ? resolve(process.cwd(), "../../prisma", process.env.DATABASE_URL.slice(5)) : resolve(process.cwd(), "../../prisma/dev.db");
+  const db = new PrismaClient({ datasourceUrl: `file:${dbYolu}` });
+  try {
+    const once = await db.denetimIzi.count({ where: { islem: { in: ["WHATSAPP_ACILDI", "ARAMA_ACILDI"] } } });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const kod = await borcluDaire(page);
+    await page.goto(`/daireler?daire=${kod}`);
+    const kart = page.getByTestId("daire-karti");
+    const wa = kart.getByTestId("iletisim-whatsapp").first();
+    await expect(wa).toHaveAttribute("title", /sistem dışındadır/);
+    await wa.click();
+    await expect(kart.getByTestId("iletisim-wa-uyari").first()).toContainText("sistem dışındadır");
+    await kart.getByTestId("iletisim-ara").first().click();
+    await expect.poll(async () => (await db.denetimIzi.count({ where: { islem: { in: ["WHATSAPP_ACILDI", "ARAMA_ACILDI"] } } })) - once).toBe(2);
+    const izler = await db.denetimIzi.findMany({ where: { islem: { in: ["WHATSAPP_ACILDI", "ARAMA_ACILDI"] } }, orderBy: { zaman: "desc" }, take: 2 });
+    for (const i of izler) {
+      expect(i.tablo).toBe("Kisi"); expect(i.kayitId).toBeTruthy();
+      expect(`${i.sonraki}${i.neden}${i.onceki}`).not.toMatch(/\d{7,}/); // telefon numarası yok
+    }
+  } finally { await db.$disconnect(); }
 });

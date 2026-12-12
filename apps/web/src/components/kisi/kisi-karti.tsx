@@ -131,7 +131,7 @@ function Ozet({ kart, duzenle }: { kart: KisiKarti; duzenle: () => void }) {
       {k.maskeli && <p role="note" data-testid="kisi-maskeli" className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">Kişi bilgileri gizli: bu bilgileri görme yetkiniz yok. Düzenleme kapalıdır.</p>}
       <dl className="rounded-[var(--radius-card)] border border-border bg-card px-4" data-testid="kisi-ozet">
         <Satir ad="Ad soyad" testid="kisi-adsoyad">{k.adSoyad}</Satir>
-        <Satir ad="Telefon"><span className="flex flex-col items-end gap-1"><TelBaglantisi telefon={k.telefon} /><IletisimEylemleri telefon={k.telefon} maskeli={k.maskeli} ad={k.adSoyad} className="justify-end" /></span></Satir>
+        <Satir ad="Telefon"><span className="flex flex-col items-end gap-1"><TelBaglantisi telefon={k.telefon} /><IletisimEylemleri telefon={k.telefon} maskeli={k.maskeli} ad={k.adSoyad} kisiId={k.id} className="justify-end" /></span></Satir>
         <Satir ad="E-posta"><EpostaBaglantisi eposta={k.eposta} /></Satir>
         <Satir ad="Adres" testid="kisi-adres">{k.adres ? <span className="whitespace-pre-line break-words">{k.adres}</span> : <span className="text-muted-foreground">—</span>}</Satir>
       </dl>

@@ -14,7 +14,7 @@ function SakinSatiri({ s, kisiAc }: { s: AktifSakin; kisiAc: (id: string) => voi
     <li data-testid={s.rol === "MALIK" ? "kart-malik" : "kart-kiraci"} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
       <span className="w-16 shrink-0"><RolRozeti rol={s.rol} /></span>
       <span className="flex min-w-0 flex-1 basis-40 flex-col"><KisiAdiDugmesi ad={s.ad} onClick={() => kisiAc(s.kisiId)} testid="kart-kisi-ad" />{tel && <span className="-mt-1.5 text-xs tabular-nums text-muted-foreground" data-testid="kart-sakin-tel">{tel}</span>}</span>
-      {k && <IletisimEylemleri telefon={k.telefon} maskeli={k.maskeli} ad={s.ad} />}
+      {k && <IletisimEylemleri telefon={k.telefon} maskeli={k.maskeli} ad={s.ad} kisiId={s.kisiId} />}
     </li>
   );
 }

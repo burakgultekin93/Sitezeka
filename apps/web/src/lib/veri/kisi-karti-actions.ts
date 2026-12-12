@@ -10,6 +10,7 @@ import { daireKodu, kodNorm } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { epostaNormallestir } from "@/lib/dogrulama";
 import { YetkiHatasi, aktifBaglam } from "@/lib/oturum";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { telefonNormallestir } from "@/lib/telefon";
 import { izinKontrol, type Izin } from "@/lib/yetki";
 import { BUGUN, siteGetir } from "./daireler";
@@ -37,6 +38,27 @@ export async function kisiKartiGetir(kisiId: string): Promise<Sonuc<{ kart: Kisi
     const tumHareket = await izinli("rapor.hareket");
     const sonIslemKullaniciId = tumHareket ? undefined : (await aktifBaglam()).oturum?.kullaniciId ?? null;
     return { kart: await kisiKartiOku(kisiId, { kisiGorur: await izinli("okuma.kisi"), sonIslemKullaniciId }) };
+  });
+}
+
+/**
+ * ONAY-76: Ara / WhatsApp düğmesine tıklama izi. YALNIZ kim, hangi kişi, ne zaman, eylem yazılır;
+ * telefon numarası ve mesaj içeriği iz kaydına YAZILMAZ. Demoda da yazılır (neden alanında "simüle" notu).
+ */
+export async function iletisimTiklamaIzi(kisiId: string, eylem: "WHATSAPP_ACILDI" | "ARAMA_ACILDI"): Promise<Sonuc<{ yazildi: true }>> {
+  return sar("iletisimTiklamaIzi", async () => {
+    await izinSart("okuma.kisi");
+    if (eylem !== "WHATSAPP_ACILDI" && eylem !== "ARAMA_ACILDI") throw new FinansHatasi("Eylem geçersiz.");
+    const b = await aktifBaglam();
+    const k = await kisiSiteyeAitGetir(b.siteId, kisiId);
+    await db.denetimIzi.create({
+      data: {
+        siteId: b.siteId, tablo: "Kisi", kayitId: k.id, islem: eylem, kullanici: b.oturum?.ad ?? "yonetici", kullaniciId: b.oturum?.kullaniciId ?? null,
+        sonraki: JSON.stringify({ kisiId: k.id, eylem }),
+        neden: demoModuAcik() ? "İletişim düğmesi tıklandı (demo: simüle edildi, dış bağlantı açılmadı)" : "İletişim düğmesi tıklandı (içerik/numara kaydedilmez)",
+      },
+    });
+    return { yazildi: true as const };
   });
 }
 
