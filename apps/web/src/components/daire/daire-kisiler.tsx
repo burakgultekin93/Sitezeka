@@ -62,7 +62,7 @@ function CikisAdimi({ baslik, aciklama, bugun, mesgul, hata, onKaydet, geri, tes
 }
 
 /** Daire kartı "Kişiler" sekmesi: aktif malik/kiracılar (iletişim, düzenle/değiştir/çıkar) + altta geçmiş. */
-export function KisilerSekmesi({ daireKod, duzenle, bugun, kisiAc, yenile }: { daireKod: string; duzenle?: DaireDuzenleVeri; bugun: string; kisiAc: (kisiId: string) => void; yenile: () => void }) {
+export function KisilerSekmesi({ daireKod, duzenle, bugun, kisiAc, yenile, gecmiseKaydir = 0 }: { gecmiseKaydir?: number; daireKod: string; duzenle?: DaireDuzenleVeri; bugun: string; kisiAc: (kisiId: string) => void; yenile: () => void }) {
   const [sayac, setSayac] = React.useState(0);
   const [gecmis, setGecmis] = React.useState<DaireKisiGecmisi | null>(null);
   const [kisiler, setKisiler] = React.useState<Record<string, KisiKartiKisi>>({});
@@ -71,6 +71,11 @@ export function KisilerSekmesi({ daireKod, duzenle, bugun, kisiAc, yenile }: { d
   const [mesgul, setMesgul] = React.useState(false);
   const [adimHata, setAdimHata] = React.useState<string | null>(null);
   const [bilgi, setBilgi] = React.useState<{ metin: string; uyari?: string } | null>(null);
+  // KS-1: "Eski malikler ve kiracılar" kısayolu geçmiş bölümüne kaydırır (veri yüklenince).
+  React.useEffect(() => {
+    if (gecmiseKaydir === 0 || !gecmis) return;
+    document.querySelector('[data-testid="kisi-gecmis-bolumu"]')?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }, [gecmiseKaydir, gecmis]);
 
   React.useEffect(() => {
     let iptal = false;

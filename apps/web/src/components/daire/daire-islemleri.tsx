@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, Eye, Receipt, Wallet } from "lucide-react";
 import { BosDurum } from "@/components/ortak/bos-durum";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,9 @@ import { Tabs } from "@/components/ui/tabs";
 import { PanelAltCubuk, PanelSekmeleri, YanPanel } from "@/components/ortak/yan-panel";
 import { KisiKartiGovde, kisiBasligi, useKisiKarti } from "@/components/kisi/kisi-karti";
 import { KisiAdiDugmesi } from "@/components/kisi/kisi-ortak";
+import { KisayolCubugu } from "@/components/ortak/kisayol-cubugu";
+import { kisayollariUret } from "@/components/daire/daire-kisayollari";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { KisilerSekmesi } from "@/components/daire/daire-kisiler";
 import { BildirimSekmesi } from "@/components/daire/daire-bildirim";
 import type { DaireDuzenleVeri } from "@/components/daire/daire-duzenle";
@@ -69,6 +73,7 @@ export function DaireTahsilatBolumu({ satir, baglam }: { satir: DaireListeSatiri
 function useAktifKisiler(kod: string, anahtar: number) {
   const [l, setL] = React.useState<{ kisiId: string; ad: string; rol: "MALIK" | "KIRACI" }[] | null>(null);
   React.useEffect(() => {
+    if (!kod) { setL(null); return; }
     let iptal = false;
     daireKisiGecmisi(kod).then((r) => { if (!iptal) setL(r.ok ? r.gecmis.kayitlar.filter((k) => k.aktif).map((k) => ({ kisiId: k.kisiId, ad: k.ad, rol: k.rol })) : null); }).catch(() => { if (!iptal) setL(null); });
     return () => { iptal = true; };
@@ -92,6 +97,9 @@ export function DaireEylemPaneli({ satir, eylem, kapat, baglam }: { satir: Daire
   );
 }
 
+/** Derin bağlantı (?ds=): kartın hangi sekmede açılacağı. "gecmis" = Kişiler sekmesi, eski malik/kiracı bölümüne kaydırılmış. */
+export type DaireSekmeIstegi = "tahsilat" | "borc" | "cari" | "kisiler" | "gecmis" | "bildirim";
+const SEKME_ISTEKLERI: readonly string[] = ["tahsilat", "borc", "cari", "kisiler", "gecmis", "bildirim"];
 type KartSekme = "ozet" | "kisiler" | "cari" | "tahsilat" | "borc" | "bildirim";
 const SEKMELER = [{ value: "ozet", label: "Özet" }, { value: "kisiler", label: "Kişiler" }, { value: "cari", label: "Cari hesap" }, { value: "tahsilat", label: "Tahsilat" }, { value: "borc", label: "Borç dökümü" }, { value: "bildirim", label: "Bildirim" }];
 
@@ -99,7 +107,7 @@ export interface KartKisiBaglantisi {
   /** Kişi kartını aç. `karttan`: daire kartının içinden açılıyorsa true (daire korunur, "← Daire" geri bağlantısı görünür). */
   kisiAc: (kisiId: string, karttan: boolean) => void;
   /** Kişi kartından bir daireye geç (kişi kapanır, daire kartı açılır). */
-  daireAc: (kod: string) => void;
+  daireAc: (kod: string, sekme?: DaireSekmeIstegi) => void;
   /** Kişi kartından daire kartına geri (yalnız `kod` varken). */
   geriDaire: () => void;
 }
@@ -112,7 +120,19 @@ export interface KartKisiBaglantisi {
 export function DaireKarti({ satir, kod, kapat, baglam, onizleme, duzenle, kisiId, baglanti }: { satir: DaireListeSatiri | null; kod: string | null; kapat: () => void; baglam: DaireBaglam; onizleme: boolean; duzenle?: DaireDuzenleVeri; kisiId: string | null; baglanti: KartKisiBaglantisi }) {
   const [sekme, setSekme] = React.useState<KartSekme>("ozet");
   const [yenileme, setYenileme] = React.useState(0);
-  React.useEffect(() => { setSekme("ozet"); }, [kod]);
+  const [gecmiseKaydir, setGecmiseKaydir] = React.useState(0);
+  const ds = useSearchParams().get("ds");
+  React.useEffect(() => {
+    if (ds && SEKME_ISTEKLERI.includes(ds)) { setSekme(ds === "gecmis" ? "kisiler" : (ds as KartSekme)); if (ds === "gecmis") setGecmiseKaydir((n) => n + 1); } else setSekme("ozet");
+  }, [kod, ds]);
+  const { izinVar } = useYetki();
+  const aktifKisiler = useAktifKisiler(satir?.id ?? "", satir?.borcKurus ?? 0);
+  const kisiKisayolu = (() => {
+    if (!aktifKisiler || aktifKisiler.length !== 1) return () => setSekme("kisiler");
+    const id = aktifKisiler[0]!.kisiId;
+    return () => baglanti.kisiAc(id, true);
+  })();
+  const yaziKisi = aktifKisiler?.find((k) => k.rol === "MALIK") ?? aktifKisiler?.[0];
   const kisiDurum = useKisiKarti(kisiId, yenileme);
   const bulunamadi = !!kod && !satir && !kisiId;
   const b = kisiBasligi(kisiDurum?.kart);
@@ -131,6 +151,14 @@ export function DaireKarti({ satir, kod, kapat, baglam, onizleme, duzenle, kisiI
       {!kisiModu && satir && (
         <div className="grid gap-5">
           <PanelSekmeleri><Tabs label="Daire kartı bölümleri" items={SEKMELER} value={sekme} onChange={(v) => setSekme(v as KartSekme)} /></PanelSekmeleri>
+          <KisayolCubugu testid="kisayol-cubugu-daire" ogeler={kisayollariUret({
+            kod: satir.id, izinVar, nesne: satir.id,
+            tahsilat: () => setSekme("tahsilat"), borc: () => setSekme("borc"), cari: () => setSekme("cari"), hareketler: true,
+            hareketAria: `${satir.id} hesap hareketleri (tam bakiye sayfası)`,
+            kisi: kisiKisayolu,
+            eskiKisiler: () => { setSekme("kisiler"); setGecmiseKaydir((n) => n + 1); },
+            yaziHref: satir.borcKurus > 0 && yaziKisi ? `/yazdir/borc-yazisi?daire=${encodeURIComponent(satir.id)}&kisi=${encodeURIComponent(yaziKisi.kisiId)}` : undefined,
+          })} />
           <section aria-label="Güncel durum" data-testid="bakiye-bandi" className="grid gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:grid-cols-[1.4fr_1fr_1fr] sm:items-end">
             <Buyuk ana ad="Güncel borç" yardim="Vadesi gelmiş, gecikme bedeli dahil" kurus={satir.borcKurus} tur="borc" testid="kart-borc" />
             <Buyuk ad="Yaklaşan" yardim="Vadesi henüz gelmedi" kurus={satir.yaklasanKurus} tur="notr" testid="kart-yaklasan" />
@@ -144,7 +172,7 @@ export function DaireKarti({ satir, kod, kapat, baglam, onizleme, duzenle, kisiI
           )}
           <div role="tabpanel" aria-labelledby={`tab-${sekme}`} data-testid={`kart-sekme-${sekme}`}>
             {sekme === "ozet" && <KartOzeti satir={satir} baglam={baglam} kisiAc={(id) => baglanti.kisiAc(id, true)} />}
-            {sekme === "kisiler" && <KisilerSekmesi daireKod={satir.id} duzenle={duzenle} bugun={baglam.bugun} kisiAc={(id) => baglanti.kisiAc(id, true)} yenile={baglam.yenile} />}
+            {sekme === "kisiler" && <KisilerSekmesi gecmiseKaydir={gecmiseKaydir} daireKod={satir.id} duzenle={duzenle} bugun={baglam.bugun} kisiAc={(id) => baglanti.kisiAc(id, true)} yenile={baglam.yenile} />}
             {sekme === "cari" && <HesapOzetiGorunum tur="daire" kimlik={satir.id} bugun={baglam.bugun} />}
             {sekme === "tahsilat" && <DaireTahsilatBolumu satir={satir} baglam={baglam} />}
             {sekme === "borc" && <BorcDokumu daireKod={satir.id} yenile={satir.borcKurus} tahsilatIsle={() => setSekme("tahsilat")} />}

@@ -9,6 +9,9 @@ import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
 import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
+import { KisayolCubugu } from "@/components/ortak/kisayol-cubugu";
+import { kisayollariUret } from "@/components/daire/daire-kisayollari";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { ListeFiltreCubugu, type Sekme } from "@/components/liste-ekran/liste-filtre-cubugu";
 import type { SeritOzeti } from "@/components/ortak/ust-serit";
 import { gecisiTetikle } from "@/lib/istemci-yenile";
@@ -21,6 +24,7 @@ const TUR_AD: Record<CariListeSatiri["tur"], string> = { MALIK: "Malik", KIRACI:
 export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetler, filtredeAdet, bugun, birim }: {
   satirlar: CariListeSatiri[]; sekmeler: Sekme[]; aktifSekme: string; bakiye: string; arama: string; ozetler: SeritOzeti[]; filtredeAdet: number; bugun: string; birim: string;
 }) {
+  const { izinVar } = useYetki();
   const yol = usePathname();
   const router = useRouter();
   const sp = useSearchParams();
@@ -29,6 +33,8 @@ export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetl
     if (r.ok && r.kisiId) { const p = new URLSearchParams(sp.toString()); p.set("kisi", r.kisiId); router.push(`${yol}?${p}`, { scroll: false }); gecisiTetikle(); }
     else { router.push(`/cari/${cariId}`); gecisiTetikle(); }
   };
+  const git = (url: string) => { router.push(url); gecisiTetikle(); };
+  const daireli = (c: CariListeSatiri) => (c.tur === "MALIK" || c.tur === "KIRACI") && !!c.daireKod;
   const [secili, setSecili] = React.useState<Set<string>>(new Set());
   const anahtar = `${aktifSekme}|${bakiye}|${arama}`;
   React.useEffect(() => { setSecili(new Set()); }, [anahtar]);
@@ -69,7 +75,14 @@ export function CariListe({ satirlar, sekmeler, aktifSekme, bakiye, arama, ozetl
                     <TD className="hidden whitespace-nowrap sm:table-cell">{c.daireKod ?? "—"}</TD>
                     <TD align="right" className="whitespace-nowrap">{odenecekSekmesi ? <Tutar kurus={c.alacakKurus} tur="borc" /> : odenecek ? <span className="text-xs text-muted-foreground">ödenecek </span> : <Tutar kurus={c.borcKurus} tur="borc" />}{odenecek && !odenecekSekmesi && <Tutar kurus={c.alacakKurus} tur="borc" />}</TD>
                     {!odenecekSekmesi && <TD align="right" className="hidden whitespace-nowrap sm:table-cell">{odenecek ? <span className="text-muted-foreground">—</span> : <Tutar kurus={c.alacakKurus} tur="alacak" />}</TD>}
-                    <TD align="right"><Link href={`/cari/${c.cariId}`} prefetch={false} aria-label={`${c.ad} ekstresi`} className="inline-flex size-11 items-center justify-center text-muted-foreground"><ChevronRight className="size-4" aria-hidden /></Link></TD>
+                    <TD align="right" className="whitespace-nowrap">
+                      <KisayolCubugu boyut="satir" etiket={`${c.ad} hızlı işlemler`} testid="kisayol-cubugu-satir" className="justify-end" ogeler={kisayollariUret({
+                        kod: c.daireKod ?? "", izinVar, nesne: c.ad, testOnek: "cari-kisayol",
+                        ...(daireli(c) ? { tahsilat: () => git(`/daireler?daire=${encodeURIComponent(c.daireKod!)}&ds=tahsilat`), borc: () => git(`/daireler?daire=${encodeURIComponent(c.daireKod!)}&ds=borc`), kisi: () => void kisiKartiAc(c.cariId), daire: () => git(`/daireler?daire=${encodeURIComponent(c.daireKod!)}`) } : {}),
+                        cari: () => git(`/cari/${c.cariId}`),
+                      })} />
+                      <Link href={`/cari/${c.cariId}`} prefetch={false} aria-label={`${c.ad} ekstresi`} title="Cari hesap ekstresi" className="inline-flex size-11 items-center justify-center text-muted-foreground md:hidden"><ChevronRight className="size-4" aria-hidden /></Link>
+                    </TD>
                   </TR>
                 );
               })}

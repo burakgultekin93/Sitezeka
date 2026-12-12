@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ExternalLink, Eye, FileText, Wallet, Receipt } from "lucide-react";
+import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
@@ -9,7 +9,7 @@ import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
 import { DaireDuzenle, type DaireDuzenleVeri } from "@/components/daire/daire-duzenle";
-import { DaireEylemPaneli, DaireKarti, type DaireBaglam, type DaireEylem, type KartKisiBaglantisi } from "@/components/daire/daire-islemleri";
+import { DaireEylemPaneli, DaireKarti, type DaireBaglam, type DaireEylem, type DaireSekmeIstegi, type KartKisiBaglantisi } from "@/components/daire/daire-islemleri";
 import { ListeFiltreCubugu, type Sekme } from "@/components/liste-ekran/liste-filtre-cubugu";
 import type { SeritOzeti } from "@/components/ortak/ust-serit";
 import type { KasaSecenek } from "@/components/tahsilat/tahsilat-ekrani";
@@ -20,6 +20,9 @@ import type { DaireListeSatiri, EskiKisi } from "@/lib/veri/liste-filtre";
 import { Building2 } from "lucide-react";
 import { daireKisiGecmisi } from "@/lib/veri/kisi-karti-actions";
 import { KisiAdiDugmesi } from "@/components/kisi/kisi-ortak";
+import { KisayolCubugu } from "@/components/ortak/kisayol-cubugu";
+import { kisayollariUret } from "@/components/daire/daire-kisayollari";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
 
 export interface DaireSatirVeri { satir: DaireListeSatiri; icrada: boolean; duzenle?: DaireDuzenleVeri; /** Aktif maliklerin kişi kimlikleri (ad tıklayınca kişi kartı); sıra satir.malikler ile aynı. */ malikKimlikleri?: string[] }
 
@@ -34,6 +37,7 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
   legacyBanner?: React.ReactNode;
 }) {
   const router = useRouter();
+  const { izinVar } = useYetki();
   const yol = usePathname();
   const sp = useSearchParams();
   const [secili, setSecili] = React.useState<Set<string>>(new Set());
@@ -48,12 +52,12 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
   const tumunuDegistir = () => setSecili(hepsiSecili ? new Set() : new Set(idler));
 
   const baglam: DaireBaglam = { kasalar, bugun, yenile: () => sonraYenile(router) };
-  const kartAc = (kod: string) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); router.push(`${yol}?${p}`, { scroll: false }); };
+  const kartAc = (kod: string, sekme?: DaireSekmeIstegi) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); if (sekme) p.set("ds", sekme); else p.delete("ds"); router.push(`${yol}?${p}`, { scroll: false }); };
   const adresGit = (p: URLSearchParams, yaz: "push" | "replace" = "push") => { const q = p.toString(); router[yaz](q ? `${yol}?${q}` : yol, { scroll: false }); };
-  const kartKapat = () => { const p = new URLSearchParams(sp.toString()); p.delete("daire"); p.delete("kisi"); adresGit(p, "replace"); };
+  const kartKapat = () => { const p = new URLSearchParams(sp.toString()); p.delete("daire"); p.delete("kisi"); p.delete("ds"); adresGit(p, "replace"); };
   const baglanti: KartKisiBaglantisi = {
     kisiAc: (id, karttan) => { const p = new URLSearchParams(sp.toString()); p.set("kisi", id); if (!karttan) p.delete("daire"); adresGit(p); },
-    daireAc: (kod) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); p.delete("kisi"); adresGit(p); },
+    daireAc: (kod, sekme) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); p.delete("kisi"); if (sekme) p.set("ds", sekme); else p.delete("ds"); adresGit(p); },
     geriDaire: () => { const p = new URLSearchParams(sp.toString()); p.delete("kisi"); adresGit(p); },
   };
   /** Kiracı kimliği listede yok: tıklanınca bölümün aktif kiracısı çözülür. */
@@ -140,10 +144,13 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
                     <TD className="whitespace-nowrap">
                       <div className="flex items-center justify-end gap-0.5">
                         {duzenle && <DaireDuzenle d={duzenle} />}
-                        <EylemDugmesi ikon={<Wallet aria-hidden />} etiket="Tahsilat işle" kod={d.id} testid="eylem-tahsilat" onClick={() => setEylem({ kod: d.id, tur: "tahsilat" })} />
-                        <EylemDugmesi ikon={<Receipt aria-hidden />} etiket="Borç" kod={d.id} testid="eylem-borc" onClick={() => setEylem({ kod: d.id, tur: "borc" })} />
-                        <EylemDugmesi ikon={<FileText aria-hidden />} etiket="Cari hesap" kod={d.id} testid="eylem-cari" onClick={() => setEylem({ kod: d.id, tur: "cari" })} />
-                        <a href={`/bakiye/${d.id}`} title="Tam bakiye sayfası" aria-label={`${d.id} bakiyesini aç`} className="hidden size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted md:inline-flex"><ExternalLink className="size-4" aria-hidden /></a>
+                        <KisayolCubugu boyut="satir" etiket={`${d.id} hızlı işlemler`} testid="kisayol-cubugu-satir" ogeler={kisayollariUret({
+                          kod: d.id, izinVar, nesne: d.id, testOnek: "eylem",
+                          tahsilat: () => setEylem({ kod: d.id, tur: "tahsilat" }), borc: () => setEylem({ kod: d.id, tur: "borc" }), cari: () => setEylem({ kod: d.id, tur: "cari" }),
+                          hareketler: true, hareketAria: `${d.id} bakiyesini aç`,
+                          kisi: () => { if (malikKimlikleri?.length === 1 && !d.kiraci) baglanti.kisiAc(malikKimlikleri[0]!, false); else kartAc(d.id, "kisiler"); },
+                          eskiKisiler: () => kartAc(d.id, "gecmis"),
+                        })} />
                         {onizleme && <a href={`/sakin/${encodeURIComponent(d.id)}?onizleme=1`} target="_blank" rel="noopener noreferrer" title="Sakin gözüyle (yeni sekme)" aria-label={`${d.id} dairesini sakin gözüyle aç (yeni sekme)`} className="hidden size-9 items-center justify-center rounded-lg text-primary hover:bg-muted md:inline-flex"><Eye className="size-4" aria-hidden /></a>}
                       </div>
                     </TD>
@@ -163,14 +170,4 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
 
 function TumSecim({ hepsi, degistir }: { hepsi: boolean; degistir: () => void }) {
   return <input type="checkbox" className="size-5" checked={hepsi} onChange={degistir} aria-label="Listedeki tümünü seç" data-testid="tumunu-sec" />;
-}
-
-/** Satır eylemi: masaüstünde (md+) ikon; çok geniş ekranda (2xl) ikon + kısa etiket. Mobilde kart sekmeleri kullanılır. */
-function EylemDugmesi({ ikon, etiket, kod, onClick, testid }: { ikon: React.ReactNode; etiket: string; kod: string; onClick: () => void; testid: string }) {
-  return (
-    <button type="button" onClick={onClick} data-testid={testid} title={etiket} aria-label={`${kod}: ${etiket}`}
-      className="hidden min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-primary hover:bg-primary-soft md:inline-flex [&_svg]:size-4 [&_svg]:shrink-0">
-      {ikon}<span className="max-2xl:sr-only">{etiket}</span>
-    </button>
-  );
 }

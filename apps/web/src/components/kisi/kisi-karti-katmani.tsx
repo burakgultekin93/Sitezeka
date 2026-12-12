@@ -11,7 +11,7 @@ export function KisiKartiKatmani({ kisiId, kasalar, bugun }: { kisiId: string | 
   const kapat = () => { const p = new URLSearchParams(sp.toString()); p.delete("kisi"); const q = p.toString(); router.replace(q ? `${yol}?${q}` : yol, { scroll: false }); };
   const baglanti: KartKisiBaglantisi = {
     kisiAc: (id) => { const p = new URLSearchParams(sp.toString()); p.set("kisi", id); router.push(`${yol}?${p}`, { scroll: false }); },
-    daireAc: (kod) => router.push(`/daireler?daire=${encodeURIComponent(kod)}`),
+    daireAc: (kod, sekme) => router.push(`/daireler?daire=${encodeURIComponent(kod)}${sekme ? `&ds=${sekme}` : ""}`),
     geriDaire: kapat,
   };
   return <DaireKarti satir={null} kod={null} kapat={kapat} baglam={{ kasalar, bugun, yenile: () => sonraYenile(router) }} onizleme={false} kisiId={kisiId} baglanti={baglanti} />;

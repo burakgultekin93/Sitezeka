@@ -2,12 +2,15 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Wallet } from "lucide-react";
+import { KisayolCubugu } from "@/components/ortak/kisayol-cubugu";
+import { kisayollariUret } from "@/components/daire/daire-kisayollari";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { Card } from "@/components/ui/card";
 import { KaydirmaliTablo } from "@/components/ortak/kaydirmali-tablo";
 import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { BosDurum } from "@/components/bos-durum";
-import { DaireKarti, type DaireBaglam, type KartKisiBaglantisi } from "@/components/daire/daire-islemleri";
+import { DaireKarti, type DaireBaglam, type DaireSekmeIstegi, type KartKisiBaglantisi } from "@/components/daire/daire-islemleri";
 import type { DaireDuzenleVeri } from "@/components/daire/daire-duzenle";
 import { ListeFiltreCubugu } from "@/components/liste-ekran/liste-filtre-cubugu";
 import type { SeritOzeti } from "@/components/ortak/ust-serit";
@@ -24,12 +27,13 @@ export function BakiyeListe({ satirlar, ozetler, filtredeAdet, arama, bakiye, ka
   kartKod: string | null; kartSatir: DaireListeSatiri | null; kartDuzenle?: DaireDuzenleVeri; kisiId: string | null; onizleme: boolean; bos: boolean; birim: { tekil: string; kucukTekil: string };
 }) {
   const router = useRouter();
+  const { izinVar } = useYetki();
   const yol = usePathname();
   const sp = useSearchParams();
   const baglam: DaireBaglam = { kasalar, bugun, yenile: () => sonraYenile(router) };
   const adresGit = (p: URLSearchParams, yaz: "push" | "replace" = "push") => { const q = p.toString(); router[yaz](q ? `${yol}?${q}` : yol, { scroll: false }); };
-  const kartAc = (kod: string) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); p.delete("kisi"); adresGit(p); };
-  const kartKapat = () => { const p = new URLSearchParams(sp.toString()); p.delete("daire"); p.delete("kisi"); adresGit(p, "replace"); };
+  const kartAc = (kod: string, sekme?: DaireSekmeIstegi) => { const p = new URLSearchParams(sp.toString()); p.set("daire", kod); p.delete("kisi"); if (sekme) p.set("ds", sekme); else p.delete("ds"); adresGit(p); };
+  const kartKapat = () => { const p = new URLSearchParams(sp.toString()); p.delete("daire"); p.delete("kisi"); p.delete("ds"); adresGit(p, "replace"); };
   const baglanti: KartKisiBaglantisi = {
     kisiAc: (id, karttan) => { const p = new URLSearchParams(sp.toString()); p.set("kisi", id); if (!karttan) p.delete("daire"); adresGit(p); },
     daireAc: kartAc,
@@ -57,6 +61,7 @@ export function BakiyeListe({ satirlar, ozetler, filtredeAdet, arama, bakiye, ka
                 <TH align="right">Borç</TH>
                 <TH align="right" className="hidden md:table-cell">Yaklaşan</TH>
                 <TH align="right" className="hidden md:table-cell">Avans</TH>
+                <TH className="w-px"><span className="sr-only">Hızlı işlemler</span></TH>
               </TR>
             </THead>
             <TBody>
@@ -70,6 +75,15 @@ export function BakiyeListe({ satirlar, ozetler, filtredeAdet, arama, bakiye, ka
                   <TD align="right" className="whitespace-nowrap" data-testid="bakiye-borc"><Tutar kurus={d.borcKurus} tur="borc" /></TD>
                   <TD align="right" className="hidden whitespace-nowrap md:table-cell"><Tutar kurus={d.yaklasanKurus} tur="notr" /></TD>
                   <TD align="right" className="hidden whitespace-nowrap md:table-cell"><Tutar kurus={d.alacakKurus} tur="alacak" /></TD>
+                  <TD className="whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex justify-end">
+                      <KisayolCubugu boyut="satir" etiket={`${d.id} hızlı işlemler`} testid="kisayol-cubugu-satir" ogeler={kisayollariUret({
+                        kod: d.id, izinVar, nesne: d.id, testOnek: "bakiye-kisayol",
+                        tahsilat: () => kartAc(d.id, "tahsilat"), borc: () => kartAc(d.id, "borc"), cari: () => kartAc(d.id, "cari"), hareketler: true,
+                        kisi: () => kartAc(d.id, "kisiler"), eskiKisiler: () => kartAc(d.id, "gecmis"),
+                      })} />
+                    </div>
+                  </TD>
                 </TR>
               ))}
             </TBody>

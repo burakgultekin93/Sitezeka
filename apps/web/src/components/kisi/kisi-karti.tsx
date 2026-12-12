@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -16,6 +16,10 @@ import { KisiBilgiFormu } from "@/components/kisi/kisi-bilgi-formu";
 import { tarihBicim } from "@/lib/format";
 import { kisiKartiGetir, type KisiKarti, type KisiKartiCari } from "@/lib/veri/kisi-karti-actions";
 import { Users } from "lucide-react";
+import { KisayolCubugu, type Kisayol } from "@/components/ortak/kisayol-cubugu";
+import { kisayollariUret } from "@/components/daire/daire-kisayollari";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
+import type { DaireSekmeIstegi } from "@/components/daire/daire-islemleri";
 
 type Durum = { id: string; kart?: KisiKarti; hata?: string };
 /** Kişi kartı verisi. Yenilenirken eski veri ekranda kalır (form durumu kaybolmaz). null = ilk yükleme. */
@@ -40,13 +44,15 @@ type Sekme = "ozet" | "daireler" | "cari" | "tahsilat" | "gecmis";
 const SEKMELER = [{ value: "ozet", label: "Özet" }, { value: "daireler", label: "Daireler" }, { value: "cari", label: "Cari" }, { value: "tahsilat", label: "Tahsilat" }, { value: "gecmis", label: "Geçmiş" }];
 
 export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuYenile }: {
-  durum: Durum | null; kasalar: KasaSecenek[]; bugun: string; daireAc: (kod: string) => void; yenile: () => void; tumunuYenile: () => void;
+  durum: Durum | null; kasalar: KasaSecenek[]; bugun: string; daireAc: (kod: string, sekme?: DaireSekmeIstegi) => void; yenile: () => void; tumunuYenile: () => void;
 }) {
   const [sekme, setSekme] = React.useState<Sekme>("ozet");
   const [adim, setAdim] = React.useState<null | "duzenle" | { cari: KisiKartiCari }>(null);
   const [bilgi, setBilgi] = React.useState<string | null>(null);
+  const [secim, setSecim] = React.useState<null | "daire" | "eski" | "yazi">(null);
+  const { izinVar } = useYetki();
   const kisiId = durum?.id;
-  React.useEffect(() => { setSekme("ozet"); setAdim(null); setBilgi(null); }, [kisiId]);
+  React.useEffect(() => { setSekme("ozet"); setAdim(null); setBilgi(null); setSecim(null); }, [kisiId]);
 
   if (!durum) return <Yukleniyor etiket="Kişi kartı yükleniyor" />;
   if (!durum.kart) return <HataKutusu testid="kisi-hata">{durum.hata ?? "Kişi kartı açılamadı."}</HataKutusu>;
@@ -62,6 +68,7 @@ export function KisiKartiGovde({ durum, kasalar, bugun, daireAc, yenile, tumunuY
   return (
     <div className="grid gap-4" data-testid="kisi-karti-govde">
       <PanelSekmeleri><Tabs label="Kişi kartı bölümleri" items={SEKMELER} value={sekme} onChange={(v) => setSekme(v as Sekme)} /></PanelSekmeleri>
+      <KisiKisayollari kart={kart} izinVar={izinVar} secim={secim} setSecim={setSecim} sekmeGit={(s) => { setSekme(s); setSecim(null); }} daireAc={daireAc} />
       <section aria-label="Güncel durum" className="grid grid-cols-3 gap-2 max-sm:grid-cols-1 sm:gap-3">
         <Kutu ad="Borç" yardim="Vadesi gelmiş" kurus={kart.toplam.vadesiGelmisKurus} tur="borc" testid="kisi-borc" />
         <Kutu ad="Yaklaşan" yardim="Vadesi gelmedi" kurus={kart.toplam.yaklasanKurus} tur="notr" testid="kisi-yaklasan" />
@@ -184,5 +191,49 @@ function Gecmis({ kart }: { kart: KisiKarti }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * KS-1: kişi kartı kısayolları. Kişi birden çok bölümdeyse "Daire kartı", "Eski malikler" ve "Borç yazısı" önce hangi bölüm
+ * olduğunu sorar (küçük seçim şeridi); tek bölümde doğrudan açılır.
+ */
+function KisiKisayollari({ kart, izinVar, secim, setSecim, sekmeGit, daireAc }: {
+  kart: KisiKarti; izinVar: (i: string) => boolean; secim: null | "daire" | "eski" | "yazi"; setSecim: (s: null | "daire" | "eski" | "yazi") => void;
+  sekmeGit: (s: Sekme) => void; daireAc: (kod: string, sekme?: DaireSekmeIstegi) => void;
+}) {
+  const k = kart.kisi.id;
+  const aktif = kart.aktifDaireler;
+  const tumKodlar = [...new Set(kart.roller.map((r) => r.daireKodu))];
+  const borclu = aktif.filter((d) => d.vadesiGelmisKurus > 0);
+  const yaziUrl = (kod: string) => `/yazdir/borc-yazisi?daire=${encodeURIComponent(kod)}&kisi=${encodeURIComponent(k)}`;
+  const sec = (tur: "daire" | "eski", kodlar: string[], git: (kod: string) => void) => () => { if (kodlar.length === 1) git(kodlar[0]!); else setSecim(secim === tur ? null : tur); };
+  const ogeler: Kisayol[] = kisayollariUret({
+    kod: tumKodlar[0] ?? "", izinVar,
+    tahsilat: aktif.length > 0 ? () => sekmeGit("tahsilat") : undefined,
+    cari: kart.cariler.length + kart.eskiCariler.length > 0 ? () => sekmeGit("cari") : undefined,
+    daire: tumKodlar.length > 0 ? sec("daire", tumKodlar, (kod) => daireAc(kod)) : undefined,
+    eskiKisiler: tumKodlar.length > 0 ? sec("eski", tumKodlar, (kod) => daireAc(kod, "gecmis")) : undefined,
+    yaziHref: borclu.length === 1 ? yaziUrl(borclu[0]!.daireKodu) : undefined,
+  });
+  // Birden çok borçlu bölümde "Borç yazısı" da önce bölüm sordurur (bağlantı yerine düğme).
+  if (borclu.length > 1 && izinVar("okuma.mali") && izinVar("okuma.kisi")) ogeler.push({ id: "yazi", etiket: "Borç yazısı yazdır", ikon: Printer, onClick: () => setSecim(secim === "yazi" ? null : "yazi"), testid: "kisayol-yazi" });
+  if (ogeler.length === 0) return null;
+  const sirali = ["tahsilat", "cari", "daire", "eski-kisiler", "yazi"];
+  ogeler.sort((a, b) => sirali.indexOf(a.id) - sirali.indexOf(b.id));
+  const kodlar = secim === "yazi" ? borclu.map((d) => d.daireKodu) : tumKodlar;
+  const soru = secim === "daire" ? "Hangi daire kartı açılsın?" : secim === "eski" ? "Hangi dairenin eski malik ve kiracıları?" : "Hangi daire için borç yazısı?";
+  return (
+    <div className="grid gap-2">
+      <KisayolCubugu ogeler={ogeler} testid="kisayol-cubugu-kisi" />
+      {secim && (
+        <div role="group" aria-label={soru} data-testid="kisayol-daire-sec" className="flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-border bg-muted/50 px-3 py-2">
+          <span className="text-sm font-medium">{soru}</span>
+          {kodlar.map((kod) => secim === "yazi"
+            ? <a key={kod} href={yaziUrl(kod)} target="_blank" rel="noopener noreferrer" data-testid="kisayol-daire-secenek" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-card px-3 text-sm font-semibold text-primary hover:bg-primary-soft">{kod}</a>
+            : <button key={kod} type="button" data-testid="kisayol-daire-secenek" onClick={() => { setSecim(null); daireAc(kod, secim === "eski" ? "gecmis" : undefined); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border bg-card px-3 text-sm font-semibold text-primary hover:bg-primary-soft">{kod}</button>)}
+        </div>
+      )}
+    </div>
   );
 }

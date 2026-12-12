@@ -171,9 +171,9 @@ test("ui1: daire kartında eylem-sekme tekrarı yok; bakiye bandı + tek birinci
   const kart = page.getByTestId("daire-karti");
   await expect(kart.getByTestId("bakiye-bandi")).toBeVisible();
   await expect(kart.getByTestId("kart-durum-hapi")).toHaveText("Borçlu");
-  // Gövdede "Borç dökümü"/"Cari hesap" düğmesi yok (yalnız sekme); "Tahsilat işle" tek ve alt çubukta
-  await expect(kart.getByRole("button", { name: "Borç dökümü" })).toHaveCount(0);
-  await expect(kart.getByRole("button", { name: "Cari hesap" })).toHaveCount(0);
+  // Gövdede yazılı "Borç dökümü"/"Cari hesap" düğmesi yok (yalnız sekme; KS-1 simge kısayolları yazısızdır); "Tahsilat işle" tek ve alt çubukta
+  await expect(kart.getByRole("button").filter({ hasText: "Borç dökümü" })).toHaveCount(0);
+  await expect(kart.getByRole("button").filter({ hasText: "Cari hesap" })).toHaveCount(0);
   await expect(kart.getByRole("button", { name: "Tahsilat işle" })).toHaveCount(1);
   await expect(kart.getByTestId("panel-alt-cubuk").getByTestId("kart-hizli-tahsilat")).toBeVisible();
   await expect(kart.getByTestId("kart-ozet")).toBeVisible();
