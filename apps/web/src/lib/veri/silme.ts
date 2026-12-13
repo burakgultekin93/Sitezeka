@@ -157,12 +157,20 @@ export async function tahakkukGeriAl(id: string, neden: string, bugun: string = 
 export async function giderSil(id: string, neden: string, bugun: string = BUGUN): Promise<SilSonuc> {
   const n = nedenDogrula(neden);
   const siteId = await siteIdGetir();
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => giderIptalTx(tx, siteId, id, n, bugun), yeniTx);
+}
+
+/**
+ * giderSil gövdesi (açık transaction). DZ-1: gider düzenleme (ters + yeni) aynı yolu kullanır; `odemeIzni` yalnız düzenlemede true
+ * (ödemeler yeni giderin altına taşınır). Silmede ödemeli gider yine reddedilir.
+ */
+export async function giderIptalTx(tx: Istemci, siteId: string, id: string, n: string, bugun: string, sec: { odemeIzni?: boolean } = {}): Promise<SilSonuc> {
+  {
     const g = await tx.gider.findFirst({ where: { id, siteId } });
     if (!g) throw new FinansHatasi("Gider bulunamadı.");
     if (g.durum === "IPTAL") throw new FinansHatasi("Bu gider zaten silinmiş.");
     if (g.durum !== "ONAYLI") throw new FinansHatasi("Yalnız onaylı gider silinir (taslak fatura onaylanmadan muhasebeye girmez).");
-    if (await tx.giderOdeme.count({ where: { siteId, giderId: g.id, durum: "AKTIF" } })) throw new FinansHatasi("Bu gidere ödeme yapılmış; önce gider ödemesini silin, sonra gideri silin.");
+    if (!sec.odemeIzni && (await tx.giderOdeme.count({ where: { siteId, giderId: g.id, durum: "AKTIF" } }))) throw new FinansHatasi("Bu gidere ödeme yapılmış; önce gider ödemesini silin, sonra gideri silin.");
     const tah = await tx.tahakkuk.findMany({ where: { siteId, giderId: g.id, durum: "AKTIF" } });
     if (tah.length && (await tx.mahsup.count({ where: { siteId, durum: "AKTIF", tahakkukId: { in: tah.map((t) => t.id) } } })))
       throw new FinansHatasi("Bu giderin daire dağıtımına ödeme mahsup edilmiş; önce ilgili tahsilatları silin, sonra gideri silin.");
@@ -198,7 +206,7 @@ export async function giderSil(id: string, neden: string, bugun: string = BUGUN)
       await defterEsitle(tx, siteId, daireIds, bugun, g.id, ayar, kilit, "Gider");
     }
     return { tur: "GIDER" as const, id, tersFisNo: tersNolari[tersNolari.length - 1], mesaj: `${g.tedarikci} gideri (${paraBicim(g.tutarKurus)}) silindi.` };
-  }, yeniTx);
+  }
 }
 
 export async function giderGeriAl(id: string, neden: string, bugun: string = BUGUN): Promise<SilSonuc> {
@@ -272,6 +280,7 @@ export async function hariciGelirGeriAl(id: string, neden: string): Promise<SilS
     if (!h) throw new FinansHatasi("Harici gelir kaydı bulunamadı.");
     if (h.durum !== "IPTAL") throw new FinansHatasi("Bu kayıt silinmiş değil.");
     if (await geriAlinmisMi(tx, siteId, "HariciGelir", id)) throw new FinansHatasi("Bu kayıt zaten geri alınmış.");
+    if (await tx.denetimIzi.count({ where: { siteId, tablo: "HariciGelir", kayitId: id, islem: "DUZELT" } })) throw new FinansHatasi("Bu kayıt düzenleme ile yeni kayda dönüştürülmüş; geri alınamaz."); // DZ-1
     const kilit = await kilitGetir(tx, siteId);
     const tur = (Object.entries(TUR_AD).find(([, ad]) => ad === h.grup)?.[0] ?? "DIGER") as HariciGelirTuru;
     const r = await hariciGelirTx(tx, siteId, { tur, tutarKurus: h.tutarKurus, kasaId: h.kasaHesapId, tarih: acikTarih(iso(h.tarih), kilit), aciklama: h.aciklama ?? undefined });
@@ -491,7 +500,8 @@ export async function silinenleriListele(turHam: unknown): Promise<SilinenSatir[
     }
     case "HARICI_GELIR": {
       const l = await db.hariciGelir.findMany({ where: { siteId, durum: "IPTAL" }, orderBy: { tarih: "desc" }, take: 200 });
-      satirlar = l.map((h) => ({ id: h.id, ozet: `Harici gelir — ${h.grup}${h.aciklama ? `: ${h.aciklama}` : ""}`, tutarKurus: h.tutarKurus, tarih: iso(h.tarih) }));
+      const duzeltilen = new Set((await db.denetimIzi.findMany({ where: { siteId, tablo: "HariciGelir", islem: "DUZELT" }, select: { kayitId: true } })).map((x) => x.kayitId)); // DZ-1: düzenlemeyle yeni kayda dönenler listelenmez
+      satirlar = l.filter((h) => !duzeltilen.has(h.id)).map((h) => ({ id: h.id, ozet: `Harici gelir — ${h.grup}${h.aciklama ? `: ${h.aciklama}` : ""}`, tutarKurus: h.tutarKurus, tarih: iso(h.tarih) }));
       break;
     }
     case "GIDER_ODEME": {

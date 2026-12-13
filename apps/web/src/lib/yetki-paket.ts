@@ -25,7 +25,7 @@ export const IZIN_ACIKLAMA: Record<Izin, string> = {
   "kullanici.yonet": "Kullanıcı ve izin yönetimi (yalnız yönetici)",
   "donem.kilitle": "Dönem kilidi (yalnız yönetici)",
   "duzeltme.karar": "Düzeltme talebi onay/red (yalnız yönetici)",
-  "kayit.iptal": "Kayıt silme (iz kalır, geri alınabilir)",
+  "kayit.iptal": "Kayıt silme ve düzenleme (iz kalır; silme geri alınabilir)",
   "daire.duzenle": "Bağımsız bölüm m², arsa payı (hisse) ve malik/kiracı bilgisini düzeltme (yönetici paketi; kişiye ayrıca verilebilir)",
   "rapor.hareket": "Raporlar > Kullanıcı hareketleri (kim ne zaman neyi değiştirdi; yönetici ve denetçi paketinde)",
   ihlal: "Kural ihlali kaydı, uyarı/ihtar, cezai şart kararı ve tahakkuku, itiraz sonucu (yönetici paketi; kişiye ayrıca verilebilir)",

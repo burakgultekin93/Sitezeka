@@ -146,7 +146,12 @@ export async function hariciGelirIptal(hariciGelirId: string, gerekce: string, b
   if (!gerekce || gerekce.trim().length < 3) throw new FinansHatasi("İptal gerekçesi zorunlu (en az 3 karakter).");
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => hariciGelirIptalTx(tx, siteId, hariciGelirId, gerekce, bugun), yeniTx);
+}
+
+/** hariciGelirIptal gövdesi (açık transaction; DZ-1 düzenleme ters + yeni fişi tek transaction'da yazar). tersTarih: ters fişin tarihi (varsayılan bugun). */
+export async function hariciGelirIptalTx(tx: Istemci, siteId: string, hariciGelirId: string, gerekce: string, bugun: string, tersTarih: string = bugun): Promise<{ tersFisId: string; tersFisNo: number }> {
+  {
     const h = await tx.hariciGelir.findFirst({ where: { id: hariciGelirId, siteId } });
     if (!h) throw new FinansHatasi("Harici gelir kaydı bulunamadı.");
     if (h.durum === "IPTAL") throw new FinansHatasi("Bu kayıt zaten iptal edilmiş.");
@@ -154,21 +159,21 @@ export async function hariciGelirIptal(hariciGelirId: string, gerekce: string, b
     const kilit = await kilitGetir(tx, siteId);
     const fisRow = await tx.yevmiyeFis.findFirstOrThrow({ where: { id: h.fisId, siteId }, include: { satirlar: true } });
     if (fisRow.durum !== "AKTIF") throw new FinansHatasi(`Fiş zaten ters edilmiş (durum: ${fisRow.durum}).`);
-    const ters = tersFis(fisDonustur(fisRow), gerekce, bugun, { kilitTarihi: kilit }).ters;
+    const ters = tersFis(fisDonustur(fisRow), gerekce, tersTarih, { kilitTarihi: kilit }).ters;
     ters.kaynakTur = "HariciGelir"; ters.kaynakId = hariciGelirId; ters.siteId = siteId;
     const y = await fisYaz(tx, siteId, ters, kilit);
     await tx.yevmiyeFis.update({ where: { id: fisRow.id }, data: { durum: "TERS_EDILDI" } });
     await tx.hariciGelir.update({ where: { id: h.id }, data: { durum: "IPTAL" } });
     await tx.denetimIzi.create({ data: { siteId, tablo: "HariciGelir", kayitId: h.id, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "AKTIF", tutarKurus: h.tutarKurus, fisNo: fisRow.no }), sonraki: JSON.stringify({ durum: "IPTAL", tersFisNo: y.no }), neden: gerekce.trim() } });
     return { tersFisId: y.id, tersFisNo: y.no };
-  }, yeniTx);
+  }
 }
 
-export interface HariciGelirKaydi { id: string; tur: string; tutarKurus: number; tarih: string; kasaId: string; aciklama: string | null; durum: "AKTIF" | "IPTAL"; fisId: string | null }
+export interface HariciGelirKaydi { id: string; tur: string; /** DZ-1: tür kodu (düzenleme formu). */ turKod: HariciGelirTuru; tutarKurus: number; tarih: string; kasaId: string; aciklama: string | null; durum: "AKTIF" | "IPTAL"; fisId: string | null }
 export async function hariciGelirListesi(): Promise<HariciGelirKaydi[]> {
   const site = await siteGetir();
   const l = await db.hariciGelir.findMany({ where: { siteId: site.id }, orderBy: [{ tarih: "desc" }, { id: "desc" }] });
-  return l.map((h) => ({ id: h.id, tur: h.grup, tutarKurus: h.tutarKurus, tarih: iso(h.tarih), kasaId: h.kasaHesapId, aciklama: h.aciklama, durum: h.durum, fisId: h.fisId }));
+  return l.map((h) => ({ id: h.id, tur: h.grup, turKod: (Object.entries(TUR_AD).find(([, ad]) => ad === h.grup)?.[0] ?? "DIGER") as HariciGelirTuru, tutarKurus: h.tutarKurus, tarih: iso(h.tarih), kasaId: h.kasaHesapId, aciklama: h.aciklama, durum: h.durum, fisId: h.fisId }));
 }
 
 // ---------------------------------------------------------------- kasa defteri

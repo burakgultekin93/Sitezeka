@@ -634,7 +634,11 @@ export async function makbuzGetir(no: string): Promise<MakbuzBilgi> {
   return sonuc;
 }
 
-export interface MakbuzOzet { makbuzNo: string; tarih: string; daireKod: string; tutarKurus: number; durum: "AKTIF" | "IPTAL"; odemeId: string }
+export interface MakbuzOzet {
+  makbuzNo: string; tarih: string; daireKod: string; tutarKurus: number; durum: "AKTIF" | "IPTAL"; odemeId: string;
+  /** DZ-1 düzenleme formu için: ödeme yöntemi, ödeyen sıfatı, kasa türü, banka hareketinden mi (düzenlenemez). */
+  yontem?: OdemeYontemi; odeyenSifat?: OdeyenSifat; kasaTur?: "KASA" | "BANKA"; bankaKaynakli?: boolean;
+}
 
 /** Son makbuzlar (yeniden eskiye). */
 export async function makbuzListesi(limit = 50): Promise<MakbuzOzet[]> {
@@ -642,7 +646,16 @@ export async function makbuzListesi(limit = 50): Promise<MakbuzOzet[]> {
   const liste = await db.makbuz.findMany({ where: { siteId: site.id }, orderBy: [{ yil: "desc" }, { no: "desc" }], take: Math.min(Math.max(limit, 1), 500) });
   const odemeler = await db.odeme.findMany({ where: { siteId: site.id, id: { in: liste.map((x) => x.odemeId) } }, include: { daire: { include: { blok: true } } } });
   const kod = new Map(odemeler.map((o) => [o.id, `${daireKodu(o.daire.blok.ad, o.daire.no)}`]));
-  return liste.map((x) => ({ makbuzNo: makbuzNoMetni(x.yil, x.no), tarih: iso(x.tarih), daireKod: kod.get(x.odemeId) ?? "-", tutarKurus: x.tutarKurus, durum: x.durum, odemeId: x.odemeId }));
+  const od = new Map(odemeler.map((o) => [o.id, o]));
+  const kasalar = new Map((await db.kasaHesap.findMany({ where: { siteId: site.id }, select: { id: true, tur: true } })).map((k) => [k.id, k.tur as "KASA" | "BANKA"]));
+  return liste.map((x) => {
+    const o = od.get(x.odemeId);
+    return {
+      makbuzNo: makbuzNoMetni(x.yil, x.no), tarih: iso(x.tarih), daireKod: kod.get(x.odemeId) ?? "-", tutarKurus: x.tutarKurus, durum: x.durum, odemeId: x.odemeId,
+      yontem: o?.yontem as OdemeYontemi | undefined, odeyenSifat: ((o?.odeyenSifat as OdeyenSifat | null | undefined) ?? "MALIK") as OdeyenSifat,
+      kasaTur: o?.kasaHesapId ? kasalar.get(o.kasaHesapId) : undefined, bankaKaynakli: !!o?.bankaHareketId,
+    };
+  });
 }
 
 // ---------------------------------------------------------------- ADAPTÖR: banka eşleştirme onayı -> muhasebe

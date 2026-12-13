@@ -6,7 +6,7 @@ import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/list
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
-import { CheckCircle2, Eye, Plus, Printer, Receipt, Search } from "lucide-react";
+import { CheckCircle2, Eye, Plus, Printer, Receipt, Search, Trash2 } from "lucide-react";
 import { UstSerit } from "@/components/ortak/ust-serit";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,8 @@ import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Alan } from "@/components/borclandir/ortak";
 import { bildir } from "@/components/ortak/bildirim";
-import { SilDugmesi } from "@/components/silme/sil-dugmesi";
+import { DuzenleDugmesi } from "@/components/duzenle/duzenle-dugmesi";
+import { TahsilatDuzenleFormu } from "@/components/duzenle/tahsilat-duzenle-formu";
 import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { PanelAltCubuk } from "@/components/ortak/katman";
 import { useYetki } from "@/components/duzeltme/yetki-baglami";
@@ -184,7 +185,15 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
                         <LinkButton href={`/makbuz/${m.makbuzNo}`} variant="ghost" size="icon" className="max-sm:hidden" aria-label={`${m.makbuzNo} makbuzunu aç`} title="Makbuzu aç"><Printer aria-hidden /></LinkButton>
                         {m.durum === "AKTIF" && <DuzeltmeDugmesi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} kompakt />}
                         <DegisiklikIzi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} />
-                        {m.durum === "AKTIF" ? <Button variant="ghost" size="icon" className="w-[3.75rem] px-0" data-testid="makbuz-iptal" onClick={() => { setIptalHedef(m); setIptalMesaj(null); }}>İptal</Button> : <span className="inline-block w-[3.75rem]" aria-hidden />}
+                        {m.durum === "AKTIF" && (
+                          <DuzenleDugmesi ozet={`${m.daireKod} · ${m.makbuzNo} · ${paraBicim(m.tutarKurus)}`} testid="tahsilat-duzenle" baslik="Tahsilatı düzenle">
+                            {({ kapat }) => <TahsilatDuzenleFormu m={m} daireler={daireler} bugun={bugun} kapat={kapat} />}
+                          </DuzenleDugmesi>
+                        )}
+                        {m.durum === "AKTIF" && izinVar("kayit.iptal") && (
+                          <button type="button" data-testid="makbuz-iptal" aria-label={`Sil: ${m.daireKod} · ${m.makbuzNo} · ${paraBicim(m.tutarKurus)}`} title="Sil (makbuz iptal edilir, iz kalır, geri alınabilir)" onClick={() => { setIptalHedef(m); setIptalMesaj(null); }}
+                            className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><Trash2 className="size-4" aria-hidden /></button>
+                        )}
                       </span>
                     </TD>
                   </TR>

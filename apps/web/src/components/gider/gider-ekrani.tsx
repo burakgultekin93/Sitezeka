@@ -20,12 +20,13 @@ import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
 import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/format";
 import { GrupListesi, GrupSecici, GrupYonetimi, secilebilirAltGruplar, useGruplar } from "@/components/gider/grup-secici";
-import { SilDugmesi } from "@/components/silme/sil-dugmesi";
+import { GiderEylemleri } from "@/components/gider/gider-eylemleri";
+import { TumGiderler } from "@/components/gider/tum-giderler";
 import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { giderKaydet, giderOde, giderOdemeIptal, odenecekler, tedarikciEkle } from "@/lib/veri/gider-actions";
 import type { GiderGrubuOzet, OdenecekListesi, OdenecekSatiri, TedarikciOzet } from "@/lib/veri/gider-yonetim";
 
-export type GiderSekme = "odenecek" | "kayit" | "tedarikci";
+export type GiderSekme = "odenecek" | "kayit" | "tedarikci" | "liste";
 export interface GiderKasa { id: string; ad: string; tur: "KASA" | "BANKA"; bakiyeKurus: number }
 type Aralik = "" | "GECIKMIS" | "BU_HAFTA" | "BU_AY";
 
@@ -40,21 +41,24 @@ export function GiderEkrani({ ilkSekme, ilkListe, tedarikciler, gruplar: gruplar
   const [aralik, setAralik] = React.useState<Aralik>("");
   const [tedFiltre, setTedFiltre] = React.useState("");
   const [grupFiltre, setGrupFiltre] = React.useState("");
-  React.useEffect(() => { setListe(ilkListe); }, [ilkListe]);
+  const [surum, setSurum] = React.useState(0);
+  React.useEffect(() => { setListe(ilkListe); setSurum((x) => x + 1); }, [ilkListe]); // sunucu verisi tazelenince (router.refresh) "Tüm giderler" de yeniden okunur
 
   const yenile = React.useCallback(async (a: Aralik, t: string, g: string = "") => {
     const s = await odenecekler({ ...(a ? { aralik: a } : {}), ...(t ? { tedarikciId: t } : {}), ...(g ? { giderGrubuId: g } : {}) });
     if (s.ok) setListe(s.liste);
   }, []);
   const filtre = (a: Aralik, t: string, g: string = grupFiltre) => { setAralik(a); setTedFiltre(t); setGrupFiltre(g); void yenile(a, t, g); };
-  const islemBitti = (m: string, geri?: { id: string; ozet: string }) => { setMesaj(m); setGeriAl(geri ?? null); void yenile(aralik, tedFiltre, grupFiltre); sonraYenile(router); };
+  const islemBitti = (m: string, geri?: { id: string; ozet: string }) => { setMesaj(m); setGeriAl(geri ?? null); void yenile(aralik, tedFiltre, grupFiltre); setSurum((x) => x + 1); sonraYenile(router); };
+  /** DZ-1: düzenle/sil sonrası (kendi bildirimini gösterir) iki listeyi de tazele. */
+  const degisti = () => { void yenile(aralik, tedFiltre, grupFiltre); setSurum((x) => x + 1); };
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="max-w-full overflow-x-auto">
           <Tabs label="Gider bölümleri" value={sekme} onChange={(v) => setSekme(v as GiderSekme)}
-            items={[{ value: "odenecek", label: `Ödenecekler${liste.satirlar.length ? ` (${liste.satirlar.length})` : ""}` }, { value: "kayit", label: "Gider kaydı" }, { value: "tedarikci", label: "Tedarikçiler" }]} />
+            items={[{ value: "odenecek", label: `Ödenecekler${liste.satirlar.length ? ` (${liste.satirlar.length})` : ""}` }, { value: "liste", label: "Tüm giderler" }, { value: "kayit", label: "Gider kaydı" }, { value: "tedarikci", label: "Tedarikçiler" }]} />
         </div>
         <LinkButton href="/faturalar" variant="outline" data-testid="foto-fatura"><Camera aria-hidden /> Fotoğraftan fatura gir</LinkButton>
       </div>
@@ -67,7 +71,8 @@ export function GiderEkrani({ ilkSekme, ilkListe, tedarikciler, gruplar: gruplar
       )}
 
       <div role="tabpanel" aria-labelledby={`tab-${sekme}`}>
-        {sekme === "odenecek" && <Odenecekler liste={liste} tedarikciler={tedarikciler} gruplar={gruplar} grupFiltre={grupFiltre} aralik={aralik} tedFiltre={tedFiltre} filtre={filtre} kasalar={kasalar} bugun={bugun} bitti={islemBitti} />}
+        {sekme === "odenecek" && <Odenecekler liste={liste} tedarikciler={tedarikciler} gruplar={gruplar} grupFiltre={grupFiltre} aralik={aralik} tedFiltre={tedFiltre} filtre={filtre} kasalar={kasalar} bugun={bugun} bitti={islemBitti} degisti={degisti} />}
+        {sekme === "liste" && <TumGiderler tedarikciler={tedarikciler} gruplar={gruplar} surum={surum} degisti={degisti} />}
         {sekme === "kayit" && <GiderKaydi tedarikciler={tedarikciler} gruplar={gruplar} gruplariYenile={gruplariYenile} bugun={bugun} bitti={(m) => { islemBitti(m); setSekme("odenecek"); }} />}
         {sekme === "tedarikci" && <Tedarikciler liste={tedarikciler} gruplar={gruplar} bitti={(m) => { setMesaj(m); setGeriAl(null); sonraYenile(router); }} />}
       </div>
@@ -79,8 +84,8 @@ export function GiderEkrani({ ilkSekme, ilkListe, tedarikciler, gruplar: gruplar
 function Hata({ m }: { m: string | null }) { return m ? <p role="alert" data-testid="gider-hata" className="text-sm font-medium text-danger">{m}</p> : null; }
 
 // ---------------------------------------------------------------- ödenecekler
-function Odenecekler({ liste, tedarikciler, gruplar, grupFiltre, aralik, tedFiltre, filtre, kasalar, bugun, bitti }: {
-  liste: OdenecekListesi; tedarikciler: TedarikciOzet[]; gruplar: GiderGrubuOzet[]; grupFiltre: string; aralik: Aralik; tedFiltre: string; filtre: (a: Aralik, t: string, g?: string) => void; kasalar: GiderKasa[]; bugun: string;
+function Odenecekler({ liste, tedarikciler, gruplar, grupFiltre, aralik, tedFiltre, filtre, kasalar, bugun, bitti, degisti }: {
+  degisti: () => void; liste: OdenecekListesi; tedarikciler: TedarikciOzet[]; gruplar: GiderGrubuOzet[]; grupFiltre: string; aralik: Aralik; tedFiltre: string; filtre: (a: Aralik, t: string, g?: string) => void; kasalar: GiderKasa[]; bugun: string;
   bitti: (m: string, geri?: { id: string; ozet: string }) => void;
 }) {
   const [hedef, setHedef] = React.useState<OdenecekSatiri | null>(null);
@@ -129,7 +134,7 @@ function Odenecekler({ liste, tedarikciler, gruplar, grupFiltre, aralik, tedFilt
                   <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>
                   <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.odenenKurus} tur="alacak" /></TD>
                   <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.kalanKurus} tur="borc" /></TD>
-                  <TD align="right"><span className="inline-flex flex-wrap justify-end gap-1">{s.odenenKurus === 0 && <SilDugmesi tur="GIDER" id={s.giderId} ozet={`${s.tedarikci} gideri · ${paraBicim(s.tutarKurus)}`} etki="Gider ve varsa dağıtım borçları iptal edilir (ters fiş); bakiyeler düzelir." testid="gider-sil" />}<DuzeltmeDugmesi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} kompakt /><DegisiklikIzi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} /><Button size="sm" variant="outline" className="h-11" data-testid="ode" onClick={() => setHedef(s)}><Wallet aria-hidden /> {s.odenenKurus > 0 ? "Kalanı öde" : "Öde"}</Button></span></TD>
+                  <TD align="right"><span className="inline-flex flex-wrap items-center justify-end gap-1"><GiderEylemleri giderId={s.giderId} tedarikci={s.tedarikci} tutarKurus={s.tutarKurus} odenenKurus={s.odenenKurus} tedarikciler={tedarikciler} gruplar={gruplar} degisti={degisti} /><DuzeltmeDugmesi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} kompakt /><DegisiklikIzi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} /><Button size="sm" variant="outline" className="h-11" data-testid="ode" onClick={() => setHedef(s)}><Wallet aria-hidden /> {s.odenenKurus > 0 ? "Kalanı öde" : "Öde"}</Button></span></TD>
                 </TR>
               ))}
             </TBody>

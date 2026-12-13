@@ -337,7 +337,7 @@ interface UygulamaCtx { siteId: string; talepId: string; gerekce: string; bugun:
 interface UygulamaSonucu { uyarilar: string[]; etkiOnce: EtkiOlcumu; etkiSonra: EtkiOlcumu; sonuc: Record<string, unknown> }
 
 /** Para kaydı düzeltmesinde ters/yeni fiş tarihleri: kilitli dönemdeki kayıt -> açık dönemin ilk günü (kilit tarihi); aksi halde ters = bugün, yeni = kayıt tarihi. */
-function fisTarihleri(kilit: string | null, bugun: string, kayitFisTarihi: string | null, yeniTarih: string): { ters: string; yeni: string; kilitliKayit: boolean; uyarilar: string[] } {
+export function fisTarihleri(kilit: string | null, bugun: string, kayitFisTarihi: string | null, yeniTarih: string): { ters: string; yeni: string; kilitliKayit: boolean; uyarilar: string[] } {
   const uyarilar: string[] = [];
   const ters0 = kilit && kilit > bugun ? kilit : bugun;
   const kilitliKayit = !!kilit && !!kayitFisTarihi && kayitFisTarihi < kilit;

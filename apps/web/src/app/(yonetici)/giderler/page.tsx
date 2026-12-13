@@ -6,7 +6,7 @@ import { giderGruplari, odenecekler, tedarikciler } from "@/lib/veri/gider-yonet
 import { kasaHesaplari } from "@/lib/veri/kasa";
 
 export const dynamic = "force-dynamic";
-const SEKMELER: GiderSekme[] = ["odenecek", "kayit", "tedarikci"];
+const SEKMELER: GiderSekme[] = ["odenecek", "liste", "kayit", "tedarikci"];
 
 export default async function Sayfa({ searchParams }: { searchParams: Promise<{ sekme?: string }> }) {
   const sp = await searchParams;

@@ -4,7 +4,7 @@ import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import { useRouter } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
-import { ArrowLeftRight, Banknote, Landmark, Plus, Wallet } from "lucide-react";
+import { ArrowLeftRight, Banknote, Landmark, Plus, Trash2, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,9 @@ import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
+import { DuzenleDugmesi } from "@/components/duzenle/duzenle-dugmesi";
+import { GelirDuzenleFormu } from "@/components/duzenle/gelir-duzenle-formu";
+import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { Alan } from "@/components/borclandir/ortak";
 import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
 import { hariciGelir, hariciGelirIptal, kasaAcilisBakiyesi, kasaDefteri, kasaHesabiEkle, virman } from "@/lib/veri/kasa-actions";
@@ -26,6 +29,7 @@ const GELIR_ADI: Record<HariciGelirTuru, string> = { KIRA: "Kira (ortak alan, d�
 
 export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kasalar: KasaOzet[]; genelToplamKurus: number; gelirler: HariciGelirKaydi[]; bugun: string }) {
   const router = useRouter();
+  const { izinVar } = useYetki();
   const aktifler = kasalar.filter((k) => k.aktif);
   const [secili, setSecili] = React.useState(aktifler[0]?.id ?? "");
   const [pen, setPen] = React.useState<Pencereler>(null);
@@ -123,7 +127,7 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
       </Card>
 
       <Card className="print:hidden">
-        <CardHeader><CardTitle>Diğer gelirler</CardTitle><CardDescription>Aidat dışı gelirler (kira, reklam, faiz). Hatalı girileni iptal edebilirsiniz; kayıt silinmez.</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Diğer gelirler</CardTitle><CardDescription>Aidat dışı gelirler (kira, reklam, faiz). Hatalı girileni düzenleyebilir ya da silebilirsiniz; kayıt gerçekte silinmez, iz kalır.</CardDescription></CardHeader>
         <CardContent className="px-0 pb-2">
           {gelirler.length === 0 ? <p className="px-5 pb-4 text-sm text-muted-foreground">Henüz diğer gelir girilmedi.</p> : (<>
             <div className="px-5"><ListeAraclari liste={gl} aramaYer="Tür veya açıklama ara…" excel={{ baslik: "Diğer gelirler", dosya: "diger-gelirler", sutunlar: [{ ad: "Tarih", tur: "TARIH" }, { ad: "Tür", tur: "METIN" }, { ad: "Açıklama", tur: "METIN" }, { ad: "Tutar", tur: "TUTAR", topla: true }, { ad: "Durum", tur: "METIN" }], satirlar: gl.suzulen.map((g) => [g.tarih, g.tur, g.aciklama ?? "", g.tutarKurus, g.durum === "IPTAL" ? "İptal" : "Geçerli"]) }} /></div>
@@ -134,7 +138,19 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
                   <TR key={g.id} data-testid="gelir-satir" data-durum={g.durum}>
                     <TD className="whitespace-nowrap">{tarihBicim(g.tarih)}</TD><TD>{g.tur}</TD><TD>{kasalar.find((k) => k.id === g.kasaId)?.ad ?? "—"}</TD><TD>{g.aciklama ?? "—"}</TD>
                     <TD align="right"><Tutar kurus={g.tutarKurus} tur="alacak" className={g.durum === "IPTAL" ? "line-through" : ""} /></TD>
-                    <TD align="right">{g.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : <Button variant="ghost" size="sm" data-testid="gelir-iptal" onClick={() => setIptalHedef(g)}>İptal</Button>}</TD>
+                    <TD align="right" className="w-px whitespace-nowrap">
+                      {g.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : (
+                        <span className="inline-flex items-center justify-end" data-testid="gelir-eylemler">
+                          <DuzenleDugmesi ozet={`${g.tur} geliri · ${paraBicim(g.tutarKurus)}`} testid="gelir-duzenle" baslik="Geliri düzenle">
+                            {({ kapat }) => <GelirDuzenleFormu g={g} kasalar={aktifler} bugun={bugun} kapat={kapat} bitti={(m) => setMesaj(m)} />}
+                          </DuzenleDugmesi>
+                          {izinVar("kayit.iptal") && (
+                            <button type="button" data-testid="gelir-iptal" aria-label={`Sil: ${g.tur} geliri · ${paraBicim(g.tutarKurus)}`} title="Sil (iptal edilir, iz kalır, geri alınabilir)" onClick={() => setIptalHedef(g)}
+                              className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><Trash2 className="size-4" aria-hidden /></button>
+                          )}
+                        </span>
+                      )}
+                    </TD>
                   </TR>
                 ))}
               </TBody>
