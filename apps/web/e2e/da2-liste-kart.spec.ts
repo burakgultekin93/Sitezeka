@@ -48,7 +48,7 @@ test("da2: eski malik sekmesi kişi listesi gösterir", async ({ page }) => {
   await expect(page.getByTestId("sekme-ESKI_MALIK")).toHaveAttribute("aria-selected", "true");
   const n = Number(await page.getByTestId("sekme-ESKI_MALIK").getAttribute("data-sayi"));
   if (n > 0) await expect(page.getByTestId("eski-satir").first()).toBeVisible();
-  else await expect(page.getByText("Bu süzgece uyan kayıt yok")).toBeVisible();
+  else await expect(page.getByText("Eski malik kaydı yok")).toBeVisible();
 });
 
 test("da2: 2 daire seç, Seçilenleri Excel indirir; Yazdır sayfası açılır", async ({ page, context }) => {
