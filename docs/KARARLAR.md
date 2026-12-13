@@ -87,3 +87,4 @@
 | 2026-12-12 | Üst menü (ONAY-68 A, 69 A, 70 evet) ve RP-4 düzeltme sırası (ONAY-71) onaylandı. | Burak | Burak |
 | 2026-12-12 | ONAY-72/73/74 onaylandı; KART-2 ilk tur frontend'e, WhatsApp KVKK notu hukuka. Pilot 507c24e yüklemesi başladı (yedek 20261212T181420Z). | Burak onayı | Müdür |
 | 2026-12-12 | Pilot 507c24e canlı (yedek 20261212T181420Z). yk-onarim kuru: Pim 6 31 tahakkuk/2.092.200 ₺/1 ödeme; '1213' sitesi Burak'ın test sitesi, onarılmayacak. ONAY-75/76 onaylandı. | Burak | Müdür |
+| 2026-12-13 | ONAY-77 ek: kalıcı silmede platform tarafında da İZ YOK (PlatformIzi satırı yazılmaz) — Burak kararı. Test kullanıcısı 'Müdür QA' yalnız '1213' test sitesinde YÖNETİCİ (Pim 6 erişimi yok). Pilot 6d65c61 (PDF-1) yüklemesi, yedek 20261213T120752Z. | Burak | Müdür |
