@@ -87,7 +87,7 @@ export async function kisiSiteyeAitGetir(siteId: string, kisiId: unknown) {
 
 /** Kişiye ilişkin kayıtların (Kisi, DaireKisi, kişinin carileri ve tahsilatları) denetim izi; en yeni önce. */
 async function sonIslemleriOku(siteId: string, kisiId: string, daireKisiIdler: string[], cariIdler: string[], kisiGorur: boolean, yalnizKullaniciId: string | null | undefined): Promise<KisiKartiIslem[]> {
-  const odemeIdler = cariIdler.length ? (await db.odeme.findMany({ where: { siteId, cariId: { in: cariIdler } }, select: { id: true }, orderBy: { tarih: "desc" }, take: 200 })).map((o) => o.id) : [];
+  const odemeIdler = cariIdler.length ? (await db.odeme.findMany({ where: { siteId, cariId: { in: cariIdler }, kaynak: { not: "DEVIR" } }, select: { id: true }, orderBy: { tarih: "desc" }, take: 200 })).map((o) => o.id) : [];
   const or: { tablo: string; kayitId: string | { in: string[] } }[] = [{ tablo: "Kisi", kayitId: kisiId }];
   if (daireKisiIdler.length) or.push({ tablo: "DaireKisi", kayitId: { in: daireKisiIdler } });
   if (cariIdler.length) or.push({ tablo: "CariHesap", kayitId: { in: cariIdler } });

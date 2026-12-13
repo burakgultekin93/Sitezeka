@@ -11,6 +11,7 @@ import { PanelAltCubuk, PanelSekmeleri } from "@/components/ortak/yan-panel";
 import { KisayolYardimi, tutarAlaninaOdaklan, useKartKlavye } from "@/components/ortak/kart-klavye";
 import { HesapOzetiGorunum } from "@/components/hesap/hesap-ozeti-gorunum";
 import { DaireTahsilatFormu } from "@/components/tahsilat/daire-tahsilat-formu";
+import { DaireMakbuzListesi } from "@/components/tahsilat/daire-makbuz-listesi";
 import type { KasaSecenek } from "@/components/tahsilat/tahsilat-ekrani";
 import { AdimBasligi, EpostaBaglantisi, HataKutusu, IletisimEylemleri, RolRozeti, TelBaglantisi, Yukleniyor } from "@/components/kisi/kisi-ortak";
 import { KisiBilgiFormu } from "@/components/kisi/kisi-bilgi-formu";
@@ -252,6 +253,7 @@ function Tahsilat({ kart, eskiBorclu, onsecili, kasalar, bugun, kaydedildi }: { 
   const secenekler = [...kart.aktifDaireler.map((d) => ({ daireId: d.daireId, daireKodu: d.daireKodu, vadesiGelmisKurus: d.vadesiGelmisKurus, eski: false }))];
   for (const e of eskiBorclu) if (!secenekler.some((x) => x.daireKodu === e.daireKodu)) secenekler.push({ daireId: e.daireId, daireKodu: e.daireKodu, vadesiGelmisKurus: e.kalanKurus, eski: true });
   const [daire, setDaire] = React.useState(onsecili ?? secenekler[0]?.daireKodu ?? "");
+  const [sayac, setSayac] = React.useState(0);
   React.useEffect(() => { if (!secenekler.some((d) => d.daireKodu === daire)) setDaire(secenekler[0]?.daireKodu ?? ""); }, [kart, daire]); // eslint-disable-line react-hooks/exhaustive-deps
   if (secenekler.length === 0) return <BosDurum ikon={Users} baslik={kart.eskiDonemler.length > 0 ? "Tahsil edilecek kalan borç yok" : "Tahsilat için aktif bağımsız bölüm yok"} aciklama={kart.eskiDonemler.length > 0 ? "Eski görevlerinden kalan borcu yok; tahsilat işlenemez." : "Tahsilat bir bağımsız bölümün hesabına işlenir. Kişi şu an hiçbir bölümde aktif değil."} />;
   const d = secenekler.find((x) => x.daireKodu === daire) ?? secenekler[0]!;
@@ -263,7 +265,8 @@ function Tahsilat({ kart, eskiBorclu, onsecili, kasalar, bugun, kaydedildi }: { 
         </label>
       ) : <p className="text-sm">Tahsilat <strong>{d.daireKodu}</strong> bölümünün hesabına işlenir.</p>}
       <p className="text-sm text-muted-foreground">{d.eski ? "Eski görevden kalan borç" : "Güncel borç"}: <Tutar kurus={d.vadesiGelmisKurus} tur="borc" />. Para bölümün hesabına işlenir; fazla ödeme avans olarak görünür.</p>
-      <DaireTahsilatFormu daireKod={d.daireKodu} borcKurus={d.vadesiGelmisKurus} kasalar={kasalar} bugun={bugun} kaydedildi={kaydedildi} />
+      <DaireTahsilatFormu daireKod={d.daireKodu} borcKurus={d.vadesiGelmisKurus} kasalar={kasalar} bugun={bugun} kaydedildi={() => { setSayac((n) => n + 1); kaydedildi(); }} />
+      <DaireMakbuzListesi daireKod={d.daireKodu} anahtar={sayac} bugun={bugun} degisti={() => { setSayac((n) => n + 1); kaydedildi(); }} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { giderListesiEylem } from "@/lib/veri/duzenle-actions";
 import type { GiderSatiri } from "@/lib/veri/duzenle";
 import type { GiderGrubuOzet, TedarikciOzet } from "@/lib/veri/gider-yonetim";
 import { GiderDurumRozeti, GiderEylemleri } from "./gider-eylemleri";
+import { DagitimBaglantisi, TedarikciBaglantisi } from "./gider-baglantilari";
 import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 
 export function TumGiderler({ tedarikciler, gruplar, surum, degisti }: { tedarikciler: TedarikciOzet[]; gruplar: GiderGrubuOzet[]; surum: number; degisti: () => void }) {
@@ -41,7 +42,7 @@ export function TumGiderler({ tedarikciler, gruplar, surum, degisti }: { tedarik
               {gl.gorunen.map((s) => (
                 <TR key={s.giderId} data-testid="gider-satir" data-gider={s.giderId} data-tedarikci={s.tedarikci} data-durum={s.durum} data-tutar={s.tutarKurus}>
                   <TD className="hidden whitespace-nowrap md:table-cell">{tarihBicim(s.tarih)}</TD>
-                  <TD className="font-medium md:min-w-44">{s.tedarikci}<span className="mt-1 block text-xs font-normal text-muted-foreground">{s.aciklama}</span><span className="mt-0.5 block text-xs font-normal text-muted-foreground md:hidden">{tarihBicim(s.tarih)} · <GiderDurumRozeti durum={s.durum} /></span></TD>
+                  <TD className="font-medium md:min-w-44"><TedarikciBaglantisi ad={s.tedarikci} cariId={tedarikciler.find((t) => t.id === s.tedarikciId)?.cariId} /><span className="block"><DagitimBaglantisi giderId={s.giderId} adet={s.dagitimAdet} /></span><span className="mt-1 block text-xs font-normal text-muted-foreground">{s.aciklama}</span><span className="mt-0.5 block text-xs font-normal text-muted-foreground md:hidden">{tarihBicim(s.tarih)} · <GiderDurumRozeti durum={s.durum} /></span></TD>
                   <TD className="hidden md:table-cell">{s.giderGrubu ?? "—"}{s.anaGrup && <span className="block text-xs text-muted-foreground">{s.anaGrup}</span>}</TD>
                   <TD className="hidden whitespace-nowrap md:table-cell">{s.belgeNo ?? "—"}</TD>
                   <TD align="right"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>

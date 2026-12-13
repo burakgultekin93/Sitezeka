@@ -218,7 +218,7 @@ async function main() {
         esit("kasa defteri kapanış = mizan 100+102", kd.ozet.kapanis, net("100") + net("102"));
         esit("kasa ekranı toplamı = mizan 100+102", kasaEkran, net("100") + net("102"));
         esit("işletme defteri kapanış = mizan 100+102", id.ozet.kapanis, net("100") + net("102"));
-        const odemeTop = await top(db.odeme.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }));
+        const odemeTop = await top(db.odeme.aggregate({ where: { siteId, durum: "AKTIF", kaynak: { not: "DEVIR" } }, _sum: { tutarKurus: true } }));
         esit("tahsilat raporu (tüm zaman) = Odeme tablosu aktif toplamı", th.ozet.toplam, odemeTop, "fişsiz tahsilat ya da iptal/ters tarih farkı (bölüm B)");
         const goTop = await top(db.giderOdeme.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }));
         esit("gider raporu ödenen = GiderOdeme tablosu aktif toplamı", gi.ozet.odenen, goTop, "fişsiz gider ödemesi");

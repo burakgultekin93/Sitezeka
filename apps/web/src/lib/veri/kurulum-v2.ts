@@ -8,6 +8,7 @@ import { blokAnahtar } from "../../../../../packages/aktarim/src/onizle";
 import { siteTemeliKur, type KurulumSecenek } from "@/lib/veri/kurulum-cekirdek";
 import { durumdanTablo, kurulumDogrula, VARSAYILAN_VADE_GUNU, type KurulumDurumu, type KurulumV2Ozet } from "@/lib/veri/kurulum-v2-tipler";
 import { fisYaz, gun } from "@/lib/veri/finans-ortak";
+import { devirMotoraIsle } from "@/lib/veri/devir";
 
 type Tx = Prisma.TransactionClient;
 
@@ -127,6 +128,8 @@ export async function siteKurV2Cekirdek(tx: Tx, d: KurulumDurumu, bugun: string,
     await tx.denetimIzi.create({
       data: { siteId: site.id, tablo: "YevmiyeFis", kayitId: yazilan.id, islem: "OLUSTUR", kullanici: kullaniciAd, kullaniciId: kurucuId, sonraki: JSON.stringify({ tur: "ACILIS", fisNo, borcSatir: borclar.length, alacakSatir: alacaklar.length }), neden: "Açılış / devir bakiyeleri (kurulum sihirbazı)" },
     });
+    // RP-7 / RP4-1: devir yalnız defterde kalmasın — Tahakkuk (DEVIR) / Odeme (kaynak DEVIR) olarak da yazılır (fisId = bu açılış fişi; yeni fiş yok).
+    await devirMotoraIsle(tx, site.id, bugun, { kullanici: kullaniciAd });
   }
 
   if (kurucuId) await tx.kullaniciRol.create({ data: { kullaniciId: kurucuId, siteId: site.id, rol: "YONETICI" } });

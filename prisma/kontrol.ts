@@ -25,7 +25,7 @@ async function main() {
   const ayar = {
     gecikmeYontemi: a.gecikmeYontemi, gecikmeOraniAylik: a.gecikmeOraniAylik, gecikmeBolen: a.gecikmeBolen,
     mahsupSirasi: a.mahsupSirasi, tazminatSirasi: a.tazminatSirasi, kalemSirasi: a.kalemSirasi,
-    tazminatsizKalemler: a.avansTazminat ? ["DEVIR"] : ["DEVIR", "ISLETME_AVANSI"], // P6-B (ayarDonustur ile aynı)
+    tazminatsizKalemler: [...(a.devirTazminat ? [] : ["DEVIR"]), ...(a.avansTazminat ? [] : ["ISLETME_AVANSI"])], // P6-B + RP-7 (ayarDonustur ile aynı)
   } as any;
 
   const daireler = await prisma.daire.findMany({
@@ -184,7 +184,7 @@ async function main() {
     console.log("KASA/BANKA: " + kasaOzet.join(" | "));
     // K-E: gelir (600+601+602+603) = aktif tahakkuk toplamı + harici gelir
     const gelir = mz.satirlar.filter((x) => ["600", "601", "602", "6021", "6022", "6023", "603"].includes(x.hesapKod)).reduce((s, x) => s + x.alacakToplamKurus - x.borcToplamKurus, 0);
-    const thTop = (await prisma.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF", fisId: { not: null } }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0; // YK-B: gelir yalnız fişi kesilmiş (vadesi gelmiş) tahakkuktan
+    const thTop = (await prisma.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF", fisId: { not: null }, kalem: { kod: { not: "DEVIR" } } }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0; // RP-7: devir gelir değildir (açılış fişi 500); YK-B: gelir yalnız fişi kesilmiş (vadesi gelmiş) tahakkuktan
     const hgTop = (await prisma.hariciGelir.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
     kontrol("K-E gelir hesapları = tahakkuk + harici gelir", gelir === thTop + hgTop, `${tl(gelir)} = ${tl(thTop)} + ${tl(hgTop)}`);
     // Tazminat 642 (ONAY-65): gelir tahsil edilince yazılır
@@ -227,6 +227,16 @@ async function main() {
     const fissizOdeme = await prisma.odeme.count({ where: { siteId, durum: "AKTIF", fisId: null } });
     const fissizGider = await prisma.gider.count({ where: { siteId, durum: "ONAYLI", fisId: null } });
     kontrol("K-H2 fişsiz Odeme/Gider = 0 (onarım: pilot.sh fis-onarim)", fissizOdeme === 0 && fissizGider === 0, `fişsiz ödeme ${fissizOdeme}, fişsiz gider ${fissizGider}`);
+    // K-H3 (RP-7 / RP4-1): açılış (devir) fişindeki 120 DEVIR borcu = aktif DEVIR Tahakkuk; 340 DEVIR alacağı = aktif Odeme(kaynak DEVIR). Devir yalnız defterde kalamaz.
+    {
+      const acilisSat = await prisma.yevmiyeSatir.findMany({ where: { siteId, kalemKodu: "DEVIR", cariId: { not: null }, fis: { tur: "ACILIS", durum: "AKTIF" } }, select: { hesapKod: true, borcKurus: true, alacakKurus: true, cariId: true } });
+      const uyeCari = new Set((await prisma.cariHesap.findMany({ where: { siteId, tur: { in: ["UYE_MALIK", "UYE_KIRACI"] } }, select: { id: true } })).map((x) => x.id));
+      const defB = acilisSat.filter((x) => x.hesapKod === "120" && uyeCari.has(x.cariId!)).reduce((s, x) => s + x.borcKurus - x.alacakKurus, 0);
+      const defA = acilisSat.filter((x) => x.hesapKod === "340" && uyeCari.has(x.cariId!)).reduce((s, x) => s + x.alacakKurus - x.borcKurus, 0);
+      const motB = (await prisma.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF", kalem: { kod: "DEVIR" }, fisId: { not: null } }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
+      const motA = (await prisma.odeme.aggregate({ where: { siteId, durum: "AKTIF", kaynak: "DEVIR" }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
+      kontrol("K-H3 devir: defter 120/340 DEVIR = motor Tahakkuk/Odeme (onarım: pilot.sh devir-onarim)", defB === motB && defA === motA, `borç ${defB}/${motB}, alacak ${defA}/${motA}`);
+    }
     // Referans bütünlüğü: her cari/kasa etiketi var
     const cariIds = new Set((await prisma.cariHesap.findMany({ where: { siteId }, select: { id: true } })).map((c) => c.id));
     const yetim = fisler.flatMap((f) => f.satirlar).filter((x) => x.cariId && !cariIds.has(x.cariId)).length;

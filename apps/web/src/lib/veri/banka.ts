@@ -14,7 +14,7 @@ async function baglamlariKur(siteId: string, tarihler: string[]) {
   const [daireler, tahakkuklar, odemeler] = await Promise.all([
     db.daire.findMany({ where: { siteId }, include: { blok: true, kisiler: { where: { bitis: null }, include: { kisi: true } } } }),
     db.tahakkuk.findMany({ where: { siteId, durum: "AKTIF" }, include: { kalem: true, daire: { include: { blok: true } } } }),
-    db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, include: { mahsuplar: { where: { tur: "ANAPARA" } } } }),
+    db.odeme.findMany({ where: { siteId, durum: "AKTIF", kaynak: { not: "DEVIR" } }, include: { mahsuplar: { where: { tur: "ANAPARA" } } } }),
   ]);
   const kodlar = new Map(daireler.map((d) => [d.id, `${daireKodu(d.blok.ad, d.no)}`]));
   const bilgi: DaireBilgi[] = daireler.map((d) => {

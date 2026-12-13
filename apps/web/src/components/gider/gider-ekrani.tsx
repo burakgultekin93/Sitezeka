@@ -21,6 +21,7 @@ import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/format";
 import { GrupListesi, GrupSecici, GrupYonetimi, secilebilirAltGruplar, useGruplar } from "@/components/gider/grup-secici";
 import { GiderEylemleri } from "@/components/gider/gider-eylemleri";
+import { DagitimBaglantisi, TedarikciBaglantisi } from "@/components/gider/gider-baglantilari";
 import { TumGiderler } from "@/components/gider/tum-giderler";
 import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { giderKaydet, giderOde, giderOdemeIptal, odenecekler, tedarikciEkle } from "@/lib/veri/gider-actions";
@@ -128,7 +129,7 @@ function Odenecekler({ liste, tedarikciler, gruplar, grupFiltre, aralik, tedFilt
               {ol.gorunen.map((s) => (
                 <TR key={s.giderId} data-testid="odenecek-satir" data-gider={s.giderId} data-tedarikci={s.tedarikci} data-kalan={s.kalanKurus} data-belge={s.belgeTarihi ?? ""}>
                   <TD className="hidden whitespace-nowrap md:table-cell">{s.vade ? tarihBicim(s.vade) : "—"}{s.gecikmisMi && <Badge tone="warning" className="ml-2">{s.gecikmeGun} gün geçti</Badge>}</TD>
-                  <TD className="font-medium md:min-w-44">{s.tedarikci}<span className="mt-1 block text-xs font-normal text-muted-foreground md:hidden">Vade {s.vade ? tarihBicim(s.vade) : "—"}{s.gecikmisMi ? ` · ${s.gecikmeGun} gün geçti` : ""}</span><span className="mt-0.5 block text-sm font-normal md:hidden">Kalan <Tutar kurus={s.kalanKurus} tur="borc" /></span></TD>
+                  <TD className="font-medium md:min-w-44"><TedarikciBaglantisi ad={s.tedarikci} cariId={tedarikciler.find((t) => t.id === s.tedarikciId)?.cariId} /><span className="block"><DagitimBaglantisi giderId={s.giderId} adet={s.dagitimAdet} /></span><span className="mt-1 block text-xs font-normal text-muted-foreground md:hidden">Vade {s.vade ? tarihBicim(s.vade) : "—"}{s.gecikmisMi ? ` · ${s.gecikmeGun} gün geçti` : ""}</span><span className="mt-0.5 block text-sm font-normal md:hidden">Kalan <Tutar kurus={s.kalanKurus} tur="borc" /></span></TD>
                   <TD className="hidden md:table-cell">{s.giderGrubu ?? "—"}{s.anaGrup && <span className="block text-xs text-muted-foreground">{s.anaGrup}</span>}</TD>
                   <TD className="hidden whitespace-nowrap md:table-cell">{s.belgeNo ?? "—"}{s.belgeTarihi && <span className="block text-xs text-muted-foreground">{tarihBicim(s.belgeTarihi)}</span>}</TD>
                   <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>

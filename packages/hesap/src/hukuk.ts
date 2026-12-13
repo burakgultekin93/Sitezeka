@@ -67,6 +67,8 @@ export interface KiraDonemBorcu {
   /** Takvim ayı "YYYY-MM". */
   donem: string;
   kalanAnaparaKurus: number;
+  /** RP-7: kalem kodu. "DEVIR" (açılış/devir borcu) önceki dönemin malik borcudur; kira süresiyle kesişse de kiracıya yansımaz (yalnız malik toplamına girer). */
+  kalem?: string;
 }
 export interface KiraciSorumlulukSonuc {
   malikSorumluKurus: number;
@@ -105,7 +107,7 @@ export function kiraciSorumluluk(
   for (const d of donemler) {
     tamsayiKurus(d.kalanAnaparaKurus, `donem ${d.donem}`);
     toplam += d.kalanAnaparaKurus;
-    if (d.kalanAnaparaKurus > 0 && donemKiraylaKesisir(d.donem, kiraBasi, kiraSonu)) {
+    if (d.kalem !== "DEVIR" && d.kalanAnaparaKurus > 0 && donemKiraylaKesisir(d.donem, kiraBasi, kiraSonu)) {
       kesisen += d.kalanAnaparaKurus;
       kd.push(d.donem);
     }

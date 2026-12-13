@@ -380,6 +380,8 @@ export type OdenecekFiltre = { aralik?: "GECIKMIS" | "BU_HAFTA" | "BU_AY"; tedar
 export interface OdenecekSatiri {
   giderId: string; tedarikciId: string; tedarikci: string; giderGrubu: string | null; anaGrup: string | null; belgeNo: string | null; aciklama: string; belgeTarihi: string | null;
   vade: string | null; tutarKurus: number; odenenKurus: number; kalanKurus: number; gecikmisMi: boolean; gecikmeGun: number; durum: "ODENMEDI" | "KISMI";
+  /** DZ-2: dağıtımlı gider ise kaç daireye dağıtıldığı (gösterim). */
+  dagitimAdet?: number;
 }
 export interface OdenecekListesi { satirlar: OdenecekSatiri[]; toplamKalanKurus: number; gecikmisKalanKurus: number; muhasebeyeBaglanmamisSayisi: number }
 
@@ -404,6 +406,7 @@ export async function odenecekler(f: OdenecekFiltre = {}, bugun: string = BUGUN)
   const od = await db.giderOdeme.groupBy({ by: ["giderId"], where: { siteId, durum: "AKTIF", giderId: { in: giderler.map((x) => x.id) } }, _sum: { tutarKurus: true } });
   const odenen = new Map(od.map((x) => [x.giderId, x._sum.tutarKurus ?? 0]));
   const ted = await db.tedarikci.findMany({ where: { siteId } });
+  const dagSayi = new Map((await db.giderDagitim.groupBy({ by: ["giderId"], where: { siteId, giderId: { in: giderler.map((x) => x.id) } }, _count: { _all: true } })).map((x) => [x.giderId, x._count._all]));
   const gr = grupTum;
   const haftaSonu = new Date(Date.parse(`${bugun}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
   let satirlar = giderler.map((x): OdenecekSatiri => {
@@ -413,7 +416,7 @@ export async function odenecekler(f: OdenecekFiltre = {}, bugun: string = BUGUN)
       giderId: x.id, tedarikciId: x.tedarikciId!, tedarikci: ted.find((t) => t.id === x.tedarikciId)?.ad ?? x.tedarikci, giderGrubu: gr.find((y) => y.id === x.giderGrubuId)?.ad ?? null,
       anaGrup: anaAdi(gr, x.giderGrubuId),
       belgeNo: x.belgeNo, aciklama: x.aciklama, belgeTarihi: x.belgeTarihi ? iso(x.belgeTarihi) : null, vade, tutarKurus: x.tutarKurus, odenenKurus: o, kalanKurus: x.tutarKurus - o,
-      gecikmisMi: !!vade && vade < bugun, gecikmeGun: vade && vade < bugun ? gunFarki(vade, bugun) : 0, durum: o > 0 ? "KISMI" : "ODENMEDI",
+      gecikmisMi: !!vade && vade < bugun, gecikmeGun: vade && vade < bugun ? gunFarki(vade, bugun) : 0, durum: o > 0 ? "KISMI" : "ODENMEDI", dagitimAdet: dagSayi.get(x.id) ?? 0,
     };
   }).filter((s) => s.kalanKurus > 0);
   satirlar.sort((a, b) => (a.vade === b.vade ? 0 : a.vade === null ? 1 : b.vade === null ? -1 : a.vade < b.vade ? -1 : 1) || a.tedarikci.localeCompare(b.tedarikci, "tr"));

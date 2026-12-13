@@ -13,6 +13,7 @@ import {
 import { db } from "@/lib/db";
 import { BUGUN } from "./daireler";
 import { fisDonustur } from "./cari";
+import { devirMotoraIsle } from "./devir";
 import { FinansHatasi, fisYaz, gun, iso, Istemci, kilitGetir, KULLANICI, yeniTx } from "./finans-ortak";
 
 export type { Onizleme, HedefTur, Bicim, Esleme, OnizleSecenek, SutunTahmini };
@@ -282,6 +283,8 @@ async function devirYaz(tx: Istemci, siteId: string, o: Onizleme, islemId: strin
   const fis = acilisFisi({ tarih, siteId, aciklama: "Açılış / devir bakiyeleri (Excel aktarımı)", kaynakTur: "Aktarim", kaynakId: islemId, kasalar: [] as (KasaRef & { tutarKurus: number })[], devirBorclari: borc, devirAlacaklari: alacak });
   const yazilan = await fisYaz(tx, siteId, fis, await kilitGetir(tx, siteId));
   k.eklenen.fis.push(yazilan);
+  // RP-7 / RP4-1: devir motora da işlenir (Tahakkuk DEVIR / Odeme kaynak DEVIR; fisId = bu açılış fişi, yeni fiş yok).
+  await devirMotoraIsle(tx, siteId, BUGUN > tarih ? BUGUN : tarih, { kullanici: KULLANICI });
   return yazilan.no;
 }
 
@@ -357,6 +360,16 @@ export async function geriAl(siteId: string, islemId: string, gerekce = "Excel a
       if (sonra) throw new FinansHatasi(`Geri alınamaz: devir alınan carilere aktarımdan sonra ${sonra} muhasebe satırı (borçlandırma/tahsilat/mahsup) işlenmiş. Önce bunları düzeltin.`);
       const kilit = await kilitGetir(tx, siteId);
       const bugun = BUGUN > iso(fisRow.tarih) ? BUGUN : iso(fisRow.tarih);
+      // RP-7: bu fişe bağlı devir Tahakkuk/Odeme (+ varsa Mahsup) İPTAL edilir (silinmez); ters fiş aşağıda yazılır.
+      const dTah = await tx.tahakkuk.findMany({ where: { siteId, fisId: fisRow.id, durum: "AKTIF", kalem: { kod: "DEVIR" } }, select: { id: true } });
+      const dOd = await tx.odeme.findMany({ where: { siteId, fisId: fisRow.id, durum: "AKTIF", kaynak: "DEVIR" }, select: { id: true } });
+      await tx.mahsup.updateMany({ where: { siteId, durum: "AKTIF", OR: [{ tahakkukId: { in: dTah.map((x) => x.id) } }, { odemeId: { in: dOd.map((x) => x.id) } }] }, data: { durum: "IPTAL" } });
+      await tx.tahakkuk.updateMany({ where: { id: { in: dTah.map((x) => x.id) } }, data: { durum: "IPTAL" } });
+      await tx.odeme.updateMany({ where: { id: { in: dOd.map((x) => x.id) } }, data: { durum: "IPTAL" } });
+      await tx.denetimIzi.createMany({ data: [
+        ...dTah.map((x) => ({ siteId, tablo: "Tahakkuk", kayitId: x.id, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "AKTIF" }), sonraki: JSON.stringify({ durum: "IPTAL" }), neden: gerekce.trim() })),
+        ...dOd.map((x) => ({ siteId, tablo: "Odeme", kayitId: x.id, islem: "IPTAL", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "AKTIF" }), sonraki: JSON.stringify({ durum: "IPTAL" }), neden: gerekce.trim() })),
+      ] });
       let ters;
       try { ters = tersFis(fisDonustur(fisRow), gerekce, bugun, { kilitTarihi: kilit }).ters; } catch (e) { throw new FinansHatasi((e as Error).message); }
       ters.siteId = siteId; ters.kaynakTur = "Aktarim"; ters.kaynakId = islemId;

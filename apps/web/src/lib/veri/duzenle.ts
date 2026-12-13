@@ -215,6 +215,15 @@ export async function giderDuzenle(g: GiderDuzenleGirdi, bugun: string = BUGUN):
 export interface GiderSatiri {
   giderId: string; tedarikci: string; giderGrubu: string | null; anaGrup: string | null; belgeNo: string | null; aciklama: string; tarih: string; vade: string | null;
   tutarKurus: number; odenenKurus: number; kalanKurus: number; dagitimli: boolean; durum: "ODENDI" | "KISMI" | "ODENMEDI";
+  /** DZ-2: tedarikçi cari kartına bağlantı ve "N daireye dağıtıldı" bağlantısı (yalnız gösterim). */
+  tedarikciId?: string | null; dagitimAdet?: number;
+}
+export interface GiderDagitimSatiri { daireKod: string; tutarKurus: number }
+/** DZ-2: dağıtımlı giderin daire payları (yalnız okuma; daire koduna göre doğal sıra). */
+export async function giderDagitimListesi(giderId: string): Promise<GiderDagitimSatiri[]> {
+  const site = await siteGetir();
+  const l = await db.giderDagitim.findMany({ where: { siteId: site.id, giderId: String(giderId ?? "") }, include: { daire: { include: { blok: true } } } });
+  return l.map((x) => ({ daireKod: daireKodu(x.daire.blok.ad, x.daire.no), tutarKurus: x.tutarKurus })).sort((a, b) => a.daireKod.localeCompare(b.daireKod, "tr", { numeric: true }));
 }
 /** Onaylı tüm giderler (ödenmiş olanlar dahil), yeniden eskiye; en çok 500. Düzenle/Sil simgelerinin çizildiği liste. */
 export async function giderListesi(): Promise<GiderSatiri[]> {
@@ -224,7 +233,7 @@ export async function giderListesi(): Promise<GiderSatiri[]> {
   const ids = l.map((x) => x.id);
   const od = await db.giderOdeme.groupBy({ by: ["giderId"], where: { siteId, durum: "AKTIF", giderId: { in: ids } }, _sum: { tutarKurus: true } });
   const odenen = new Map(od.map((x) => [x.giderId, x._sum.tutarKurus ?? 0]));
-  const dag = new Set((await db.giderDagitim.findMany({ where: { siteId, giderId: { in: ids } }, select: { giderId: true }, distinct: ["giderId"] })).map((x) => x.giderId));
+  const dag = new Map((await db.giderDagitim.groupBy({ by: ["giderId"], where: { siteId, giderId: { in: ids } }, _count: { _all: true } })).map((x) => [x.giderId, x._count._all]));
   const grup = await db.giderGrubu.findMany({ where: { siteId } });
   return l.map((x): GiderSatiri => {
     const o = odenen.get(x.id) ?? 0;
@@ -232,7 +241,7 @@ export async function giderListesi(): Promise<GiderSatiri[]> {
     return {
       giderId: x.id, tedarikci: x.tedarikci, giderGrubu: gr?.ad ?? null, anaGrup: gr?.ustGrupId ? grup.find((y) => y.id === gr.ustGrupId)?.ad ?? null : null, belgeNo: x.belgeNo, aciklama: x.aciklama,
       tarih: x.belgeTarihi ? iso(x.belgeTarihi) : `${x.donem}-01`, vade: x.sonOdeme ? iso(x.sonOdeme) : null, tutarKurus: x.tutarKurus, odenenKurus: o, kalanKurus: x.tutarKurus - o,
-      dagitimli: dag.has(x.id), durum: o <= 0 ? "ODENMEDI" : o >= x.tutarKurus ? "ODENDI" : "KISMI",
+      dagitimli: dag.has(x.id), dagitimAdet: dag.get(x.id) ?? 0, tedarikciId: x.tedarikciId, durum: o <= 0 ? "ODENMEDI" : o >= x.tutarKurus ? "ODENDI" : "KISMI",
     };
   });
 }

@@ -115,7 +115,7 @@ export async function panelVeri(): Promise<PanelVeri> {
     eksikSayisi(),
     eksikFaturaSayisi(),
     db.odemeBildirimi.count({ where: { siteId, durum: "BEKLIYOR" } }), // P0-5: OdemeBildirimi tablosu (bekleyen = yönetici onayını bekleyen)
-    db.odeme.findMany({ where: { siteId, durum: "AKTIF" }, orderBy: [{ tarih: "desc" }, { id: "desc" }], take: 5, include: { daire: { include: { blok: true } } } }),
+    db.odeme.findMany({ where: { siteId, durum: "AKTIF", kaynak: { not: "DEVIR" } }, orderBy: [{ tarih: "desc" }, { id: "desc" }], take: 5, include: { daire: { include: { blok: true } } } }),
   ]);
 
   // K4: tahsilat rakamları yevmiye (fiş tarihi, iptal = ters fiş tarihinde net) — Odeme tablosundan DEĞİL; Tahsilat Raporu ve Gelir-Gider ile aynı kaynak.

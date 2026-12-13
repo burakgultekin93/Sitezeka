@@ -79,9 +79,9 @@ async function main() {
       const panel = await panelVeri();
       const daireler = await daireleriGetir();
       const cariler = await cariListesi();
-      const odeme = await db.odeme.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } });
-      const odemeIptalDahil = await db.odeme.aggregate({ where: { siteId }, _sum: { tutarKurus: true } });
-      const odemeAy = (await db.odeme.findMany({ where: { siteId, durum: "AKTIF", tarih: { gte: new Date(`${ay.baslangic}T00:00:00Z`), lte: new Date(`${ay.bitis}T23:59:59Z`) } }, select: { tutarKurus: true } })).reduce((s, x) => s + x.tutarKurus, 0);
+      const odeme = await db.odeme.aggregate({ where: { siteId, durum: "AKTIF", kaynak: { not: "DEVIR" } }, _sum: { tutarKurus: true } });
+      const odemeIptalDahil = await db.odeme.aggregate({ where: { siteId, kaynak: { not: "DEVIR" } }, _sum: { tutarKurus: true } });
+      const odemeAy = (await db.odeme.findMany({ where: { siteId, durum: "AKTIF", kaynak: { not: "DEVIR" }, tarih: { gte: new Date(`${ay.baslangic}T00:00:00Z`), lte: new Date(`${ay.bitis}T23:59:59Z`) } }, select: { tutarKurus: true } })).reduce((s, x) => s + x.tutarKurus, 0);
       const giderT = await db.gider.aggregate({ where: { siteId }, _sum: { tutarKurus: true } });
       const giderAktif = await db.gider.findMany({ where: { siteId }, select: { tutarKurus: true, durum: true } });
       const hg = await db.hariciGelir.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } });

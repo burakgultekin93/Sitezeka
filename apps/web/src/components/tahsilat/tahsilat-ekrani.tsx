@@ -4,9 +4,9 @@ import { TarihAlani } from "@/components/ui/tarih-alani";
 import * as React from "react";
 import { ListeAltBilgi, ListeAraclari, topla, useListe } from "@/components/liste/liste-arac";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { sonraYenile } from "@/lib/istemci-yenile";
-import { CheckCircle2, Eye, Plus, Printer, Receipt, Search, Trash2 } from "lucide-react";
+import { CheckCircle2, Eye, Plus, Printer, Receipt, Search, Trash2, UserRound } from "lucide-react";
 import { UstSerit } from "@/components/ortak/ust-serit";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -67,6 +67,10 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
     ];
   }, [makbuzlar, bugun]);
   const router = useRouter();
+  const yol = usePathname();
+  const sp = useSearchParams();
+  // DZ-2: daire kodu → daire kartı (?kartDaire=), kişi adı → kişi kartı (?kisi=); katman sayfadaki KartKatmani'nda açılır.
+  const kartAc = (anahtar: "kartDaire" | "kisi", deger: string) => { const p = new URLSearchParams(sp.toString()); p.delete("kartDaire"); p.delete("kisi"); p.delete("ds"); p.set(anahtar, deger); router.push(`${yol}?${p}`, { scroll: false }); };
   const ilk = ilkDaire ? daireler.find((d) => d.kod === ilkDaire) : undefined;
   const [arama, setArama] = React.useState(ilk ? ilk.kod : "");
   const [acik, setAcik] = React.useState(false);
@@ -171,17 +175,19 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
               </ListeAraclari>
             </UstSerit>
             <Card className="overflow-hidden"><KaydirmaliTablo etiket="Tahsilat listesi" ilkSutunSabit>
-              <THead><TR className="hover:bg-transparent"><TH>Makbuz no</TH><TH className="hidden md:table-cell">Tarih</TH><TH className="hidden md:table-cell">{b.tekil}</TH><TH align="right">Tutar</TH><TH className="hidden md:table-cell">Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
+              <THead><TR className="hover:bg-transparent"><TH>Makbuz no</TH><TH className="hidden md:table-cell">Tarih</TH><TH className="hidden md:table-cell">{b.tekil}</TH><TH className="hidden lg:table-cell">Hesap sahibi</TH><TH align="right">Tutar</TH><TH className="hidden md:table-cell">Durum</TH><TH><span className="sr-only">İşlem</span></TH></TR></THead>
               <TBody>
                 {ml.gorunen.map((m) => (
                   <TR key={m.makbuzNo} data-testid="makbuz-satir" data-no={m.makbuzNo} data-durum={m.durum} data-daire={m.daireKod}>
-                    <TD><Link href={`/makbuz/${m.makbuzNo}`} className="flex min-h-11 items-center font-medium text-primary hover:underline">{m.makbuzNo}</Link><span className="block text-xs text-muted-foreground md:hidden">{m.daireKod} · {tarihBicim(m.tarih)}{m.durum === "IPTAL" ? " · İptal" : ""}</span></TD>
+                    <TD><Link href={`/makbuz/${m.makbuzNo}`} className="flex min-h-11 items-center font-medium text-primary hover:underline">{m.makbuzNo}</Link><span className="block text-xs text-muted-foreground md:hidden"><button type="button" data-testid="makbuz-daire-baglanti-mobil" onClick={() => kartAc("kartDaire", m.daireKod)} aria-label={`${m.daireKod} kartını aç`} className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline">{m.daireKod}</button> · {tarihBicim(m.tarih)}{m.durum === "IPTAL" ? " · İptal" : ""}</span></TD>
                     <TD className="hidden whitespace-nowrap md:table-cell">{tarihBicim(m.tarih)}</TD>
-                    <TD className="hidden md:table-cell">{m.daireKod}</TD>
+                    <TD className="hidden md:table-cell"><button type="button" data-testid="makbuz-daire-baglanti" onClick={() => kartAc("kartDaire", m.daireKod)} title="Daire kartını aç" aria-label={`${m.daireKod} kartını aç`} className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline">{m.daireKod}</button></TD>
+                    <TD className="hidden lg:table-cell">{m.kisiId && m.kisiAd ? <button type="button" data-testid="makbuz-kisi-baglanti" onClick={() => kartAc("kisi", m.kisiId!)} title="Kişi kartını aç" aria-label={`${m.kisiAd} kişi kartını aç`} className="inline-flex min-h-11 items-center text-left text-primary underline-offset-2 hover:underline">{m.kisiAd}</button> : <span className="text-muted-foreground">—</span>}</TD>
                     <TD align="right"><Tutar kurus={m.tutarKurus} tur="notr" className={cn(m.durum === "IPTAL" && "line-through text-muted-foreground")} /></TD>
                     <TD className="hidden md:table-cell">{m.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : <Badge tone="success">Geçerli</Badge>}</TD>
                     <TD align="right" className="w-px whitespace-nowrap">
                       <span className="inline-flex items-center justify-end gap-1" data-testid="makbuz-eylemler">
+                        {m.kisiId && <button type="button" data-testid="makbuz-kisi-karti" onClick={() => kartAc("kisi", m.kisiId!)} aria-label={`${m.kisiAd ?? "Kişi"} kişi kartını aç`} title="Kişi kartı" className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-primary-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><UserRound className="size-4" aria-hidden /></button>}
                         <LinkButton href={`/makbuz/${m.makbuzNo}`} variant="ghost" size="icon" className="max-sm:hidden" aria-label={`${m.makbuzNo} makbuzunu aç`} title="Makbuzu aç"><Printer aria-hidden /></LinkButton>
                         {m.durum === "AKTIF" && <DuzeltmeDugmesi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} kompakt />}
                         <DegisiklikIzi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} />

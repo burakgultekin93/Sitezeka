@@ -487,6 +487,7 @@ export async function tahsilatIptalTx(tx: Istemci, siteId: string, odemeId: stri
     const o = await tx.odeme.findFirst({ where: { id: odemeId, siteId } });
     if (!o) throw new FinansHatasi("Ödeme bulunamadı.");
     if (o.durum === "IPTAL") throw new FinansHatasi("Bu ödeme zaten iptal edilmiş.");
+    if (o.kaynak === "DEVIR") throw new FinansHatasi("Bu kayıt açılış (devir) alacağıdır; tahsilat gibi iptal edilmez. Düzeltme için Kurulum/Aktarım ekranından açılış aktarımı geri alınır (ters fişle).");
     if (o.bankaHareketId) throw new FinansHatasi("Banka hareketinden gelen ödeme buradan iptal edilemez; banka eşleştirme ekranından düzeltin.");
     if (!o.fisId) throw new FinansHatasi("Bu ödemenin muhasebe fişi yok; iptal edilemez.");
     const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
@@ -638,19 +639,25 @@ export interface MakbuzOzet {
   makbuzNo: string; tarih: string; daireKod: string; tutarKurus: number; durum: "AKTIF" | "IPTAL"; odemeId: string;
   /** DZ-1 düzenleme formu için: ödeme yöntemi, ödeyen sıfatı, kasa türü, banka hareketinden mi (düzenlenemez). */
   yontem?: OdemeYontemi; odeyenSifat?: OdeyenSifat; kasaTur?: "KASA" | "BANKA"; bankaKaynakli?: boolean;
+  /** DZ-2: hesabın kişisi (yalnız `kisiGorur` ile istenirse; kişi kartına bağlantı için). */
+  kisiId?: string | null; kisiAd?: string | null;
 }
 
 /** Son makbuzlar (yeniden eskiye). */
-export async function makbuzListesi(limit = 50): Promise<MakbuzOzet[]> {
+export async function makbuzListesi(limit = 50, secenek: { kisiGorur?: boolean } = {}): Promise<MakbuzOzet[]> {
   const site = await siteGetir();
   const liste = await db.makbuz.findMany({ where: { siteId: site.id }, orderBy: [{ yil: "desc" }, { no: "desc" }], take: Math.min(Math.max(limit, 1), 500) });
   const odemeler = await db.odeme.findMany({ where: { siteId: site.id, id: { in: liste.map((x) => x.odemeId) } }, include: { daire: { include: { blok: true } } } });
   const kod = new Map(odemeler.map((o) => [o.id, `${daireKodu(o.daire.blok.ad, o.daire.no)}`]));
   const od = new Map(odemeler.map((o) => [o.id, o]));
   const kasalar = new Map((await db.kasaHesap.findMany({ where: { siteId: site.id }, select: { id: true, tur: true } })).map((k) => [k.id, k.tur as "KASA" | "BANKA"]));
+  const cariIds = secenek.kisiGorur ? [...new Set(odemeler.map((o) => o.cariId).filter((c): c is string => !!c))] : [];
+  const cariler = new Map((cariIds.length ? await db.cariHesap.findMany({ where: { siteId: site.id, id: { in: cariIds }, kisiId: { not: null } }, select: { id: true, kisiId: true, ad: true } }) : []).map((c) => [c.id, c]));
   return liste.map((x) => {
     const o = od.get(x.odemeId);
+    const c = o?.cariId ? cariler.get(o.cariId) : undefined;
     return {
+      kisiId: c?.kisiId ?? null, kisiAd: c?.ad ?? null,
       makbuzNo: makbuzNoMetni(x.yil, x.no), tarih: iso(x.tarih), daireKod: kod.get(x.odemeId) ?? "-", tutarKurus: x.tutarKurus, durum: x.durum, odemeId: x.odemeId,
       yontem: o?.yontem as OdemeYontemi | undefined, odeyenSifat: ((o?.odeyenSifat as OdeyenSifat | null | undefined) ?? "MALIK") as OdeyenSifat,
       kasaTur: o?.kasaHesapId ? kasalar.get(o.kasaHesapId) : undefined, bankaKaynakli: !!o?.bankaHareketId,

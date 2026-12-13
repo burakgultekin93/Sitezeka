@@ -4,6 +4,7 @@ import { GiderEkrani, type GiderSekme } from "@/components/gider/gider-ekrani";
 import { BUGUN } from "@/lib/veri/daireler";
 import { giderGruplari, odenecekler, tedarikciler } from "@/lib/veri/gider-yonetim";
 import { kasaHesaplari } from "@/lib/veri/kasa";
+import { KartKatmani } from "@/components/kisi/kart-katmani";
 
 export const dynamic = "force-dynamic";
 const SEKMELER: GiderSekme[] = ["odenecek", "liste", "kayit", "tedarikci"];
@@ -18,6 +19,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
         <LinkButton href="/talimat" variant="outline" data-testid="talimat-baglanti">Ödeme talimatı hazırla</LinkButton>
       </SayfaBasligi>
       <GiderEkrani bugun={BUGUN} ilkSekme={sekme} ilkListe={liste} tedarikciler={ted} gruplar={gruplar} kasalar={kasalar.hesaplar.filter((k) => k.aktif).map((k) => ({ id: k.id, ad: k.ad, tur: k.tur, bakiyeKurus: k.bakiyeKurus }))} />
+      <KartKatmani kasalar={kasalar.hesaplar.filter((k) => k.aktif).map((k) => ({ id: k.id, ad: k.ad, tur: k.tur }))} bugun={BUGUN} />
     </>
   );
 }

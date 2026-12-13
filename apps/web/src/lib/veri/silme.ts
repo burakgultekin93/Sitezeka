@@ -101,6 +101,7 @@ export async function tahakkukSil(id: string, neden: string, bugun: string = BUG
     if (!t) throw new FinansHatasi("Borç satırı bulunamadı.");
     if (t.durum === "IPTAL") throw new FinansHatasi("Bu borç satırı zaten silinmiş.");
     if (t.giderId) throw new FinansHatasi("Bu satır bir gider (fatura) dağıtımından doğdu; giderin kendisini silin.");
+    if (t.kalem.kod === "DEVIR") throw new FinansHatasi("Bu satır açılış (devir) borcudur; tek tek silinmez. Düzeltme için açılış aktarımı geri alınır (ters fişle).");
     if (t.ceza) throw new FinansHatasi("Bu satır bir ceza kararına bağlı; ihlal ekranından işlem yapın.");
     if (await tx.mahsup.count({ where: { siteId, tahakkukId: t.id, durum: "AKTIF" } })) throw new FinansHatasi("Bu borç satırına ödeme mahsup edilmiş; önce ilgili tahsilatı silin, sonra bu satırı silin.");
     const ayar = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });

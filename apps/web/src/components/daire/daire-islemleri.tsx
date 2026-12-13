@@ -1,9 +1,7 @@
 "use client";
 import * as React from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Bell, ChevronLeft, ChevronRight, Eye, HelpCircle, Receipt, Wallet } from "lucide-react";
-import { BosDurum } from "@/components/ortak/bos-durum";
+import { Bell, ChevronLeft, ChevronRight, Eye, HelpCircle, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs } from "@/components/ui/tabs";
@@ -25,47 +23,20 @@ import { HesapOzetiGorunum } from "@/components/hesap/hesap-ozeti-gorunum";
 import { DaireTahsilatFormu } from "@/components/tahsilat/daire-tahsilat-formu";
 import type { KasaSecenek } from "@/components/tahsilat/tahsilat-ekrani";
 import { tarihBicim } from "@/lib/format";
-import { makbuzListesi } from "@/lib/veri/tahsilat-actions";
-import type { MakbuzOzet } from "@/lib/veri/tahsilat";
+import { DaireMakbuzListesi, useDaireMakbuzlari } from "@/components/tahsilat/daire-makbuz-listesi";
 import type { DaireListeSatiri } from "@/lib/veri/liste-filtre";
 import { bolumTuruAdi } from "@/lib/birim";
 
 export type DaireEylem = "tahsilat" | "borc" | "cari";
 export interface DaireBaglam { kasalar: KasaSecenek[]; bugun: string; yenile: () => void }
 
-/** Bu dairenin makbuzları (yeniden eskiye). `anahtar` değişince yeniden okunur. */
-function useDaireMakbuzlari(kod: string, anahtar: number) {
-  const [liste, setListe] = React.useState<MakbuzOzet[] | null>(null);
-  React.useEffect(() => {
-    let iptal = false;
-    makbuzListesi(500).then((r) => { if (!iptal) setListe(r.ok ? r.makbuzlar.filter((m) => m.daireKod === kod) : []); });
-    return () => { iptal = true; };
-  }, [kod, anahtar]);
-  return liste;
-}
-
 /** Tahsilat bölümü: dairesi sabit form + bu dairenin son makbuzları. Satır penceresi ve kart sekmesi AYNI bileşeni kullanır. */
 export function DaireTahsilatBolumu({ satir, baglam }: { satir: DaireListeSatiri; baglam: DaireBaglam }) {
   const [sayac, setSayac] = React.useState(0);
-  const makbuzlar = useDaireMakbuzlari(satir.id, sayac);
   return (
     <div className="grid gap-6">
       <DaireTahsilatFormu daireKod={satir.id} borcKurus={satir.borcKurus} kasalar={baglam.kasalar} bugun={baglam.bugun} kaydedildi={() => { setSayac((n) => n + 1); baglam.yenile(); }} />
-      <section aria-label="Son makbuzlar" data-testid="daire-makbuzlari">
-        <h3 className="mb-2 text-sm font-semibold">Bu bölümün son makbuzları</h3>
-        {makbuzlar === null ? <div className="h-16 animate-pulse rounded-lg bg-muted" aria-busy="true" /> : makbuzlar.length === 0 ? (
-          <BosDurum kucuk ikon={Receipt} baslik="Bu daire için henüz makbuz kesilmedi" aciklama="Tahsilat işlediğinizde makbuz burada listelenir." />
-        ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-            {makbuzlar.slice(0, 6).map((m) => (
-              <li key={m.makbuzNo} data-testid="daire-makbuz" className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm">
-                <span className="flex items-center gap-2"><Link href={`/makbuz/${m.makbuzNo}`} target="_blank" rel="noopener" className="font-medium text-primary hover:underline">{m.makbuzNo}</Link><span className="text-muted-foreground">{tarihBicim(m.tarih)}</span>{m.durum === "IPTAL" && <Badge tone="warning">İptal</Badge>}</span>
-                <Tutar kurus={m.tutarKurus} tur="notr" className={m.durum === "IPTAL" ? "text-muted-foreground line-through" : undefined} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <DaireMakbuzListesi daireKod={satir.id} anahtar={sayac} bugun={baglam.bugun} degisti={() => { setSayac((n) => n + 1); baglam.yenile(); }} />
     </div>
   );
 }

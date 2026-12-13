@@ -4,8 +4,8 @@
 // Hepsi { ok, ... } | { ok: false, hata } döner. Sayfa yenilemesini ekran yapar.
 import { sar, sarY, type Sonuc } from "./finans-ortak";
 import {
-  giderDuzenle as giderCekirdek, giderDuzenleBilgi as giderBilgiCekirdek, giderListesi as listeCekirdek, hariciGelirDuzenle as gelirCekirdek, tahsilatDuzenle as tahsilatCekirdek,
-  type GiderDuzenleBilgi, type GiderDuzenleGirdi, type GiderDuzenleSonuc, type GiderSatiri, type HariciGelirDuzenleGirdi, type HariciGelirDuzenleSonuc, type TahsilatDuzenleGirdi, type TahsilatDuzenleSonuc,
+  giderDuzenle as giderCekirdek, giderDuzenleBilgi as giderBilgiCekirdek, giderListesi as listeCekirdek, giderDagitimListesi as dagitimCekirdek, hariciGelirDuzenle as gelirCekirdek, tahsilatDuzenle as tahsilatCekirdek,
+  type GiderDagitimSatiri, type GiderDuzenleBilgi, type GiderDuzenleGirdi, type GiderDuzenleSonuc, type GiderSatiri, type HariciGelirDuzenleGirdi, type HariciGelirDuzenleSonuc, type TahsilatDuzenleGirdi, type TahsilatDuzenleSonuc,
 } from "./duzenle";
 
 export async function giderDuzenleBilgiEylem(giderId: string): Promise<Sonuc<{ bilgi: GiderDuzenleBilgi }>> {
@@ -23,4 +23,8 @@ export async function hariciGelirDuzenleEylem(g: HariciGelirDuzenleGirdi): Promi
 /** Tüm (ödenmiş dahil) onaylı giderler: okuma yetkisi yeter; simgeler ayrıca kayit.iptal ile çizilir. */
 export async function giderListesiEylem(): Promise<Sonuc<{ giderler: GiderSatiri[] }>> {
   return sar("giderListesi", async () => ({ giderler: await listeCekirdek() }));
+}
+/** DZ-2: dağıtımlı giderin daire payları (yalnız okuma). */
+export async function giderDagitimListesiEylem(giderId: string): Promise<Sonuc<{ dagitim: GiderDagitimSatiri[] }>> {
+  return sar("giderDagitimListesi", async () => ({ dagitim: await dagitimCekirdek(String(giderId ?? "")) }));
 }

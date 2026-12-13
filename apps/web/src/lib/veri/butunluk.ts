@@ -84,7 +84,7 @@ export async function butunlukKontrol(c: Istemci, siteId: string, bugun: string)
 
   // K-E: gelir (600+601+602*+603) = fişli aktif tahakkuk + aktif harici gelir
   const gelir = mz.satirlar.filter((x) => ["600", "601", "602", "6021", "6022", "6023", "603"].includes(x.hesapKod)).reduce((s, x) => s + x.alacakToplamKurus - x.borcToplamKurus, 0);
-  const thTop = (await c.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF", fisId: { not: null } }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
+  const thTop = (await c.tahakkuk.aggregate({ where: { siteId, durum: "AKTIF", fisId: { not: null }, kalem: { kod: { not: "DEVIR" } } }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
   const hgTop = (await c.hariciGelir.aggregate({ where: { siteId, durum: "AKTIF" }, _sum: { tutarKurus: true } }))._sum.tutarKurus ?? 0;
   k("K-E gelir = tahakkuk + harici gelir", gelir === thTop + hgTop, `${gelir} = ${thTop} + ${hgTop}`);
 
@@ -92,7 +92,7 @@ export async function butunlukKontrol(c: Istemci, siteId: string, bugun: string)
   const mk = await c.makbuz.findMany({ where: { siteId } });
   const odMap = new Map((await c.odeme.findMany({ where: { siteId } })).map((o) => [o.id, o]));
   const uyumsuz = mk.filter((m) => { const o = odMap.get(m.odemeId); return !o || o.tutarKurus !== m.tutarKurus || iso(o.tarih) !== iso(m.tarih) || o.cariId !== m.cariId || o.kasaHesapId !== m.kasaHesapId; }).length;
-  const yetimOdeme = [...odMap.values()].filter((o) => !mk.some((m) => m.odemeId === o.id)).length;
+  const yetimOdeme = [...odMap.values()].filter((o) => o.kaynak !== "DEVIR").filter((o) => !mk.some((m) => m.odemeId === o.id)).length;
   k("K-G makbuz = ödeme (tutar/tarih/cari/kasa)", uyumsuz === 0 && yetimOdeme === 0, `${mk.length} makbuz, uyumsuz ${uyumsuz}, makbuzsuz ödeme ${yetimOdeme}`);
 
   // K-J1: 120 = vadesi gelmiş + fişli yaklaşan; 340 = motor alacak; vadesi gelmiş fişsiz borçlandırma/fatura tahakkuku yok
