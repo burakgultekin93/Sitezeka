@@ -223,6 +223,10 @@ async function main() {
     const uyumsuz = mkbzlar.filter((m) => { const o = odMap.get(m.odemeId); return !o || o.tutarKurus !== m.tutarKurus || iso(o.tarih) !== iso(m.tarih) || o.cariId !== m.cariId || o.kasaHesapId !== m.kasaHesapId; }).length;
     const noSirasiOk = [...new Set(mkbzlar.map((m) => m.yil))].every((y) => { const l = mkbzlar.filter((m) => m.yil === y).map((m) => m.no).sort((a, b) => a - b); return l.every((n, i) => n === i + 1); });
     kontrol("K-G makbuz = ödeme (tutar/tarih/cari/kasa), no ardışık", uyumsuz === 0 && noSirasiOk, `${mkbzlar.length} makbuz, uyumsuz ${uyumsuz}`);
+    // K-H2 (RP4-2/RP4-6): fişsiz Odeme/Gider yok. Aktif Odeme ve ONAYLI Gider her zaman muhasebe fişine bağlıdır (banka onayı ve fatura dağıtımı tek transaction).
+    const fissizOdeme = await prisma.odeme.count({ where: { siteId, durum: "AKTIF", fisId: null } });
+    const fissizGider = await prisma.gider.count({ where: { siteId, durum: "ONAYLI", fisId: null } });
+    kontrol("K-H2 fişsiz Odeme/Gider = 0 (onarım: pilot.sh fis-onarim)", fissizOdeme === 0 && fissizGider === 0, `fişsiz ödeme ${fissizOdeme}, fişsiz gider ${fissizGider}`);
     // Referans bütünlüğü: her cari/kasa etiketi var
     const cariIds = new Set((await prisma.cariHesap.findMany({ where: { siteId }, select: { id: true } })).map((c) => c.id));
     const yetim = fisler.flatMap((f) => f.satirlar).filter((x) => x.cariId && !cariIds.has(x.cariId)).length;

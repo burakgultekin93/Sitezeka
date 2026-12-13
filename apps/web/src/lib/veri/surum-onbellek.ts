@@ -11,7 +11,8 @@ const sayac = (g.__veriSurumu ??= { n: 0 });
 export const veriSurumu = (): number => sayac.n;
 export const veriSurumunuArtir = (): void => { sayac.n++; };
 
-const OMUR_MS = 60_000;
+// RP4-7: 10 sn (eskiden 60). Betik/cron gibi dış süreç yazmaları en geç 10 sn içinde ekrana yansır.
+const OMUR_MS = 10_000;
 interface Kayit { surum: number; zaman: number; deger: Promise<unknown> }
 const kayitlar = new Map<string, Kayit>();
 

@@ -8,7 +8,8 @@ import { db } from "@/lib/db";
 import { BUGUN, siteGetir } from "@/lib/veri/daireler";
 import { demoModuAcik } from "@/lib/veri/banka";
 import { demoVerisiniSifirla } from "@/lib/veri/demo-sifirla";
-import { faturaDagitimiFisle } from "@/lib/veri/gider-yonetim";
+import { faturaDagitimiFisleTx } from "@/lib/veri/gider-yonetim";
+import { FinansHatasi } from "@/lib/veri/finans-ortak";
 import { dagitimDaireleri, mevcutFaturalar, onizlemeSeti, ORNEKLER } from "@/lib/veri/fatura";
 import { type Anahtar, type FaturaForm, type IslemSonucu, type OkumaSonucu, type OnizlemeSeti } from "@/lib/veri/fatura-tipler";
 import { tutarMetniniCevir } from "@/lib/format";
@@ -131,7 +132,7 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
     const daireler = await dagitimDaireleri();
     const kodDaire = new Map(daireler.map((d) => [d.id, d.kod]));
 
-    const gider = await db.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       const g = await tx.gider.create({
         data: {
           siteId: site.id, kalemId: kalem.id, tedarikci, donem, tutarKurus,
@@ -157,13 +158,14 @@ export async function faturaOnayla(f: FaturaForm, anahtar: Anahtar, ad: string, 
           data: { siteId: site.id, tablo: "Tahakkuk", kayitId: th.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ daire: kodDaire.get(s.id), tutarKurus: s.payKurus, giderId: g.id }), neden: "Fatura dağıtımı" },
         });
       }
+      // RP4-2: gider + dağıtım + tahakkuk + muhasebe fişleri TEK transaction; fiş yazılamazsa hiçbiri yazılmaz.
+      await faturaDagitimiFisleTx(tx, site.id, g.id, BUGUN);
       return g;
     }, { timeout: 60_000, maxWait: 20_000 });
-    // V2-03 adaptör: gider tahakkuk fişi + dağıtım (BORCLANDIRMA) fişi yazılır.
-    await faturaDagitimiFisle(gider.id);
     yenile();
     return { tamam: true, sayi: dagitim.satirlar.length, toplamKurus: tutarKurus, mesaj: `Fatura kaydedildi ve ${dagitim.satirlar.length} daireye dağıtıldı.` };
-  } catch {
+  } catch (e) {
+    if (e instanceof FinansHatasi) return { tamam: false, mesaj: `Fatura kaydedilmedi, hiçbir kayıt yazılmadı: ${e.message}` };
     return { tamam: false, mesaj: "Kayıt tamamlanamadı. Hiçbir şey kaydedilmedi; tekrar deneyin." };
   }
 }

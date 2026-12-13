@@ -10,7 +10,8 @@ import { siteGetir } from "@/lib/veri/daireler";
 import { tutarMetniniCevir } from "@/lib/format";
 import { bankaVeriGetir, demoModuAcik, ekstreIceAktar } from "@/lib/veri/banka";
 import { demoVerisiniSifirla } from "@/lib/veri/demo-sifirla";
-import { bankaOnayiFisle } from "@/lib/veri/tahsilat";
+import { BANKA_KASASI_YOK_MESAJI, bankaKasasiVarMi, bankaOnayiFisleTx } from "@/lib/veri/tahsilat";
+import { FinansHatasi } from "@/lib/veri/finans-ortak";
 import { daireOdemesiMi, durumOnayiMi, topluOnayaUygun, type BankaSatir } from "@/lib/veri/banka-tipler";
 
 const KULLANICI = "Demo yönetici";
@@ -78,7 +79,7 @@ async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number;
   // Yalnızca hâlâ bekleyen ve ödemesi olmayan hareketler (çift ödeme olmaz)
   const bekleyen = await db.bankaHareket.findMany({
     where: { siteId: site.id, id: { in: girdiler.map((g) => g.satir.id) }, durum: { in: ["YENI", "ASKIDA"] }, odeme: null },
-    select: { id: true, tarih: true, tutarKurus: true },
+    select: { id: true, tarih: true, tutarKurus: true, kasaHesapId: true },
   });
   const hareket = new Map(bekleyen.map((h) => [h.id, h]));
   const islemler: { g: OnayGirdisi; h: (typeof bekleyen)[number]; dId: string }[] = [];
@@ -91,6 +92,9 @@ async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number;
     toplamKurus += h.tutarKurus;
     islemler.push({ g, h, dId });
   }
+  // RP4-2: banka kasası tanımlı değilse onay BAŞTAN engellenir (hareketin kendi kasası yoksa varsayılan banka kasası gerekir).
+  if (islemler.some(({ h }) => !h.kasaHesapId) && !(await bankaKasasiVarMi(db, site.id))) throw new FinansHatasi(BANKA_KASASI_YOK_MESAJI);
+  // RP4-2: Odeme + hareket durumu + muhasebe fişi TEK transaction; biri başarısızsa hiçbiri yazılmaz.
   await db.$transaction(async (tx) => {
     for (const { g, h, dId } of islemler) {
       const odeme = await tx.odeme.create({
@@ -109,9 +113,9 @@ async function odemeleriKaydet(girdiler: OnayGirdisi[]): Promise<{ sayi: number;
         },
       });
     }
+    // V2-03 adaptör: onaylanan banka ödemeleri için muhasebe fişi (TAHSILAT), aynı transaction içinde.
+    if (odemeIds.length > 0) await bankaOnayiFisleTx(tx, site.id, odemeIds);
   }, { timeout: 60_000, maxWait: 20_000 });
-  // V2-03 adaptör: onaylanan banka ödemeleri için muhasebe fişi (TAHSILAT) yazılır.
-  if (odemeIds.length > 0) await bankaOnayiFisle(odemeIds);
   yenile();
   return { sayi: islemler.length, toplamKurus };
 }
@@ -134,13 +138,22 @@ async function durumOnayla(satirlar: BankaSatir[], kaynakNot: string): Promise<n
   return liste.length;
 }
 
+/** Onay hatasını gerçeği söyleyen mesaja çevirir (RP4-2): hata varsa hiçbir kayıt yazılmamıştır. */
+function onayHatasi(e: unknown): IslemSonucu {
+  if (e instanceof FinansHatasi) return { tamam: false, mesaj: e.message === BANKA_KASASI_YOK_MESAJI ? e.message : `Onay yapılmadı, hiçbir kayıt yazılmadı: ${e.message}` };
+  return { tamam: false, mesaj: "Onay tamamlanamadı; hiçbir kayıt yazılmadı. Tekrar deneyin." };
+}
+
 /** Yüksek güvenli KURAL eşleşmelerini onaylar. Liste sunucuda yeniden hesaplanır; AI satırları asla girmez. */
 export async function topluOnayla(): Promise<IslemSonucu> {
   { const y = await izinMesaji("tahsilat.gir"); if (y) return { tamam: false, mesaj: y }; }
   const veri = await bankaVeriGetir();
   const uygun = veri.satirlar.filter(topluOnayaUygun);
   if (uygun.length === 0) return { tamam: false, mesaj: "Onaylanacak yüksek güvenli satır yok." };
-  const s = await odemeleriKaydet(uygun.filter(daireOdemesiMi).map((satir) => ({ satir, daireKod: satir.daire!, kaynakNot: "Banka eşleştirme: toplu onay (yüksek güven, kural)" })));
+  let s: { sayi: number; toplamKurus: number };
+  try {
+    s = await odemeleriKaydet(uygun.filter(daireOdemesiMi).map((satir) => ({ satir, daireKod: satir.daire!, kaynakNot: "Banka eşleştirme: toplu onay (yüksek güven, kural)" })));
+  } catch (e) { return onayHatasi(e); }
   const diger = await durumOnayla(uygun, "Banka eşleştirme: toplu onay, gider/faiz satırı (yalnız durum güncellemesi)");
   yenile();
   return { tamam: true, sayi: s.sayi, toplamKurus: s.toplamKurus, mesaj: `${s.sayi} ödeme kaydedildi${diger ? `, ${diger} gider/faiz satırı onaylandı` : ""}.` };
@@ -155,11 +168,14 @@ export async function tekOnayla(hareketId: string, daireKod: string): Promise<Is
   if (!veri.daireler.some((d) => d.kod === daireKod)) return { tamam: false, mesaj: "Daire bulunamadı." };
   const duzeltildi = satir.daire !== daireKod;
   const kaynak = satir.kaynak === "AI" ? "AI önerisi" : "kural önerisi";
-  const s = await odemeleriKaydet([{
+  let s: { sayi: number; toplamKurus: number };
+  try {
+    s = await odemeleriKaydet([{
     satir: duzeltildi ? { ...satir, guven: 100, nedenler: ["Yönetici daireyi elle seçti."], kaynak: null } : satir,
     daireKod,
     kaynakNot: duzeltildi ? `Banka eşleştirme: yönetici daireyi düzeltti (${kaynak} ${satir.daire ?? "yok"} yerine ${daireKod})` : `Banka eşleştirme: tek tek onay (${kaynak})`,
   }]);
+  } catch (e) { return onayHatasi(e); }
   return s.sayi === 1 ? { tamam: true, sayi: 1, toplamKurus: s.toplamKurus, mesaj: `${daireKod} dairesine ödeme kaydedildi.` } : { tamam: false, mesaj: "Bu satır zaten işlenmiş." };
 }
 

@@ -183,6 +183,18 @@ describe("maskeleme (KVKK)", () => {
   });
 });
 
+describe("eslestir: AI yoksa kural önerisine düşer (RP4-7)", () => {
+  it("demoMode=false ve istemci yok: hata atmaz, kural sonucu döner", async () => {
+    const r = await eslestir([sat("BILINMEYEN BIR ACIKLAMA", 777, 1)], baglam, { demoMode: false });
+    expect(r).toHaveLength(1);
+    expect(r[0]!.durum).toBe("ESLESMEDI");
+  });
+  it("istemci hata verirse kural sonucu döner", async () => {
+    const r = await eslestir([sat("BILINMEYEN BIR ACIKLAMA", 777, 1)], baglam, { demoMode: false, istemci: async () => { throw new Error("ağ"); } });
+    expect(r[0]!.durum).toBe("ESLESMEDI");
+  });
+});
+
 describe("aiEslestir", () => {
   it("demoMode olmadan istemcisiz hata", async () => {
     await expect(aiEslestir([sat("x", 1)], baglam, { demoMode: false })).rejects.toThrow();

@@ -657,7 +657,18 @@ export interface BankaFisSonuc { islenen: number; atlanan: number; fisNolari: nu
 export async function bankaOnayiFisle(odemeIds: string[], bugun: string = BUGUN): Promise<BankaFisSonuc> {
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => bankaOnayiFisleTx(tx, siteId, odemeIds, bugun), yeniTx);
+}
+
+/** Banka onayı için aktif bir banka kasası var mı? (RP4-2: yoksa onay baştan engellenir.) */
+export const BANKA_KASASI_YOK_MESAJI = "Önce Kasa ve Banka ekranından banka hesabı ekleyin.";
+export async function bankaKasasiVarMi(tx: Istemci, siteId: string): Promise<boolean> {
+  return !!(await tx.kasaHesap.findFirst({ where: { siteId, tur: "BANKA", aktif: true }, select: { id: true } }));
+}
+
+/** bankaOnayiFisle gövdesi (açık transaction): Odeme+BankaHareket yazan işlemle AYNI transaction'da çağrılır (RP4-2). */
+export async function bankaOnayiFisleTx(tx: Istemci, siteId: string, odemeIds: string[], bugun: string = BUGUN): Promise<BankaFisSonuc> {
+  {
     const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
     const kilit = ayarSatiri.kilitTarihi ? iso(ayarSatiri.kilitTarihi) : null;
     const liste = await tx.odeme.findMany({ where: { siteId, id: { in: odemeIds }, durum: "AKTIF", fisId: null }, include: { bankaHareket: true } });
@@ -668,7 +679,7 @@ export async function bankaOnayiFisle(odemeIds: string[], bugun: string = BUGUN)
     for (const o of liste) {
       const b = await daireBaglami(tx, siteId, await daireAnahtari(tx, siteId, o.daireId));
       const kasaId = o.bankaHareket?.kasaHesapId ?? varsayilanBanka?.id;
-      if (!kasaId) throw new FinansHatasi("Banka kasa hesabı bulunamadı.");
+      if (!kasaId) throw new FinansHatasi(BANKA_KASASI_YOK_MESAJI);
       const kasa = await kasaRef(tx, siteId, kasaId);
       await tx.odeme.update({ where: { id: o.id }, data: { cariId: b.malikCariId, kasaHesapId: kasa.kasaHesapId, yontem: "HAVALE_EFT", odeyenSifat: o.odeyenSifat ?? "MALIK", adinaOdenen: o.adinaOdenen ?? "MALIK" } });
       const c = await tahsilatCekirdek(tx, {
@@ -680,7 +691,7 @@ export async function bankaOnayiFisle(odemeIds: string[], bugun: string = BUGUN)
       await tx.denetimIzi.create({ data: { siteId, tablo: "Odeme", kayitId: o.id, islem: "DUZELT", kullanici: KULLANICI, sonraki: JSON.stringify({ fisNo: c.fisNo, kasa: kasa.ad, avansKurus: c.avansKurus }), neden: "Banka onayı muhasebeye bağlandı (TAHSILAT fişi + mahsup)" } });
     }
     return { islenen: liste.length, atlanan: odemeIds.length - liste.length, fisNolari, ekFisSayisi: ek };
-  }, yeniTx);
+  }
 }
 
 async function daireAnahtari(tx: Istemci, siteId: string, daireId: string): Promise<{ daireKod: string }> {
