@@ -179,6 +179,40 @@ Backend bu senaryoları birebir teste çevirir (test adı `HS-xx:` ile başlar).
 - Adımlar: gün 0, tazminat 0; anapara kapanır; fazla 100,00.
 - Beklenen: borç bakiyesi **0,00**; alacak bakiyesi **100,00 ₺** (mahsup/iade site ayarı, DOĞRULANMADI).
 
+## F. Devir (açılış) bakiyesi (RP-7, ONAY-79 A) — TASLAK, AVUKAT ONAYI BEKLİYOR
+
+Ortak: kalem DEVIR; varsayılan `devirTazminat=kapalı` (DEVIR tazminatsız, ONAY-79 A); açık ise vade = açılış tarihi, gün bazlı %5/30, ROUND_HALF_UP. Mahsup ESKI_BORC_ONCE + TAZMINAT_ONCE. Kaynak test: `packages/hesap/tests/rp7-devir.test.ts`. Hukuki dayanak (KMK m.20 vb.) DOĞRULANMADI; senaryolar ürün varsayımıdır. Elle doğrulama: HS-59, HS-61, HS-64 kuruşuna kadar yapıldı, test ile uyumlu.
+
+### HS-59 — Devir borcu, ilk ödeme önce devire
+- Kural kartı: K-04, K-07, ONAY-79 A
+- Girdi: devir 1.250,00 ₺ (vade 2026-01-01); aidat 1.000,00 ₺ (vade 2026-02-01); 2026-02-10'da ödeme 500,00 ₺; hesap 2026-02-10; ayar kapalı.
+- Adımlar: en eski borç devir, tazminatsız → 500,00 tamamı devir anaparasına (kalan 750,00); aidat 9 gün: 100000 × 0,05 / 30 × 9 = 1500 kuruş.
+- Beklenen: devir kalan **750,00**; aidat anapara 1.000,00 dokunulmamış, aidat tazminatı **15,00**; borç bakiyesi **1.765,00 ₺** (176500 kuruş). Devir yokken aynı ödeme: 15,00 tazminat + 485,00 anapara → bakiye **515,00 ₺**.
+
+### HS-60 — Devir alacağı = avans
+- Kural kartı: K-12, HS-24, ONAY-24
+- Girdi: açılışta alacak 752,50 ₺ (2026-01-01); aidat 1.000,00 ₺ vade 2026-02-01.
+- Beklenen: borç yokken (01-15) alacak **752,50**, borç 0. 02-01 (vade günü): avans mahsup → alacak **0**, vadesi gelmiş = borç = **247,50 ₺**, tazminat 0. 01-20: avans durur (**752,50**), vadesi gelmiş 0, Yaklaşan **1.000,00 ₺**.
+
+### HS-61 — devirTazminat ayarı
+- Kural kartı: ONAY-79 A
+- Girdi: devir 1.250,00 ₺, vade 2026-01-01, ödeme yok.
+- Adımlar (açık): 01-01 → 06-30 = 30+28+31+30+31+30 = 180 gün; 125000 × 0,05 / 30 = 208,333…/gün × 180 = 37500.
+- Beklenen: kapalı → tazminat **0**, borç **1.250,00**. Açık → tazminat **375,00**, borç **1.625,00 ₺**. Açık, vade günü **0**; ertesi gün 208,33 → **2,08 ₺**. Kapalıyken diğer kalemler (aidat) etkilenmez.
+
+### HS-62 — Kiracıya devir yansımaz
+- Kural kartı: K-09 (kiracı yalnız anapara), ONAY-79
+- Girdi: kira başı 2026-01-15, sonu yok; kalanlar: DEVIR 1.250,00 (dönem 2026-01), AIDAT 500,00 (dönem 2026-02).
+- Beklenen: kiracı en çok **500,00**; malik sorumlu **1.750,00**; kesişen dönemler yalnız `2026-02` (DEVIR hariç). Kalem alanı yoksa eski davranış aynı.
+
+### HS-63 — Devir tek ödemeyle kapanır
+- Girdi / Beklenen: ödeme 1.250,00 (2026-03-01) → borç **0**, alacak **0**. Ödeme 1.262,34 → borç 0, alacak **12,34 ₺** (avans). Borç ve ödeme yoksa bakiye **0**. Not: ayar kapalıyken 03-01'de devir tazminatı 0 olduğundan tam kapanır.
+
+### HS-64 — Kısmi ödeme, ayar açık, kuruş yuvarlama
+- Girdi: devir 1.250,50 ₺ (2026-01-01); 2026-01-11 ödeme 500,00 ₺; hesap 2026-01-31; ayar açık; TAZMINAT_ONCE.
+- Adımlar: t1 = 125050 × 0,05 / 30 × 10 = 2084,1666… → **2084**; ödeme: önce tazminat 2084, kalan 47916 anaparaya → anapara 77134. t2 = 77134 × 0,05 / 30 × 20 = 2571,1333… → **2571** (20 gün).
+- Beklenen: toplam tazminat **46,55 ₺** (4655); borç bakiyesi 771,34 + 25,71 = **797,05 ₺** (79705 kuruş).
+
 ---
 
 ## G. Genel kurul nisap (G-28, K-15..K-19) — TASLAK, AVUKAT ONAYI BEKLİYOR
