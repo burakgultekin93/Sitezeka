@@ -89,6 +89,7 @@ enum HareketDurumu {
   ONERI
   ONAYLI
   ASKIDA
+  YOK_SAYILDI // SIL-1: yönetici "sil" = yok say (kayıt kalır: dosyaHash unique, yeniden yüklemede geri gelmesin)
 }
 
 enum Periyot {
@@ -154,6 +155,7 @@ model Site {
   durum           SiteDurumu @default(AKTIF)
   deneme          Boolean    @default(false) // PL-SIL (ONAY-56 A): yalnız deneme=true siteler platform panelinden kalıcı silinebilir
   pilot           Boolean    @default(false) // Pim 6 gibi ücretsiz pilot; abonelik planKodu=PILOT, salt-okunura düşmez
+  devirTarihi     DateTime?  // SIL-1 (ONAY-77): null = kurulum aşaması (platform sahibi kayıt düzeyinde KALICI silebilir); dolu = yöneticiye devredildi (yalnız izli silme). Tek yönlü; yalnız platform panelinden "Yöneticiye devret".
   il              String?
   ilce            String?
   unvan           String?    // fatura/resmi unvan (yönetim kurulu/site yönetimi tüzel adı)
@@ -326,6 +328,7 @@ model Kisi {
   eposta  String? // SAHTE
   adres   String? // KK-1b: posta/tebligat adresi (SAHTE veri; ≤300 karakter)
   iletisimTercihi String @default("IKISI") // V2-07 K8: SMS | EPOSTA | IKISI | YOK
+  silinmeZamani DateTime? // SIL-1: yönetici silmesi (izli, geri alınabilir); db.ts bu alan null değilse okumalardan eler. Neden/silen DenetimIzi'nde.
 
   daireler DaireKisi[]
 
@@ -343,6 +346,7 @@ model DaireKisi {
   rol      KisiRol
   baslangic DateTime
   bitis     DateTime? // null = devam ediyor
+  silinmeZamani DateTime? // SIL-1: yanlış girilen bağın izli silinmesi (silinince bitis = baslangic yapılır: sıfır uzunlukta aralık)
 
   @@index([siteId])
   @@index([daireId])
@@ -1577,6 +1581,7 @@ model Duyuru {
   metin       String
   yayinTarihi DateTime
   olusturma   DateTime @default(now())
+  silinmeZamani DateTime? // SIL-1: izli silme (sakin portalından kalkar); geri alınabilir
 
   @@index([siteId, yayinTarihi])
 }

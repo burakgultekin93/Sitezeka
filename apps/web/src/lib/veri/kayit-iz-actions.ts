@@ -12,7 +12,7 @@ export interface IzSatiri { id: string; zaman: string; islem: string; kullanici:
 export type IzSonuc = { ok: true; izler: IzSatiri[] } | { ok: false; hata: string };
 
 const TABLOLAR: IzTablo[] = ["Odeme", "Gider", "Tahakkuk", "Kisi"];
-const ANLAMLI = new Set(["DUZELT", "IPTAL"]);
+const ANLAMLI = new Set(["DUZELT", "IPTAL", "GERI_ALINDI"]);
 
 function json(s: string | null): Record<string, unknown> {
   if (!s) return {};
@@ -43,7 +43,7 @@ export async function degisiklikIzi(tablo: IzTablo, kayitId: string): Promise<Iz
   }
 }
 
-export interface DaireKisisi { kisiId: string; ad: string; rol: string }
+export interface DaireKisisi { baglId: string; kisiId: string; ad: string; rol: string }
 /** Daire kodundaki ("A-3") güncel kişiler. okuma.kisi yoksa adlar maskeli (K*** Y***). */
 export async function daireKisileri(daireKod: string): Promise<{ ok: true; kisiler: DaireKisisi[] } | { ok: false; hata: string }> {
   try {
@@ -54,7 +54,7 @@ export async function daireKisileri(daireKod: string): Promise<{ ok: true; kisil
     if (!blok || !no) return { ok: true, kisiler: [] };
     const d = await db.daire.findFirst({ where: { siteId: b.siteId, no, blok: { ad: `${blok} Blok` } }, include: { kisiler: { where: { bitis: null }, include: { kisi: true } } } });
     const maske = (ad: string) => ad.split(" ").map((p) => (p ? `${p[0]}***` : p)).join(" ");
-    return { ok: true, kisiler: (d?.kisiler ?? []).map((k) => ({ kisiId: k.kisiId, ad: gorur ? k.kisi.ad : maske(k.kisi.ad), rol: k.rol })) };
+    return { ok: true, kisiler: (d?.kisiler ?? []).map((k) => ({ baglId: k.id, kisiId: k.kisiId, ad: gorur ? k.kisi.ad : maske(k.kisi.ad), rol: k.rol })) };
   } catch (e) {
     if (e instanceof YetkiHatasi) return { ok: false, hata: e.message };
     return { ok: false, hata: "Kişiler okunamadı." };

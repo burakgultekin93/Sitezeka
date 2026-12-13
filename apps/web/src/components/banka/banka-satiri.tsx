@@ -6,6 +6,7 @@ import { Bot, Check, ChevronDown, Pencil, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tutar } from "@/components/tutar";
+import { SilDugmesi } from "@/components/silme/sil-dugmesi";
 import { GuvenCubugu } from "./guven-cubugu";
 import { ayBicim, KALEM_ADI, tarihBicim } from "@/lib/format";
 import type { BankaSatir, DaireSecenegi } from "@/lib/veri/banka-tipler";
@@ -94,6 +95,7 @@ export function BankaSatiri({
           </>
         )}
         <div className="ml-auto flex flex-wrap gap-2">
+          <SilDugmesi tur="BANKA_HAREKETI" id={satir.id} ozet={`Banka hareketi · ${satir.aciklama ?? ""}`.trim()} etki="Hareket “yok sayıldı” olur; eşleşme listesinden çıkar, kayıt silinmez (aynı ekstre yeniden yüklense de geri gelmez)." testid="banka-sil" kaliciYok />
           {tahsilat && yuksek && !duzelt && (
             <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={() => setDuzelt(true)}><Pencil /> Düzelt</Button>
           )}

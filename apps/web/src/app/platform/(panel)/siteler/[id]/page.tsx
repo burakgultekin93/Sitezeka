@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Clock, LayoutGrid, LogIn, MapPin, Users } from "lucide-react";
 import { DestekGirisi } from "@/components/platform/destek-giris";
 import { DenemeBolumu } from "@/components/platform/deneme-bolumu";
+import { DevirBolumu } from "@/components/platform/devir-bolumu";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ const Satir = ({ e, d, id }: { e: string; d: React.ReactNode; id?: string }) => 
 
 export default async function SiteDetaySayfasi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [x, kullanicilar, dn] = await Promise.all([siteDetayi(id), siteKullanicilari(id), db.site.findUnique({ where: { id }, select: { deneme: true } })]);
+  const [x, kullanicilar, dn] = await Promise.all([siteDetayi(id), siteKullanicilari(id), db.site.findUnique({ where: { id }, select: { deneme: true, devirTarihi: true } })]);
   if (!x) notFound();
   const a = x.abonelik;
   const sekmeler = [["genel", "Genel"], ["kullanicilar", `Kullanıcılar (${kullanicilar.length})`], ["abonelik", "Abonelik"], ["gecmis", "Geçmiş"]] as const;
@@ -129,6 +130,11 @@ export default async function SiteDetaySayfasi({ params }: { params: Promise<{ i
           </CardContent>
         </Card>
       )}
+
+      <Card id="devir" className="scroll-mt-4">
+        <CardHeader><CardTitle>Yöneticiye devir</CardTitle></CardHeader>
+        <CardContent><DevirBolumu siteId={x.site.id} devirTarihi={dn?.devirTarihi?.toISOString() ?? null} /></CardContent>
+      </Card>
 
       <Card id="deneme" className="scroll-mt-4">
         <CardHeader><CardTitle>Deneme sitesi</CardTitle></CardHeader>

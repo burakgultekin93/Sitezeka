@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { fisDonustur } from "./cari";
 import { BUGUN, siteGetir } from "./daireler";
 import {
-  FinansHatasi, KULLANICI, fisYaz, gun, iso, kasaBakiye, kasaRef, kilitGetir, tarihDogrulaF, tutarDogrula, yeniTx,
+  FinansHatasi, KULLANICI, fisYaz, gun, iso, kasaBakiye, kasaRef, kilitGetir, tarihDogrulaF, tutarDogrula, yeniTx, type Istemci,
 } from "./finans-ortak";
 
 export interface KasaOzet {
@@ -109,7 +109,7 @@ export async function virman(g: VirmanGirdi, bugun: string = BUGUN): Promise<Vir
 
 // ---------------------------------------------------------------- harici gelir
 export type HariciGelirTuru = "KIRA" | "REKLAM" | "FAIZ" | "DIGER";
-const TUR_AD: Record<HariciGelirTuru, string> = { KIRA: "Kira", REKLAM: "Reklam", FAIZ: "Faiz", DIGER: "Diğer" };
+export const TUR_AD: Record<HariciGelirTuru, string> = { KIRA: "Kira", REKLAM: "Reklam", FAIZ: "Faiz", DIGER: "Diğer" };
 /** ONAY-66: `tur` boşsa DIGER (602). KIRA/REKLAM/FAIZ ayrı 602 alt hesabına (6021/6022/6023) yazılır. */
 export interface HariciGelirGirdi { tur?: HariciGelirTuru; tutarKurus: number; kasaId: string; tarih: string; aciklama?: string }
 export interface HariciGelirSonuc { hariciGelirId: string; fisId: string; fisNo: number }
@@ -122,8 +122,14 @@ export async function hariciGelir(g: HariciGelirGirdi, bugun: string = BUGUN): P
   if (!(tur in TUR_AD)) throw new FinansHatasi("Gelir türü KIRA, REKLAM, FAIZ ya da DIGER olmalı.");
   const site = await siteGetir();
   const siteId = site.id;
+  return db.$transaction((tx) => hariciGelirTx(tx, siteId, g), yeniTx);
+}
+
+/** hariciGelir gövdesi (açık transaction; SIL-1 geri al aynı yolu kullanır). Girdi doğrulaması çağıranda. */
+export async function hariciGelirTx(tx: Istemci, siteId: string, g: HariciGelirGirdi): Promise<HariciGelirSonuc> {
+  const tur: HariciGelirTuru = g.tur ?? "DIGER";
   const aciklama = (g.aciklama ?? "").trim().slice(0, 200);
-  return db.$transaction(async (tx) => {
+  {
     const kilit = await kilitGetir(tx, siteId);
     const kasa = await kasaRef(tx, siteId, g.kasaId);
     const h = await tx.hariciGelir.create({ data: { siteId, grup: TUR_AD[tur], tutarKurus: g.tutarKurus, tarih: gun(g.tarih), kasaHesapId: kasa.kasaHesapId, aciklama: aciklama || null } });
@@ -132,7 +138,7 @@ export async function hariciGelir(g: HariciGelirGirdi, bugun: string = BUGUN): P
     await tx.hariciGelir.update({ where: { id: h.id }, data: { fisId: y.id } });
     await tx.denetimIzi.create({ data: { siteId, tablo: "HariciGelir", kayitId: h.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ tur, hesap: hariciGelirHesabi(tur), tutarKurus: g.tutarKurus, tarih: g.tarih, kasa: kasa.ad, fisNo: y.no }), neden: aciklama || "Harici gelir" } });
     return { hariciGelirId: h.id, fisId: y.id, fisNo: y.no };
-  }, yeniTx);
+  }
 }
 
 /** Harici gelir iptali = ters fiş (kayıt silinmez; durum IPTAL). */

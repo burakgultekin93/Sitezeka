@@ -16,6 +16,7 @@ import { ExcelYazdir } from "@/components/liste/excel-dugmesi";
 import { ToplamCubugu } from "@/components/liste/toplam-cubugu";
 import { kurusToplam } from "@sitezeka/hesap";
 import { ADET_SECENEKLERI, aramaAnahtari } from "@/lib/liste";
+import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { BankaSatiri } from "./banka-satiri";
 import { paraBicim } from "@/lib/format";
 import { daireOdemesiMi, sekmedeMi, topluOnayaUygun, type BankaVeri, type Sekme } from "@/lib/veri/banka-tipler";
@@ -210,6 +211,7 @@ export function BankaEkrani({ veri }: { veri: BankaVeri }) {
           ))}
         </ul>
       )}
+      <SilinenlerPaneli tur="BANKA_HAREKETI" etiket="banka hareketi" testid="silinenler-banka" />
       {aranan.length > 0 && <ToplamCubugu adet={aranan.length} toplamlar={[{ etiket: "Tutar", kurus: kurusToplam(aranan.map((s) => s.tutarKurus)) }]} />}
       {aranan.length > 0 && (
         <nav aria-label="Sayfalama" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm print:hidden" data-testid="sayfalama">

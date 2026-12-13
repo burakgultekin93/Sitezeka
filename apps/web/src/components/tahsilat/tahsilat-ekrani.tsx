@@ -21,6 +21,8 @@ import { TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
 import { Alan } from "@/components/borclandir/ortak";
 import { bildir } from "@/components/ortak/bildirim";
+import { SilDugmesi } from "@/components/silme/sil-dugmesi";
+import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { PanelAltCubuk } from "@/components/ortak/katman";
 import { useYetki } from "@/components/duzeltme/yetki-baglami";
 import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
@@ -179,6 +181,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
                 ))}
               </TBody>
             </KaydirmaliTablo></Card>
+            <SilinenlerPaneli tur="TAHSILAT" etiket="tahsilat" testid="silinenler-tahsilat" />
             <div><ListeAltBilgi liste={ml} toplamlar={[{ etiket: "Geçerli makbuz tutarı", kurus: topla(ml.suzulen.filter((m) => m.durum === "AKTIF"), (m) => m.tutarKurus) }]} /></div>
           </>)}
       </section>

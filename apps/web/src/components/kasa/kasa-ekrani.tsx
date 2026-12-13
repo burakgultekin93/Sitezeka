@@ -14,6 +14,7 @@ import { Pencere } from "@/components/ui/pencere";
 import { Select } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { Tutar } from "@/components/tutar";
+import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { Alan } from "@/components/borclandir/ortak";
 import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
 import { hariciGelir, hariciGelirIptal, kasaAcilisBakiyesi, kasaDefteri, kasaHesabiEkle, virman } from "@/lib/veri/kasa-actions";
@@ -138,6 +139,7 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
                 ))}
               </TBody>
             </Table>
+            <div className="px-5"><SilinenlerPaneli tur="HARICI_GELIR" etiket="harici gelir" testid="silinenler-harici" /></div>
             <div className="px-5"><ListeAltBilgi liste={gl} toplamlar={[{ etiket: "Geçerli gelir", kurus: topla(gl.suzulen.filter((g) => g.durum === "AKTIF"), (g) => g.tutarKurus) }]} /></div>
           </>)}
         </CardContent>

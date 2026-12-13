@@ -20,6 +20,8 @@ import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
 import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
 import { paraBicim, tarihBicim, tutarMetni, tutarMetniniCevir } from "@/lib/format";
 import { GrupListesi, GrupSecici, GrupYonetimi, secilebilirAltGruplar, useGruplar } from "@/components/gider/grup-secici";
+import { SilDugmesi } from "@/components/silme/sil-dugmesi";
+import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { giderKaydet, giderOde, giderOdemeIptal, odenecekler, tedarikciEkle } from "@/lib/veri/gider-actions";
 import type { GiderGrubuOzet, OdenecekListesi, OdenecekSatiri, TedarikciOzet } from "@/lib/veri/gider-yonetim";
 
@@ -127,13 +129,15 @@ function Odenecekler({ liste, tedarikciler, gruplar, grupFiltre, aralik, tedFilt
                   <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>
                   <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.odenenKurus} tur="alacak" /></TD>
                   <TD align="right" className="hidden md:table-cell"><Tutar kurus={s.kalanKurus} tur="borc" /></TD>
-                  <TD align="right"><span className="inline-flex flex-wrap justify-end gap-1"><DuzeltmeDugmesi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} kompakt /><DegisiklikIzi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} /><Button size="sm" variant="outline" className="h-11" data-testid="ode" onClick={() => setHedef(s)}><Wallet aria-hidden /> {s.odenenKurus > 0 ? "Kalanı öde" : "Öde"}</Button></span></TD>
+                  <TD align="right"><span className="inline-flex flex-wrap justify-end gap-1">{s.odenenKurus === 0 && <SilDugmesi tur="GIDER" id={s.giderId} ozet={`${s.tedarikci} gideri · ${paraBicim(s.tutarKurus)}`} etki="Gider ve varsa dağıtım borçları iptal edilir (ters fiş); bakiyeler düzelir." testid="gider-sil" />}<DuzeltmeDugmesi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} kompakt /><DegisiklikIzi tur="GIDER" kayitId={s.giderId} baglam={`${s.tedarikci} gideri`} /><Button size="sm" variant="outline" className="h-11" data-testid="ode" onClick={() => setHedef(s)}><Wallet aria-hidden /> {s.odenenKurus > 0 ? "Kalanı öde" : "Öde"}</Button></span></TD>
                 </TR>
               ))}
             </TBody>
           </Table>
         </Card>
       )}
+      <SilinenlerPaneli tur="GIDER" etiket="gider" testid="silinenler-gider" />
+      <SilinenlerPaneli tur="GIDER_ODEME" etiket="gider ödemesi" testid="silinenler-gider-odeme" />
       <ListeAltBilgi liste={ol} toplamlar={[{ etiket: "Tutar", kurus: topla(ol.suzulen, (s) => s.tutarKurus) }, { etiket: "Ödenen", kurus: topla(ol.suzulen, (s) => s.odenenKurus) }, { etiket: "Kalan", kurus: topla(ol.suzulen, (s) => s.kalanKurus) }]} />
       <OdePenceresi hedef={hedef} kapat={() => setHedef(null)} kasalar={kasalar} bugun={bugun} bitti={(m, g) => { setHedef(null); bitti(m, g); }} />
     </div>

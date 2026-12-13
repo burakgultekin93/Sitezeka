@@ -46,7 +46,7 @@ export const TABLO_ETIKET: Record<string, string> = {
   Yukumluluk: "Yükümlülük", YukumlulukKaydi: "Yükümlülük kaydı", SiteBelgesi: "Site belgesi", IletisimGonderim: "İletişim gönderimi", Toplanti: "Toplantı", Karar: "Karar",
   HukukDosyasi: "Hukuk dosyası", HukukBelgesi: "Hukuk belgesi", IcraDosyasi: "İcra dosyası", Avukat: "Avukat", KvkkBasvuru: "KVKK başvurusu", SakinDavet: "Sakin daveti",
   SayacOkuma: "Sayaç okuma", Sayac: "Sayaç", SayacDagitim: "Sayaç dağıtımı", Abonelik: "Abonelik", YonetimPlani: "Yönetim planı", Rapor: "Rapor", AySonuPaketi: "Ay sonu paketi",
-  Katilim: "Katılım", GundemMaddesi: "Gündem maddesi", TaslakMesaj: "Taslak mesaj", RizaKaydi: "Rıza kaydı", AydinlatmaOkundu: "Aydınlatma okundu", SakinEkstre: "Sakin ekstresi",
+  Duyuru: "Duyuru", Katilim: "Katılım", GundemMaddesi: "Gündem maddesi", TaslakMesaj: "Taslak mesaj", RizaKaydi: "Rıza kaydı", AydinlatmaOkundu: "Aydınlatma okundu", SakinEkstre: "Sakin ekstresi",
 };
 const ALAN_ETIKET: Record<string, string> = {
   tutarKurus: "Tutar", tedarikci: "Tedarikçi", tedarikciId: "Tedarikçi", grup: "Grup", altGrup: "Alt grup", anaGrup: "Ana grup", tarih: "Tarih", vade: "Vade", belgeNo: "Belge no", fisNo: "Fiş no",

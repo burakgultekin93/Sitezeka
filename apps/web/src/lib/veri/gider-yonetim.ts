@@ -471,7 +471,12 @@ export interface FaturaFisSonuc {
 export async function faturaDagitimiFisle(giderId: string, bugun: string = BUGUN): Promise<FaturaFisSonuc> {
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => faturaDagitimiFisleTx(tx, siteId, giderId, bugun), yeniTx);
+}
+
+/** faturaDagitimiFisle gövdesi (açık transaction; SIL-1 gider geri al aynı yolu kullanır). */
+export async function faturaDagitimiFisleTx(tx: Istemci, siteId: string, giderId: string, bugun: string): Promise<FaturaFisSonuc> {
+  {
     const ayarSatiri = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
     const kilit = ayarSatiri.kilitTarihi ? iso(ayarSatiri.kilitTarihi) : null;
     const gider = await tx.gider.findFirst({ where: { id: giderId, siteId }, include: { kalem: true } });
@@ -515,5 +520,5 @@ export async function faturaDagitimiFisle(giderId: string, bugun: string = BUGUN
     }
     await tx.denetimIzi.create({ data: { siteId, tablo: "Gider", kayitId: gider.id, islem: "DUZELT", kullanici: KULLANICI, sonraki: JSON.stringify({ tedarikciId: ted.id, giderFisNo: gf.no, dagitimFisNo: dagitimFisNo ?? null, tahakkukSayisi: tahTum.length, fisiBekleyen: tahTum.length - tah.length }), neden: "Fatura onayı muhasebeye bağlandı" } });
     return { giderId, tedarikciId: ted.id, giderFisNo: gf.no, dagitimFisNo, tahakkukSayisi: tahTum.length, ekFisSayisi: ek, atlandi: false };
-  }, yeniTx);
+  }
 }

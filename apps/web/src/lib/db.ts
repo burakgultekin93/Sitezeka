@@ -41,12 +41,29 @@ function sayfalariYenile(): void {
   try { revalidatePath("/", "layout"); } catch { /* action/route bağlamı yok (script, render): önemsiz */ }
 }
 
+/**
+ * SIL-1: izli silinen (silinmeZamani dolu) Kisi / DaireKisi / Duyuru kayıtları okumalardan otomatik elenir; böylece mevcut tüm
+ * sorgular (liste, sakin portalı, bakiye bağlamı) silinmişi görmez. "Silinenleri göster" için where içinde `silinmeZamani`
+ * açıkça yazılır (ör. { not: null }); bu durumda filtre eklenmez. Yalnız üst düzey okumalar; iç içe include'lar DaireKisi için
+ * ayrıca `bitis` ile elenir (silme bitis = baslangic yapar).
+ */
+const SILINMEYE_DUYARLI = ["findMany", "findFirst", "findFirstOrThrow", "count", "aggregate", "groupBy"] as const;
+function silinmisiGizle() {
+  const op = Object.fromEntries(SILINMEYE_DUYARLI.map((ad) => [ad, async ({ args, query }: { args: { where?: Record<string, unknown> }; query: (a: unknown) => Promise<unknown> }) => {
+    const w = args.where;
+    if (w && "silinmeZamani" in w) return query(args);
+    return query({ ...args, where: { ...(w ?? {}), silinmeZamani: null } });
+  }]));
+  return op as never;
+}
+
 function uret(): PrismaClient {
   const temel = new PrismaClient({ datasourceUrl: `file:${dbYolu}` });
   const genis = temel
     .$extends({
       query: {
         // V3-H2b: RizaKaydi append-only (rıza/geri alma yeni satırdır): güncelleme ve silme uygulama katmanında engellenir.
+        kisi: silinmisiGizle(), daireKisi: silinmisiGizle(), duyuru: silinmisiGizle(),
         rizaKaydi: Object.fromEntries(["update", "updateMany", "upsert", "delete", "deleteMany"].map((op) => [op, async () => { throw new Error("RizaKaydi değiştirilemez/silinemez (append-only)."); }])),
         denetimIzi: {
           async create({ args, query }) { await kullaniciEkle(args.data); return query(args); },

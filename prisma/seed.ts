@@ -115,7 +115,7 @@ async function main() {
   const referans = gun(siteJ.referansTarih);
 
   await temizle();
-  const site = await prisma.site.create({ data: { ad: siteJ.ad, ayar: { create: {} } } });
+  const site = await prisma.site.create({ data: { ad: siteJ.ad, devirTarihi: new Date(), ayar: { create: {} } } }); // SIL-1: demo sitesi devredilmiş sayılır (kalıcı silme kapalı)
   const siteId = site.id;
   // Ticari sürüm B1: platform planları + demo site aboneliği (sistem planı PILOT: ücretsiz, bitişsiz). Plan/PlanFiyat siteId'siz platform tablolarıdır; temizle() onlara dokunmaz.
   await planlariTohumla(prisma);

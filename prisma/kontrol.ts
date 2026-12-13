@@ -256,6 +256,21 @@ async function main() {
     const kotuVkn = (await prisma.site.findMany({ where: { vkn: { not: null } }, select: { vkn: true } })).filter((s) => !/^\d{10}$/.test(s.vkn ?? "")).length;
     kontrolH("K-H site VKN biçimi (10 hane)", kotuVkn === 0, `${kotuVkn}`);
   }
+  {
+    // SIL-1 (ONAY-77): silme yetkisi şema kuralları. Demo sitesi devredilmiş; devirTarihi geleceğe işaret etmez; silinmiş kişinin bağları da silinmiş;
+    // silinmiş bağ sıfır uzunlukta aralıktır (bitis = baslangic); YOK_SAYILDI banka hareketi tahsilata bağlı olamaz.
+    const kontrolS = (ad: string, ok: boolean, ayrinti = "") => { console.log(`${ok ? "OK  " : "HATA"} ${ad}${ayrinti ? " — " + ayrinti : ""}`); if (!ok) hata = true; };
+    kontrolS("SIL-1 demo sitesi devredilmiş (devirTarihi dolu)", !!site.devirTarihi);
+    const gelecek = await prisma.site.count({ where: { devirTarihi: { gt: new Date(Date.now() + 60_000) } } });
+    kontrolS("SIL-1 devirTarihi geleceğe işaret etmez", gelecek === 0, `${gelecek}`);
+    const silKisi = await prisma.kisi.findMany({ where: { silinmeZamani: { not: null } }, select: { id: true } });
+    const acikBag = await prisma.daireKisi.count({ where: { kisiId: { in: silKisi.map((k) => k.id) }, silinmeZamani: null } });
+    kontrolS("SIL-1 silinmiş kişinin tüm daire bağları silinmiş", acikBag === 0, `${silKisi.length} silinmiş kişi, açık bağ ${acikBag}`);
+    const bagKotu = (await prisma.daireKisi.findMany({ where: { silinmeZamani: { not: null } }, select: { baslangic: true, bitis: true } })).filter((b) => !b.bitis || b.bitis.getTime() !== b.baslangic.getTime()).length;
+    kontrolS("SIL-1 silinmiş bağ sıfır uzunlukta (bitis = baslangic)", bagKotu === 0, `${bagKotu}`);
+    const yokSay = await prisma.bankaHareket.count({ where: { durum: "YOK_SAYILDI", odeme: { isNot: null } } });
+    kontrolS("SIL-1 YOK_SAYILDI banka hareketi tahsilata bağlı değil", yokSay === 0, `${yokSay}`);
+  }
   borclular.sort((x, y) => x.no - y.no);
   const satirlar = borclular.map((b) => `| B-${b.no} | ${b.ay} | ${tl(b.anapara)} | ${tl(b.tazminat)} | ${tl(b.toplam)} |`);
   const md = [

@@ -447,10 +447,15 @@ async function islemKaydiYaz(tx: Istemci, siteId: string, o: Onizleme, durum: "T
 }
 
 async function uygulaCekirdek(girdi: BorclandirmaGirdi, secenek: { islemId?: string; bugun: string; ancakZamanla?: boolean; planId?: string; hemenUygula?: boolean }): Promise<UygulaSonuc> {
-  const { bugun } = secenek;
   const site = await siteGetir();
   const siteId = site.id;
-  return db.$transaction(async (tx) => {
+  return db.$transaction((tx) => uygulaTx(tx, siteId, girdi, secenek), { timeout: 60_000, maxWait: 10_000 });
+}
+
+/** uygulaCekirdek gövdesi (açık transaction; SIL-1 "geri al" iz kaydını aynı transaction'da yazabilsin diye ayrıldı). */
+async function uygulaTx(tx: Istemci, siteId: string, girdi: BorclandirmaGirdi, secenek: { islemId?: string; bugun: string; ancakZamanla?: boolean; planId?: string; hemenUygula?: boolean }): Promise<UygulaSonuc> {
+  const { bugun } = secenek;
+  {
     const ayar = await tx.siteAyar.findUniqueOrThrow({ where: { siteId } });
     const kilit = ayar.kilitTarihi ? iso(ayar.kilitTarihi) : null;
     const o = await onizleHesapla(tx, siteId, girdi, bugun, secenek.islemId);
@@ -495,7 +500,7 @@ async function uygulaCekirdek(girdi: BorclandirmaGirdi, secenek: { islemId?: str
     });
     const ek = await defterEsitle(tx, siteId, o.satirlar.map((s) => s.daireId), bugun, islem.id, ayar, kilit);
     return { islemId: islem.id, durum: "UYGULANDI" as const, fisId: fisBilgi?.id, fisNo: fisBilgi?.no, toplamKurus: o.toplamKurus, tahakkukSayisi: tahIds.length, ekFisSayisi: ek, uyarilar: o.uyarilar };
-  }, { timeout: 60_000, maxWait: 10_000 });
+  }
 }
 
 /** Önizlemeyi uygular (güncel verilerle yeniden hesaplanır; toplam/daire sayısı farklıysa reddeder). */
@@ -592,6 +597,25 @@ export async function borclandirmaGeriAl(islemId: string, gerekce: string, bugun
     await tx.borclandirmaIslem.update({ where: { id: islemId }, data: { durum: "GERI_ALINDI", tersFisId: yazilan?.id ?? null } });
     const ek = await defterEsitle(tx, siteId, tah.map((t) => t.daireId), bugun, islemId, ayar, kilit);
     return { islemId, tersFisId: yazilan?.id ?? "", tersFisNo: yazilan?.no ?? 0, iptalTahakkukSayisi: tah.length, ekFisSayisi: ek };
+  }, { timeout: 60_000, maxWait: 10_000 });
+}
+
+/**
+ * SIL-1 "Geri al": geri alınmış (GERI_ALINDI) işlemi AYNI girdiyle YENİ işlem olarak yeniden uygular (güncel veriyle yeniden hesaplanır;
+ * eski işlem GERI_ALINDI kalır, iz zinciri DenetimIzi GERI_ALINDI ile bağlanır). Tek transaction.
+ */
+export async function borclandirmaTekrarUygula(islemId: string, gerekce: string, bugun: string = BUGUN): Promise<UygulaSonuc & { eskiIslemId: string }> {
+  if (!gerekce || gerekce.trim().length < 3) throw new BorclandirmaHatasi("Geri alma gerekçesi zorunlu (en az 3 karakter).");
+  const site = await siteGetir();
+  const siteId = site.id;
+  return db.$transaction(async (tx) => {
+    const islem = await tx.borclandirmaIslem.findFirst({ where: { id: islemId, siteId } });
+    if (!islem) throw new BorclandirmaHatasi("İşlem bulunamadı.");
+    if (islem.durum !== "GERI_ALINDI") throw new BorclandirmaHatasi(`Yalnız silinmiş (geri alınmış) borçlandırma geri getirilebilir (durum: ${islem.durum}).`);
+    if (await tx.denetimIzi.count({ where: { siteId, tablo: "BorclandirmaIslem", kayitId: islemId, islem: "GERI_ALINDI" } })) throw new BorclandirmaHatasi("Bu borçlandırma zaten geri getirilmiş.");
+    const sonuc = await uygulaTx(tx, siteId, girdiOku(islem), { bugun, hemenUygula: true });
+    await tx.denetimIzi.create({ data: { siteId, tablo: "BorclandirmaIslem", kayitId: islemId, islem: "GERI_ALINDI", kullanici: KULLANICI, onceki: JSON.stringify({ durum: "GERI_ALINDI" }), sonraki: JSON.stringify({ yeniIslemId: sonuc.islemId, toplamKurus: sonuc.toplamKurus, tahakkukSayisi: sonuc.tahakkukSayisi }), neden: gerekce.trim() } });
+    return { ...sonuc, eskiIslemId: islemId };
   }, { timeout: 60_000, maxWait: 10_000 });
 }
 

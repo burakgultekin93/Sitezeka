@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { cariListesi } from "@/lib/veri/cari";
 import { daireKisileri } from "@/lib/veri/kayit-iz-actions";
+import { SilDugmesi } from "@/components/silme/sil-dugmesi";
+import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { DuzeltmeDugmesi } from "@/components/duzeltme/duzeltme-dugmesi";
 import { SakinOnizlemeDugmesi } from "@/components/bakiye/onizleme-dugmesi";
 import { DegisiklikIzi } from "@/components/duzeltme/degisiklik-izi";
@@ -136,7 +138,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
                     <TD align="right" className="hidden md:table-cell">
                       {r.gecikmeGunu > 0 ? <Badge tone="warning">{r.gecikmeGunu} gün</Badge> : <span className="text-muted-foreground">—</span>}
                     </TD>
-                    <TD align="right"><span className="inline-flex gap-1"><DuzeltmeDugmesi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} kompakt /><DegisiklikIzi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} /></span></TD>
+                    <TD align="right"><span className="inline-flex gap-1">{r.mahsupEdilenKurus === 0 && <SilDugmesi tur="TAHAKKUK" id={r.id} ozet={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} etki="Bu borç satırı iptal edilir (ters fiş); bakiye düşer." testid="tahakkuk-sil" />}<DuzeltmeDugmesi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} kompakt /><DegisiklikIzi tur="BORC_SATIRI" kayitId={r.id} baglam={`${ayBicim(r.donem)} ${r.kalemAd} borcu`} /></span></TD>
                   </TR>
                 ))}
               </TBody>
@@ -144,6 +146,9 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
           </div>
         </CardContent>
       </Card>
+
+      <SilinenlerPaneli tur="TAHAKKUK" etiket="borç satırı" testid="silinenler-tahakkuk" />
+      <SilinenlerPaneli tur="DAIRE_KISI" etiket="kişi bağı" testid="silinenler-bag" />
 
       {kisiler.length > 0 && (
         <Card className="mt-6" data-testid="daire-kisileri">
@@ -156,7 +161,7 @@ export default async function BakiyeSayfasi({ params }: { params: Promise<{ dair
               {kisiler.map((k) => (
                 <li key={k.kisiId} className="flex flex-wrap items-center justify-between gap-2 py-2.5" data-testid="kisi-satir">
                   <span className="text-sm"><span className="font-medium">{k.ad}</span> <span className="text-muted-foreground">· {k.rol === "KIRACI" ? "Kiracı" : k.rol === "MALIK" ? "Malik" : k.rol}</span></span>
-                  <span className="inline-flex gap-1"><DuzeltmeDugmesi tur="DAIRE_KISI" kayitId={k.kisiId} baglam={`${k.ad} kişi bilgisi`} kompakt /><DegisiklikIzi tur="DAIRE_KISI" kayitId={k.kisiId} baglam={`${k.ad} kişi bilgisi`} /></span>
+                  <span className="inline-flex gap-1"><SilDugmesi tur="DAIRE_KISI" id={k.baglId} ozet={`${k.ad} · ${k.rol === "MALIK" ? "Malik" : "Kiracı"} bağı`} etki="Kişinin bu daireyle bağı bitirilir; cari hesaplar ve geçmiş borçlar değişmez." testid="kisi-bag-sil" /><DuzeltmeDugmesi tur="DAIRE_KISI" kayitId={k.kisiId} baglam={`${k.ad} kişi bilgisi`} kompakt /><DegisiklikIzi tur="DAIRE_KISI" kayitId={k.kisiId} baglam={`${k.ad} kişi bilgisi`} /></span>
                 </li>
               ))}
             </ul>

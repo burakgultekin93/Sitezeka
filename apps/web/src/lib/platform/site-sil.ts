@@ -3,7 +3,7 @@
 // FK sırasına göre), sonra Site. İz PlatformIzi'nde kalır (site izi silineceği için). Kullanici kaydı SİLİNMEZ: yalnız bu siteye ait rolleri
 // kalkar; başka sitede rolü kalmayan (ve platform yöneticisi olmayan) kullanıcı pasifleştirilir.
 import { Prisma } from "@prisma/client";
-import { chmodSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { db, dbYolu } from "@/lib/db";
 import { veriSurumunuArtir } from "@/lib/veri/surum-onbellek";
@@ -45,16 +45,30 @@ export async function denemeIsaretle(adminId: string, g: { siteId: string; denem
   return { degisti: true };
 }
 
-/** Silme öncesi veritabanı kopyası. Başarısızsa hata fırlatır (silme yapılmaz). */
-async function silmeOncesiYedek(siteId: string): Promise<string> {
+/** Silme öncesi veritabanı kopyası. Başarısızsa hata fırlatır (silme yapılmaz). SIL-1: kayıt düzeyinde kalıcı silme de `onek: "kayit-silme"` ile kullanır. */
+export async function silmeOncesiYedek(siteId: string, onek = "site-silme"): Promise<string> {
   const dizin = resolve(process.env.YEDEK_DIZIN ?? join(dirname(dbYolu), "yedek"));
   mkdirSync(dizin, { recursive: true, mode: 0o700 });
-  const hedef = join(dizin, `site-silme-${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z")}-${siteId}.db`);
+  const hedef = join(dizin, `${onek}-${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z")}-${siteId}.db`);
   if (existsSync(hedef)) throw new Error("Yedek dosyası zaten var.");
   await db.$executeRawUnsafe(`VACUUM INTO '${hedef.replace(/'/g, "''")}'`);
   if (!existsSync(hedef) || statSync(hedef).size < 4096) throw new Error("Yedek dosyası oluşmadı.");
   chmodSync(hedef, 0o600);
   return hedef;
+}
+
+/** SIL-1: son `dakika` dakika içinde alınmış (aynı önekli) silme-öncesi yedek varsa yolunu döner (her kalıcı silmede diski şişirmemek için yeniden alınmaz). */
+export function sonYedekDosyasi(siteId: string, onek: string, dakika = 10, simdi = Date.now()): string | null {
+  const dizin = resolve(process.env.YEDEK_DIZIN ?? join(dirname(dbYolu), "yedek"));
+  if (!existsSync(dizin)) return null;
+  let en: { yol: string; t: number } | null = null;
+  for (const ad of readdirSync(dizin)) {
+    if (!ad.startsWith(`${onek}-`) || !ad.endsWith(`-${siteId}.db`)) continue;
+    const yol = join(dizin, ad);
+    const t = statSync(yol).mtimeMs;
+    if (simdi - t <= dakika * 60_000 && statSync(yol).size >= 4096 && (!en || t > en.t)) en = { yol, t };
+  }
+  return en?.yol ?? null;
 }
 
 export async function denemeSiteSil(adminId: string, g: { siteId: string; onayAdi: unknown }) {

@@ -13,6 +13,7 @@ import { Tutar } from "@/components/tutar";
 import { ayBicim, tarihBicim } from "@/lib/format";
 import type { IslemOzet } from "@/lib/veri/borclandirma";
 import { DURUM_ADI, TUR_ADI } from "./ortak";
+import { SilinenlerPaneli } from "@/components/silme/silinenler-paneli";
 import { GeriAlPenceresi, type GeriAlHedef } from "./geri-al-penceresi";
 
 const TON = { UYGULANDI: "success", GERI_ALINDI: "neutral", ZAMANLANDI: "primary", TASLAK: "accent" } as const;
@@ -56,6 +57,7 @@ export function Gecmis({ islemler }: { islemler: IslemOzet[] }) {
         </Table>
       </Card>
       <ListeAltBilgi liste={gl} toplamlar={[{ etiket: "Uygulanan toplam", kurus: topla(gl.suzulen.filter((i) => i.durum === "UYGULANDI"), (i) => i.toplamKurus ?? 0) }]} />
+      <SilinenlerPaneli tur="BORCLANDIRMA" etiket="borçlandırma" testid="silinenler-borclandirma" />
       <GeriAlPenceresi hedef={hedef} kapat={() => setHedef(null)} bitti={(m) => { setHedef(null); setMesaj(m); sonraYenile(router); }} />
     </div>
   );

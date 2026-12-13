@@ -12,6 +12,8 @@ import { siteGetir } from "@/lib/veri/daireler";
 import { IHLAL_GIZLI, SAYAC_GIZLI } from "@/components/yerlesim/menu";
 import { ihlalAyariOku } from "@/lib/veri/ihlal";
 import { menuKonumuGetir } from "@/lib/veri/menu-tercih";
+import { kaliciSilAcikMi } from "@/lib/platform/kalici-sil";
+import { KALICI_SIL_ACIK } from "@/lib/silme-baglam";
 import { IZINLER, kullaniciEtkinIzinleri } from "@/lib/yetki";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,7 @@ export default async function YoneticiLayout({ children }: { children: ReactNode
   const izinler: string[] = await aktifBaglam().then(async (b) => (b.roller.includes("YONETICI") ? [...IZINLER] : b.oturum ? [...(await kullaniciEtkinIzinleri(b.siteId, b.oturum.kullaniciId, b.roller))] : [])).catch(() => []);
   const sayacKapali = await siteGetir().then((s) => s.ayar?.sayacKullan === false).catch(() => false); // SY-1
   if (sayacKapali) izinler.push(SAYAC_GIZLI);
+  if (await kaliciSilAcikMi().catch(() => false)) izinler.push(KALICI_SIL_ACIK); // SIL-1: destek modu + devir öncesi
   if (!(await ihlalAyariOku().then((a) => a.ihlalModulu).catch(() => false))) izinler.push(IHLAL_GIZLI); // KI-2
   const abonelik = await aktifAbonelikOzeti().catch(() => null);
   const birimAdi = await siteGetir().then((s) => s.birimAdi).catch(() => "Daire");

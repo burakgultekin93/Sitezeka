@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { PlatformIslemHatasi } from "@/lib/platform/eylem";
 import { PlatformYetkiHatasi, platformGerekli } from "@/lib/platform/oturum";
 import { denemeIsaretle, denemeSiteSil } from "@/lib/platform/site-sil";
+import { siteyiDevret } from "@/lib/platform/kalici-sil";
 
 export type SiteSilSonuc = { ok: true; mesaj: string } | { ok: false; hata: string };
 
@@ -26,4 +27,9 @@ export async function denemeIsaretleAction(siteId: string, deneme: boolean) {
 }
 export async function denemeSiteSilAction(siteId: string, onayAdi: string) {
   return calistir(async (a) => { const r = await denemeSiteSil(a, { siteId, onayAdi }); return `“${r.ad}” kalıcı silindi (silme öncesi yedek alındı).`; });
+}
+
+/** SIL-1: tek yönlü "Yöneticiye devret" (devirTarihi dolar; kayıt düzeyinde kalıcı silme kapanır). */
+export async function siteyiDevretAction(siteId: string, neden: string) {
+  return calistir(async (a) => { await siteyiDevret(a, { siteId, neden }); return "Site yöneticiye devredildi; kalıcı silme kapandı."; });
 }
