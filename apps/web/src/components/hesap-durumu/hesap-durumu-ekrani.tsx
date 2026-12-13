@@ -18,6 +18,8 @@ import { MesajPaneli } from "./mesaj-paneli";
 type Kitle = "TUMU" | "BORCLU" | "BLOK" | "SECILI";
 type RolSuzgec = "HEPSI" | Rol;
 const PARCA = 20;
+/** Bu sayıdan fazla PDF için ZIP öncesi onay istenir. */
+const ONAY_ESIGI = 20;
 const anahtar = (s: { daireKodu: string; rol: Rol }) => `${s.daireKodu}|${s.rol}`;
 const TON_TONE: Record<Ton, "primary" | "warning"> = { BILGI: "primary", NAZIK: "warning", CIDDI: "warning" };
 
@@ -36,6 +38,7 @@ export function HesapDurumuEkrani({ satirlar, bloklar, bugun, siteAd, mesajlar: 
   const [ilerleme, setIlerleme] = useState<Ilerleme | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [bitti, setBitti] = useState<string | null>(null);
+  const [onayBekle, setOnayBekle] = useState<number | null>(null);
   const [kopyaDurumu, setKopyaDurumu] = useState<string | null>(null);
 
   const gorunen = useMemo(() => satirlar.filter((s) => {
@@ -60,7 +63,13 @@ export function HesapDurumuEkrani({ satirlar, bloklar, bugun, siteAd, mesajlar: 
     setTimeout(() => setKopyaDurumu(null), 3500);
   };
 
+  const zipIstegi = () => {
+    const n = gorunen.filter((s) => secili.has(anahtar(s))).length;
+    if (n > ONAY_ESIGI) setOnayBekle(n); else void zipIndir();
+  };
+
   const zipIndir = async () => {
+    setOnayBekle(null);
     const hedef = gorunen.filter((s) => secili.has(anahtar(s)));
     if (!hedef.length) return;
     setHata(null); setBitti(null); setIlerleme({ yapilan: 0, toplam: hedef.length });
@@ -128,10 +137,18 @@ export function HesapDurumuEkrani({ satirlar, bloklar, bugun, siteAd, mesajlar: 
           </div>
 
           <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-            <Button onClick={zipIndir} disabled={!seciliGorunen.length || !!ilerleme} data-testid="zip-indir"><FileArchive /> Seçilenleri ZIP olarak indir ({seciliGorunen.length})</Button>
+            <Button onClick={zipIstegi} disabled={!seciliGorunen.length || !!ilerleme} data-testid="zip-indir"><FileArchive /> Seçilenleri ZIP olarak indir ({seciliGorunen.length})</Button>
             <Button variant="outline" onClick={hepsiniDegistir} disabled={!gorunen.length} data-testid="hepsini-sec"><Users /> {hepsiSecili ? "Seçimi kaldır" : `Görünen ${gorunen.length} satırı seç`}</Button>
             <p className="text-sm text-muted-foreground" data-testid="sayac">{gorunen.length} satır gösteriliyor, {secili.size} seçili</p>
           </div>
+
+          {onayBekle !== null && !ilerleme && (
+            <div role="alertdialog" aria-label="ZIP onayı" data-testid="zip-onay" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-warning/40 bg-warning-soft p-4 text-sm text-warning-text">
+              <p className="font-medium" data-testid="zip-onay-metin">{onayBekle} PDF hazırlanacak, devam?</p>
+              <Button onClick={() => void zipIndir()} data-testid="zip-onay-devam">Devam</Button>
+              <Button variant="outline" onClick={() => setOnayBekle(null)} data-testid="zip-onay-vazgec">Vazgeç</Button>
+            </div>
+          )}
 
           {ilerleme && (
             <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={yuzde} aria-label="PDF'ler hazırlanıyor" data-testid="zip-ilerleme" className="grid gap-1">

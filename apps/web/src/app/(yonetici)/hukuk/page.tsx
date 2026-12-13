@@ -1,3 +1,4 @@
+import { HukukTaslakSeridi } from "@/components/ortak/taslak-seridi";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { HukukEkrani } from "@/components/hukuk/hukuk-ekrani";
 import { hukukDosyalariGetir, ihtarAdaylariGetir } from "@/lib/veri/hukuk-actions";
@@ -24,6 +25,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <SayfaBasligi baslik="Hukuk işlemleri" aciklama="Geciken borçlar için ihtarname hazırlayın, dosyaları izleyin, antetli yazı üretin. Hiçbir belge sizin onayınız olmadan dışarı çıkmaz." />
+      <HukukTaslakSeridi />
       <section aria-label="Hukuk araçları" className="mb-6 grid gap-3 md:grid-cols-3" data-testid="hukuk-kartlar">
         {KARTLAR.map(({ href, ikon: Ikon, baslik, metin, id }) => (
           <Card key={href} className="p-4">

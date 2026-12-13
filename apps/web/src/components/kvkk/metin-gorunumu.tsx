@@ -1,4 +1,5 @@
 import { Clock, ScrollText, ShieldCheck } from "lucide-react";
+import { HukukTaslakSeridi } from "@/components/ortak/taslak-seridi";
 import { Markdown } from "./md";
 import { YazdirDugmesi } from "./yazdir-dugmesi";
 import { HUKUK_NOTU } from "@/lib/hukuk-not";
@@ -10,6 +11,7 @@ export async function MetinGorunumu({ m }: { m: KvkkMetin }) {
   const degerler = await kvkkDegerlerGetir();
   return (
     <article data-testid="kvkk-metin" className="rounded-xl border border-border bg-card p-5 sm:p-8">
+      <HukukTaslakSeridi />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><ScrollText className="size-5" aria-hidden /></span>

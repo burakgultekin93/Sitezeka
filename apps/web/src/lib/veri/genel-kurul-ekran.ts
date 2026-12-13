@@ -2,7 +2,7 @@ import { cagriKontrol, VARSAYILAN_AYAR, type CagriKontrolSonucu, type NisapSonuc
 import { BUGUN } from "./daireler";
 import { demoModuAcik } from "./banka";
 import { gk5Durumu, type Gk5Durum } from "./genel-kurul-gk5";
-import { hazirunDurumu, malikListesi, toplantiGetir, type MalikSatiri, type ToplantiVeri } from "./genel-kurul";
+import { hazirunDurumu, malikListesi, toplantiGetirVarsa, type MalikSatiri, type ToplantiVeri } from "./genel-kurul";
 
 export interface GenelKurulEkranVeri {
   bugun: string;
@@ -19,8 +19,9 @@ export interface GenelKurulEkranVeri {
 }
 
 /** Sihirbazın tek veri kaynağı: tüm sayılar sunucu katmanından (nisap motoru) gelir; arayüz hesap yapmaz. */
-export async function genelKurulEkranVeri(): Promise<GenelKurulEkranVeri> {
-  const [toplanti, malikler] = await Promise.all([toplantiGetir(), malikListesi()]);
+export async function genelKurulEkranVeri(): Promise<GenelKurulEkranVeri | null> {
+  const [toplanti, malikler] = await Promise.all([toplantiGetirVarsa(), malikListesi()]);
+  if (!toplanti) return null;
   const nisap = await hazirunDurumu(toplanti.katilimlar, toplanti.oylar);
   const cagri = cagriKontrol(BUGUN, toplanti.birinciTarih, toplanti.ikinciTarih);
   const gk5 = await gk5Durumu(toplanti.id, toplanti.kararlar, toplanti.birinciTarih);

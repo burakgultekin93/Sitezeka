@@ -30,6 +30,14 @@ export interface DaireSatirVeri { satir: DaireListeSatiri; icrada: boolean; duze
  * Daireler listesi (istemci): durum sekmeleri, bakiye süzgeci, seçim, satır eylemleri, daire kartı.
  * Süzgeç URL'dedir; veri sunucu sayfasından gelir (sayfa yenilenince güncel). Hesap yok: tutarlar veri katmanından hazır gelir.
  */
+const SEKME_BOS: Record<string, { baslik: string; aciklama: string } | undefined> = {
+  AKTIF_MALIK: { baslik: "Henüz malik girilmedi", aciklama: "Malik eklemek için listeden bir bölümün kartını açın ve “Düzenle” ile malik ekleyin; ya da Excel'den toplu aktarın." },
+  AKTIF_KIRACI: { baslik: "Henüz kiracı girilmedi", aciklama: "Kiracı olan bölümlerde kartı açıp kiracıyı ekleyin. Kiracı yoksa bu sekmenin boş olması normaldir." },
+  AKTIF_OTURAN: { baslik: "Henüz oturan girilmedi", aciklama: "Önce bölüm kartından malik (ya da kiracı) ekleyin; oturan kişiler burada listelenir." },
+  ESKI_MALIK: { baslik: "Eski malik kaydı yok", aciklama: "Bir bölümün maliki değişince önceki malik burada görünür." },
+  ESKI_KIRACI: { baslik: "Eski kiracı kaydı yok", aciklama: "Kiracı ayrılınca önceki kiracı burada görünür." },
+};
+
 export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama, ozetler, filtredeAdet, kasalar, bugun, kartKod, kartSatir, kartDuzenle, kisiId, onizleme, bos, birim, legacyBanner }: {
   satirlar: DaireSatirVeri[]; eski: EskiKisi[] | null; sekmeler: Sekme[]; aktifSekme: string; bakiye: string; arama: string;
   ozetler: SeritOzeti[]; filtredeAdet: number; kasalar: KasaSecenek[]; bugun: string; kartKod: string | null; kartSatir: DaireListeSatiri | null; kartDuzenle?: DaireDuzenleVeri; kisiId: string | null; onizleme: boolean;
@@ -79,6 +87,8 @@ export function DaireListe({ satirlar, eski, sekmeler, aktifSekme, bakiye, arama
       {legacyBanner}
       {bos ? (
         <BosDurum ikon={Building2} baslik={`Henüz ${birim.kucukTekil} eklenmedi`} aciklama="İlk adım bölümleri tanımlamak: Excel listenizi yükleyin ya da kurulum sihirbazını izleyin." eylem={{ href: "/aktarim", etiket: "Excel'den aktar" }} ikincil={{ href: "/kurulum", etiket: "Kurulum sihirbazı" }} />
+      ) : (eskiMi ? eski.length === 0 : satirlar.length === 0) && !arama && !bakiye && SEKME_BOS[aktifSekme] ? (
+        <BosDurum ikon={Building2} baslik={SEKME_BOS[aktifSekme]!.baslik} aciklama={SEKME_BOS[aktifSekme]!.aciklama} eylem={{ href: yol, etiket: "Tüm kayıtları göster" }} />
       ) : (eskiMi ? eski.length === 0 : satirlar.length === 0) ? (
         <BosDurum ikon={Building2} baslik="Bu süzgece uyan kayıt yok" aciklama="Başka bir sekme seçin ya da bakiye süzgecini temizleyin." eylem={{ href: yol, etiket: "Tüm süzgeçleri temizle" }} />
       ) : eskiMi ? (

@@ -20,6 +20,9 @@ export const TUR_ADIMLARI: TurAdimi[] = [
 
 export const TUR_OLAYI = "sitezeka:tur-baslat";
 const anahtar = (siteId: string, kullanici: string) => `sitezeka.tur.v1:${siteId}:${kullanici}`;
+/** O3: tarayıcı genelinde "tur görüldü" işareti (site/kullanıcı fark etmeksizin); yeni girişte tur yeniden kapatmaya zorlamasın. */
+export const TUR_TARAYICI_ANAHTARI = "sitezeka.tur.v1:tarayici";
+const OTURUM_ANAHTARI = "sitezeka.tur.v1:oturum";
 
 function gorunenHedef(secicler: string[]): HTMLElement | null {
   for (const s of secicler) {
@@ -52,16 +55,22 @@ export function TanitimTuru({ siteId, kullanici, otomatik }: { siteId: string; k
   const son = TUR_ADIMLARI.length - 1;
   const adim = TUR_ADIMLARI[i]!;
 
-  const kapat = React.useCallback(() => {
-    try { localStorage.setItem(anahtar(siteId, kullanici), "1"); } catch { /* depolama kapalı: yalnız bu oturumda kapanır */ }
+  const [birDahaGosterme, setBirDahaGosterme] = React.useState(false);
+  /** kalici=true: Atla / Bitir / "Bir daha gösterme" işaretliyken Esc ve dış tıklama. Aksi: yalnız bu oturumda kapanır. */
+  const kapat = React.useCallback((kalici: boolean = true) => {
+    try {
+      if (kalici) { localStorage.setItem(anahtar(siteId, kullanici), "1"); localStorage.setItem(TUR_TARAYICI_ANAHTARI, "1"); }
+      else sessionStorage.setItem(OTURUM_ANAHTARI, "1");
+    } catch { /* depolama kapalı: yalnız bu oturumda kapanır */ }
     setAcik(false);
   }, [siteId, kullanici]);
-  const baslat = React.useCallback(() => { setI(0); setAcik(true); }, []);
+  const hafifKapat = React.useCallback(() => kapat(birDahaGosterme), [kapat, birDahaGosterme]);
+  const baslat = React.useCallback(() => { setI(0); setBirDahaGosterme(false); setAcik(true); }, []);
 
   // Otomatik açılış: ilk kez + (gerçek oturum veya ?yeni=1).
   React.useEffect(() => {
     let gordu = false;
-    try { gordu = localStorage.getItem(anahtar(siteId, kullanici)) === "1"; } catch { /* yok say */ }
+    try { gordu = localStorage.getItem(anahtar(siteId, kullanici)) === "1" || localStorage.getItem(TUR_TARAYICI_ANAHTARI) === "1" || sessionStorage.getItem(OTURUM_ANAHTARI) === "1"; } catch { /* yok say */ }
     const yeni = new URLSearchParams(window.location.search).get("yeni") === "1";
     if (!gordu && (otomatik || yeni)) { const t = setTimeout(baslat, 600); return () => clearTimeout(t); }
   }, [siteId, kullanici, otomatik, baslat]);
@@ -102,8 +111,8 @@ export function TanitimTuru({ siteId, kullanici, otomatik }: { siteId: string; k
   React.useEffect(() => {
     if (!acik) return;
     const tus = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); kapat(); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); if (i < son) setI(i + 1); else kapat(); }
+      if (e.key === "Escape") { e.preventDefault(); hafifKapat(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); if (i < son) setI(i + 1); else kapat(true); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); if (i > 0) setI(i - 1); }
       else if (e.key === "Tab" && kart.current) {
         const o = Array.from(kart.current.querySelectorAll<HTMLElement>("button:not([disabled])"));
@@ -116,13 +125,13 @@ export function TanitimTuru({ siteId, kullanici, otomatik }: { siteId: string; k
     };
     document.addEventListener("keydown", tus);
     return () => document.removeEventListener("keydown", tus);
-  }, [acik, i, son, kapat]);
+  }, [acik, i, son, kapat, hafifKapat]);
 
   if (!acik || typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[70] print:hidden" data-testid="tur">
       {/* Tıklamaları yakalar; hedef yoksa kendisi karartma olur. */}
-      <div className={kutu ? "absolute inset-0" : "absolute inset-0 bg-black/55"} aria-hidden />
+      <div className={kutu ? "absolute inset-0" : "absolute inset-0 bg-black/55"} aria-hidden data-testid="tur-disi" onClick={hafifKapat} />
       {kutu && (
         <div aria-hidden data-testid="tur-isik" className="pointer-events-none absolute rounded-xl ring-2 ring-card shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-all duration-200 motion-reduce:transition-none"
           style={{ top: kutu.top, left: kutu.left, width: kutu.width, height: kutu.height }} />
@@ -136,11 +145,15 @@ export function TanitimTuru({ siteId, kullanici, otomatik }: { siteId: string; k
         <div className="mt-4 flex items-center gap-1" aria-hidden>
           {TUR_ADIMLARI.map((_, n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= i ? "bg-primary" : "bg-muted"}`} />)}
         </div>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <button type="button" onClick={kapat} data-testid="tur-atla" className="min-h-11 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Atla</button>
+        <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" data-testid="tur-bir-daha-gosterme" checked={birDahaGosterme} onChange={(e) => setBirDahaGosterme(e.target.checked)} className="size-4 accent-[var(--color-primary,currentColor)]" />
+          Bir daha gösterme
+        </label>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <button type="button" onClick={() => kapat(true)} data-testid="tur-atla" className="min-h-11 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Atla</button>
           <div className="flex gap-2">
             {i > 0 && <button type="button" onClick={() => setI(i - 1)} data-testid="tur-geri" className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"><ArrowLeft className="size-4" aria-hidden /> Geri</button>}
-            <button type="button" onClick={() => (i < son ? setI(i + 1) : kapat())} data-testid="tur-ileri" className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
+            <button type="button" onClick={() => (i < son ? setI(i + 1) : kapat(true))} data-testid="tur-ileri" className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
               {i < son ? <>İleri <ArrowRight className="size-4" aria-hidden /></> : "Bitir"}
             </button>
           </div>

@@ -34,7 +34,15 @@ import { aramaEslesir } from "@/lib/arama-normal";
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const donemYazi = (d: string) => (/^\d{4}-\d{2}$/.test(d) ? `${AYLAR[Number(d.slice(5)) - 1]} ${d.slice(0, 4)}` : d);
 
-export interface DaireSecenek { kod: string; sakin: string; malik?: string; kiraci?: string | null; borcKurus: number }
+function oneriBorcMetni(d: DaireSecenek): string {
+  const gelmis = d.vadesiGelmisKurus ?? d.borcKurus;
+  const yak = d.yaklasanKurus ?? 0;
+  if (gelmis <= 0 && yak <= 0) return "borcu yok";
+  const p = [`Borç (vadesi gelmiş) ${paraBicim(gelmis)}`];
+  if (yak > 0) p.push(`Yaklaşan ${paraBicim(yak)}`);
+  return p.join(" · ");
+}
+export interface DaireSecenek { kod: string; sakin: string; malik?: string; kiraci?: string | null; borcKurus: number; /** Vadesi gelmiş borç (motor: vadesiGelmisKurus). */ vadesiGelmisKurus?: number; /** Vadesi gelmemiş (motor: yaklasanKurus). */ yaklasanKurus?: number }
 export interface KasaSecenek { id: string; ad: string; tur: "KASA" | "BANKA" }
 
 const sifatAdi = (sahibi: string): Record<OdeyenSifat, string> => ({ MALIK: `${sahibi} (malik)`, KIRACI: "Kiracı", DIGER: "Başka biri" });
@@ -79,11 +87,13 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
   const sonucRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => { if (sonuc) sonucRef.current?.scrollIntoView({ block: "center" }); }, [sonuc]);
 
+  // Aynı kodlu kayıt (ör. iki blok adı aynı koda inen veri) listede iki kez görünmesin; tahsilat zaten koda göre çalışır.
+  const tekDaireler = React.useMemo(() => { const m = new Map<string, DaireSecenek>(); for (const d of daireler) if (!m.has(d.kod)) m.set(d.kod, d); return [...m.values()]; }, [daireler]);
   const oneriler = React.useMemo(() => {
     const q = arama.trim();
-    if (!q) return daireler.slice().sort((a, b) => b.borcKurus - a.borcKurus).slice(0, 8);
-    return daireler.filter((d) => aramaEslesir([d.kod, d.sakin, d.malik, d.kiraci], q)).slice(0, 8);
-  }, [arama, daireler]);
+    if (!q) return tekDaireler.slice().sort((a, b) => b.borcKurus - a.borcKurus).slice(0, 8);
+    return tekDaireler.filter((d) => aramaEslesir([d.kod, d.sakin, d.malik, d.kiraci], q)).slice(0, 8);
+  }, [arama, tekDaireler]);
 
   const degisti = () => { setOn(null); setHata(null); };
   function kasaSec(id: string) {
@@ -209,7 +219,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
                       <button type="button" data-testid="daire-oneri" data-daire={d.kod} onMouseDown={(e) => e.preventDefault()}
                         onClick={() => { setSecili(d); setArama(d.kod); setAcik(false); degisti(); }}
                         className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm hover:bg-muted">
-                        {d.kod} · {d.sakin} · {d.borcKurus > 0 ? `borç ${paraBicim(d.borcKurus)}` : "borcu yok"}
+                        {d.kod} · {d.sakin} · {oneriBorcMetni(d)}
                       </button>
                     </li>
                   ))}
@@ -218,7 +228,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
             </div>
             {secili && (
               <p className="text-sm" data-testid="secili-daire" data-borc={secili.borcKurus}>
-                <strong>{secili.kod}</strong> · {secili.sakin} · güncel borç <Tutar kurus={secili.borcKurus} tur="borc" />
+                <strong>{secili.kod}</strong> · {secili.sakin} · borç (vadesi gelmiş) <Tutar kurus={secili.vadesiGelmisKurus ?? secili.borcKurus} tur="borc" />{(secili.yaklasanKurus ?? 0) > 0 && <> · Yaklaşan <Tutar kurus={secili.yaklasanKurus ?? 0} tur="notr" /></>}
               </p>
             )}
           </div>
@@ -255,7 +265,7 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
             <CardDescription>{on.neden}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
-            {on.kirilim.length === 0 ? <p className="text-sm text-muted-foreground">Açık borç yok; tutarın tamamı avans olarak hesapta tutulur.</p> : (
+            {on.kirilim.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="onizleme-avans-notu">{(secili?.yaklasanKurus ?? 0) > 0 ? "Vadesi gelmiş açık borç yok. Vadesi gelmemiş borca avans olarak işlenir; vade gününde düşülür." : "Açık borç yok; tutarın tamamı avans olarak hesapta tutulur."}</p> : (
               <KaydirmaliTablo etiket="Ödemenin dağılımı">
                 <THead><TR className="hover:bg-transparent"><TH>Dönem</TH><TH>Kalem</TH><TH>Ne için</TH><TH>Vade</TH><TH align="right">Düşen tutar</TH></TR></THead>
                 <TBody>

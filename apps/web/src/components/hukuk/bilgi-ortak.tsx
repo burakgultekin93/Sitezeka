@@ -1,11 +1,15 @@
 import { AlertTriangle, Info, ShieldAlert } from "lucide-react";
+import { HukukTaslakSeridi } from "@/components/ortak/taslak-seridi";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { BILGI_UYARI, type BilgiDurumu, type DanismaSeviyesi } from "@/lib/veri/bilgi-bankasi";
 
 export function TaslakSeridi() {
   return (
-    <p role="note" data-testid="bilgi-taslak" className="mb-5 text-sm text-muted-foreground">{BILGI_UYARI}</p>
+    <div className="mb-5">
+      <HukukTaslakSeridi className="mb-2" />
+      <p role="note" data-testid="bilgi-taslak" className="text-sm text-muted-foreground">{BILGI_UYARI}</p>
+    </div>
   );
 }
 

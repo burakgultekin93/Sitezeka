@@ -37,9 +37,14 @@ export interface MalikSatiri { daireId: string; kod: string; blok: string; malik
 function idDizisi(j: string): string[] { try { const a = JSON.parse(j) as unknown; return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : []; } catch { return []; } }
 
 /** Sahte demo vekil adı sütunu için. */
-export async function toplantiGetir(): Promise<ToplantiVeri> {
+export class ToplantiYokHatasi extends Error {
+  constructor() { super("Bu sitede henüz genel kurul toplantısı yok."); this.name = "ToplantiYokHatasi"; }
+}
+
+/** Toplantı yoksa (yeni/boş site) fırlatmaz, null döner. Ekranlar bunu kullanır. */
+export async function toplantiGetirVarsa(): Promise<ToplantiVeri | null> {
   const site = await siteGetir();
-  const t = await db.toplanti.findFirstOrThrow({
+  const t = await db.toplanti.findFirst({
     where: { siteId: site.id }, orderBy: { birinciTarih: "desc" },
     include: {
       gundem: { orderBy: { sira: "asc" } },
@@ -48,6 +53,7 @@ export async function toplantiGetir(): Promise<ToplantiVeri> {
       kararlar: { include: { gundem: true } },
     },
   });
+  if (!t) return null;
   const kisiler = await db.kisi.findMany({ where: { siteId: site.id } });
   const ad = new Map(kisiler.map((k) => [k.id, k.ad]));
   const ibraIdleri = t.gundem.flatMap((g) => idDizisi(g.ibraEdilenDaireIds));
@@ -70,6 +76,12 @@ export async function toplantiGetir(): Promise<ToplantiVeri> {
       kabulOy: k.kabulOy, retOy: k.retOy, cekimserOy: k.cekimserOy, kabulPay: k.kabulPay, retPay: k.retPay, cekimserPay: k.cekimserPay,
     })).sort((a, b) => a.sira - b.sira),
   };
+}
+
+export async function toplantiGetir(): Promise<ToplantiVeri> {
+  const t = await toplantiGetirVarsa();
+  if (!t) throw new ToplantiYokHatasi();
+  return t;
 }
 
 /** Daire, malik(ler), arsa payı, paylı mı. Yalnızca malikler (kiracı basılmaz, K-20). */

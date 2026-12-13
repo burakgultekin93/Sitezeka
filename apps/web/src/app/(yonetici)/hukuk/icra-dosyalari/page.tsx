@@ -1,3 +1,4 @@
+import { HukukTaslakSeridi } from "@/components/ortak/taslak-seridi";
 import { Gavel } from "lucide-react";
 import { SayfaBasligi } from "@/components/sayfa-basligi";
 import { BosDurum } from "@/components/bos-durum";
@@ -35,6 +36,7 @@ export default async function Sayfa({ searchParams }: { searchParams: Promise<{ 
           {r.ok && yazabilir && <IcraDosyaFormu avukatlar={r.avukatlar} daireler={(await daireleriGetir()).map((d) => ({ kod: d.id, malik: d.malikler.join("; ") || d.sakin, kiraci: d.kiraci }))} bugun={BUGUN} />}
         </div>
       </SayfaBasligi>
+      <HukukTaslakSeridi />
       {!r.ok ? (
         <p role="alert" data-testid="icra-hata" className="rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm text-warning-text">{r.hata}</p>
       ) : (
