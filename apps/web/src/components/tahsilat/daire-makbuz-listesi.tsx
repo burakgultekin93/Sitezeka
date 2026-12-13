@@ -29,7 +29,7 @@ export function MakbuzSatirEylemleri({ m, bugun, daireler, degisti, testOnek = "
   if (m.durum !== "AKTIF") return null;
   const ozet = `${m.daireKod} · ${m.makbuzNo} · ${paraBicim(m.tutarKurus)}`;
   return (
-    <span className="inline-flex items-center" data-testid={`${testOnek}-eylemler`}>
+    <span className="inline-flex items-center max-sm:max-w-[6rem] max-sm:flex-wrap max-sm:justify-end" data-testid={`${testOnek}-eylemler`}>
       <DuzenleDugmesi ozet={ozet} testid={`${testOnek}-duzenle`} baslik="Tahsilatı düzenle">
         {({ kapat }) => <TahsilatDuzenleFormu m={m} daireler={daireler ?? [{ kod: m.daireKod }]} bugun={bugun} kapat={kapat} bitti={degisti} />}
       </DuzenleDugmesi>

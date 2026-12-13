@@ -12,7 +12,7 @@ export function GiderEylemleri({ giderId, tedarikci, tutarKurus, odenenKurus, te
 }) {
   const ozet = `${tedarikci} gideri · ${paraBicim(tutarKurus)}`;
   return (
-    <span className="inline-flex items-center" data-testid="gider-eylemler">
+    <span className="inline-flex items-center max-sm:max-w-[6rem] max-sm:flex-wrap max-sm:justify-end" data-testid="gider-eylemler">
       <DuzenleDugmesi ozet={ozet} testid="gider-duzenle" baslik="Gideri düzenle">
         {({ kapat }) => <GiderDuzenleFormu giderId={giderId} tedarikciler={tedarikciler} gruplar={gruplar} kapat={kapat} bitti={degisti} />}
       </DuzenleDugmesi>

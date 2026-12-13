@@ -138,9 +138,9 @@ export function KasaEkrani({ kasalar, genelToplamKurus, gelirler, bugun }: { kas
                   <TR key={g.id} data-testid="gelir-satir" data-durum={g.durum}>
                     <TD className="whitespace-nowrap">{tarihBicim(g.tarih)}</TD><TD>{g.tur}</TD><TD>{kasalar.find((k) => k.id === g.kasaId)?.ad ?? "—"}</TD><TD>{g.aciklama ?? "—"}</TD>
                     <TD align="right"><Tutar kurus={g.tutarKurus} tur="alacak" className={g.durum === "IPTAL" ? "line-through" : ""} /></TD>
-                    <TD align="right" className="w-px whitespace-nowrap">
+                    <TD align="right" className="w-px whitespace-nowrap max-sm:whitespace-normal">
                       {g.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : (
-                        <span className="inline-flex items-center justify-end" data-testid="gelir-eylemler">
+                        <span className="inline-flex items-center justify-end max-sm:max-w-[6rem] max-sm:flex-wrap max-sm:justify-end" data-testid="gelir-eylemler">
                           <DuzenleDugmesi ozet={`${g.tur} geliri · ${paraBicim(g.tutarKurus)}`} testid="gelir-duzenle" baslik="Geliri düzenle">
                             {({ kapat }) => <GelirDuzenleFormu g={g} kasalar={aktifler} bugun={bugun} kapat={kapat} bitti={(m) => setMesaj(m)} />}
                           </DuzenleDugmesi>

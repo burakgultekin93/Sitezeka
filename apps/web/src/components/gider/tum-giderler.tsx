@@ -47,7 +47,7 @@ export function TumGiderler({ tedarikciler, gruplar, surum, degisti }: { tedarik
                   <TD className="hidden whitespace-nowrap md:table-cell">{s.belgeNo ?? "—"}</TD>
                   <TD align="right"><Tutar kurus={s.tutarKurus} tur="notr" /></TD>
                   <TD className="hidden md:table-cell"><GiderDurumRozeti durum={s.durum} /></TD>
-                  <TD align="right" className="w-px whitespace-nowrap">
+                  <TD align="right" className="w-px whitespace-nowrap max-sm:whitespace-normal">
                     <GiderEylemleri giderId={s.giderId} tedarikci={s.tedarikci} tutarKurus={s.tutarKurus} odenenKurus={s.odenenKurus} tedarikciler={tedarikciler} gruplar={gruplar} degisti={degisti} />
                   </TD>
                 </TR>

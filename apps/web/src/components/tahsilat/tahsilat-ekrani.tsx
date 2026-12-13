@@ -185,8 +185,8 @@ export function TahsilatEkrani({ daireler, kasalar, makbuzlar, bugun, ilkDaire, 
                     <TD className="hidden lg:table-cell">{m.kisiId && m.kisiAd ? <button type="button" data-testid="makbuz-kisi-baglanti" onClick={() => kartAc("kisi", m.kisiId!)} title="Kişi kartını aç" aria-label={`${m.kisiAd} kişi kartını aç`} className="inline-flex min-h-11 items-center text-left text-primary underline-offset-2 hover:underline">{m.kisiAd}</button> : <span className="text-muted-foreground">—</span>}</TD>
                     <TD align="right"><Tutar kurus={m.tutarKurus} tur="notr" className={cn(m.durum === "IPTAL" && "line-through text-muted-foreground")} /></TD>
                     <TD className="hidden md:table-cell">{m.durum === "IPTAL" ? <Badge tone="warning">İptal</Badge> : <Badge tone="success">Geçerli</Badge>}</TD>
-                    <TD align="right" className="w-px whitespace-nowrap">
-                      <span className="inline-flex items-center justify-end gap-1" data-testid="makbuz-eylemler">
+                    <TD align="right" className="w-px whitespace-nowrap max-sm:whitespace-normal">
+                      <span className="inline-flex items-center justify-end gap-1 max-sm:max-w-[6rem] max-sm:flex-wrap max-sm:justify-end" data-testid="makbuz-eylemler">
                         {m.kisiId && <button type="button" data-testid="makbuz-kisi-karti" onClick={() => kartAc("kisi", m.kisiId!)} aria-label={`${m.kisiAd ?? "Kişi"} kişi kartını aç`} title="Kişi kartı" className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-primary-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><UserRound className="size-4" aria-hidden /></button>}
                         <LinkButton href={`/makbuz/${m.makbuzNo}`} variant="ghost" size="icon" className="max-sm:hidden" aria-label={`${m.makbuzNo} makbuzunu aç`} title="Makbuzu aç"><Printer aria-hidden /></LinkButton>
                         {m.durum === "AKTIF" && <DuzeltmeDugmesi tur="ODEME" kayitId={m.odemeId} baglam={`${m.daireKod} ${m.makbuzNo}`} kompakt />}
