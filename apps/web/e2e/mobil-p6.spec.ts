@@ -71,7 +71,7 @@ test("işyeri sitesinde ekranlar 'İşyeri' etiketini kullanır (390px, yatay ta
   await page.setViewportSize({ width: 390, height: 844 });
   await yoneticiGirisi(page);
   const kontrol: [string, RegExp, RegExp?][] = [
-    ["/daireler", /İşyerleri/],
+    ["/daireler", /Taşınmaz listesi \(işyerleri\)/i],
     ["/tahsilat", /İşyeri ya da kişi/],
     ["/banka", /işyeri/],
     ["/sayac", /İşyeri sayaç okumalarını/],
@@ -89,7 +89,7 @@ test("işyeri sitesinde ekranlar 'İşyeri' etiketini kullanır (390px, yatay ta
   }
   // Excel/rapor sütun başlığı ve blok filtresi
   await page.goto("/daireler");
-  await expect(page.getByRole("heading", { name: "İşyerleri" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Taşınmaz listesi \(işyerleri\)/i })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Blok filtresi" })).toBeVisible(); // demo sitede 3 blok: filtre var
   await page.goto("/raporlar/borclu");
   await expect(page.getByRole("columnheader", { name: /İşyeri/ }).first()).toBeVisible();

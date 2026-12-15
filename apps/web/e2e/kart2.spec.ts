@@ -17,6 +17,16 @@ async function borcluDaire(page: Page) {
 }
 const tasmaYok = async (page: Page, w: number) => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
 
+// Telefon biçimi: 05xx xxx xx xx (boşluk/tire serbest). Harf-rakam karışık kimliklerin (cuid) içindeki rakam dizilerine takılmaz.
+const TELEFON_DESENI = /(?<![A-Za-z0-9])(?:\+?90[\s-]?)?0?5\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?![A-Za-z0-9])/;
+test("telefon deseni: telefonu yakalar, cuid rakam dizisini yakalamaz", () => {
+  expect("aradı 0555 000 00 12").toMatch(TELEFON_DESENI);
+  expect("0555-000-00-12").toMatch(TELEFON_DESENI);
+  expect("05550000012").toMatch(TELEFON_DESENI);
+  expect("cm4x05550000012abc kayıt").not.toMatch(TELEFON_DESENI);
+  expect("clx1234567890123abcd").not.toMatch(TELEFON_DESENI);
+});
+
 test("kart2: daire kartı özet: rozet şeridi, sakin satırı + demo iletişim (dış bağlantı yok), alt çubuk ve ⋯", async ({ page, context }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const kod = await borcluDaire(page);
@@ -154,7 +164,7 @@ test("kart2: WhatsApp uyarısı görünür; Ara/WhatsApp tıklaması DenetimIzi'
     const izler = await db.denetimIzi.findMany({ where: { islem: { in: ["WHATSAPP_ACILDI", "ARAMA_ACILDI"] } }, orderBy: { zaman: "desc" }, take: 2 });
     for (const i of izler) {
       expect(i.tablo).toBe("Kisi"); expect(i.kayitId).toBeTruthy();
-      expect(`${i.sonraki}${i.neden}${i.onceki}`).not.toMatch(/\d{7,}/); // telefon numarası yok
+      expect(`${i.sonraki}${i.neden}${i.onceki}`).not.toMatch(TELEFON_DESENI); // telefon numarası yok
     }
   } finally { await db.$disconnect(); }
 });

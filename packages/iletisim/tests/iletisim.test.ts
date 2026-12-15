@@ -235,7 +235,7 @@ describe("mesajlariUret", () => {
 });
 
 describe("kitleSec SECILI (UY-1)", () => {
-  const k = (id: string, ad: string) => ({ kisiId: id, ad, telefon: "05321234567", eposta: null });
+  const k = (id: string, ad: string) => ({ kisiId: id, ad, telefon: "05550000000", eposta: null });
   const ds: KitleDaire[] = [
     D("A-1", { malik: k("m1", "Ayşe"), kiraci: k("k1", "Burcu"), kiraciBorcKurus: 5000 }),
     D("A-2", { malik: k("m2", "Cem") }),
