@@ -118,15 +118,15 @@ TASLAK — AVUKAT ONAYI BEKLİYOR. Bu bölüm "kesin hukuki görüş" değildir.
 
 Bağlam: Sistem e-posta GÖNDERMEZ. Yönetici, üye listesinden seçtiği kişiye ekrandaki metni kopyalayıp kendi e-posta programından elle gönderir; ek olarak o kişiye ait hesap durumu PDF'i (cari, borçlandırmalar, tahsilatlar, kalan borç) eklenir. Ekranda "kopyala" düğmesi ve gönderim öncesi uyarı gösterilir. Yer tutucular: `{ad}`, `{daire}`, `{site}`, `{tarih}`, `{yonetici}`, `{iletisim}`.
 
-### 8.1 Gövdede tutar yazılabilir mi (değerlendirme ve öneri)
+Güncelleme (2026-12-15, ONAY-81, Burak kararı): (1) gövdede tutar yok; (2) Nazik ve Ciddi hatırlatma e-postaları İHTAR NİTELİĞİNDEDİR, Bilgilendirme ve Genel duyuruda ihtar cümlesi yoktur; önceki "ihtar niteliğinde değildir" önerisi kaldırılmıştır; (3) herkese ayrı e-posta, BCC ile toplu gönderme yok; (4) gönderen yönetimin kurumsal adresi önerilir; (5) aydınlatma metni eki şimdilik yok (8.6 ertelendi).
 
-Öneri: Gövdede TUTAR, ay sayısı ve "borç" rakamı YAZILMAZ; "ekteki hesap özetinde" denir. Gerekçe:
+### 8.1 Gövdede tutar yazılabilir mi (karar: YAZILMAZ, ONAY-81/1)
+
+Karar: Gövdede TUTAR, ay sayısı ve "borç" rakamı YAZILMAZ; "ekteki hesap özetinde" denir. İhtar şablonlarında da bu kural geçerlidir: borç kalemi ve dönemi ekteki hesap özetinde yer alır (ihtarın içeriği ekle tamamlanır; ispat ve yeterlilik yönünden avukat teyidi gerekir, bölüm 8.8). Gerekçe:
 - E-posta kişiye özel olsa da yanlış adrese/yanlış kişiye gitme, adres defterinde otomatik tamamlama ve iletme (forward) riski elle gönderimde yüksektir; tutar gövdede olursa bildirim önizlemesinde ve e-posta arşivinde de görünür. Ek PDF'de ise parola ve dosya adı önlemleri (bölüm 4) uygulanabilir.
 - SMS'te tutar yasağı (ONAY-22) ruhuyla tutarlıdır; kanallar arası tek kural ürünü ve denetimi sadeleştirir.
 - Tutar bilgisi tek yerde (PDF) durur; gövde ile PDF arasında tutarsızlık (ödeme sonrası farklı tutar) riski azalır.
-Alternatif (onaylanırsa): yönetici gönderim öncesi ad/daire/adres eşleşmesini onaylıyorsa gövdede tutar yazılabilir. Bu bir ONAY maddesidir (bölüm 8.7).
-
-Ortak kurallar (yazılım): (a) gövdede tutar, ay sayısı, "icra/hukuki/ihtar/tazminat" sözcükleri olmaz (8.5 ve 8.3 hariç, orada yalnız belirtilen cümle); (b) tek alıcı, "Kime" alanında yalnız o kişi, BCC/CC ile toplu gönderim yok; (c) kiracıya giden e-posta ve ekinde gecikme tazminatı ifadesi/satırı olmaz (bölüm 5); (d) konu satırında ad ve tutar yok; (e) "Ödeme yaptıysanız dikkate almayınız" dip notu 8.2-8.4'te zorunlu; (f) uygulama "gönderildi" yazmaz, yönetici "elle gönderdim" işaretlerse DenetimIzi'ne yalnız olay (içerik değil) yazılır.
+Ortak kurallar (yazılım): (a) gövdede tutar ve ay sayısı olmaz; "ihtar" sözcüğü yalnız ihtar niteliğindeki şablonlarda (8.3, 8.4) geçer, 8.2 ve 8.5'te geçmez; "icra/dava/ipotek/masraf" sözcükleri hiçbir şablonda geçmez, "yasal yollara başvurulabileceği" ifadesi yalnız 8.4'te yer alır; "tazminat" yalnız malik sürümü 8.4'te geçer; (b) tek alıcı: "Kime" alanında yalnız o kişi, BCC/CC ile toplu gönderim yok (herkese ayrı e-posta, ONAY-81/3); ekranda "Birden çok kişiye tek e-postada BCC ile göndermeyin: her alıcı için ayrı e-posta oluşturun" uyarısı; (c) kiracıya giden e-posta ve ekinde gecikme tazminatı ifadesi/satırı olmaz (bölüm 5); (d) konu satırında ad ve tutar yok; (e) "Ödeme yaptıysanız dikkate almayınız" dip notu 8.2-8.4'te zorunlu; (f) uygulama "gönderildi" yazmaz, yönetici "elle gönderdim" işaretlerse DenetimIzi'ne yalnız olay (içerik değil) yazılır; (g) ihtar şablonlarında (8.3, 8.4) hesap özeti eki (borç kalemi/dönem) olmadan "elle gönderdim" işaretlenemez ve kopyalama uyarısı "ekli hesap özeti bu yazının ayrılmaz parçasıdır" gösterir; (h) ihtar şablonlarında süre `{sure_gun}` = 7 gün varsayılan (ONAY'a bağlı), yönetici değiştirebilir (en az 1); (i) gönderen: yönetimin kurumsal/ortak e-posta adresi (ör. `yonetim@...`) önerilir; kişisel (ücretsiz) hesap kullanılırsa ekranda uyarı (bölüm 8.6).
 
 ### 8.2 Şablon 1: Hesap durumu bilgilendirme (borcu yok/az)
 
@@ -143,14 +143,19 @@ Saygılarımızla,
 {site} Yönetimi
 {iletisim}
 
-### 8.3 Şablon 2: Nazik hatırlatma (1-2 ay gecikme)
+### 8.3 Şablon 2: Nazik hatırlatma (1-2 ay gecikme) — İHTAR NİTELİĞİNDE (ONAY-81/2)
 
-Konu: `{site} — {daire} hesap durumu hatırlatması`
+Konu: `{site} — {daire} vadesi geçmiş ödeme hakkında hatırlatma ve ihtar`
 
-Gövde:
+Gövde (MALİK sürümü):
 Sayın {ad},
 
-{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin güncel hesap özetinizi ekte paylaşıyoruz. {tarih} tarihli kayıtlarımızda bazı kalemlerin vadesinin geçmiş göründüğünü, ayrıntıların ekteki özette yer aldığını bilgilerinize sunarız. Gözden kaçmış olabileceğini düşünerek nazik bir hatırlatma yapmak istedik. Uygun olduğunuzda ödemenizi yapabilir veya size uygun bir ödeme düzeni için bizimle görüşebilirsiniz. Ödeme yaptıysanız bu e-postayı dikkate almayınız; kayıtlarla ilgili bir farklılık varsa lütfen bildiriniz. Anlayışınız ve iş birliğiniz için teşekkür ederiz.
+{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin hesap özetinizi ekte sunuyoruz. {tarih} tarihli kayıtlarımıza göre, ekteki özette borç kalemi ve dönemi ayrıntılı gösterilen ortak gider/aidat ödemelerinizin vadesi geçmiştir. Gözden kaçmış olabileceğini düşünerek nazik bir hatırlatma yapmak istedik. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcunuzu, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödemenizi rica eder; aksi hâlde gecikme tazminatının işlemeye devam edeceğini ve alacağın tahsili için yasal yollara başvurulabileceğini bildiririz. Ödeme yaptıysanız bu yazıyı dikkate almayınız; kayıtlarla ilgili bir farklılık varsa lütfen bildiriniz. Size uygun bir ödeme düzeni için de bizimle görüşebilirsiniz. Anlayışınız ve iş birliğiniz için teşekkür ederiz.
+
+Gövde (KİRACI sürümü; tazminat ifadesi YOK):
+Sayın {ad},
+
+{site} yönetimi olarak {daire} numaralı bağımsız bölümüne ilişkin hesap özetini ekte sunuyoruz. {tarih} tarihli kayıtlarımıza göre, ekteki özette borç kalemi ve dönemi ayrıntılı gösterilen ortak gider/aidat ödemelerinin vadesi geçmiştir. Gözden kaçmış olabileceğini düşünerek nazik bir hatırlatma yapmak istedik. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcun, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödenmesini rica eder; aksi hâlde alacağın tahsili için yasal yollara başvurulabileceğini bildiririz. Ödeme yaptıysanız bu yazıyı dikkate almayınız; kayıtlarla ilgili bir farklılık varsa lütfen bildiriniz. Anlayışınız ve iş birliğiniz için teşekkür ederiz.
 
 Kapanış/imza:
 Saygılarımızla,
@@ -158,14 +163,19 @@ Saygılarımızla,
 {site} Yönetimi
 {iletisim}
 
-### 8.4 Şablon 3: Ciddi hatırlatma (3+ ay; tehdit yok)
+### 8.4 Şablon 3: Ciddi hatırlatma (3+ ay) — İHTAR NİTELİĞİNDE (ONAY-81/2); ciddi ama tehdit/hakaret yok
 
-Konu: `{site} — {daire} vadesi geçmiş ödemeler hakkında bilgilendirme`
+Konu: `{site} — {daire} vadesi geçmiş ödemeler hakkında ihtar`
 
-Gövde:
+Gövde (MALİK sürümü):
 Sayın {ad},
 
-{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin hesap özetinizi, {tarih} tarihli kayıtlara göre ekte sunuyoruz. Ekteki özette görüleceği üzere vadesi geçmiş ödemeler birkaç aydır devam etmektedir. Bu durum, ortak giderlerin karşılanmasında diğer sakinlerimizi de etkilemektedir. Konuyu en kısa sürede birlikte çözmek istiyoruz; ödeme yapabilir ya da bir ödeme planı için bizimle iletişime geçebilirsiniz. Bu e-posta bir ihtar niteliğinde değildir. Ödeme yaptıysanız dikkate almayınız; kayıtlarda bir farklılık düşünüyorsanız lütfen bildiriniz. Sorunu dostane biçimde çözebilmeyi umuyoruz.
+{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin hesap özetinizi, {tarih} tarihli kayıtlara göre ekte sunuyoruz. Ekteki özette borç kalemleri ve dönemleri ayrıntılı gösterilen ödemelerinizin birkaç aydır vadesi geçmiş durumdadır. Bu durum, ortak giderlerin karşılanmasında diğer sakinlerimizi de etkilemektedir. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcunuzu, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödemenizi ihtar ederiz. Bu süre içinde ödeme yapılmaması hâlinde, gecikme tazminatı işlemeye devam edecek ve alacağın tahsili için yasal yollara başvurulabilecektir. Bu aşamaya gelinmeden konuyu çözmek istiyoruz; ödeme yapabilir ya da bir ödeme planı için bizimle iletişime geçebilirsiniz. Ödeme yaptıysanız dikkate almayınız; kayıtlarda bir farklılık düşünüyorsanız lütfen bildiriniz.
+
+Gövde (KİRACI sürümü; tazminat ifadesi YOK):
+Sayın {ad},
+
+{site} yönetimi olarak {daire} numaralı bağımsız bölümüne ilişkin hesap özetini, {tarih} tarihli kayıtlara göre ekte sunuyoruz. Ekteki özette borç kalemleri ve dönemleri ayrıntılı gösterilen ödemelerin birkaç aydır vadesi geçmiş durumdadır. Bu durum, ortak giderlerin karşılanmasında diğer sakinlerimizi de etkilemektedir. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcun, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödenmesini ihtar ederiz. Bu süre içinde ödeme yapılmaması hâlinde alacağın tahsili için yasal yollara başvurulabilecektir. Bu aşamaya gelinmeden konuyu çözmek istiyoruz; ödeme yapabilir ya da bir ödeme planı için bizimle iletişime geçebilirsiniz. Ödeme yaptıysanız dikkate almayınız; kayıtlarda bir farklılık düşünüyorsanız lütfen bildiriniz.
 
 Kapanış/imza:
 Saygılarımızla,
@@ -173,7 +183,7 @@ Saygılarımızla,
 {site} Yönetimi
 {iletisim}
 
-Notlar: Süre verme, "yasal yollara başvurulacaktır", icra/dava/masraf/ipotek ifadesi, tutar ve tazminat YOK (bölüm 2.3 hukuk notu geçerli). "Bu e-posta bir ihtar niteliğinde değildir" cümlesi avukat onayına tabidir (ihtar niteliği sorusu bölüm 7/1). Kiracıya giden sürümde tazminat ifadesi ve malik borcu hiç geçmez.
+Notlar (8.3 ve 8.4): Önceki "ihtar niteliğinde değildir" önerisi KALDIRILDI (ONAY-81/2). Yazılım: ihtar cümlesi ("Bu yazı ihtar niteliğindedir."), süre cümlesi ve sonuç cümlesi şablonun sabit parçasıdır, yönetici silemez; icra/dava/masraf/ipotek ifadesi, tutar, tehdit ve aşağılayıcı ifade YOK; "yasal yollara başvurulabilir" ifadesi bir hak hatırlatmasıdır, kesin bir işlem taahhüdü değildir. Kiracı sürümünde tazminat ifadesi ve malik borcu hiç geçmez (sıfat KIRACI ise malik sürümü üretilemez). İhtarın içeriği (borç kalemi/dönem eki, süre, sonuç) ve yeterliliği avukat onayına tabidir (bölüm 8.8). Bölüm 2.3 ve 7/1'deki "ihtar sayılabilir mi" sorusu bu karar doğrultusunda "ihtar olarak kabul edilen metnin unsurları yeterli mi" biçiminde okunmalıdır.
 
 ### 8.5 Şablon 4: Genel duyuru/bilgilendirme (borçla ilgisiz; PDF eki opsiyonel)
 
@@ -190,9 +200,11 @@ Saygılarımızla,
 {site} Yönetimi
 {iletisim}
 
-Not: Bu e-posta borç/hesap bilgisi içermez; PDF eki yalnız duyuru belgesi (örn. gündem) olabilir, kişiye özel hesap PDF'i eklenmez. Genel kurul çağrısı olarak kullanılacaksa çağrı usulü (süre, yöntem, tebliğ) ayrı şablon ve KMK hükümlerine tabidir (DOĞRULANMADI); bu e-posta tek başına çağrı sayılmaz, avukat teyidi gerekir. Toplu duyuruda her alıcıya ayrı e-posta (BCC değil) önerilir.
+Not: Bu e-posta borç/hesap bilgisi içermez; PDF eki yalnız duyuru belgesi (örn. gündem) olabilir, kişiye özel hesap PDF'i eklenmez. Genel kurul çağrısı olarak kullanılacaksa çağrı usulü (süre, yöntem, tebliğ) ayrı şablon ve KMK hükümlerine tabidir (DOĞRULANMADI); bu e-posta tek başına çağrı sayılmaz, avukat teyidi gerekir. Toplu duyuruda her alıcıya ayrı e-posta gönderilir, BCC ile tek e-postada toplu gönderim yapılmaz (ONAY-81/3). Bu şablonda ihtar cümlesi, süre, tutar ve tazminat ifadesi YOKTUR (ONAY-81/2).
 
-### 8.6 KVKK kontrolü: aydınlatma metni ve e-posta kanalı
+### 8.6 KVKK kontrolü: aydınlatma metni ve e-posta kanalı — ERTELENDİ (ONAY-81/5)
+
+Durum: ERTELENDİ. Aydınlatma metni eki / metne e-posta kanalı cümlesi şimdilik YOK (Burak kararı, 2026-12-15); aşağıdaki öneriler arşiv niteliğindedir, uygulanmaz. Gönderen adresi için ONAY-81/4 geçerlidir: yönetimin kurumsal e-posta adresi önerilir; yönetici kişisel/ücretsiz hesap kullanıyorsa ekranda tavsiye uyarısı gösterilir (e-posta sunucusunun yurt dışında olabileceği, m.9 yönünden DOĞRULANMADI).
 
 `docs/hukuk/kvkk/aydinlatma-metni.md` kontrol sonucu (taslak, DOĞRULANMADI):
 - §2 "İletişim: telefon, e-posta, tebligat adresi" işlenen veri olarak sayılmış; e-posta adresinin işlenmesi kapsanıyor.
@@ -208,9 +220,65 @@ Ek §4 satırı önerisi: "E-posta hizmet sağlayıcıları (yönetimin kulland�
 
 ### 8.7 Müdür'e ONAY maddeleri (bölüm 8)
 
-1. Gövdede tutar yazılmaması (öneri) mı, yönetici onayıyla tutar mı?
-2. Şablon 3'te "ihtar niteliğinde değildir" cümlesi kalsın mı (avukat teyidi)?
-3. Aydınlatma metnine e-posta kanalı ek cümlesi ve §4 e-posta hizmet sağlayıcısı satırı eklensin mi?
-4. Kiracı sürümlerinin otomatik ayrımı (sıfat KIRACI ise tazminat ifadesi yasak) yazılım denetimi olarak uygulansın mı?
-5. Toplu duyuruda her alıcıya ayrı e-posta (BCC değil) kuralı kabul mü?
-6. Yöneticinin kişisel e-posta hesabı kullanımı için uyarı/tavsiye (site için ayrı kurumsal adres) eklensin mi?
+Karara bağlananlar (ONAY-81, Burak, 2026-12-15): tutar gövdede yok; hatırlatma şablonları ihtar niteliğinde; herkese ayrı e-posta (BCC uyarısı); kurumsal gönderen adresi önerisi; aydınlatma eki yok (ertelendi). Kalan açık maddeler:
+1. İhtar süresi varsayılanı 7 gün (`{sure_gun}`) kabul mü; alt sınır ve yönetici değiştirebilsin mi?
+2. Kiracı sürümlerinin otomatik ayrımı (sıfat KIRACI ise tazminat ifadesi üretilemez) yazılım denetimi olarak uygulansın mı (öneri: evet)?
+3. İhtar şablonlarında "elle gönderdim" işaretlemesi için hesap özeti ekinin zorunlu olması (8.1 ortak kurallar, madde g) kabul mü?
+4. E-postayla ihtarın ispat gücü sorusu (8.8) avukata iletilsin mi; sonuca göre tebliğ yöntemi (KEP/noter) ürün metnine eklensin mi?
+5. Aydınlatma metni e-posta cümlesi (8.6) ertelendi; pilot sonrası yeniden değerlendirme tarihi?
+
+### 8.8 E-postayla ihtarın ispat gücü (not) ve avukata soru — DOĞRULANMADI
+
+Not (kesin görüş değildir): Alacaklının ihtarının borçluya ulaştığını ve ne zaman ulaştığını ispat yükü genellikle ihtarı gönderen tarafta olur; elle gönderilen sıradan bir e-posta, okunduğuna/ulaştığına dair otomatik veya yazılı bir teyit yoksa tebliğ ve tarih yönünden tartışmaya açık olabilir. Noter ihtarnamesi ve KEP (kayıtlı elektronik posta) ise gönderim ve ulaşma konusunda resmî/kayıtlı bir iz bıraktığı için genel olarak daha güçlü ispat aracı kabul edilir; e-postada ise gönderim kaydı, sunucu başlığı ve alıcının yanıtı gibi deliller değerlendirmeye girer. Bu nedenle ürün, e-posta ihtarını "hatırlatma ve ihtar niteliğinde bilgilendirme" olarak sunmalı, temerrüt/icra gibi sonuçlar doğuracak durumlarda noter/KEP gibi yöntemlerle teyit edilmesini önermelidir. İlgili hükümlerin (TTK m.18/3, HMK elektronik delil hükümleri, 7201 sayılı Tebligat Kanunu elektronik tebligat, KEP düzenlemeleri) madde numaraları ve kapsamı DOĞRULANMADI; mevzuat.gov.tr'den teyit edilmeli. Yargıtay içtihadı bu notta kullanılmadı.
+
+Avukata sorular:
+1. KMK kapsamında yönetici/kurulun borçluya yönelik ihtarı için hangi şekil zorunlu veya yeterli; e-posta ihtarı gecikme tazminatı ve temerrüt bakımından süre başlatır mı?
+2. Yönetim planında e-posta adresine bildirim kabulü varsa e-posta tebliği geçerli sayılabilir mi; bu durumda sakinin e-posta adresini bildirmesi/kabulü nasıl belgelenmeli?
+3. "Tebliğinden itibaren 7 gün" ifadesi e-posta için uygun mu; yoksa "bu yazının size ulaşmasından itibaren" mi yazılmalı; süre makul mü?
+4. Ulaşma ispatı için e-postaya "okundu bilgisi", yanıt isteme veya aynı içeriğin KEP/noter/taahhütlü mektupla ayrıca gönderilmesi tavsiye edilmeli mi; ürün ekranında bu uyarı gösterilsin mi?
+5. Hesap özeti eki ihtarın borç kalemi/dönem unsurunu karşılar mı; yoksa gövdede tutar zorunlu olur mu (ONAY-81/1 ile çelişme riski)?
+6. Kiracıya yönelik ihtarın dayanağı ve malik adına gönderilen ihtardan farkı.
+
+### 8.9 Kod tarafı için düz biçim (tek blok)
+
+Her şablon: kod, konu, gövde, hedef. Gövdedeki `\n` satır sonudur; `{imza}` = "Saygılarımızla,\n{yonetici}\n{site} Yönetimi\n{iletisim}". Yer tutucular: `{ad}`, `{daire}`, `{site}`, `{tarih}`, `{yonetici}`, `{iletisim}`, `{sure_gun}` (varsayılan 7). Ortak denetimler: 8.1 kuralları (a-i). Metinler TASLAK — AVUKAT ONAYI BEKLİYOR; arayüzde bu başlık gösterilir.
+
+```
+KOD: EPOSTA_BILGILENDIRME
+HEDEF: MALIK | KIRACI
+IHTAR: HAYIR
+KONU: {site} — {daire} hesap durumunuz hakkında bilgi
+GOVDE: Sayın {ad},\n\n{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin güncel hesap özetinizi ekte bilgilerinize sunuyoruz. Özet, {tarih} tarihindeki kayıtlara göre hazırlanmıştır ve borçlandırmaları, tahsilatları ve kalan durumu içermektedir. Kayıtlarımıza göre vadesi gelmiş önemli bir kalem görünmemektedir; varsa yaklaşan dönem tahakkuku ve vade tarihi ekte yer almaktadır. Ödemelerin vade tarihinde yapılması, site giderlerinin düzenli yürütülmesine katkı sağlamaktadır. Ödeme yaptıysanız ya da kayıtlarla ilgili bir farklılık gördüyseniz lütfen bize bildiriniz. İlginiz için teşekkür ederiz.\n\n{imza}
+---
+KOD: EPOSTA_NAZIK_IHTAR_MALIK
+HEDEF: MALIK
+IHTAR: EVET
+KONU: {site} — {daire} vadesi geçmiş ödeme hakkında hatırlatma ve ihtar
+GOVDE: Sayın {ad},\n\n{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin hesap özetinizi ekte sunuyoruz. {tarih} tarihli kayıtlarımıza göre, ekteki özette borç kalemi ve dönemi ayrıntılı gösterilen ortak gider/aidat ödemelerinizin vadesi geçmiştir. Gözden kaçmış olabileceğini düşünerek nazik bir hatırlatma yapmak istedik. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcunuzu, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödemenizi rica eder; aksi hâlde gecikme tazminatının işlemeye devam edeceğini ve alacağın tahsili için yasal yollara başvurulabileceğini bildiririz. Ödeme yaptıysanız bu yazıyı dikkate almayınız; kayıtlarla ilgili bir farklılık varsa lütfen bildiriniz. Size uygun bir ödeme düzeni için de bizimle görüşebilirsiniz. Anlayışınız ve iş birliğiniz için teşekkür ederiz.\n\n{imza}
+---
+KOD: EPOSTA_NAZIK_IHTAR_KIRACI
+HEDEF: KIRACI
+IHTAR: EVET
+KONU: {site} — {daire} vadesi geçmiş ödeme hakkında hatırlatma ve ihtar
+GOVDE: Sayın {ad},\n\n{site} yönetimi olarak {daire} numaralı bağımsız bölümüne ilişkin hesap özetini ekte sunuyoruz. {tarih} tarihli kayıtlarımıza göre, ekteki özette borç kalemi ve dönemi ayrıntılı gösterilen ortak gider/aidat ödemelerinin vadesi geçmiştir. Gözden kaçmış olabileceğini düşünerek nazik bir hatırlatma yapmak istedik. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcun, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödenmesini rica eder; aksi hâlde alacağın tahsili için yasal yollara başvurulabileceğini bildiririz. Ödeme yaptıysanız bu yazıyı dikkate almayınız; kayıtlarla ilgili bir farklılık varsa lütfen bildiriniz. Anlayışınız ve iş birliğiniz için teşekkür ederiz.\n\n{imza}
+---
+KOD: EPOSTA_CIDDI_IHTAR_MALIK
+HEDEF: MALIK
+IHTAR: EVET
+KONU: {site} — {daire} vadesi geçmiş ödemeler hakkında ihtar
+GOVDE: Sayın {ad},\n\n{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin hesap özetinizi, {tarih} tarihli kayıtlara göre ekte sunuyoruz. Ekteki özette borç kalemleri ve dönemleri ayrıntılı gösterilen ödemelerinizin birkaç aydır vadesi geçmiş durumdadır. Bu durum, ortak giderlerin karşılanmasında diğer sakinlerimizi de etkilemektedir. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcunuzu, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödemenizi ihtar ederiz. Bu süre içinde ödeme yapılmaması hâlinde, gecikme tazminatı işlemeye devam edecek ve alacağın tahsili için yasal yollara başvurulabilecektir. Bu aşamaya gelinmeden konuyu çözmek istiyoruz; ödeme yapabilir ya da bir ödeme planı için bizimle iletişime geçebilirsiniz. Ödeme yaptıysanız dikkate almayınız; kayıtlarda bir farklılık düşünüyorsanız lütfen bildiriniz.\n\n{imza}
+---
+KOD: EPOSTA_CIDDI_IHTAR_KIRACI
+HEDEF: KIRACI
+IHTAR: EVET
+KONU: {site} — {daire} vadesi geçmiş ödemeler hakkında ihtar
+GOVDE: Sayın {ad},\n\n{site} yönetimi olarak {daire} numaralı bağımsız bölümüne ilişkin hesap özetini, {tarih} tarihli kayıtlara göre ekte sunuyoruz. Ekteki özette borç kalemleri ve dönemleri ayrıntılı gösterilen ödemelerin birkaç aydır vadesi geçmiş durumdadır. Bu durum, ortak giderlerin karşılanmasında diğer sakinlerimizi de etkilemektedir. Bu yazı ihtar niteliğindedir. Ekteki özette yer alan vadesi geçmiş borcun, bu yazının tebliğinden itibaren {sure_gun} gün içinde ödenmesini ihtar ederiz. Bu süre içinde ödeme yapılmaması hâlinde alacağın tahsili için yasal yollara başvurulabilecektir. Bu aşamaya gelinmeden konuyu çözmek istiyoruz; ödeme yapabilir ya da bir ödeme planı için bizimle iletişime geçebilirsiniz. Ödeme yaptıysanız dikkate almayınız; kayıtlarda bir farklılık düşünüyorsanız lütfen bildiriniz.\n\n{imza}
+---
+KOD: EPOSTA_GENEL_DUYURU
+HEDEF: MALIK | KIRACI
+IHTAR: HAYIR
+KONU: {site} — {tarih} tarihli bilgilendirme
+GOVDE: Sayın {ad},\n\n{site} yönetimi olarak sakinlerimizi aşağıdaki konuda bilgilendirmek istiyoruz: [KONU: toplantı tarihi/saati/yeri veya bakım çalışması, kapsamı ve süresi]. Konuya ilişkin ayrıntılar [ekte / duyuru panosunda] yer almaktadır. Çalışma ya da toplantı kapsamında değişiklik olması hâlinde ayrıca bilgi verilecektir. Soru ve görüşleriniz için aşağıdaki iletişim bilgilerinden bize ulaşabilirsiniz. Anlayışınız için teşekkür eder, iyi günler dileriz.\n\n{imza}
+```
+
+Denetim sabitleri (kod): IHTAR=EVET şablonlarında gövde "Bu yazı ihtar niteliğindedir." ve "{sure_gun} gün" içermelidir; IHTAR=HAYIR şablonlarında "ihtar", "tazminat", "yasal yol" sözcükleri bulunmamalıdır; HEDEF=KIRACI şablonlarında "tazminat" bulunmamalıdır; hiçbir şablonda rakam+TL biçimi (tutar) bulunmamalıdır (yer tutucu `{sure_gun}` ve tarih hariç).
