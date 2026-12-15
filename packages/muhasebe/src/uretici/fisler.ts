@@ -76,6 +76,30 @@ export function mahsupFisi(g: FisGirdisiOrtak & { cariId: string; tutarKurus: nu
 }
 
 /**
+ * RP-8 (ONAY-80 A): yönetici onayıyla malik avansının (340, malik carisi) kiracı borcuna uygulanması = cariler arası mahsup/virman.
+ * 340 B (malik carisi, toplam) / 120 A (kiracı carisi, kalem bazlı; tazminat payı aciklama "tazminat"). Kasa/banka hareketi YOKTUR.
+ * ONAY-65: uygulanan gecikme tazminatı bu fişte gelir olur (380 B / 642 A), tahsilat fişiyle aynı kural. Σ kırılım = tutar.
+ */
+export function malikAvansiUygulamaFisi(
+  g: FisGirdisiOrtak & { malikCariId: string; gruplar: { cariId: string; kirilim: TahsilatKirilim[] }[] },
+): Fis {
+  const tum = g.gruplar.flatMap((x) => x.kirilim);
+  tum.forEach((k) => kurusDogrula(k.tutarKurus, `kırılım ${k.kalemKodu}`));
+  const toplam = tum.reduce((s, k) => s + k.tutarKurus, 0);
+  if (toplam <= 0) throw new MuhasebeHatasi("Malik avansı uygulaması: tutar > 0 olmalı");
+  const tazminat = tum.filter((k) => k.tazminat).reduce((t, k) => t + k.tutarKurus, 0);
+  return bitir(
+    yeniFis("AVANS_MAHSUP", g, "Malik avansı kiracı borcuna uygulandı", [
+      satir("340", toplam, 0, { cariId: g.malikCariId, aciklama: "malik avansı kiracı borcuna uygulandı" }),
+      ...g.gruplar.flatMap((x) =>
+        x.kirilim.filter((k) => k.tutarKurus > 0).map((k) => satir("120", 0, k.tutarKurus, { cariId: x.cariId, kalemKodu: k.kalemKodu, aciklama: k.tazminat ? "tazminat" : undefined })),
+      ),
+      ...(tazminat > 0 ? [satir(ERTELENMIS_TAZMINAT_HESABI, tazminat, 0, { aciklama: "tazminat tahsil" }), satir("642", 0, tazminat, { aciklama: "tazminat tahsil" })] : []),
+    ]),
+  );
+}
+
+/**
  * Fark = motor tahakkuk eden toplam tazminat − defterde yazılmış. Fark 0 ise BOŞ fiş (satirlar=[]).
  * ONAY-65: tazminat alacağı üyeye yazılır (120) ama GELİR OLARAK DEĞİL; karşılığı 380 ertelenmiş hesaptır. Gelir (642) tahsilde doğar (tahsilatFisi).
  */

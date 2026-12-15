@@ -49,7 +49,16 @@ export interface Borc {
   kiraDonemi?: boolean;
   /** ONAY-63: kesinleşmemiş cezai şart; otomatik mahsup dışı (yalnız Odeme.borcId ile açıkça seçilirse düşer). */
   mahsupDisi?: boolean;
+  /** RP-8 (ONAY-80 A): borcun sorumlusu. Verilmezse MALIK (kiracı carisine yazılmış tahakkuk = "KIRACI"). */
+  sorumlu?: "MALIK" | "KIRACI";
 }
+
+/**
+ * RP-8 (ONAY-80 A): ödemenin hangi borçlara uygulanabileceği. Verilmezse kısıt yok (eski davranış).
+ * MALIK_BORCU: malik devir (açılış) alacağı; kiracının sorumlu olduğu borca OTOMATİK mahsup edilmez, avans olarak bekler.
+ * KIRACI_BORCU: yönetici onayıyla malik avansının kiracı borcuna uygulanan parçası; yalnız kiracı sorumlu borçlara düşer.
+ */
+export type AvansKapsami = "MALIK_BORCU" | "KIRACI_BORCU";
 
 export interface Odeme {
   tarih: Tarih;
@@ -58,6 +67,8 @@ export interface Odeme {
   sifat?: "MALIK" | "KIRACI";
   /** Borçlunun açık belirlemesi (KR-08): doluysa ayardan önce bu borca mahsup edilir. */
   borcId?: string;
+  /** RP-8 (ONAY-80 A): bkz. AvansKapsami. */
+  kapsam?: AvansKapsami;
 }
 
 export interface MahsupSatiri {
@@ -90,6 +101,12 @@ export interface BakiyeSonuc {
   toplamTazminatTahakkukKurus: number;
   borcBakiyesiKurus: number; // birleşik açık borç = vadesiGelmisKurus + yaklasanKurus (defter 120 kimliği)
   alacakBakiyesiKurus: number; // fazla ödeme (avans; defter 340 kimliği)
+  /** RP-8 (ONAY-80 A): alacağın (avans) içinde, malik devir alacağı olduğu için kiracı borcuna UYGULANMAMIŞ bekleyen kısmı. Toplama ek değil; alacakBakiyesiKurus'un parçası. */
+  malikAvansiBekleyenKurus: number;
+  /** RP-8: bekleyen malik avansından yöneticinin onayıyla kiracının vadesi gelmiş borcuna uygulanabilecek en çok tutar (anapara + tazminat; ikisinin küçüğü). */
+  malikAvansiUygulanabilirKurus: number;
+  /** RP-8: bekleyen malik avansının kaynak ödemeleri (odemeler dizisindeki sıra, kalan kuruş). */
+  malikAvansiKalanlari: { odemeSira: number; kalanKurus: number }[];
   /** RP-3b K3 (tek sakin borcu tanımı): vade <= hesap tarihi olan borçların kalan anaparası. */
   vadesiGelmisAnaparaKurus: number;
   /** K3: "Borç" = vadesiGelmisAnaparaKurus + tazminatKalanToplamKurus (ONAY-24/25: vade günü Borç'a geçer). */

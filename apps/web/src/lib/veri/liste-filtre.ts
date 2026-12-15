@@ -100,6 +100,8 @@ export interface DaireListeSatiri {
   yaklasanKurus: number;
   /** Fazla ödeme / alacak bakiyesi. */
   alacakKurus: number;
+  /** RP-8 (ONAY-80 A): alacağın içinde, kiracı borcuna UYGULANMAMIŞ malik devir avansı (yönetici onayı bekler). */
+  malikAvansiKurus: number;
   /** Motor toplamı (bakiyeHesapla.borcBakiyesiKurus) = borcKurus + yaklasanKurus. */
   motorBorcKurus: number;
   durumlar: DaireDurum[];
@@ -127,7 +129,7 @@ export async function daireListesiGetir(f: DaireListeFiltre = {}, s: VeriSecenek
     return {
       id: d.id, dbId: d.dbId, blok: d.blok, no: d.no, tur: d.tur, m2: d.m2, arsaPayi: d.arsaPayi, arsaPayiPayda: d.arsaPayiPayda,
       malikler: d.malikler.map((a) => gorunen(a, gorur)), kiraci: d.kiraci === null ? null : gorunen(d.kiraci, gorur),
-      borcKurus: v.vadesiGelmisKurus, yaklasanKurus: v.yaklasanKurus, alacakKurus: v.alacakKurus, motorBorcKurus: d.bakiye.borcBakiyesiKurus,
+      borcKurus: v.vadesiGelmisKurus, yaklasanKurus: v.yaklasanKurus, alacakKurus: v.alacakKurus, malikAvansiKurus: d.bakiye.malikAvansiBekleyenKurus, motorBorcKurus: d.bakiye.borcBakiyesiKurus,
       durumlar: durumHaritasi.get(d.dbId) ?? [],
     };
   });

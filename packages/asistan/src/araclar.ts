@@ -21,8 +21,8 @@ export function daireBorclari(veri: AsistanVeri): DaireBorc[] {
   return veri.daireler.map((d) => {
     const borclar = veri.tahakkuklar
       .filter((t) => t.daire === d.kod)
-      .map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade }));
-    const odemeler = veri.odemeler.filter((o) => o.daire === d.kod).map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus }));
+      .map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, sorumlu: t.sorumlu }));
+    const odemeler = veri.odemeler.filter((o) => o.daire === d.kod).map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus, kapsam: o.kapsam }));
     const r: BakiyeSonuc = bakiyeHesapla(borclar, odemeler, veri.bugun, veri.ayar ?? {});
     const acik = r.borclar.filter((b) => b.toplamKurus > 0);
     const vadeler = acik.map((b) => b.vade).sort();
@@ -126,11 +126,11 @@ export function eksikYukumlulukler(veri: AsistanVeri, girdi: { ay?: string } = {
 /** Panel ve sakin portalıyla aynı tanım: son 6 ay, vadesi gelmiş, anapara (tazminat hariç). */
 export function genelTahsilatOrani(veri: AsistanVeri) {
   const mahsuplar = veri.daireler.flatMap((d) => {
-    const borclar = veri.tahakkuklar.filter((t) => t.daire === d.kod).map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade }));
-    const odemeler = veri.odemeler.filter((o) => o.daire === d.kod).map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus }));
+    const borclar = veri.tahakkuklar.filter((t) => t.daire === d.kod).map((t) => ({ id: t.id, kalem: t.kalem, anaparaKurus: t.tutarKurus, vade: t.vade, sorumlu: t.sorumlu }));
+    const odemeler = veri.odemeler.filter((o) => o.daire === d.kod).map((o) => ({ tarih: o.tarih, tutarKurus: o.tutarKurus, kapsam: o.kapsam }));
     return bakiyeHesapla(borclar, odemeler, veri.bugun, veri.ayar ?? {}).mahsuplar;
   });
-  return tahsilatOrani(veri.tahakkuklar.map((t) => ({ id: t.id, anaparaKurus: t.tutarKurus, vade: t.vade })), mahsuplar, veri.bugun);
+  return tahsilatOrani(veri.tahakkuklar.map((t) => ({ id: t.id, anaparaKurus: t.tutarKurus, vade: t.vade, sorumlu: t.sorumlu })), mahsuplar, veri.bugun);
 }
 
 export function tahsilatOzeti(veri: AsistanVeri, girdi: { donem?: string } = {}): AracSonucu {

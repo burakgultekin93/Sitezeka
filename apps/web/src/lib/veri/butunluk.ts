@@ -4,6 +4,7 @@
 import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
 import { fisHatalari, kasaDefteri, mizan, uzlastirma, type Fis } from "@sitezeka/muhasebe";
 import { cezaMahsupDisiSeti } from "./ceza-mahsup";
+import { borcSorumlusu, kiraciCariSeti, odemeKapsami } from "./motor-esle";
 import { ayarDonustur } from "./daireler";
 import { iso, type Istemci } from "./finans-ortak";
 
@@ -21,11 +22,12 @@ export async function butunlukKontrol(c: Istemci, siteId: string, bugun: string)
     include: { tahakkuklar: { where: { durum: "AKTIF" }, include: { kalem: true, mahsuplar: { where: { durum: "AKTIF" } } } }, odemeler: { where: { durum: "AKTIF" } } },
   });
   const dis = await cezaMahsupDisiSeti(c, siteId);
+  const kiraciSeti = await kiraciCariSeti(c, siteId); // RP-8
   const motorDaire = new Map<string, { borc: number; defter: number; alacak: number; vg: number; yk: number; tazKalan: number; tazTah: number }>();
   let fark = 0;
   for (const d of daireler) {
-    const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), mahsupDisi: dis.has(t.id) }));
-    const r = bakiyeHesapla(borclar, d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus })), bugun, ayar);
+    const borclar: Borc[] = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), mahsupDisi: dis.has(t.id), sorumlu: borcSorumlusu(t.cariId, kiraciSeti) }));
+    const r = bakiyeHesapla(borclar, d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus, kapsam: odemeKapsami(o, kiraciSeti) })), bugun, ayar);
     const fisli = new Set(d.tahakkuklar.filter((t) => t.fisId).map((t) => t.id));
     const defterBeklenen = r.borclar.filter((b) => b.vade <= bugun || fisli.has(b.id)).reduce((t, b) => t + b.toplamKurus, 0);
     motorDaire.set(d.id, { borc: r.borcBakiyesiKurus, defter: defterBeklenen, alacak: r.alacakBakiyesiKurus, vg: r.vadesiGelmisKurus, yk: r.yaklasanKurus, tazKalan: r.tazminatKalanToplamKurus, tazTah: r.toplamTazminatTahakkukKurus });

@@ -18,6 +18,7 @@ import { paraBicim, tarihBicim, tutarMetniniCevir } from "@/lib/format";
 import { tahsilatIptal, tahsilatKaydet, tahsilatOnizle } from "@/lib/veri/tahsilat-actions";
 import type { OdemeYontemi, OdeyenSifat, TahsilatGirdi, TahsilatOnizleme, TahsilatSonuc } from "@/lib/veri/tahsilat";
 import type { KasaSecenek } from "./tahsilat-ekrani";
+import { MalikAvansiKutusu } from "./malik-avansi-kutusu";
 
 const YONTEM_ADI: Record<OdemeYontemi, string> = { NAKIT: "Nakit", HAVALE_EFT: "Havale / EFT", KART: "Kart", CEK: "Çek" };
 const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
@@ -28,7 +29,7 @@ const tutarMetni = (k: number) => paraBicim(k).replace(/\s?₺$/, "");
  * Dairesi sabit, kısa tahsilat formu (satır penceresi + daire kartı "Tahsilat" sekmesi). Önce önizleme, sonra kaydet:
  * hiçbir şey sessizce işlenmez. Mahsup kuralı veri katmanındadır (tahsilat-actions); burada hesap yok.
  */
-export function DaireTahsilatFormu({ daireKod, borcKurus, kasalar, bugun, kaydedildi }: { daireKod: string; borcKurus: number; kasalar: KasaSecenek[]; bugun: string; kaydedildi?: (s: TahsilatSonuc) => void }) {
+export function DaireTahsilatFormu({ daireKod, borcKurus, kasalar, bugun, kaydedildi, avansDegisti }: { daireKod: string; borcKurus: number; kasalar: KasaSecenek[]; bugun: string; kaydedildi?: (s: TahsilatSonuc) => void; avansDegisti?: () => void }) {
   const [tutar, setTutar] = React.useState("");
   const [tarih, setTarih] = React.useState(bugun);
   const [kasaId, setKasaId] = React.useState(kasalar.find((k) => k.tur === "KASA")?.id ?? kasalar[0]?.id ?? "");
@@ -86,6 +87,7 @@ export function DaireTahsilatFormu({ daireKod, borcKurus, kasalar, bugun, kayded
 
   return (
     <div className="grid gap-4" data-testid="daire-tahsilat-formu" data-daire={daireKod}>
+      <MalikAvansiKutusu daireKod={daireKod} yenilemeAnahtari={borcKurus} degisti={avansDegisti} />
       {sonuc && (
         <div ref={sonucRef} role="status" data-testid="tahsilat-sonuc" data-makbuz={sonuc.makbuzNo} className="rounded-[var(--radius-card)] border border-success/40 bg-success-soft p-4">
           <p className="flex items-center gap-2 font-semibold text-success-text"><CheckCircle2 className="size-5" aria-hidden /> Tahsilat kaydedildi · Makbuz no {sonuc.makbuzNo}</p>

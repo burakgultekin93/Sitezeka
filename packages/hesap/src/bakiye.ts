@@ -9,6 +9,7 @@ import {
   type HesapAyar,
   type MahsupSatiri,
   type Odeme,
+  type AvansKapsami,
 } from "./mahsup";
 
 interface Durum {
@@ -42,6 +43,13 @@ export const CEZAI_SART_KALEMI = "CEZAI_SART";
 /** Kararlı: CEZAI_SART borçları sona taşır, diğerlerinin göreli sırası korunur. */
 function cezaSona(durumlar: Durum[]): Durum[] {
   return [...durumlar.filter((d) => d.borc.kalem !== CEZAI_SART_KALEMI), ...durumlar.filter((d) => d.borc.kalem === CEZAI_SART_KALEMI)];
+}
+
+/** RP-8: ödeme kapsamı borcun sorumlusuna uygun mu (kapsam yoksa hep uygun). */
+function kapsamUygun(d: Durum, kapsam: AvansKapsami | undefined): boolean {
+  if (!kapsam) return true;
+  const kiraciBorcu = d.borc.sorumlu === "KIRACI";
+  return kapsam === "KIRACI_BORCU" ? kiraciBorcu : !kiraciBorcu;
 }
 
 function tazminatIsle(d: Durum, tarih: Tarih, ayar: HesapAyar): void {
@@ -93,7 +101,7 @@ export function bakiyeHesapla(
   const tazminatOnce = ayar.tazminatSirasi === "TAZMINAT_ONCE";
   const turler: ("TAZMINAT" | "ANAPARA")[] = tazminatOnce ? ["TAZMINAT", "ANAPARA"] : ["ANAPARA", "TAZMINAT"];
   /** YK-B: vadesi gelmemiş borca gidemeyen fazla ödeme (avans/alacak); borç vadesi gelince FIFO mahsup edilir. */
-  const havuz: { odemeSira: number; tarih: Tarih; kalan: number; sifat?: "MALIK" | "KIRACI" }[] = [];
+  const havuz: { odemeSira: number; tarih: Tarih; kalan: number; sifat?: "MALIK" | "KIRACI"; kapsam?: AvansKapsami }[] = [];
   const kronolojik = odemeler
     .map((o, i) => ({ o, i }))
     .sort((a, b) => (a.o.tarih < b.o.tarih ? -1 : a.o.tarih > b.o.tarih ? 1 : a.i - b.i));
@@ -138,8 +146,8 @@ export function bakiyeHesapla(
       if (!(ayar.avansVadedeMahsup ?? true)) continue;
       for (const h of havuz) {
         if (h.kalan <= 0) continue;
-        const yeniler = durumlar.filter((d) => d.borc.vade === v);
-        if (!yeniler.length) break;
+        const yeniler = durumlar.filter((d) => d.borc.vade === v && kapsamUygun(d, h.kapsam));
+        if (!yeniler.length) continue; // RP-8: kapsamı uymayan avans bu vadede beklemeye devam eder; diğer avanslar etkilenmez
         h.kalan = dagit(siraKur(yeniler, h.sifat), h.kalan, h.odemeSira, h.tarih, v);
       }
     }
@@ -150,10 +158,10 @@ export function bakiyeHesapla(
     havuzIsle(o.tarih); // ödeme gününe dek vadesi gelenlere önceki avans mahsup edilir; ödeme günü vadesi gelen ödemeyle karşılanır
     for (const d of durumlar) tazminatIsle(d, o.tarih, ayar);
     // YK-B (ONAY-24/25): ödeme yalnız vadesi gelmiş borca mahsup edilir; borçlunun açık beyanı (borcId, S-5) vadesi gelmemişe de gider.
-    const aday = durumlar.filter((d) => d.borc.vade <= o.tarih || (!!o.borcId && d.borc.id === o.borcId));
+    const aday = durumlar.filter((d) => (d.borc.vade <= o.tarih || (!!o.borcId && d.borc.id === o.borcId)) && kapsamUygun(d, o.kapsam));
     const kalan = dagit(siraKur(aday, o.sifat, o.borcId), o.tutarKurus, i, o.tarih, o.tarih);
     if (kalan > 0) {
-      havuz.push({ odemeSira: i, tarih: o.tarih, kalan, sifat: o.sifat });
+      havuz.push({ odemeSira: i, tarih: o.tarih, kalan, sifat: o.sifat, kapsam: o.kapsam });
       aciklama.push(`${o.tarih}: ${kalan} kuruş fazla ödeme alacak bakiyesi`);
     }
   }
@@ -183,6 +191,10 @@ export function bakiyeHesapla(
   const vadesiGelmisAnapara = sonuc.filter((x) => x.vade <= hesapTarihi).reduce((s, x) => s + x.anaparaKurus, 0);
   const vadesiGelmis = sonuc.filter((x) => x.vade <= hesapTarihi).reduce((s, x) => s + x.toplamKurus, 0);
   const yaklasan = sonuc.filter((x) => x.vade > hesapTarihi).reduce((s, x) => s + x.toplamKurus, 0);
+  // RP-8: bekleyen malik avansı ve kiracının vadesi gelmiş borcuna uygulanabilecek kısmı.
+  const malikAvansiKalanlari = havuz.filter((h) => h.kapsam === "MALIK_BORCU" && h.kalan > 0).map((h) => ({ odemeSira: h.odemeSira, kalanKurus: h.kalan }));
+  const malikAvansiBekleyen = malikAvansiKalanlari.reduce((t, h) => t + h.kalanKurus, 0);
+  const kiraciVadesiGelmis = durumlar.filter((d) => d.borc.sorumlu === "KIRACI" && d.borc.vade <= hesapTarihi && !d.borc.mahsupDisi).reduce((t, d) => t + d.anapara + d.tazminat, 0);
   return {
     borclar: sonuc,
     vadesiGelmisAnaparaKurus: vadesiGelmisAnapara,
@@ -194,6 +206,9 @@ export function bakiyeHesapla(
     toplamTazminatTahakkukKurus: sonuc.reduce((s, x) => s + x.toplamTazminatTahakkuku, 0),
     borcBakiyesiKurus: anaparaToplam + tazminatKalan,
     alacakBakiyesiKurus: alacak,
+    malikAvansiBekleyenKurus: malikAvansiBekleyen,
+    malikAvansiUygulanabilirKurus: Math.min(malikAvansiBekleyen, kiraciVadesiGelmis),
+    malikAvansiKalanlari,
     mahsuplar,
     aciklama,
   };

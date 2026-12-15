@@ -35,7 +35,7 @@ export function DaireTahsilatBolumu({ satir, baglam }: { satir: DaireListeSatiri
   const [sayac, setSayac] = React.useState(0);
   return (
     <div className="grid gap-6">
-      <DaireTahsilatFormu daireKod={satir.id} borcKurus={satir.borcKurus} kasalar={baglam.kasalar} bugun={baglam.bugun} kaydedildi={() => { setSayac((n) => n + 1); baglam.yenile(); }} />
+      <DaireTahsilatFormu daireKod={satir.id} borcKurus={satir.borcKurus} kasalar={baglam.kasalar} bugun={baglam.bugun} kaydedildi={() => { setSayac((n) => n + 1); baglam.yenile(); }} avansDegisti={() => { setSayac((n) => n + 1); baglam.yenile(); }} />
       <DaireMakbuzListesi daireKod={satir.id} anahtar={sayac} bugun={baglam.bugun} degisti={() => { setSayac((n) => n + 1); baglam.yenile(); }} />
     </div>
   );
@@ -151,6 +151,11 @@ export function DaireKarti({ satir, kod, kapat, baglam, onizleme, duzenle, kisiI
             <Buyuk ana ad="Güncel borç" yardim="Vadesi gelmiş, gecikme bedeli dahil" kurus={satir.borcKurus} tur="borc" testid="kart-borc" />
             <Buyuk ad="Yaklaşan" yardim="Vadesi henüz gelmedi" kurus={satir.yaklasanKurus} tur="notr" testid="kart-yaklasan" />
             <Buyuk ad="Alacak" yardim="Fazla ödeme / avans" kurus={satir.alacakKurus} tur="alacak" testid="kart-alacak" />
+            {satir.malikAvansiKurus > 0 && (
+              <p className="col-span-full text-xs text-muted-foreground" data-testid="kart-malik-avansi" data-kurus={satir.malikAvansiKurus}>
+                Malik avansı (kiracı borcuna uygulanmadı): <Tutar kurus={satir.malikAvansiKurus} tur="alacak" className="text-xs" /> — Tahsilat sekmesinden, onayınızla uygulanır.
+              </p>
+            )}
           </section>
           {(sekme === "ozet" || sekme === "cari") && <PanelAltCubuk>
             <div className="flex w-full items-center gap-2">

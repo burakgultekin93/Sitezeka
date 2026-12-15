@@ -213,6 +213,14 @@ Ortak: kalem DEVIR; varsayılan `devirTazminat=kapalı` (DEVIR tazminatsız, ONA
 - Adımlar: t1 = 125050 × 0,05 / 30 × 10 = 2084,1666… → **2084**; ödeme: önce tazminat 2084, kalan 47916 anaparaya → anapara 77134. t2 = 77134 × 0,05 / 30 × 20 = 2571,1333… → **2571** (20 gün).
 - Beklenen: toplam tazminat **46,55 ₺** (4655); borç bakiyesi 771,34 + 25,71 = **797,05 ₺** (79705 kuruş).
 
+### HS-65 — Malik devir alacağı kiracı dönem borcuna otomatik mahsup edilmez (ONAY-80 A) — TASLAK, AVUKAT ONAYI BEKLİYOR
+- Kural kartı: K-09 (kiracı yalnız anapara ve kendi dönemi), HS-60, HS-62; kaynak test: `packages/hesap/tests/rp8-malik-avansi.test.ts`. Dayanak DOĞRULANMADI; ürün varsayımıdır (Burak 2026-12-15 onayı).
+- (a) Girdi: malik devir alacağı 1.000,00 ₺ (2026-01-01); kiracı sorumlu aidat 800,00 ₺ vade 2026-02-01. Beklenen: 02-01'de mahsup **yok**; alacak **1.000,00** bekler, borç **800,00**; bekleyen malik avansı 1.000,00, kiracı borcuna uygulanabilir **800,00**. 02-10 (9 gün): tazminat 80000 × 0,05 / 30 × 9 = **12,00 ₺**; uygulanabilir **812,00**. Kapsamsız (eski davranış) aynı veri: avans 02-01'de aidata 800,00 düşerdi.
+- (b) Aynı alacak + malik demirbaşı 600,00 (vade 02-01): demirbaşa **600,00** düşer; kalan **400,00** bekler; kiracı aidatı aynı vadede ve kalem sırasında önde olsa bile dokunulmaz (800,00 açık).
+- (c) Onaylı uygulama 300,00 (02-01): kiracı borcu **500,00**, malik avansı **700,00** bekler; net (alacak − borç) değişmez (200,00). Tam uygulama 800,00: borç 0, malik avansı 200,00. 02-10'da uygulama, 12.345 kuruş aidat: tazminat 12345 × 0,05 / 30 × 9 = 185,175 → **185**; 125,30 ₺ uygulama borcu sıfırlar (önce tazminat, sonra anapara).
+- (d) Uygulanan parça kiracı borcundan fazlaysa fazlası malik borcuna **gitmez** (avans olarak kalır). Ödeme ve borç yoksa tüm değerler 0.
+- Muhasebe: 340 B (malik carisi) / 120 A (kiracı carisi, kalem bazlı), kasa yok; tazminat payı ONAY-65 gereği 380 B / 642 A. Geri al: ters fiş + malik devir alacağı eski tarihiyle yeniden.
+
 ---
 
 ## G. Genel kurul nisap (G-28, K-15..K-19) — TASLAK, AVUKAT ONAYI BEKLİYOR

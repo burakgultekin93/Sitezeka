@@ -265,7 +265,7 @@ function Tahsilat({ kart, eskiBorclu, onsecili, kasalar, bugun, kaydedildi }: { 
         </label>
       ) : <p className="text-sm">Tahsilat <strong>{d.daireKodu}</strong> bölümünün hesabına işlenir.</p>}
       <p className="text-sm text-muted-foreground">{d.eski ? "Eski görevden kalan borç" : "Güncel borç"}: <Tutar kurus={d.vadesiGelmisKurus} tur="borc" />. Para bölümün hesabına işlenir; fazla ödeme avans olarak görünür.</p>
-      <DaireTahsilatFormu daireKod={d.daireKodu} borcKurus={d.vadesiGelmisKurus} kasalar={kasalar} bugun={bugun} kaydedildi={() => { setSayac((n) => n + 1); kaydedildi(); }} />
+      <DaireTahsilatFormu daireKod={d.daireKodu} borcKurus={d.vadesiGelmisKurus} kasalar={kasalar} bugun={bugun} kaydedildi={() => { setSayac((n) => n + 1); kaydedildi(); }} avansDegisti={() => { setSayac((n) => n + 1); kaydedildi(); }} />
       <DaireMakbuzListesi daireKod={d.daireKodu} anahtar={sayac} bugun={bugun} degisti={() => { setSayac((n) => n + 1); kaydedildi(); }} />
     </div>
   );

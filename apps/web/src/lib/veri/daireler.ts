@@ -2,7 +2,8 @@ import { blokGorunen, daireKodu, kodNorm } from "@/lib/daire-kod";
 import { cezaMahsupDisiSeti } from "./ceza-mahsup";
 import { istanbulTarihi } from "@/lib/bugun";
 import { cache } from "react";
-import { bakiyeHesapla, type Borc } from "@sitezeka/hesap";
+import { bakiyeHesapla, type AvansKapsami, type Borc } from "@sitezeka/hesap";
+import { borcSorumlusu, kiraciCariSeti, odemeKapsami } from "./motor-esle";
 import { db } from "@/lib/db";
 import { bugun } from "@/lib/bugun";
 import { demoModuAcik } from "@/lib/oturum-imza";
@@ -54,7 +55,7 @@ export interface DaireOzet {
   bakiye: BakiyeSonuc;
   /** Ham girdiler (önizleme ve döküm için): bakiye bunlarla bakiyeHesapla'dan çıkar. */
   borclar: (Borc & { donem: string; tutarKurus: number })[];
-  odemeler: { tarih: string; tutarKurus: number }[];
+  odemeler: { tarih: string; tutarKurus: number; kapsam?: AvansKapsami }[];
 }
 
 export type AyarKaydi = Parameters<typeof bakiyeHesapla>[3] & object;
@@ -97,10 +98,11 @@ export const daireleriGetir = cache(async (): Promise<DaireOzet[]> => {
   });
 
   const dis = await cezaMahsupDisiSeti(db, site.id);
+  const kiraciSeti = await kiraciCariSeti(db, site.id); // RP-8
   const liste = satirlar.map((d): DaireOzet => {
-    const borclar = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, tutarKurus: t.tutarKurus, mahsupDisi: dis.has(t.id) }));
+    const borclar = d.tahakkuklar.map((t) => ({ id: t.id, kalem: t.kalem.kod, anaparaKurus: t.tutarKurus, vade: iso(t.vade), donem: t.donem, tutarKurus: t.tutarKurus, mahsupDisi: dis.has(t.id), sorumlu: borcSorumlusu(t.cariId, kiraciSeti) }));
     const fisli = new Set(d.tahakkuklar.filter((t) => t.fisId).map((t) => t.id));
-    const odemeler = d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus }));
+    const odemeler = d.odemeler.map((o) => ({ tarih: iso(o.tarih), tutarKurus: o.tutarKurus, kapsam: odemeKapsami(o, kiraciSeti) }));
     const bakiye = bakiyeHesapla(borclar, odemeler, BUGUN, ayar);
     const oturan = d.kisiler.find((k) => k.rol === "KIRACI") ?? d.kisiler.find((k) => k.rol === "MALIK");
     const blok = blokGorunen(d.blok.ad);

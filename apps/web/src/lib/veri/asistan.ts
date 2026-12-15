@@ -48,8 +48,8 @@ export async function asistanVerisiKur(siteId?: string): Promise<AsistanVeri> {
     siteAd: site.ad,
     bugun: BUGUN,
     daireler: daireler.map((d) => ({ kod: d.id, blok: d.blok, malikAd: malikOf.get(d.id)?.join("; ") })),
-    tahakkuklar: daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id as string, daire: d.id, kalem: b.kalem, donem: b.donem, vade: b.vade, tutarKurus: b.tutarKurus }))),
-    odemeler: daireler.flatMap((d) => d.odemeler.map((o) => ({ daire: d.id, tarih: o.tarih, tutarKurus: o.tutarKurus }))),
+    tahakkuklar: daireler.flatMap((d) => d.borclar.map((b) => ({ id: b.id as string, daire: d.id, kalem: b.kalem, donem: b.donem, vade: b.vade, tutarKurus: b.tutarKurus, sorumlu: b.sorumlu }))),
+    odemeler: daireler.flatMap((d) => d.odemeler.map((o) => ({ daire: d.id, tarih: o.tarih, tutarKurus: o.tutarKurus, kapsam: o.kapsam }))),
     ayar: ayarDonustur(site.ayar!),
     yukumlulukler, kayitlar,
     bankaBekleyen: hareketler.map((h, i) => ({
