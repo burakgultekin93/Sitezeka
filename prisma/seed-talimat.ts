@@ -16,7 +16,7 @@ const BELGE_TARIHI = "2026-11-28";
 export async function talimatSeed(prisma: PrismaClient, siteId: string): Promise<number> {
   const ted = await prisma.tedarikci.findMany({ where: { siteId } });
   const tedAd = (ad: string) => ted.find((t) => t.ad === ad) ?? (() => { throw new Error(`Talimat seed: tedarikçi yok ${ad}`); })();
-  for (const [ad, iban] of Object.entries(SAHTE_IBAN)) await prisma.tedarikci.update({ where: { id: tedAd(ad).id }, data: { ibanSahte: iban } });
+  for (const [ad, iban] of Object.entries(SAHTE_IBAN)) await prisma.tedarikci.update({ where: { id: tedAd(ad).id }, data: { ibanSahte: maske(iban) } });
 
   const banka = await prisma.kasaHesap.findFirstOrThrow({ where: { siteId, ad: "Banka-1 (aidat)" } });
   const kalem = await prisma.kalem.findFirstOrThrow({ where: { siteId, kod: "DIGER" } });

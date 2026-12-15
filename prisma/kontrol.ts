@@ -271,6 +271,17 @@ async function main() {
     kontrolH("K-H site VKN biçimi (10 hane)", kotuVkn === 0, `${kotuVkn}`);
   }
   {
+    // K-IBAN (KVKK, CLAUDE.md §2.5): hiçbir iban alanında maskesiz tam IBAN yok (Tedarikci.ibanSahte, KasaHesap.ibanSahte, BankaTalimatSatiri.ibanMaske, Site.siteIban).
+    const tamIban = (v: string | null | undefined) => !!v && /^TR\s?\d{2}(\s?\d){22}$/i.test(v.trim());
+    const kotu = [
+      ...(await prisma.tedarikci.findMany({ select: { ibanSahte: true } })).map((r) => r.ibanSahte),
+      ...(await prisma.kasaHesap.findMany({ select: { ibanSahte: true } })).map((r) => r.ibanSahte),
+      ...(await prisma.bankaTalimatSatiri.findMany({ select: { ibanMaske: true } })).map((r) => r.ibanMaske),
+      ...(await prisma.site.findMany({ select: { siteIban: true } })).map((r) => r.siteIban),
+    ].filter(tamIban).length;
+    console.log(`${kotu === 0 ? "OK  " : "HATA"} K-IBAN hiçbir iban alanında maskesiz tam IBAN yok (${kotu})`); if (kotu) hata = true;
+  }
+  {
     // SIL-1 (ONAY-77): silme yetkisi şema kuralları. Demo sitesi devredilmiş; devirTarihi geleceğe işaret etmez; silinmiş kişinin bağları da silinmiş;
     // silinmiş bağ sıfır uzunlukta aralıktır (bitis = baslangic); YOK_SAYILDI banka hareketi tahsilata bağlı olamaz.
     const kontrolS = (ad: string, ok: boolean, ayrinti = "") => { console.log(`${ok ? "OK  " : "HATA"} ${ad}${ayrinti ? " — " + ayrinti : ""}`); if (!ok) hata = true; };

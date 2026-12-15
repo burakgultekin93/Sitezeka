@@ -2,6 +2,7 @@
 // Gider.odenenKurus saklanmaz: Σ GiderOdeme(AKTIF) ile türetilir. Fazla ödeme engellenir (tedarikçi avansı 159: ONAY-15, şimdilik yok).
 import { KALEM_ALT_GRUP_KODU, ozelGrupHesabi, borclandirmaFisi, giderOdemeFisi, giderTahakkukFisi, tersFis } from "@sitezeka/muhasebe";
 import { db } from "@/lib/db";
+import { ibanMaske } from "@/lib/hesap-durumu";
 import { defterEsitle } from "./borclandirma";
 import { fisDonustur } from "./cari";
 import { mahsupYenile } from "./tahsilat";
@@ -181,8 +182,14 @@ export async function tedarikciler(): Promise<TedarikciOzet[]> {
   });
 }
 
+/** KVKK (CLAUDE.md §2.5): tam IBAN hiçbir tabloda tutulmaz; gelen değer yalnız maske olarak saklanır (TR** **** **** **** **** **26). Yoksa/çok kısaysa null. İdempotent. */
+export function ibanSakla(iban: string | null | undefined): string | null {
+  const m = ibanMaske(iban);
+  return m === "________" ? null : m;
+}
+
 async function tedarikciOlustur(tx: Istemci, siteId: string, g: { ad: string; tur: "FIRMA" | "PERSONEL"; giderGrubuId?: string | null; vergiNoSahte?: string | null; ibanSahte?: string | null }) {
-  const ted = await tx.tedarikci.create({ data: { siteId, ad: g.ad, tur: g.tur, giderGrubuId: g.giderGrubuId ?? null, vergiNoSahte: g.vergiNoSahte ?? null, ibanSahte: g.ibanSahte ?? null } });
+  const ted = await tx.tedarikci.create({ data: { siteId, ad: g.ad, tur: g.tur, giderGrubuId: g.giderGrubuId ?? null, vergiNoSahte: g.vergiNoSahte ?? null, ibanSahte: ibanSakla(g.ibanSahte) } });
   const cari = await tx.cariHesap.create({ data: { siteId, tur: g.tur === "PERSONEL" ? "PERSONEL" : "TEDARIKCI", tedarikciId: ted.id, ad: g.ad } });
   await tx.denetimIzi.create({ data: { siteId, tablo: "Tedarikci", kayitId: ted.id, islem: "OLUSTUR", kullanici: KULLANICI, sonraki: JSON.stringify({ ad: g.ad, tur: g.tur, cariId: cari.id }), neden: "Tedarikçi/personel carisi açıldı" } });
   return { ted, cari };

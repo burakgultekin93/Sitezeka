@@ -67,6 +67,15 @@ async function main() {
   assert.ok(await db.denetimIzi.count({ where: { siteId: site.id, tablo: "BankaTalimati", islem: "DISA_AKTAR" } }) >= 1);
   assert.equal(T.ibanMaskele("TR000000000000000000000026"), "TR** **** **** **** **** **26");
 
+  adim("KVKK: tedarikciEkle tam IBAN verilince DB'ye yalnız maske yazılır");
+  const GY = await import("../apps/web/src/lib/veri/gider-yonetim");
+  const yeni = await GY.tedarikciEkle({ ad: "IBAN Maske Testi Ltd", tur: "FIRMA", ibanSahte: "TR12 3456 7890 1234 5678 9012 34" });
+  const kay = await db.tedarikci.findUniqueOrThrow({ where: { id: yeni.tedarikci.id } });
+  assert.equal(kay.ibanSahte, "TR** **** **** **** **** **34");
+  assert.ok(!/TR\d{2}\s?\d{4}/.test(JSON.stringify(kay)), "tam IBAN DB'de yok");
+  assert.equal(GY.ibanSakla(kay.ibanSahte), kay.ibanSahte, "maskeleme idempotent");
+  assert.equal(GY.ibanSakla(""), null); assert.equal(GY.ibanSakla(undefined), null);
+
   adim("Oluşturma kuralları: kalan aşımı, tekrar, tür uyumu, uyarı");
   const ad = await T.talimatAdaylari("TEDARIKCI");
   const su = ad.adaylar.find((a) => a.tedarikci.includes("SU IDARESI"))!;
