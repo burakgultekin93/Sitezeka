@@ -111,3 +111,106 @@ DOĞRULANMADI: m.20 numarası ve "aylık %5" oranı güncel metinden (mevzuat.go
 8. Ödeme açıklamasında daire kodu rica edilmesi (mahsup kolaylığı) yeterli mi; ödeme sonrası sistemde otomatik eşleştirme yapılmayacağı belirtilmeli mi?
 
 Müdür'e ONAY maddeleri: ton eşikleri, PDF parolası, kiracıya tazminat satırı, "gündeme gelebileceği" cümlesi, hesaplama yöntemi dipnotu.
+
+## 8. E-posta metinleri
+
+TASLAK — AVUKAT ONAYI BEKLİYOR. Bu bölüm "kesin hukuki görüş" değildir.
+
+Bağlam: Sistem e-posta GÖNDERMEZ. Yönetici, üye listesinden seçtiği kişiye ekrandaki metni kopyalayıp kendi e-posta programından elle gönderir; ek olarak o kişiye ait hesap durumu PDF'i (cari, borçlandırmalar, tahsilatlar, kalan borç) eklenir. Ekranda "kopyala" düğmesi ve gönderim öncesi uyarı gösterilir. Yer tutucular: `{ad}`, `{daire}`, `{site}`, `{tarih}`, `{yonetici}`, `{iletisim}`.
+
+### 8.1 Gövdede tutar yazılabilir mi (değerlendirme ve öneri)
+
+Öneri: Gövdede TUTAR, ay sayısı ve "borç" rakamı YAZILMAZ; "ekteki hesap özetinde" denir. Gerekçe:
+- E-posta kişiye özel olsa da yanlış adrese/yanlış kişiye gitme, adres defterinde otomatik tamamlama ve iletme (forward) riski elle gönderimde yüksektir; tutar gövdede olursa bildirim önizlemesinde ve e-posta arşivinde de görünür. Ek PDF'de ise parola ve dosya adı önlemleri (bölüm 4) uygulanabilir.
+- SMS'te tutar yasağı (ONAY-22) ruhuyla tutarlıdır; kanallar arası tek kural ürünü ve denetimi sadeleştirir.
+- Tutar bilgisi tek yerde (PDF) durur; gövde ile PDF arasında tutarsızlık (ödeme sonrası farklı tutar) riski azalır.
+Alternatif (onaylanırsa): yönetici gönderim öncesi ad/daire/adres eşleşmesini onaylıyorsa gövdede tutar yazılabilir. Bu bir ONAY maddesidir (bölüm 8.7).
+
+Ortak kurallar (yazılım): (a) gövdede tutar, ay sayısı, "icra/hukuki/ihtar/tazminat" sözcükleri olmaz (8.5 ve 8.3 hariç, orada yalnız belirtilen cümle); (b) tek alıcı, "Kime" alanında yalnız o kişi, BCC/CC ile toplu gönderim yok; (c) kiracıya giden e-posta ve ekinde gecikme tazminatı ifadesi/satırı olmaz (bölüm 5); (d) konu satırında ad ve tutar yok; (e) "Ödeme yaptıysanız dikkate almayınız" dip notu 8.2-8.4'te zorunlu; (f) uygulama "gönderildi" yazmaz, yönetici "elle gönderdim" işaretlerse DenetimIzi'ne yalnız olay (içerik değil) yazılır.
+
+### 8.2 Şablon 1: Hesap durumu bilgilendirme (borcu yok/az)
+
+Konu: `{site} — {daire} hesap durumunuz hakkında bilgi`
+
+Gövde:
+Sayın {ad},
+
+{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin güncel hesap özetinizi ekte bilgilerinize sunuyoruz. Özet, {tarih} tarihindeki kayıtlara göre hazırlanmıştır ve borçlandırmaları, tahsilatları ve kalan durumu içermektedir. Kayıtlarımıza göre vadesi gelmiş önemli bir kalem görünmemektedir; varsa yaklaşan dönem tahakkuku ve vade tarihi ekte yer almaktadır. Ödemelerin vade tarihinde yapılması, site giderlerinin düzenli yürütülmesine katkı sağlamaktadır. Ödeme yaptıysanız ya da kayıtlarla ilgili bir farklılık gördüyseniz lütfen bize bildiriniz. İlginiz için teşekkür ederiz.
+
+Kapanış/imza:
+Saygılarımızla,
+{yonetici}
+{site} Yönetimi
+{iletisim}
+
+### 8.3 Şablon 2: Nazik hatırlatma (1-2 ay gecikme)
+
+Konu: `{site} — {daire} hesap durumu hatırlatması`
+
+Gövde:
+Sayın {ad},
+
+{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin güncel hesap özetinizi ekte paylaşıyoruz. {tarih} tarihli kayıtlarımızda bazı kalemlerin vadesinin geçmiş göründüğünü, ayrıntıların ekteki özette yer aldığını bilgilerinize sunarız. Gözden kaçmış olabileceğini düşünerek nazik bir hatırlatma yapmak istedik. Uygun olduğunuzda ödemenizi yapabilir veya size uygun bir ödeme düzeni için bizimle görüşebilirsiniz. Ödeme yaptıysanız bu e-postayı dikkate almayınız; kayıtlarla ilgili bir farklılık varsa lütfen bildiriniz. Anlayışınız ve iş birliğiniz için teşekkür ederiz.
+
+Kapanış/imza:
+Saygılarımızla,
+{yonetici}
+{site} Yönetimi
+{iletisim}
+
+### 8.4 Şablon 3: Ciddi hatırlatma (3+ ay; tehdit yok)
+
+Konu: `{site} — {daire} vadesi geçmiş ödemeler hakkında bilgilendirme`
+
+Gövde:
+Sayın {ad},
+
+{site} yönetimi olarak {daire} numaralı bağımsız bölümünüze ilişkin hesap özetinizi, {tarih} tarihli kayıtlara göre ekte sunuyoruz. Ekteki özette görüleceği üzere vadesi geçmiş ödemeler birkaç aydır devam etmektedir. Bu durum, ortak giderlerin karşılanmasında diğer sakinlerimizi de etkilemektedir. Konuyu en kısa sürede birlikte çözmek istiyoruz; ödeme yapabilir ya da bir ödeme planı için bizimle iletişime geçebilirsiniz. Bu e-posta bir ihtar niteliğinde değildir. Ödeme yaptıysanız dikkate almayınız; kayıtlarda bir farklılık düşünüyorsanız lütfen bildiriniz. Sorunu dostane biçimde çözebilmeyi umuyoruz.
+
+Kapanış/imza:
+Saygılarımızla,
+{yonetici}
+{site} Yönetimi
+{iletisim}
+
+Notlar: Süre verme, "yasal yollara başvurulacaktır", icra/dava/masraf/ipotek ifadesi, tutar ve tazminat YOK (bölüm 2.3 hukuk notu geçerli). "Bu e-posta bir ihtar niteliğinde değildir" cümlesi avukat onayına tabidir (ihtar niteliği sorusu bölüm 7/1). Kiracıya giden sürümde tazminat ifadesi ve malik borcu hiç geçmez.
+
+### 8.5 Şablon 4: Genel duyuru/bilgilendirme (borçla ilgisiz; PDF eki opsiyonel)
+
+Konu: `{site} — {tarih} tarihli bilgilendirme` (örn. toplantı çağrısı ise: `{site} — Genel kurul toplantısı hakkında bilgi`)
+
+Gövde:
+Sayın {ad},
+
+{site} yönetimi olarak sakinlerimizi aşağıdaki konuda bilgilendirmek istiyoruz: [KONU: toplantı tarihi/saati/yeri veya bakım çalışması, kapsamı ve süresi]. Konuya ilişkin ayrıntılar [ekte / duyuru panosunda] yer almaktadır. Çalışma ya da toplantı kapsamında değişiklik olması hâlinde ayrıca bilgi verilecektir. Soru ve görüşleriniz için aşağıdaki iletişim bilgilerinden bize ulaşabilirsiniz. Anlayışınız için teşekkür eder, iyi günler dileriz.
+
+Kapanış/imza:
+Saygılarımızla,
+{yonetici}
+{site} Yönetimi
+{iletisim}
+
+Not: Bu e-posta borç/hesap bilgisi içermez; PDF eki yalnız duyuru belgesi (örn. gündem) olabilir, kişiye özel hesap PDF'i eklenmez. Genel kurul çağrısı olarak kullanılacaksa çağrı usulü (süre, yöntem, tebliğ) ayrı şablon ve KMK hükümlerine tabidir (DOĞRULANMADI); bu e-posta tek başına çağrı sayılmaz, avukat teyidi gerekir. Toplu duyuruda her alıcıya ayrı e-posta (BCC değil) önerilir.
+
+### 8.6 KVKK kontrolü: aydınlatma metni ve e-posta kanalı
+
+`docs/hukuk/kvkk/aydinlatma-metni.md` kontrol sonucu (taslak, DOĞRULANMADI):
+- §2 "İletişim: telefon, e-posta, tebligat adresi" işlenen veri olarak sayılmış; e-posta adresinin işlenmesi kapsanıyor.
+- §3 "Gecikme tazminatı hesabı ve borç hatırlatmaları" ve "duyuru ve bilgilendirme mesajları" amaçları var; borç hatırlatması e-posta ile yapılması amaç olarak engellenmiyor, ancak İLETİŞİM KANALI olarak e-posta/WhatsApp/SMS açıkça yazılmamış.
+- §4 bir aktarım tablosudur, iletişim kanalı listesi değildir. "SMS/e-posta" ifadesi yalnız yazılım sağlayıcının alt hizmet sağlayıcıları (veri işleyen) bağlamında geçer. Bu akışta e-posta SiteZeka'dan değil yöneticinin kendi e-posta hesabından gittiği için e-posta hizmet sağlayıcısı (yöneticinin kullandığı posta servisi) listede yer almıyor ve veri sorumlusu/yönetici tarafında ayrı bir işleme söz konusu olabilir.
+- §3 son satırlardaki "Borç bilgileriniz ortak alanlarda paylaşılmaz" cümlesi ile uyumludur.
+
+Ek cümle önerisi (§3 sonuna, avukat onayına tabi):
+"Hesap durumu, borç hatırlatması ve duyuru bilgilendirmeleri, kayıtlı iletişim bilgilerinize (telefon, e-posta) yönelik olarak site yönetimi tarafından, yalnızca ilgili kişiye özel ve gerekli ölçüde, yönetimin kendi e-posta hesabı üzerinden elle gönderilebilir; bu iletilerde ticari tanıtım yapılmaz. E-posta adresinizin bu amaçla kullanılmasını yönetime yazılı olarak bildirerek sınırlandırabilirsiniz."
+Ek §4 satırı önerisi: "E-posta hizmet sağlayıcıları (yönetimin kullandığı posta hizmeti) | İletilerin iletilmesi". Yönetici ayrı kişisel/ücretsiz e-posta hesabı kullanıyorsa, verinin yurt dışı sunucudan geçmesi (m.9) ayrı değerlendirme gerektirir, DOĞRULANMADI.
+
+Ürün önlemi (öneri): Kopyalama ekranında gönderim öncesi kontrol listesi: alıcı adresi doğru mu, tek alıcı mı, ek PDF bu kişiye mi ait, PDF'te parola/dosya adı kuralı uygulandı mı.
+
+### 8.7 Müdür'e ONAY maddeleri (bölüm 8)
+
+1. Gövdede tutar yazılmaması (öneri) mı, yönetici onayıyla tutar mı?
+2. Şablon 3'te "ihtar niteliğinde değildir" cümlesi kalsın mı (avukat teyidi)?
+3. Aydınlatma metnine e-posta kanalı ek cümlesi ve §4 e-posta hizmet sağlayıcısı satırı eklensin mi?
+4. Kiracı sürümlerinin otomatik ayrımı (sıfat KIRACI ise tazminat ifadesi yasak) yazılım denetimi olarak uygulansın mı?
+5. Toplu duyuruda her alıcıya ayrı e-posta (BCC değil) kuralı kabul mü?
+6. Yöneticinin kişisel e-posta hesabı kullanımı için uyarı/tavsiye (site için ayrı kurumsal adres) eklensin mi?
