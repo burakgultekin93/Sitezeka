@@ -174,6 +174,38 @@ test("uy1: seçim -> Toplu e-posta penceresi: kopyala, düzenle, PDF indir, mail
   expect(await konu.inputValue()).toContain(daire);
   await ekranKaydet(page, { path: `${EKRAN}/eposta-penceresi-1440.png` });
 
+  // ONAY-81: rol sürümü, ihtar niteliği, süre, kurumsal not
+  await expect(pen.getByTestId("eposta-kurumsal")).toContainText("kurumsal e-posta adresini kullanmanız önerilir");
+  await expect(pen.getByTestId("eposta-kurumsal")).toContainText("noter/KEP");
+  await expect(pen.getByTestId("eposta-sure")).toHaveValue("7");
+  await pen.getByTestId("eposta-sablon-genel").selectOption("BILGI");
+  for (const k of await kartlar.all()) {
+    const kid = (await k.getAttribute("data-testid"))!.replace("eposta-kart-", "");
+    const g = (await k.getByTestId(`eposta-govde-${kid}`).inputValue()).toLowerCase();
+    expect(g).not.toContain("ihtar");
+    await expect(k.getByTestId(`eposta-ihtar-notu-${kid}`)).toHaveCount(0);
+  }
+  await pen.getByTestId("eposta-sablon-genel").selectOption("CIDDI");
+  for (const k of await kartlar.all()) {
+    const kid = (await k.getAttribute("data-testid"))!.replace("eposta-kart-", "");
+    const g = await k.getByTestId(`eposta-govde-${kid}`).inputValue();
+    expect(g).toContain("Bu yazı ihtar niteliğindedir.");
+    expect(g).toContain("7 gün");
+    if (kid.endsWith("KIRACI")) expect(g.toLowerCase()).not.toContain("tazminat");
+    else expect(g.toLowerCase()).toContain("tazminat");
+    await expect(k.getByTestId(`eposta-ihtar-notu-${kid}`)).toContainText("İhtar niteliğinde — hesap özeti PDF'ini mutlaka ekleyin.");
+    await expect(k.getByTestId(`eposta-mailto-${kid}`)).toBeVisible();
+  }
+  await pen.getByTestId("eposta-sure").fill("10");
+  for (const k of await kartlar.all()) {
+    const kid = (await k.getAttribute("data-testid"))!.replace("eposta-kart-", "");
+    expect(await k.getByTestId(`eposta-govde-${kid}`).inputValue()).toContain("10 gün");
+  }
+  await pen.getByTestId("eposta-sure").fill("2");
+  await expect(pen.getByTestId("eposta-sure")).toHaveAttribute("aria-invalid", "true");
+  await pen.getByTestId("eposta-sure").fill("7");
+  await pen.getByTestId("eposta-sablon-genel").selectOption("OTOMATIK");
+
   // düzenle + kopyala
   await govde.fill("Sayın deneme, bu bir ekran içi düzenlemedir. Teşekkürler.");
   await konu.fill("Deneme konusu");

@@ -8,13 +8,13 @@ import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { panoyaKopyala } from "@/components/hesap-durumu/kopyala";
 import { ZIP_ONAY_ESIGI, pdfZipIndir } from "@/components/hesap-durumu/zip-indir";
-import { EPOSTA_SABLONLARI, EPOSTA_SABLON_SIRASI, PDF_EKLENIR, epostaDoldur, mailtoAdresi, tonSablonu, type EpostaSablonKod } from "@/lib/eposta-sablonlari";
+import { EPOSTA_TON_ADI, EPOSTA_TON_SIRASI, EN_AZ_SURE_GUN, VARSAYILAN_SURE_GUN, PDF_EKLENIR, epostaDoldur, mailtoAdresi, sablonSec, sureDuzelt, tonSablonu, type EpostaTon } from "@/lib/eposta-sablonlari";
 import { ROL_ADI, TON_ADI } from "@/lib/hesap-durumu";
 import { tarihBicim } from "@/lib/format";
 import { epostaEylemIzi, epostaPaketiGetir, type EpostaEylemi, type EpostaIstegi, type EpostaOgesi } from "@/lib/veri/uyeler-actions";
 
-type Secim = "OTOMATIK" | EpostaSablonKod;
-interface Kart extends EpostaOgesi { sablon: EpostaSablonKod; konu: string; govde: string }
+type Secim = "OTOMATIK" | EpostaTon;
+interface Kart extends EpostaOgesi { ton2: EpostaTon; konu: string; govde: string }
 const anahtar = (o: { kisiId: string; daire: string; rol: string }) => `${o.kisiId}|${o.daire}|${o.rol}`;
 const alan = "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm";
 
@@ -32,10 +32,13 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
   const [zipHata, setZipHata] = React.useState<string | null>(null);
   const zamanlayici = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const kartUret = React.useCallback((o: EpostaOgesi, kod: EpostaSablonKod, site: string, tarih: string): Kart => {
-    const s = EPOSTA_SABLONLARI[kod];
-    const d = { ad: o.ad, daire: o.daire, site, tarih: tarihBicim(tarih) };
-    return { ...o, sablon: kod, konu: epostaDoldur(s.konu, d), govde: epostaDoldur(s.govde, d) };
+  const [sure, setSure] = React.useState<number>(VARSAYILAN_SURE_GUN);
+  const [sureYazi, setSureYazi] = React.useState<string>(String(VARSAYILAN_SURE_GUN));
+
+  const kartUret = React.useCallback((o: EpostaOgesi, ton: EpostaTon, site: string, tarih: string, sureGun: number): Kart => {
+    const s = sablonSec(ton, o.rol);
+    const d = { ad: o.ad, daire: o.daire, site, tarih: tarihBicim(tarih), sureGun };
+    return { ...o, ton2: ton, konu: epostaDoldur(s.konu, d), govde: epostaDoldur(s.govde, d) };
   }, []);
 
   React.useEffect(() => {
@@ -46,10 +49,11 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
       if (iptal) return;
       if (!r.ok) { setHata(r.hata); setDurum("hata"); return; }
       setSiteAd(r.siteAd); setBugun(r.bugun); setHam(r.ogeler);
-      setKartlar(Object.fromEntries(r.ogeler.filter((o) => !o.atlama).map((o) => [anahtar(o), kartUret(o, tonSablonu(o.ton), r.siteAd, r.bugun)])));
+      setKartlar(Object.fromEntries(r.ogeler.filter((o) => !o.atlama).map((o) => [anahtar(o), kartUret(o, tonSablonu(o.ton), r.siteAd, r.bugun, sure)])));
       setDurum("hazir");
     });
     return () => { iptal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acik, istekler, kartUret]);
 
   const liste = Object.values(kartlar);
@@ -57,9 +61,18 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
 
   function genelDegis(v: Secim) {
     setGenel(v);
-    setKartlar((k) => Object.fromEntries(Object.entries(k).map(([a, c]) => [a, kartUret(c, v === "OTOMATIK" ? tonSablonu(c.ton) : v, siteAd, bugun)])));
+    setKartlar((k) => Object.fromEntries(Object.entries(k).map(([a, c]) => [a, kartUret(c, v === "OTOMATIK" ? tonSablonu(c.ton) : v, siteAd, bugun, sure)])));
   }
-  const kartSablon = (a: string, kod: EpostaSablonKod) => setKartlar((k) => ({ ...k, [a]: kartUret(k[a]!, kod, siteAd, bugun) }));
+  const kartSablon = (a: string, ton: EpostaTon) => setKartlar((k) => ({ ...k, [a]: kartUret(k[a]!, ton, siteAd, bugun, sure) }));
+  function sureDegis(v: string) {
+    setSureYazi(v);
+    const n = Number(v);
+    if (!v || !Number.isFinite(n) || n < EN_AZ_SURE_GUN) return;
+    const yeni = sureDuzelt(n);
+    setSure(yeni);
+    setKartlar((k) => Object.fromEntries(Object.entries(k).map(([a, c]) => [a, kartUret(c, c.ton2, siteAd, bugun, yeni)])));
+  }
+  const sureGecersiz = !sureYazi || !Number.isFinite(Number(sureYazi)) || Number(sureYazi) < EN_AZ_SURE_GUN;
   const kartAlan = (a: string, alanAdi: "konu" | "govde", v: string) => setKartlar((k) => ({ ...k, [a]: { ...k[a]!, [alanAdi]: v } }));
 
   function duyur(m: string) { setBilgi(m); if (zamanlayici.current) clearTimeout(zamanlayici.current); zamanlayici.current = setTimeout(() => setBilgi(null), 4000); }
@@ -69,7 +82,7 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
     if (ok) void epostaEylemIzi(tur, 1);
   }
 
-  const zipHedef = liste.filter((k) => PDF_EKLENIR(k.sablon));
+  const zipHedef = liste.filter((k) => PDF_EKLENIR(sablonSec(k.ton2, k.rol)));
   async function zipIndir() {
     setZipOnay(null); setZipHata(null);
     if (!zipHedef.length) return;
@@ -85,7 +98,7 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
       <div className="grid gap-4">
         <p className="flex items-start gap-2 rounded-lg bg-primary-soft px-3 py-2.5 text-sm" data-testid="eposta-not">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          <span><strong>Sistem e-posta göndermez; metni kopyalayıp kendi e-posta programınızdan gönderin.</strong> Her kişiye ayrı e-posta hazırlanır; toplu alıcı (BCC) kullanmayın. Hesap durumu PDF&apos;i ekte siz eklersiniz. Kiracının PDF&apos;inde gecikme tazminatı yer almaz.</span>
+          <span><strong>Sistem e-posta göndermez; metni kopyalayıp kendi e-posta programınızdan gönderin.</strong> Her kişiye ayrı e-posta hazırlanır; toplu alıcı (BCC) kullanmayın. Hesap durumu PDF&apos;i ekte siz eklersiniz. Kiracının PDF&apos;inde gecikme tazminatı yer almaz. Metnin malik ya da kiracı sürümü kişinin rolüne göre otomatik seçilir.<br /><span data-testid="eposta-kurumsal">Yönetimin kurumsal e-posta adresini kullanmanız önerilir. E-postayla ihtarın ulaştığını ispat gönderene düşer; kesin ispat için noter/KEP.</span></span>
         </p>
         <p className="text-xs font-semibold text-warning-text" data-testid="eposta-taslak">TASLAK — AVUKAT ONAYI BEKLİYOR. Metinler genel bilgilendirme amaçlıdır; göndermeden önce okuyun.</p>
 
@@ -95,10 +108,14 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
         {durum === "hazir" && (
           <>
             <div className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-border bg-card p-3">
-              <label className="grid gap-1 text-sm font-medium">Şablon (herkese uygula)
+              <label className="grid gap-1 text-sm font-medium">Ödeme süresi (gün)
+                <Input type="number" inputMode="numeric" min={EN_AZ_SURE_GUN} step={1} value={sureYazi} onChange={(e) => sureDegis(e.target.value)} data-testid="eposta-sure" aria-invalid={sureGecersiz} aria-describedby="eposta-sure-not" className="w-28" />
+                <span id="eposta-sure-not" className={`text-xs font-normal ${sureGecersiz ? "text-warning-text" : "text-muted-foreground"}`}>En az {EN_AZ_SURE_GUN} gün; ihtar metinlerine uygulanır</span>
+              </label>
+              <label className="grid gap-1 text-sm font-medium">Ton (herkese uygula)
                 <Select value={genel} onChange={(e) => genelDegis(e.target.value as Secim)} data-testid="eposta-sablon-genel" className="min-w-64">
                   <option value="OTOMATIK">Her kişi için önerilen ton</option>
-                  {EPOSTA_SABLON_SIRASI.map((k) => <option key={k} value={k}>{EPOSTA_SABLONLARI[k].ad}</option>)}
+                  {EPOSTA_TON_SIRASI.map((k) => <option key={k} value={k}>{EPOSTA_TON_ADI[k]}</option>)}
                 </Select>
               </label>
               <Button variant="outline" onClick={() => (zipHedef.length > ZIP_ONAY_ESIGI ? setZipOnay(zipHedef.length) : void zipIndir())} disabled={!zipHedef.length || !!zip} data-testid="eposta-zip"><FileArchive aria-hidden /> Tüm PDF&apos;leri ZIP indir ({zipHedef.length})</Button>
@@ -126,6 +143,7 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
               {liste.map((k) => {
                 const a = anahtar(k);
                 const t = `${k.daire}-${k.rol}`;
+                const sb = sablonSec(k.ton2, k.rol);
                 return (
                   <li key={a} className="grid gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4" data-testid={`eposta-kart-${t}`}>
                     <div className="flex flex-wrap items-center gap-2">
@@ -139,10 +157,11 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
                         <span className="flex gap-2"><Input readOnly value={k.eposta ?? ""} data-testid={`eposta-adres-${t}`} aria-label={`${k.ad} e-posta adresi`} />
                           <Button variant="outline" onClick={() => void kopyala(k.eposta ?? "", "KOPYALA_ADRES", "Adres")} aria-label={`${k.ad} adresini kopyala`} data-testid={`eposta-adres-kopya-${t}`}><Copy aria-hidden /></Button></span>
                       </label>
-                      <label className="grid gap-1 text-sm font-medium">Şablon
-                        <Select value={k.sablon} onChange={(e) => kartSablon(a, e.target.value as EpostaSablonKod)} data-testid={`eposta-sablon-${t}`}>{EPOSTA_SABLON_SIRASI.map((s) => <option key={s} value={s}>{EPOSTA_SABLONLARI[s].ad}</option>)}</Select>
+                      <label className="grid gap-1 text-sm font-medium">Ton ({ROL_ADI[k.rol].toLocaleLowerCase("tr-TR")} sürümü)
+                        <Select value={k.ton2} onChange={(e) => kartSablon(a, e.target.value as EpostaTon)} data-testid={`eposta-sablon-${t}`}>{EPOSTA_TON_SIRASI.map((s) => <option key={s} value={s}>{EPOSTA_TON_ADI[s]}</option>)}</Select>
                       </label>
                     </div>
+                    {sb.ihtar && <p className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-sm font-semibold text-warning-text" data-testid={`eposta-ihtar-notu-${t}`}><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />İhtar niteliğinde — hesap özeti PDF&apos;ini mutlaka ekleyin.</p>}
                     <label className="grid gap-1 text-sm font-medium">Konu
                       <span className="flex gap-2"><Input value={k.konu} onChange={(e) => kartAlan(a, "konu", e.target.value)} data-testid={`eposta-konu-${t}`} />
                         <Button variant="outline" onClick={() => void kopyala(k.konu, "KOPYALA_KONU", "Konu")} aria-label={`${k.ad} konusunu kopyala`} data-testid={`eposta-konu-kopya-${t}`}><Copy aria-hidden /></Button></span>
@@ -152,14 +171,14 @@ export function EpostaPenceresi({ acik, kapat, istekler, eskiAtlanan }: { acik: 
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button variant="outline" onClick={() => void kopyala(k.govde, "KOPYALA_GOVDE", "Metin")} data-testid={`eposta-govde-kopya-${t}`}><Copy aria-hidden /> Metni kopyala</Button>
-                      {PDF_EKLENIR(k.sablon) && (
+                      {PDF_EKLENIR(sb) && (
                         <a href={`/api/hesap-durumu/pdf?daire=${encodeURIComponent(k.daire)}&rol=${k.rol}`} download data-testid={`eposta-pdf-${t}`} aria-label={`${k.ad} ${k.daire} hesap durumu PDF indir`}
                           className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium hover:bg-muted"><Download className="size-4" aria-hidden /> PDF&apos;i indir</a>
                       )}
                       <a href={mailtoAdresi(k.eposta ?? "", k.konu, k.govde)} onClick={() => void epostaEylemIzi("MAILTO", 1)} data-testid={`eposta-mailto-${t}`} aria-label={`${k.ad} için e-posta programında aç`}
                         className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"><Mail className="size-4" aria-hidden /> E-posta programında aç</a>
                     </div>
-                    {PDF_EKLENIR(k.sablon)
+                    {PDF_EKLENIR(sb)
                       ? <p className="text-xs text-muted-foreground" data-testid={`eposta-pdf-notu-${t}`}>Not: e-posta programı dosya ekleyemez; açılan iletiye indirdiğiniz PDF&apos;i ekleyip gönderin.{k.rol === "KIRACI" ? " Kiracı PDF'inde gecikme tazminatı yer almaz." : ""}</p>
                       : <p className="text-xs text-muted-foreground">Genel duyuruya kişiye özel hesap PDF&apos;i eklenmez. Köşeli parantezli [KONU] bölümünü doldurun.</p>}
                   </li>
