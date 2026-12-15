@@ -1,7 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Copy, Download, FileArchive, FileText, Info, Users } from "lucide-react";
-import { zipSync } from "fflate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,13 +12,11 @@ import { Tutar } from "@/components/tutar";
 import { MESAJ_ENCOK_UZUNLUK, ROL_ADI, TON_ADI, ZIP_ADI, mesajDoldur, type Rol, type Ton } from "@/lib/hesap-durumu";
 import type { HesapDurumuSatiri } from "@/lib/veri/hesap-durumu";
 import { panoyaKopyala } from "./kopyala";
+import { ZIP_ONAY_ESIGI as ONAY_ESIGI, pdfZipIndir } from "./zip-indir";
 import { MesajPaneli } from "./mesaj-paneli";
 
 type Kitle = "TUMU" | "BORCLU" | "BLOK" | "SECILI";
 type RolSuzgec = "HEPSI" | Rol;
-const PARCA = 20;
-/** Bu sayıdan fazla PDF için ZIP öncesi onay istenir. */
-const ONAY_ESIGI = 20;
 const anahtar = (s: { daireKodu: string; rol: Rol }) => `${s.daireKodu}|${s.rol}`;
 const TON_TONE: Record<Ton, "primary" | "warning"> = { BILGI: "primary", NAZIK: "warning", CIDDI: "warning" };
 
@@ -74,20 +71,7 @@ export function HesapDurumuEkrani({ satirlar, bloklar, bugun, siteAd, mesajlar: 
     if (!hedef.length) return;
     setHata(null); setBitti(null); setIlerleme({ yapilan: 0, toplam: hedef.length });
     try {
-      const dosyalar: Record<string, Uint8Array> = {};
-      for (let i = 0; i < hedef.length; i += PARCA) {
-        const parca = hedef.slice(i, i + PARCA);
-        const r = await fetch("/api/hesap-durumu/toplu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ogeler: parca.map((s) => ({ daire: s.daireKodu, rol: s.rol })), bas: bas || undefined, bit: bit || undefined }) });
-        const j = (await r.json().catch(() => ({}))) as { dosyalar?: { ad: string; base64: string }[]; hata?: string };
-        if (!r.ok || !j.dosyalar) throw new Error(j.hata ?? "PDF'ler hazırlanamadı.");
-        for (const d of j.dosyalar) dosyalar[d.ad] = Uint8Array.from(atob(d.base64), (c) => c.charCodeAt(0));
-        setIlerleme({ yapilan: Math.min(i + parca.length, hedef.length), toplam: hedef.length });
-      }
-      const zip = zipSync(dosyalar, { level: 0 }); // PDF zaten sıkıştırılmış
-      const url = URL.createObjectURL(new Blob([zip.buffer as ArrayBuffer], { type: "application/zip" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = ZIP_ADI(bugun); document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      await pdfZipIndir(hedef.map((s) => ({ daire: s.daireKodu, rol: s.rol })), bugun, { bas, bit }, (yapilan, toplam) => setIlerleme({ yapilan, toplam }));
       setBitti(`${hedef.length} PDF, ${ZIP_ADI(bugun)} dosyasında indirildi.`);
     } catch (e) {
       setHata(e instanceof Error ? e.message : "PDF'ler hazırlanamadı.");

@@ -69,7 +69,7 @@ export interface KisiKarti {
 
 export const SON_ISLEM_ADET = 50;
 
-const telefonMaske = (t: string | null) => { const d = (t ?? "").replace(/\D/g, ""); return d.length >= 10 ? `${d.slice(0, 4)} *** ** ${d.slice(-2)}` : t ? "***" : null; };
+export const telefonMaske = (t: string | null) => { const d = (t ?? "").replace(/\D/g, ""); return d.length >= 10 ? `${d.slice(0, 4)} *** ** ${d.slice(-2)}` : t ? "***" : null; };
 const epostaMaske = (e: string | null) => (e ? e.replace(/^(.).*(@.*)$/, "$1***$2") : null);
 
 export function adAyir(adSoyad: string): { ad: string; soyad: string } {

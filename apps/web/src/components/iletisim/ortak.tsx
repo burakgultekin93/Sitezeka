@@ -20,6 +20,6 @@ export const PARAMETRELER = ["ad", "daire", "borc", "anapara", "tazminat", "son_
 /** Kitle adları site birim adına göre ("Daire sahipleri" / "İşyeri sahipleri"). */
 export const kitleAdlari = (b: BirimEtiketi): Record<string, string> => ({
   TUMU: "Tüm sakinler", BLOK: "Seçili bloklar", BORCLULAR: "Borçlular", YAS_DILIMI: "Gecikme dilimine göre borçlular", KIRACILAR: "Kiracılar", MALIKLER: `${b.tekil} sahipleri (malikler)`,
-  KIRACI_BORCLU_MALIKLER: `Kiracısı borçlu olan ${b.cogulTamlayan} sahipleri`,
+  KIRACI_BORCLU_MALIKLER: `Kiracısı borçlu olan ${b.cogulTamlayan} sahipleri`, SECILI: "Üye listesinden seçilen kişiler",
 });
 export const KITLE_ADI = kitleAdlari(birimEtiketi("Daire"));

@@ -14,9 +14,9 @@ test("menüden gezinme", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/panel");
   const menu = page.getByRole("navigation", { name: "Ana menü" });
-  await menu.getByRole("button", { name: "Daireler ve Sakinler" }).click();
-  await menu.getByRole("link", { name: "Daireler" }).click();
-  await expect(page.getByRole("heading", { name: "Daireler", exact: true })).toBeVisible();
+  await menu.getByRole("button", { name: "Üyeler" }).click();
+  await menu.getByRole("link", { name: "Taşınmaz listesi" }).click();
+  await expect(page.getByRole("heading", { name: "Taşınmaz listesi (daireler)", exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Blok filtresi" }).getByRole("link", { name: "B Blok" }).click();
   await expect(page.getByRole("cell", { name: "B-12", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "A-1", exact: true })).toHaveCount(0);

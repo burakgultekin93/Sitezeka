@@ -119,7 +119,7 @@ export default async function DairelerSayfasi({ searchParams }: { searchParams: 
 
   return (
     <>
-      <SayfaBasligi baslik={b.cogul} kompakt aciklama={`${eskiKisiler ? eskiKisiler.length : filtreli.length} ${eskiKisiler ? "kişi" : b.kucukTekil}. Bir ${b.yonelme} tıklayarak kartını açın: borç, cari hesap ve tahsilat tek yerde.`} />
+      <SayfaBasligi baslik={`Taşınmaz listesi (${b.kucukCogul})`} kompakt aciklama={`${eskiKisiler ? eskiKisiler.length : filtreli.length} ${eskiKisiler ? "kişi" : b.kucukTekil}. Bir ${b.yonelme} tıklayarak kartını açın: borç, cari hesap ve tahsilat tek yerde.`} />
       <DaireListe
         satirlar={satirlar} eski={eskiSayfa} sekmeler={sekmeler} aktifSekme={sekme ?? "TUMU"} bakiye={sp.bakiye ?? ""} arama={ld.q}
         ozetler={ozetler} filtredeAdet={eskiKisiler ? eskiKisiler.length : filtreli.length} kasalar={kasalar} bugun={BUGUN}

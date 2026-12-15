@@ -9,7 +9,7 @@ import { Sablonlar } from "./sablonlar";
 import { AsistanKuyrugu } from "./asistan-kuyrugu";
 
 export function IletisimEkrani({ kutu, sablonlar, asistanTaslaklari, ilk }: {
-  kutu: Kutu; sablonlar: SablonKaydi[]; asistanTaslaklari: TaslakKayit[]; ilk: { kitle?: string; sablon?: string; metin?: string; sekme?: string };
+  kutu: Kutu; sablonlar: SablonKaydi[]; asistanTaslaklari: TaslakKayit[]; ilk: { kitle?: string; sablon?: string; metin?: string; sekme?: string; alicilar?: string };
 }) {
   const [sekme, setSekme] = React.useState(ilk.sekme && ["yeni", "giden", "sablonlar", "asistan"].includes(ilk.sekme) ? ilk.sekme : "yeni");
   const bekleyen = kutu.gonderimler.filter((g) => g.durum === "TASLAK");

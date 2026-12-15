@@ -16,7 +16,7 @@ test("TUR-1 ilk açılışta görünür, Atla sonrası yeniden yüklemede görü
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("tur-ilerleme")).toHaveText("2/9");
   await page.getByTestId("tur-ileri").click();
-  await expect(kart.getByRole("heading", { name: "Daireler ve Sakinler" })).toBeVisible();
+  await expect(kart.getByRole("heading", { name: "Üyeler", exact: true })).toBeVisible();
   await page.waitForTimeout(400); // spot ışığı geçişi bitsin
   await ekranKaydet(page, { path: `${EKRAN}/masaustu-3-daireler.png` });
   await page.getByTestId("tur-geri").click();

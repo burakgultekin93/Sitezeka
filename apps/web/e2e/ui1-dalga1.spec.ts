@@ -255,11 +255,11 @@ test("ui1: menü daralt/genişlet, tercih hatırlanır, ipucu ve alt menü panel
   await expect(page.getByTestId("yan-menu")).toHaveAttribute("data-dar", "true");
 
   // Hover'da ad ipucu (+ rozet metni)
-  const daireler = page.getByTestId("menu-grup-daireler").getByRole("button", { name: "Daireler ve Sakinler" });
+  const daireler = page.getByTestId("menu-grup-daireler").getByRole("button", { name: "Üyeler" });
   await daireler.hover();
   const ipucu = page.getByRole("tooltip");
   await expect(ipucu).toBeVisible();
-  await expect(ipucu).toContainText("Daireler ve Sakinler");
+  await expect(ipucu).toContainText("Üyeler");
   await expect(ipucu).toContainText("gecikmiş daire");
   // Rozet simge köşesinde (küçük), 64px sütunun içinde
   const rozet = page.getByTestId("rozet-gecikmisDaire");

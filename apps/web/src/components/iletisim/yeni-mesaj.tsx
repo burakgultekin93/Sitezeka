@@ -19,6 +19,10 @@ type Kanal = "SMS" | "EPOSTA";
 type KitleTur = KitleFiltre["tur"];
 const DILIMLER = [{ k: "0-30", ad: "0-30 gün" }, { k: "31-60", ad: "31-60 gün" }, { k: "61-90", ad: "61-90 gün" }, { k: "90+", ad: "90 gün üzeri" }] as const;
 const BLOKLAR = ["A", "B", "C"];
+/** UY-1: ?alicilar=kisiId.ROL,kisiId.ROL (Üye listesinden). Geçersiz parçalar atılır; en çok 300 kişi. */
+export function seciliKisileriCoz(s: string | undefined): { kisiId: string; rol: "MALIK" | "KIRACI" }[] {
+  return (s ?? "").split(",").map((p) => /^([\w-]{1,64})\.(MALIK|KIRACI)$/.exec(p.trim())).filter((m): m is RegExpExecArray => !!m).slice(0, 300).map((m) => ({ kisiId: m[1]!, rol: m[2] as "MALIK" | "KIRACI" }));
+}
 const KITLE_SIRASI: KitleTur[] = ["TUMU", "BORCLULAR", "YAS_DILIMI", "KIRACILAR", "MALIKLER", "BLOK", "KIRACI_BORCLU_MALIKLER"];
 const SERBEST = "SERBEST";
 const alan = "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm placeholder:text-muted-foreground";
@@ -26,18 +30,19 @@ const alan = "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm p
 const sablonMetni = (s: SablonKaydi | undefined, kanal: Kanal) => (!s ? "" : kanal === "SMS" ? s.sms : (s.epostaGovde ?? s.sms));
 
 export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
-  sablonlar: SablonKaydi[]; ilk: { kitle?: string; sablon?: string; metin?: string }; krediKalan: number; gidenKutusunaGit: () => void;
+  sablonlar: SablonKaydi[]; ilk: { kitle?: string; sablon?: string; metin?: string; alicilar?: string }; krediKalan: number; gidenKutusunaGit: () => void;
 }) {
   const b = useBirim();
   const KITLE_ADI = kitleAdlari(b);
   const router = useRouter();
-  const ilkSablon = ilk.metin ? SERBEST : (sablonlar.find((s) => s.kod === ilk.sablon)?.kod ?? "BORC_NAZIK");
+  const ilkSablon = ilk.metin ? SERBEST : (sablonlar.find((s) => s.kod === ilk.sablon)?.kod ?? (ilk.kitle === "SECILI" ? "GENEL_DUYURU" : "BORC_NAZIK"));
   const ilkS = sablonlar.find((s) => s.kod === ilkSablon);
   const [kanal, setKanal] = React.useState<Kanal>("SMS");
   const [sablonKod, setSablonKod] = React.useState(ilkSablon);
   const [metin, setMetin] = React.useState(ilk.metin ?? sablonMetni(ilkS, "SMS"));
   const [konu, setKonu] = React.useState(ilkS?.epostaKonu ?? "Duyuru");
-  const [kitleTur, setKitleTur] = React.useState<KitleTur>((KITLE_SIRASI as string[]).includes(ilk.kitle ?? "") ? (ilk.kitle as KitleTur) : ilk.kitle === "borclular" ? "BORCLULAR" : (ilkS?.varsayilanKitle.tur ?? "TUMU"));
+  const [kitleTur, setKitleTur] = React.useState<KitleTur>(ilk.kitle === "SECILI" && seciliKisileriCoz(ilk.alicilar).length > 0 ? "SECILI" : (KITLE_SIRASI as string[]).includes(ilk.kitle ?? "") ? (ilk.kitle as KitleTur) : ilk.kitle === "borclular" ? "BORCLULAR" : (ilkS?.varsayilanKitle.tur ?? "TUMU"));
+  const seciliKisiler = React.useMemo(() => seciliKisileriCoz(ilk.alicilar), [ilk.alicilar]);
   const [bloklar, setBloklar] = React.useState<string[]>(["A"]);
   const [dilimler, setDilimler] = React.useState<string[]>(["61-90"]);
   const [minBorc, setMinBorc] = React.useState("");
@@ -58,12 +63,13 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
 
   const kitle = React.useMemo<KitleFiltre>(() => {
     switch (kitleTur) {
+      case "SECILI": return { tur: "SECILI", kisiler: seciliKisiler };
       case "BLOK": return { tur: "BLOK", bloklar };
       case "BORCLULAR": { const t = Number(minBorc.replace(",", ".")); return { tur: "BORCLULAR", ...(t > 0 ? { minBorcKurus: Math.round(t * 100) } : {}) }; }
       case "YAS_DILIMI": return { tur: "YAS_DILIMI", dilimler: dilimler as never };
       default: return { tur: kitleTur } as KitleFiltre;
     }
-  }, [kitleTur, bloklar, dilimler, minBorc]);
+  }, [kitleTur, bloklar, dilimler, minBorc, seciliKisiler]);
   const sablonSecimi = React.useMemo<SablonSecimi>(() => (serbest ? { govde: metin, konu: kanal === "EPOSTA" ? konu : undefined, ad: secili?.ad ?? "Serbest metin" } : { kod: sablonKod }), [serbest, metin, konu, kanal, secili?.ad, sablonKod]);
   const secenek = { sadelestir: kanal === "SMS" ? sadelestir : false, ...(gerekce.trim() ? { yasakliOverrideGerekce: gerekce.trim() } : {}) };
   const hazir = metin.trim().length > 0 && (kitleTur !== "BLOK" || bloklar.length > 0) && (kitleTur !== "YAS_DILIMI" || dilimler.length > 0);
@@ -87,7 +93,7 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
   function sablonDegis(kod: string) {
     setSablonKod(kod);
     const s = sablonlar.find((x) => x.kod === kod);
-    if (s) { setMetin(sablonMetni(s, kanal)); setKonu(s.epostaKonu ?? "Duyuru"); setKitleTur(s.varsayilanKitle.tur); }
+    if (s) { setMetin(sablonMetni(s, kanal)); setKonu(s.epostaKonu ?? "Duyuru"); if (kitleTur !== "SECILI") setKitleTur(s.varsayilanKitle.tur); }
     else setMetin("");
   }
   function kanalDegis(k: Kanal) {
@@ -173,9 +179,10 @@ export function YeniMesaj({ sablonlar, ilk, krediKalan, gidenKutusunaGit }: {
           <CardContent className="grid gap-4">
             <label className="grid gap-1.5 text-sm font-medium">Kitle
               <Select value={kitleTur} onChange={(e) => setKitleTur(e.target.value as KitleTur)} data-testid="kitle-sec">
-                {KITLE_SIRASI.map((k) => <option key={k} value={k}>{KITLE_ADI[k]}</option>)}
+                {(seciliKisiler.length > 0 ? ["SECILI" as KitleTur, ...KITLE_SIRASI] : KITLE_SIRASI).map((k) => <option key={k} value={k}>{k === "SECILI" ? `${KITLE_ADI[k]} (${seciliKisiler.length})` : KITLE_ADI[k]}</option>)}
               </Select>
             </label>
+            {kitleTur === "SECILI" && <p className="rounded-lg bg-primary-soft px-3 py-2 text-sm" data-testid="secili-kisiler-not">Üye listesinden seçtiğiniz {seciliKisiler.length} kişiye gidecek. Yalnız şu an malik ya da kiracı olanlar alıcı olur; telefonu olmayanlar atlanır. SMS metninde tutar ve borç yazılmaz.</p>}
             {kitleTur === "BLOK" && (
               <div className="flex flex-wrap gap-2" role="group" aria-label="Bloklar">
                 {BLOKLAR.map((b) => <label key={b} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm"><input type="checkbox" className="size-4" checked={bloklar.includes(b)} onChange={() => setBloklar(gec(bloklar, b))} />{b} Blok</label>)}

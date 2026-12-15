@@ -154,11 +154,11 @@ async function sablonCoz(siteId: string, s: SablonSecimi, kanal: Kanal): Promise
 
 const KITLE_AD: Record<string, string> = {
   TUMU: "Tüm kişiler (malik + kiracı)", BLOK: "Seçili bloklar", BORCLULAR: "Borçlu malikler", YAS_DILIMI: "Yaşlandırma dilimine göre borçlular",
-  KIRACILAR: "Kiracılar", MALIKLER: "Malikler", KIRACI_BORCLU_MALIKLER: "Kiracısı borçlu olan dairelerin malikleri",
+  KIRACILAR: "Kiracılar", MALIKLER: "Malikler", KIRACI_BORCLU_MALIKLER: "Kiracısı borçlu olan dairelerin malikleri", SECILI: "Üye listesinden seçilen kişiler",
 };
 function kitleNedeni(k: KitleTanimi, toplam: number, atlanan: number): string {
   const f = k.kitle;
-  const ek = f.tur === "YAS_DILIMI" ? ` (${f.dilimler.join(", ")} gün)` : f.tur === "BLOK" ? ` (${f.bloklar.join(", ")})` : f.tur === "BORCLULAR" && f.minBorcKurus ? ` (en az ${Math.trunc(f.minBorcKurus / 100)} TL)` : "";
+  const ek = f.tur === "YAS_DILIMI" ? ` (${f.dilimler.join(", ")} gün)` : f.tur === "BLOK" ? ` (${f.bloklar.join(", ")})` : f.tur === "SECILI" ? ` (${f.kisiler.length} kişi seçildi)` : f.tur === "BORCLULAR" && f.minBorcKurus ? ` (en az ${Math.trunc(f.minBorcKurus / 100)} TL)` : "";
   return `${KITLE_AD[f.tur] ?? f.tur}${ek}: ${toplam} alıcı${atlanan ? `, ${atlanan} kişi atlandı` : ""}${k.birlestir ? "; aynı kişiye birleştirildi" : ""}.`;
 }
 
