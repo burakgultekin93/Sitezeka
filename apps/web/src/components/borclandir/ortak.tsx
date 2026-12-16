@@ -1,18 +1,20 @@
 "use client";
 import * as React from "react";
+import { aramaEslesir } from "@/lib/arama-normal";
 import { cn } from "@/lib/utils";
 import type { BorcHedef, BorcTuru, BorcYontemi, SorumluSecim } from "@/lib/veri/borclandirma";
 
-export const TUR_ADI: Record<BorcTuru, string> = { AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", EK_BUTCE: "Ek bütçe", DIGER: "Diğer" };
+export const TUR_ADI: Record<BorcTuru, string> = { AIDAT: "Aidat", YAKIT: "Yakıt", DEMIRBAS: "Demirbaş", EK_BUTCE: "Ek bütçe", DIGER: "Diğer", ISLETME_AVANSI: "İşletme avansı" };
 export const TUR_ACIKLAMA: Record<BorcTuru, string> = {
-  AIDAT: "Aylık olağan gider payı", YAKIT: "Isınma gideri payı", DEMIRBAS: "Ortak alan yatırımı", EK_BUTCE: "Kararla istenen ek ödeme", DIGER: "Diğer borçlar",
+  AIDAT: "Aylık olağan gider payı", YAKIT: "Isınma gideri payı", DEMIRBAS: "Ortak alan yatırımı", EK_BUTCE: "Kararla istenen ek ödeme", DIGER: "Diğer borçlar", ISLETME_AVANSI: "Tek seferlik, N aylık aidat kadar",
 };
 export const YONTEM_ADI: Record<BorcYontemi, string> = {
-  SABIT: "Sabit tutar (daire başı)", M2: "Metrekareye göre", ARSA_PAYI: "Arsa payına göre", KISI_BASI: "Kişi sayısına göre", ESIT: "Eşit bölüş", AIDAT_GRUBU: "Aidat grubuna göre",
+  SABIT: "Sabit tutar (daire başı)", M2: "Metrekareye göre (toplamı böl)", M2_BIRIM: "m² başına tutar (₺/m²)", ARSA_PAYI: "Arsa payına göre", KISI_BASI: "Kişi sayısına göre", ESIT: "Eşit bölüş", AIDAT_GRUBU: "Aidat grubuna göre",
 };
 export const YONTEM_ACIKLAMA: Record<BorcYontemi, string> = {
   SABIT: "Her daireye aynı tutar yazılır.",
   M2: "Girdiğiniz toplam tutar, dairelerin metrekaresine oranla bölünür.",
+  M2_BIRIM: "Her bölümün borcu = m² başına tutar × bölümün m²'si (ör. 27,50 ₺/m²). Toplam tutar girmezsiniz; m²'si girilmemiş bölüm varsa borçlandırılamaz.",
   ARSA_PAYI: "Girdiğiniz toplam tutar, dairelerin arsa payına oranla bölünür.",
   KISI_BASI: "Girdiğiniz toplam tutar, dairelerdeki kişi sayısına oranla bölünür.",
   ESIT: "Girdiğiniz toplam tutar, tüm dairelere eşit bölünür; kuruş artığı ilk dairelere verilir.",
@@ -23,8 +25,12 @@ export const SORUMLU_KISA: Record<string, string> = { MALIK: "Malik", KIRACI: "K
 export const DURUM_ADI: Record<string, string> = { UYGULANDI: "Uygulandı", GERI_ALINDI: "Geri alındı", ZAMANLANDI: "Zamanlandı", TASLAK: "Taslak" };
 
 /** Tutar kutusunun anlamı seçilen yönteme göre değişir. */
-export function tutarEtiketi(y: BorcYontemi): { etiket: string; ipucu: string } | null {
+export function tutarEtiketi(y: BorcYontemi, tur?: BorcTuru): { etiket: string; ipucu: string } | null {
   if (y === "AIDAT_GRUBU") return null;
+  if (tur === "ISLETME_AVANSI") return y === "M2_BIRIM"
+    ? { etiket: "Aylık aidat, m² başına (₺/m²)", ipucu: "Avans = bu tutar × m² × ay sayısı." }
+    : { etiket: "Aylık aidat tutarı (₺)", ipucu: "Avans = bu tutar × ay sayısı; her bölüme aynı." };
+  if (y === "M2_BIRIM") return { etiket: "m² başına tutar (₺/m²)", ipucu: "Her bölüm: bu tutar × m². Örn. 27,50." };
   if (y === "SABIT") return { etiket: "Daire başı tutar (₺)", ipucu: "Her daire bu tutarı öder." };
   return { etiket: "Toplam tutar (₺)", ipucu: "Tüm sitenin (seçilen dairelerin) ödeyeceği toplam; daireler arasında bölünür." };
 }
@@ -39,13 +45,14 @@ export function Alan({ etiket, ipucu, children, htmlFor }: { etiket: string; ipu
   );
 }
 
-export interface DaireKisa { id: string; blok: string }
+export interface DaireKisa { id: string; blok: string; m2?: number }
 
 /** Hedef: tüm site / blok / seçili daireler. */
 export function HedefSecici({ daireler, hedef, blokIds, dairelerIds, onChange }: {
   daireler: DaireKisa[]; hedef: BorcHedef; blokIds: string[]; dairelerIds: string[];
   onChange: (p: { hedef?: BorcHedef; blokIds?: string[]; dairelerIds?: string[] }) => void;
 }) {
+  const [ara, setAra] = React.useState("");
   const bloklar = [...new Set(daireler.map((d) => d.blok))];
   const sec = (liste: string[], x: string) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
   const secenekler: { v: BorcHedef; ad: string }[] = [{ v: "TUMU", ad: `Tüm site (${daireler.length} daire)` }, { v: "BLOK", ad: "Seçili bloklar" }, { v: "DAIRELER", ad: "Seçili daireler" }];
@@ -71,13 +78,16 @@ export function HedefSecici({ daireler, hedef, blokIds, dairelerIds, onChange }:
         </div>
       )}
       {hedef === "DAIRELER" && (
+        <div className="grid gap-2">
+        <input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Daire ara… (ör. B-7)" aria-label="Daire ara" data-testid="hedef-daire-ara" className="h-11 w-full max-w-xs rounded-lg border border-border bg-card px-3 text-sm" />
         <div role="group" aria-label="Daireler" className="grid max-h-48 grid-cols-4 gap-1.5 overflow-y-auto rounded-lg border border-border p-2 sm:grid-cols-6 md:grid-cols-8">
-          {daireler.map((d) => (
+          {daireler.filter((d) => aramaEslesir(d.id, ara)).map((d) => (
             <label key={d.id} className={cn("flex min-h-10 cursor-pointer items-center justify-center rounded-md border text-sm", dairelerIds.includes(d.id) ? "border-primary bg-primary-soft font-medium" : "border-border bg-card hover:bg-muted")}>
               <input type="checkbox" className="sr-only" checked={dairelerIds.includes(d.id)} onChange={() => onChange({ dairelerIds: sec(dairelerIds, d.id) })} />
               {d.id}
             </label>
           ))}
+        </div>
         </div>
       )}
     </fieldset>

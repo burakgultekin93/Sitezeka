@@ -34,7 +34,9 @@ export type KitleFiltre =
   | { tur: "KIRACILAR" }
   | { tur: "MALIKLER" }
   /** T2: kiracı carisi borçlu olan dairelerin MALİKLERİ (kiracı borcu yalnız malike bildirilir). */
-  | { tur: "KIRACI_BORCLU_MALIKLER" };
+  | { tur: "KIRACI_BORCLU_MALIKLER" }
+  /** UY-1: Üye listesinden elle seçilen kişiler (kişi + rol). Aktif malik/kiracılar arasından eşleşenler alıcı olur; başka kural yok. */
+  | { tur: "SECILI"; kisiler: { kisiId: string; rol: "MALIK" | "KIRACI" }[] };
 
 export interface AliciDaire {
   daireKod: string;

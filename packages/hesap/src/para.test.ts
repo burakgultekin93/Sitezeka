@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { kurusaCevir, Decimal } from "./para";
+import { kurusaCevir, kurusToplam, Decimal } from "./para";
 
 describe("para yer tutucu", () => {
   it("ROUND_HALF_UP: 10,005 TL -> 1001 kuruş", () => {
@@ -10,5 +10,12 @@ describe("para yer tutucu", () => {
   });
   it("sıfır", () => {
     expect(kurusaCevir(0)).toBe(0);
+  });
+});
+
+describe("kurusToplam", () => {
+  it("toplar, boş liste 0", () => {
+    expect(kurusToplam([10, 20, -5])).toBe(25);
+    expect(kurusToplam([])).toBe(0);
   });
 });

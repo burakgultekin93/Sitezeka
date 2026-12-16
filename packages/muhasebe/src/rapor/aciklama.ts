@@ -84,7 +84,7 @@ export function giderArtisAciklamasi(fisler: Fis[], donem: TamDonem, onceki: Tam
   } else {
     metin.push(`Gider önceki döneme göre ${yuzde === null ? "" : yuzdeYaz(Math.abs(yuzde)) + " "}${fark > 0 ? "arttı" : "azaldı"} (${tlYaz(ot)} → ${tlYaz(st)}, ${fark > 0 ? "+" : "-"}${fl(fark)}).`);
     for (const k of uygun) {
-      let s = `${k.grup} gideri ${tlYaz(k.oncekiKurus)} → ${tlYaz(k.simdiKurus)} (${k.farkKurus > 0 ? "+" : "-"}${fl(k.farkKurus)}${k.yuzde === null ? ", önceki dönemde yoktu" : ", " + yuzdeYaz(Math.abs(k.yuzde))})`;
+      let s = `${k.grup} gideri ${tlYaz(k.oncekiKurus)} → ${tlYaz(k.simdiKurus)} (${k.farkKurus > 0 ? "+" : "-"}${fl(k.farkKurus)}${k.yuzde === null ? ", önceki dönemde yok ya da çok küçüktü (ilk dönem)" : ", " + yuzdeYaz(Math.abs(k.yuzde))})`;
       if (k.enBuyukKalem) s += `; en büyük kalem: ${[k.enBuyukKalem.tedarikci, k.enBuyukKalem.belgeNo].filter(Boolean).join(" ")} ${tlYaz(k.enBuyukKalem.tutarKurus)}`;
       if (k.tekSeferlik) s += " — Tek seferlik olabilir";
       if (k.mevsimNotu) s += ` — ${k.mevsimNotu}`;

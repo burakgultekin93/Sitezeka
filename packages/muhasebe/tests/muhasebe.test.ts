@@ -13,12 +13,13 @@ const topla = (a: { payKurus: number }[]) => a.reduce((s, x) => s + x.payKurus, 
 const numarala = (fisler: Fis[]): Fis[] => fisler.map((f, i) => ({ ...f, id: `F${i + 1}`, no: i + 1 }));
 
 describe("hesap planı", () => {
-  it("27 hesap, kodlar benzersiz; 159 planda ama üreticiler kullanmaz", () => {
-    expect(VARSAYILAN_HESAP_PLANI).toHaveLength(27);
-    expect(new Set(VARSAYILAN_HESAP_PLANI.map((h) => h.kod)).size).toBe(27);
+  it("28 hesap, kodlar benzersiz; 159 planda ama üreticiler kullanmaz", () => {
+    expect(VARSAYILAN_HESAP_PLANI).toHaveLength(32);
+    expect(new Set(VARSAYILAN_HESAP_PLANI.map((h) => h.kod)).size).toBe(32);
     expect(kalemHesabi("AIDAT")).toBe("600");
     expect(kalemHesabi("SU")).toBe("601");
     expect(kalemHesabi("EK_BUTCE")).toBe("603");
+    expect(kalemHesabi("ISLETME_AVANSI")).toBe("341");
     expect(() => kalemHesabi("DEVIR")).toThrow(MuhasebeHatasi);
   });
 });
@@ -237,15 +238,15 @@ describe("S14 tazminat delta: idempotent + düzeltme + motor kimliği", () => {
     const s = kur();
     const f1 = tazminatCalistir(s, "c1", "2026-03-10");
     expect(bosFisMi(f1)).toBe(false);
-    expect(f1.satirlar.map((x) => x.hesapKod)).toEqual(["120", "642"]);
+    expect(f1.satirlar.map((x) => x.hesapKod)).toEqual(["120", "380"]); // ONAY-65: tazminat alacağı gelir değil, ertelenmiş (380)
     expect(f1.satirlar[0]!.borcKurus).toBeGreaterThan(0);
     const f2 = tazminatCalistir(s, "c1", "2026-03-10");
     expect(bosFisMi(f2)).toBe(true);
     expect(yazilmisTazminat(s.fisler, "c1")).toBe(bakiyeHesapla(s.borclar, s.odemeler, "2026-03-10").toplamTazminatTahakkukKurus);
   });
-  it("negatif fark: 120 A / 642 B düzeltme", () => {
+  it("negatif fark: 120 A / 380 B düzeltme", () => {
     const f = tazminatFarkFisi({ tarih: "2026-03-10", cariId: "c1", motorToplamTazminatKurus: 1000, yazilmisTazminatKurus: 1500 });
-    expect(f.satirlar.map((s) => [s.hesapKod, s.borcKurus, s.alacakKurus])).toEqual([["120", 0, 500], ["642", 500, 0]]);
+    expect(f.satirlar.map((s) => [s.hesapKod, s.borcKurus, s.alacakKurus])).toEqual([["120", 0, 500], ["380", 500, 0]]);
     expect(f.aciklama).toMatch(/düzeltme/);
   });
   it("ters edilen tazminat fişi yazılmış toplamdan düşer", () => {
@@ -363,7 +364,7 @@ describe("işletme defteri (defter-rapor.md §5.2)", () => {
     expect(d.tahsilatToplamKurus).toBe(150000);
     expect(d.giderSatirlari[0]).toMatchObject({ belgeNo: "F-1", firma: "Sahte Enerji", odemeSekli: "BANKA", kalem: expect.stringContaining("Satıcılar") });
     expect(d.gelirSatirlari.map((g) => g.kalem)).toContain("AIDAT");
-    expect(d.baslik.taslakUyarisi).toMatch(/^TASLAK — AVUKAT ONAYI BEKLİYOR/);
+    expect(d.baslik.taslakUyarisi).toMatch(/^Bu çıktı resmî/);
     expect(d.baslik).toMatchObject({ siteAdi: "Sahte Site", donemBaslangic: "2026-01-02", donemBitis: "2026-01-31" });
   });
   it("ters fiş negatif gelir satırı üretir; kapanış bakiyesi kasa defteriyle tutar", () => {

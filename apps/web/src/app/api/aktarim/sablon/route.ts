@@ -1,4 +1,4 @@
-// GET /api/aktarim/sablon?tur=DAIRE_MALIK|DEVIR|BANKA → SiteZeka şablonu (.xlsx; 2 örnek satır + açıklama sayfası).
+// GET /api/aktarim/sablon?tur=DAIRE_MALIK|DEVIR|BANKA → Doku Yönetim şablonu (.xlsx; 2 örnek satır + açıklama sayfası).
 import { sablonUret, XLSX_MIME } from "@/lib/veri/aktarim";
 
 export const runtime = "nodejs";

@@ -15,7 +15,19 @@ export interface DogrulamaBaglami {
 }
 
 export interface KisiDeger { ad: string; rol: "MALIK" | "KIRACI"; telefon?: string; eposta?: string }
+/** BT-1: Excel "Tür" sütunu. Boş = değiştirme (undefined). */
+export type BolumTuruDeger = "KONUT" | "ISYERI" | "DEPO" | "OTOPARK" | "DIGER";
+export function turOku(h: unknown): BolumTuruDeger | null {
+  const n = norm(h);
+  if (["konut", "daire", "mesken"].includes(n)) return "KONUT";
+  if (["isyeri", "is yeri", "dukkan", "ofis"].includes(n)) return "ISYERI";
+  if (["depo"].includes(n)) return "DEPO";
+  if (["otopark", "garaj"].includes(n)) return "OTOPARK";
+  if (["diger"].includes(n)) return "DIGER";
+  return null;
+}
 export interface DaireDeger {
+  tur?: BolumTuruDeger;
   daireHam: string; blokHam: string;
   m2?: number; arsaPayi?: number; arsaPayiPayda?: number; kisiSayisi?: number;
   kisiler: KisiDeger[]; rolSatiri: boolean;
@@ -72,6 +84,11 @@ export function satirDogrula(tur: HedefTur, satir: unknown[], esleme: Esleme, ba
         d.m2 = r.deger;
         if (r.yuvarlandi) uyari("M2_YUVARLANDI", "m2", `m² '${ham("m2")}' tam sayıya yuvarlandı (${r.deger})`);
       }
+    }
+    if (!bosMu(hucre("tur"))) {
+      const t = turOku(hucre("tur"));
+      if (!t) hata("TUR", "tur", `'${etiket("tur")}' Konut, İşyeri, Depo, Otopark ya da Diğer olmalı: '${ham("tur")}'`);
+      else d.tur = t;
     }
     if (!bosMu(hucre("arsaPayi"))) {
       const r = arsaPayiAyristir(hucre("arsaPayi"), { kesirOku: baglam.kesirOku });

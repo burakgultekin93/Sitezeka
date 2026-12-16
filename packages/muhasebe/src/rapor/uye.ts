@@ -42,7 +42,7 @@ const bol = (pay: number, payda: number) => Math.floor((pay * 2 + payda) / (2 * 
 export function butceGerceklesen(b: RaporBaglam, donem: RaporDonem, butce?: ButceKalemiGirdi[]): Rapor {
   const d = donemDogrula(donem);
   const ayS = donemAySayisi(d);
-  const r = bosRapor("Bütçe / İşletme Projesi — Gerçekleşen", b, d, BUTCE_SUTUN, []);
+  const r = bosRapor("Bütçe / İşletme Projesi — Gerçekleşen", b, d, BUTCE_SUTUN, [], "TAHAKKUK");
   const gerc = hesapNetleri(b.fisler, d);
   const butceMap = new Map<string, number>();
   let tahminMi = false;
@@ -97,14 +97,23 @@ export interface BorcluGirdi {
   blok: string;
   cariAd: string;
   rol: string; // MALIK | KIRACI
-  /** Motor kalem bakiyeleri (kalemBakiyeleri): kalem kodu -> {anapara, tazminat}. */
+  /** Motor kalem bakiyeleri: kalem kodu -> {anapara, tazminat}. RP-3b K3: YALNIZ vadesi gelmiş borçlar ("Borç"). */
   kalemler: Record<string, { anaparaKurus: number; tazminatKurus: number }>;
+  /** K3: vadesi gelmemiş açık borç ("Yaklaşan"; bakiyeHesapla.yaklasanKurus). Yoksa 0. */
+  yaklasanKurus?: number;
+  /** YK-B: yaklaşan içinde muhasebe fişi HENÜZ kesilmemiş (vade gününde kesilir) kısım; defter 120'de yoktur. */
+  yaklasanFissizKurus?: number;
   avansKurus?: number;
 }
 export interface BorcluFiltre { blok?: string; minBorcKurus?: number; tazminatDahil?: boolean; avansGoster?: boolean; rol?: string }
 export interface BorcluSatiri {
   daireKod: string; cariAd: string; rol: string;
-  devrKurus: number; aidatKurus: number; yakitKurus: number; demirbasKurus: number; digerKurus: number; tazminatKurus: number; toplamKurus: number; avansKurus: number;
+  devrKurus: number; aidatKurus: number; yakitKurus: number; demirbasKurus: number; digerKurus: number; tazminatKurus: number;
+  /** Vadesi gelmiş borç (anapara + tazminat). */
+  toplamKurus: number;
+  /** Yaklaşan (vadesi gelmemiş) açık borç; `toplamKurus`a DAHİL DEĞİL. */
+  yaklasanKurus: number;
+  avansKurus: number;
 }
 
 const BORCLU_SUTUN = (avans: boolean): RaporSutun[] => [
@@ -117,7 +126,8 @@ const BORCLU_SUTUN = (avans: boolean): RaporSutun[] => [
   { anahtar: "demirbas", ad: "Demirbaş", tur: "TUTAR" },
   { anahtar: "diger", ad: "Diğer kalemler", tur: "TUTAR" },
   { anahtar: "tazminat", ad: "Gecikme tazminatı", tur: "TUTAR" },
-  { anahtar: "toplam", ad: "Toplam borç (B)", tur: "TUTAR" },
+  { anahtar: "toplam", ad: "Borç (vadesi gelmiş)", tur: "TUTAR" },
+  { anahtar: "yaklasan", ad: "Yaklaşan (vadesi gelmemiş)", tur: "TUTAR" },
   ...(avans ? [{ anahtar: "avans", ad: "Avans (A)", tur: "TUTAR" as const }] : []),
 ];
 
@@ -131,38 +141,44 @@ export function borcluSatiriKur(g: BorcluGirdi): BorcluSatiri {
     else if (k === "DEMIRBAS") dem += v.anaparaKurus;
     else dig += v.anaparaKurus;
   }
-  return { daireKod: g.daireKod, cariAd: g.cariAd, rol: g.rol, devrKurus: devr, aidatKurus: aidat, yakitKurus: yakit, demirbasKurus: dem, digerKurus: dig, tazminatKurus: taz, toplamKurus: devr + aidat + yakit + dem + dig + taz, avansKurus: g.avansKurus ?? 0 };
+  return { daireKod: g.daireKod, cariAd: g.cariAd, rol: g.rol, devrKurus: devr, aidatKurus: aidat, yakitKurus: yakit, demirbasKurus: dem, digerKurus: dig, tazminatKurus: taz, toplamKurus: devr + aidat + yakit + dem + dig + taz, yaklasanKurus: g.yaklasanKurus ?? 0, avansKurus: g.avansKurus ?? 0 };
 }
 
-/** Motor çıktısı (hesap tarihi = demo bugünü) + kalem kırılımı. Toplam (tazminat dahil, süzgeçsiz) = defter 120 bakiyesi. */
+/** Motor çıktısı (hesap tarihi = bugün) + kalem kırılımı. K3: Borç = vadesi gelmiş (anapara + tazminat); Yaklaşan ayrı. Borç + Yaklaşan (süzgeçsiz) = defter 120 bakiyesi. */
 export function borcluListesi(b: RaporBaglam, donem: RaporDonem, girdi: BorcluGirdi[], filtre: BorcluFiltre = {}): Rapor {
   const d = donemDogrula(donem);
   const tazDahil = filtre.tazminatDahil !== false;
   const avans = filtre.avansGoster === true;
   const r = bosRapor("Borçlu Listesi (Taşınmaz Borç)", b, d, BORCLU_SUTUN(avans), [
     "KVKK: borç listesi kişisel veri içerir; ortak alana asılmamalı, yalnız yetkili kişilerle paylaşılmalıdır.",
-    "Tutarlar hesap motorundan (güncel hesap tarihi) alınır; kalem bazlıdır. B = borçlu.",
-  ]);
+    "Tutarlar hesap motorundan (güncel hesap tarihi) alınır; kalem bazlıdır. Borç = vadesi gelmiş anapara + gecikme tazminatı; vadesi gelmemiş tutar \"Yaklaşan\" olarak ayrı gösterilir, borca dahil değildir.",
+  ], "ANLIK");
   const tum = girdi.map(borcluSatiriKur);
   const toplamOf = (s: BorcluSatiri) => (tazDahil ? s.toplamKurus : s.toplamKurus - s.tazminatKurus);
   const secili = tum
     .filter((s) => toplamOf(s) > 0 && toplamOf(s) >= (filtre.minBorcKurus ?? 0) && (!filtre.blok || s.daireKod.startsWith(`${filtre.blok}-`)) && (!filtre.rol || s.rol === filtre.rol))
     .sort((x, y) => toplamOf(y) - toplamOf(x) || x.daireKod.localeCompare(y.daireKod, "tr", { numeric: true }));
-  const topl = { devreden: 0, aidat: 0, yakit: 0, demirbas: 0, diger: 0, tazminat: 0, toplam: 0, avans: 0 };
+  const topl = { devreden: 0, aidat: 0, yakit: 0, demirbas: 0, diger: 0, tazminat: 0, toplam: 0, yaklasan: 0, avans: 0 };
   for (const s of secili) {
     const t = toplamOf(s);
     topl.devreden += s.devrKurus; topl.aidat += s.aidatKurus; topl.yakit += s.yakitKurus; topl.demirbas += s.demirbasKurus; topl.diger += s.digerKurus;
-    topl.tazminat += tazDahil ? s.tazminatKurus : 0; topl.toplam += t; topl.avans += s.avansKurus;
-    r.satirlar.push({ daire: s.daireKod, cari: s.cariAd, rol: s.rol, devreden: s.devrKurus, aidat: s.aidatKurus, yakit: s.yakitKurus, demirbas: s.demirbasKurus, diger: s.digerKurus, tazminat: tazDahil ? s.tazminatKurus : 0, toplam: t, ...(avans ? { avans: s.avansKurus } : {}) });
+    topl.tazminat += tazDahil ? s.tazminatKurus : 0; topl.toplam += t; topl.yaklasan += s.yaklasanKurus; topl.avans += s.avansKurus;
+    r.satirlar.push({ daire: s.daireKod, cari: s.cariAd, rol: s.rol, devreden: s.devrKurus, aidat: s.aidatKurus, yakit: s.yakitKurus, demirbas: s.demirbasKurus, diger: s.digerKurus, tazminat: tazDahil ? s.tazminatKurus : 0, toplam: t, yaklasan: s.yaklasanKurus, ...(avans ? { avans: s.avansKurus } : {}) });
   }
-  r.toplamlar = { daire: "TOPLAM", cari: `${secili.length} daire`, rol: "", devreden: topl.devreden, aidat: topl.aidat, yakit: topl.yakit, demirbas: topl.demirbas, diger: topl.diger, tazminat: topl.tazminat, toplam: topl.toplam, ...(avans ? { avans: topl.avans } : {}) };
+  r.toplamlar = { daire: "TOPLAM", cari: `${secili.length} daire`, rol: "", devreden: topl.devreden, aidat: topl.aidat, yakit: topl.yakit, demirbas: topl.demirbas, diger: topl.diger, tazminat: topl.tazminat, toplam: topl.toplam, yaklasan: topl.yaklasan, ...(avans ? { avans: topl.avans } : {}) };
   // Kanıt: süzgeçsiz toplam = defter 120 bakiyesi (B−A)
   const defter120 = [...hesapNetleri(b.fisler, {})].filter(([k]) => k === "120").reduce((s, [, v]) => s + v, 0);
-  const tumToplam = tum.reduce((s, x) => s + x.toplamKurus, 0);
-  r.ozet = { ...topl, borcluDaireSayisi: secili.length, tumBorcToplam: tumToplam, defter120 };
+  const tumVadesiGelmis = tum.reduce((s, x) => s + x.toplamKurus, 0);
+  const tumYaklasan = tum.reduce((s, x) => s + x.yaklasanKurus, 0);
+  const tumToplam = tumVadesiGelmis + tumYaklasan;
+  // YK-B (ONAY-24 2-A): fişi vade gününde kesilecek yaklaşan defter 120'de değildir; defter 120 = Borç + fişli yaklaşan.
+  const yaklasanFissiz = girdi.reduce((t, x) => t + (x.yaklasanFissizKurus ?? 0), 0);
+  const defterBeklenen = tumToplam - yaklasanFissiz;
+  r.ozet = { ...topl, borcluDaireSayisi: secili.length, tumVadesiGelmis, tumYaklasan, tumBorcToplam: tumToplam, defter120, yaklasanFissiz };
   const kanit = kanitHesapla(b);
-  r.kanit = { ...kanit, defterMotorEsit: kanit.defterMotorEsit && tumToplam === defter120 };
-  if (tumToplam !== defter120) r.dipnotlar.unshift(`UYARI: motor toplamı (${tlYaz(tumToplam)}) ile defter 120 bakiyesi (${tlYaz(defter120)}) eşit değil.`);
+  r.kanit = { ...kanit, defterMotorEsit: kanit.defterMotorEsit && defterBeklenen === defter120 };
+  if (defterBeklenen !== defter120) r.dipnotlar.unshift(`UYARI: motor toplamı — vadesi gelmiş ${tlYaz(tumVadesiGelmis)} + defterde kayıtlı yaklaşan ${tlYaz(tumYaklasan - yaklasanFissiz)} = ${tlYaz(defterBeklenen)} — ile defter 120 bakiyesi (${tlYaz(defter120)}) eşit değil.`);
+  if (yaklasanFissiz > 0) r.dipnotlar.push(`Yaklaşan ${tlYaz(tumYaklasan)} içinde ${tlYaz(yaklasanFissiz)} tutarın muhasebe fişi vade gününde kesilir (şimdilik defterde ve gelirde yoktur).`);
   if (!tazDahil) r.dipnotlar.push("Gecikme tazminatı hariç gösterilmektedir.");
   return r;
 }
@@ -199,8 +215,8 @@ const YAS_SUTUN: RaporSutun[] = [
 export function yaslandirma(b: RaporBaglam, donem: RaporDonem, borclar: YasBorc[], bugun: Tarih): Rapor {
   const d = donemDogrula(donem);
   const r = bosRapor("Yaşlandırma (Vadeye Göre Açık Borç)", b, d, YAS_SUTUN, [
-    `Hesap tarihi: ${bugun}. Yalnızca açık anapara; gecikme tazminatı dahil değildir. Dilim = hesap tarihi − vade (gün).`,
-  ]);
+    `Hesap tarihi: ${bugun}. Yalnızca açık anapara; gecikme tazminatı dahil değildir (tazminat Borçlu Listesi'nde ayrı sütundur). Dilim = hesap tarihi − vade (gün). "Vadesi gelmemiş" dilimi Yaklaşan'dır, Borç toplamına girmez.`,
+  ], "ANLIK");
   const toplam = borclar.filter((x) => x.anaparaKurus > 0).reduce((s, x) => s + x.anaparaKurus, 0);
   const daireT = new Set<string>();
   let say = 0;
@@ -216,6 +232,8 @@ export function yaslandirma(b: RaporBaglam, donem: RaporDonem, borclar: YasBorc[
   }
   r.toplamlar = { dilim: "TOPLAM", daire: daireT.size, tutar: toplam, yuzde: toplam === 0 ? 0 : 100 };
   r.ozet.toplam = toplam;
+  r.ozet.vadesiGelmisAnapara = toplam - (r.ozet["dilim:GELMEMIS"] ?? 0);
+  r.ozet.yaklasan = r.ozet["dilim:GELMEMIS"] ?? 0;
   r.ozet.daireSayisi = daireT.size;
   void say;
   return r;

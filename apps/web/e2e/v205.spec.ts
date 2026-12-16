@@ -1,17 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 // V2-05: rapor seti ekranları. Rakamlar raporun kendi kanıt alanlarına (rozet, toplam satırı, API) dayanır; seed'e değil.
 const EKRAN = "../../demo-ekran/v205";
 const TURLER = ["gelir-gider", "mizan", "bilanco", "isletme-defteri", "butce", "tahsilat", "borclu", "yaslandirma", "cari-ekstre", "kasa-defteri", "gider", "denetim", "faaliyet"];
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-test("V2-05 rapor listesi: 4 grup, 13 kart", async ({ page }) => {
+test("V2-05 rapor listesi: 5 başlık, 13 kart", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/raporlar");
   await expect(page.getByRole("heading", { name: "Raporlar", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("rapor-grubu")).toHaveCount(4);
+  await expect(page.getByTestId("rapor-grubu")).toHaveCount(5);
   for (const t of TURLER) await expect(page.getByTestId(`rapor-karti-${t}`)).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/rapor-listesi.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/rapor-listesi.png`, fullPage: true });
 });
 
 for (const tur of TURLER) {
@@ -23,7 +24,7 @@ for (const tur of TURLER) {
     await expect(page.getByTestId("rapor-hata")).toHaveCount(0);
     await expect(page.getByTestId("kanit-rozeti")).toHaveAttribute("data-durum", "tamam");
     if (tur === "denetim" || tur === "faaliyet") {
-      await expect(page.getByTestId("taslak-uyari")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+      await expect(page.getByTestId("taslak-uyari")).toContainText("Bu belge resmî değildir");
       const href = (await page.getByTestId("word-indir").getAttribute("href"))!;
       const r = await page.request.get(href);
       expect(r.status()).toBe(200);
@@ -53,12 +54,12 @@ test("V2-05 gelir-gider: öne çıkanlar kutusu, mizan ve bilanço ekranları, d
   const kutu = page.getByTestId("one-cikanlar");
   await expect(kutu).toBeVisible();
   await expect(kutu).toContainText("otomatik açıklama");
-  await page.screenshot({ path: `${EKRAN}/gelir-gider-aciklamali.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/gelir-gider-aciklamali.png`, fullPage: true });
   await page.goto("/raporlar/mizan?donem=bu-yil");
   await expect(page.getByTestId("rapor-toplam")).toBeVisible();
-  await page.screenshot({ path: `${EKRAN}/mizan.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mizan.png`, fullPage: true });
   await page.goto("/raporlar/bilanco");
-  await page.screenshot({ path: `${EKRAN}/bilanco.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/bilanco.png`, fullPage: true });
   // dönem seçici
   await page.getByTestId("donem-gecen-ay").click();
   await expect(page).toHaveURL(/donem=gecen-ay/);
@@ -78,14 +79,14 @@ test("V2-05 yazdır görünümünde menü gizli, başlık görünür", async ({ 
   for (const n of await page.getByRole("navigation").all()) await expect(n).toBeHidden();
   await expect(page.getByTestId("yazdir-baslik")).toBeVisible();
   await expect(page.getByTestId("rapor-yazdir")).toBeHidden();
-  await page.screenshot({ path: `${EKRAN}/yazdir.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/yazdir.png`, fullPage: true });
   await page.emulateMedia({ media: "screen" });
 });
 
 test("V2-05 mobil ve panel kısayolu", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/raporlar");
-  await page.screenshot({ path: `${EKRAN}/mobil.png`, fullPage: true });
+  await ekranKaydet(page, { path: `${EKRAN}/mobil.png`, fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/panel");
   await expect(page.getByTestId("panel-raporlar")).toBeVisible();

@@ -1,5 +1,5 @@
 import { MuhasebeHatasi, kurusDogrula } from "../hata";
-import { hesapTuru, kalemHesabi } from "../hesap-plani";
+import { ERTELENMIS_TAZMINAT_HESABI, hariciGelirHesabi, hesapTuru, kalemHesabi } from "../hesap-plani";
 import type { Fis, FisGirdisiOrtak, KasaRef } from "../tipler";
 import { bitir, kasaDogrula, satir, yeniFis } from "./ortak";
 
@@ -34,6 +34,7 @@ export interface TahsilatKirilim {
 /**
  * Kasa/banka B = toplam; mahsup kırılımı kadar 120 A (kalem bazlı; tazminat payı aciklama "tazminat");
  * fazla ödeme (avans) 340 A. Σ kırılım + avans = tutar olmalı.
+ * ONAY-65: tahsil edilen gecikme tazminatı bu fişte gelir olur: 380 B (ertelenmiş) / 642 A, tazminat kırılımı kadar (iptalde ters fişle birlikte döner).
  */
 export function tahsilatFisi(
   g: FisGirdisiOrtak & { kasa: KasaRef; cariId: string; tutarKurus: number; kirilim: TahsilatKirilim[]; avansKurus?: number },
@@ -46,6 +47,7 @@ export function tahsilatFisi(
   const mahsup = g.kirilim.reduce((s, k) => s + k.tutarKurus, 0);
   if (mahsup + avans !== g.tutarKurus)
     throw new MuhasebeHatasi(`Tahsilat dağılımı tutarla uyuşmuyor: ${mahsup} + avans ${avans} ≠ ${g.tutarKurus}`);
+  const tazminatTahsil = g.kirilim.filter((k) => k.tazminat).reduce((t, k) => t + k.tutarKurus, 0);
   return bitir(
     yeniFis("TAHSILAT", g, "Tahsilat", [
       satir(g.kasa.hesapKod, g.tutarKurus, 0, { kasaHesapId: g.kasa.kasaHesapId }),
@@ -53,6 +55,7 @@ export function tahsilatFisi(
         .filter((k) => k.tutarKurus > 0)
         .map((k) => satir("120", 0, k.tutarKurus, { cariId: g.cariId, kalemKodu: k.kalemKodu, aciklama: k.tazminat ? "tazminat" : undefined })),
       ...(avans > 0 ? [satir("340", 0, avans, { cariId: g.cariId })] : []),
+      ...(tazminatTahsil > 0 ? [satir(ERTELENMIS_TAZMINAT_HESABI, tazminatTahsil, 0, { aciklama: "tazminat tahsil" }), satir("642", 0, tazminatTahsil, { aciklama: "tazminat tahsil" })] : []),
     ]),
   );
 }
@@ -72,7 +75,34 @@ export function mahsupFisi(g: FisGirdisiOrtak & { cariId: string; tutarKurus: nu
   );
 }
 
-/** Fark = motor tahakkuk eden toplam tazminat − defterde yazılmış. Fark 0 ise BOŞ fiş (satirlar=[]). */
+/**
+ * RP-8 (ONAY-80 A): yönetici onayıyla malik avansının (340, malik carisi) kiracı borcuna uygulanması = cariler arası mahsup/virman.
+ * 340 B (malik carisi, toplam) / 120 A (kiracı carisi, kalem bazlı; tazminat payı aciklama "tazminat"). Kasa/banka hareketi YOKTUR.
+ * ONAY-65: uygulanan gecikme tazminatı bu fişte gelir olur (380 B / 642 A), tahsilat fişiyle aynı kural. Σ kırılım = tutar.
+ */
+export function malikAvansiUygulamaFisi(
+  g: FisGirdisiOrtak & { malikCariId: string; gruplar: { cariId: string; kirilim: TahsilatKirilim[] }[] },
+): Fis {
+  const tum = g.gruplar.flatMap((x) => x.kirilim);
+  tum.forEach((k) => kurusDogrula(k.tutarKurus, `kırılım ${k.kalemKodu}`));
+  const toplam = tum.reduce((s, k) => s + k.tutarKurus, 0);
+  if (toplam <= 0) throw new MuhasebeHatasi("Malik avansı uygulaması: tutar > 0 olmalı");
+  const tazminat = tum.filter((k) => k.tazminat).reduce((t, k) => t + k.tutarKurus, 0);
+  return bitir(
+    yeniFis("AVANS_MAHSUP", g, "Malik avansı kiracı borcuna uygulandı", [
+      satir("340", toplam, 0, { cariId: g.malikCariId, aciklama: "malik avansı kiracı borcuna uygulandı" }),
+      ...g.gruplar.flatMap((x) =>
+        x.kirilim.filter((k) => k.tutarKurus > 0).map((k) => satir("120", 0, k.tutarKurus, { cariId: x.cariId, kalemKodu: k.kalemKodu, aciklama: k.tazminat ? "tazminat" : undefined })),
+      ),
+      ...(tazminat > 0 ? [satir(ERTELENMIS_TAZMINAT_HESABI, tazminat, 0, { aciklama: "tazminat tahsil" }), satir("642", 0, tazminat, { aciklama: "tazminat tahsil" })] : []),
+    ]),
+  );
+}
+
+/**
+ * Fark = motor tahakkuk eden toplam tazminat − defterde yazılmış. Fark 0 ise BOŞ fiş (satirlar=[]).
+ * ONAY-65: tazminat alacağı üyeye yazılır (120) ama GELİR OLARAK DEĞİL; karşılığı 380 ertelenmiş hesaptır. Gelir (642) tahsilde doğar (tahsilatFisi).
+ */
 export function tazminatFarkFisi(
   g: FisGirdisiOrtak & { cariId: string; motorToplamTazminatKurus: number; yazilmisTazminatKurus: number },
 ): Fis {
@@ -84,7 +114,24 @@ export function tazminatFarkFisi(
   const m = Math.abs(fark);
   f.satirlar = [
     satir("120", fark > 0 ? m : 0, fark > 0 ? 0 : m, { cariId: g.cariId, aciklama: "tazminat" }),
-    satir("642", fark > 0 ? 0 : m, fark > 0 ? m : 0),
+    satir(ERTELENMIS_TAZMINAT_HESABI, fark > 0 ? 0 : m, fark > 0 ? m : 0),
+  ];
+  return bitir(f);
+}
+
+/**
+ * ONAY-65 yeniden sınıflandırma: tahsil edilen tazminat (motor: Σ tahakkuk − kalan) ile defterde gelir yazılmış (642) fark.
+ * Pozitif fark (ledger 380 bakiyesi, motor kalan tazminattan büyük: avans mahsubu gibi tahsilat fişi dışında kapanan tazminat) = 380 B / 642 A;
+ * negatif fark ters yön. Fark 0 ise BOŞ fiş. Tutarlar kuruş tamsayı.
+ */
+export function tazminatGelirFarkFisi(g: FisGirdisiOrtak & { farkKurus: number }): Fis {
+  if (!Number.isInteger(g.farkKurus)) throw new MuhasebeHatasi("farkKurus tamsayı olmalı");
+  const f = yeniFis("TAZMINAT_TAHAKKUK", g, g.farkKurus > 0 ? "Tahsil edilen gecikme tazminatı geliri" : "Gecikme tazminatı gelir düzeltmesi", []);
+  if (g.farkKurus === 0) return f;
+  const m = Math.abs(g.farkKurus);
+  f.satirlar = [
+    satir(ERTELENMIS_TAZMINAT_HESABI, g.farkKurus > 0 ? m : 0, g.farkKurus > 0 ? 0 : m, { aciklama: "tazminat tahsil" }),
+    satir("642", g.farkKurus > 0 ? 0 : m, g.farkKurus > 0 ? m : 0, { aciklama: "tazminat tahsil" }),
   ];
   return bitir(f);
 }
@@ -152,12 +199,13 @@ export function virmanFisi(g: FisGirdisiOrtak & { kaynak: KasaRef; hedef: KasaRe
   );
 }
 
-export function hariciGelirFisi(g: FisGirdisiOrtak & { kasa: KasaRef; tutarKurus: number; grup?: string }): Fis {
+/** ONAY-66: `tur` (KIRA/REKLAM/FAIZ/DIGER; boş = DIGER) 602 alt hesabını seçer. */
+export function hariciGelirFisi(g: FisGirdisiOrtak & { kasa: KasaRef; tutarKurus: number; grup?: string; tur?: string }): Fis {
   kasaDogrula(g.kasa);
   kurusDogrula(g.tutarKurus, "tutarKurus", false);
   const f = yeniFis("HARICI_GELIR", g, `Harici gelir${g.grup ? ` — ${g.grup}` : ""}`, [
     satir(g.kasa.hesapKod, g.tutarKurus, 0, { kasaHesapId: g.kasa.kasaHesapId }),
-    satir("602", 0, g.tutarKurus, { aciklama: g.grup }),
+    satir(hariciGelirHesabi(g.tur), 0, g.tutarKurus, { aciklama: g.grup }),
   ]);
   return bitir(f);
 }

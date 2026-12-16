@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { History, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export function AktarimGecmisi({ liste }: { liste: AktarimOzet[] }) {
           </Table>
         </Card>
       )}
-      <GeriAlPenceresi hedef={hedef} kapat={() => setHedef(null)} bitti={(m) => { setHedef(null); setMesaj(m); router.refresh(); }} />
+      <GeriAlPenceresi hedef={hedef} kapat={() => setHedef(null)} bitti={(m) => { setHedef(null); setMesaj(m); sonraYenile(router); }} />
     </section>
   );
 }

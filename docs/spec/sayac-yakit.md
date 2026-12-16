@@ -54,3 +54,16 @@ Kalorimetre/ısı pay ölçer ve merkezi ısıtma dağıtım oranları ile sabit
 Yönetimcell'de yakıt menüsü var; **sayaç okuma → tüketim dağıtımı akışı görülmedi** (doğrulanmadı: tahmin). Biz: (a) toplu okuma tablosu + önceki otomatik + yapıştır/Excel, (b) **sapma uyarıları** (3 kat, düşük, ters sayaç), (c) ortak alan % + tüketim karma dağıtım, kuruş artığı kanıtlı, her satırda "neden", (d) borçlandırma ve yevmiye ile otomatik bağ, tek tıkla geri al, (e) yakıt bakiyesi ayrı kalem (V2 kalem bakiye). Gelecek: fotoğraftan okuma.
 
 AÇIK SORU: (1) V2-01 servisi "hazır daire tutarı" girdisi destekliyor mu (yoksa yeni yöntem `HAZIR_TUTAR`)? (2) Isı sabit/değişken oranı mevzuatı (hukuk). (3) Okuma ondalığı: 3 hane yeterli mi? (4) Su için ortak alan sayacı farkı (kayıp/kaçak payı) ayrı gösterilsin mi? (5) Demo sayaç sayısı 48 mi, tüm türler mi (yalnız ISI mı)? (6) Eşik 3× dışında tür bazlı eşik.
+
+## 11. SY-1 Sayaç tanımlama (canlı sitede sayaç ekleme)
+Sorun: sayaçlar yalnız demo seed'inde oluşuyordu; canlıda yönetici sayaç ekleyemiyordu. Kapsam: yalnız TANIM (okuma/dağıtım değişmez). İzin: mevcut `borclandir`; her sorgu `siteId`; silme yok; her işlem `DenetimIzi` (tablo "Sayac").
+- **Sekmeler (`/sayac?sekme=`):** Okumalar (mevcut) · Sayaçlar (yeni). Hiç sayaç yoksa varsayılan sekme Sayaçlar.
+- **Liste:** bölüm (daire kodu / "Ortak alan"), tür (ISI/SU/DOGALGAZ), birim (kWh, m³, birim), seri no, başlangıç okuma, okuma sayısı, durum (Aktif/Pasif).
+- **Toplu tanımla:** "Her bölüme 1 sayaç": tür, birim, başlangıç okuma (varsayılan 0; sonradan düzenlenir), isteğe bağlı blok filtresi. Aynı türde AKTİF sayacı olan bölüm atlanır (sayısı gösterilir); ikinci çalıştırma 0 ekler. Tümü tek işlemde (hepsi ya da hiçbiri).
+- **Ortak sayaç:** `daireId=null, ortak=true`; ayrı "Ortak sayaç ekle".
+- **Tek tek:** ekle · düzenle (seri no, birim; başlangıç okuma YALNIZ hiç okuması yoksa) · pasifleştir/yeniden aktifleştir. Silme yok; pasif sayaç okuma tablosunda ve dağıtımda görünmez, geçmiş okumalar kalır. Bir bölümde aynı türde ikinci AKTİF sayaç eklenemez (okuma tablosu bölüm başına tek satır); seri no aynı türde tekil.
+- **Okuma biçimi:** ondalık okuma x1000 Int (en çok 3 hane, üstü yuvarlanır; üst sınır Int32/1000); negatif/geçersiz reddedilir.
+- **Excel:** şablon `GET /api/sayac/sablon` (Bölüm, Tür, Birim, Seri no, Başlangıç okuma; bölüm "Ortak" = ortak sayaç). İçe aktar: önizleme (satır no ile EKLENECEK / ATLANACAK / HATA) → uygula; herhangi bir hata varsa hiçbiri yazılmaz. En çok 500 satır.
+- **Site ayarı `SiteAyar.sayacKullan`** ("Binada ortak sayaç/ısınma dağıtımı var mı?"): mevcut siteler true (davranış değişmez), yeni kurulumda false. false iken menüde "Sayaç ve yakıt" gizlenir (sayfa adresle açılır, "Sayaç kullanımını aç" düğmesi gösterir). Anahtar: Ayarlar > Tahsilat ayarları sayfası + sayaç ekranında "Sayaç kullanmıyoruz".
+- **Etiket:** "Bölüm/Daire/İşyeri" `lib/birim.ts` ile.
+- **Kabul:** (1) 31 bölüme toplu ISI → 31 sayaç, tekrar → 0 eklenir 31 atlanır; (2) ortak sayaç eklenir, okuma tablosunda çıkmaz; (3) Excel: hatalı satır no ile bildirilir, hatasızsa uygulanır, hatalıysa hiçbiri yazılmaz; (4) okuması olan sayaçta başlangıç değiştirilemez; (5) pasifleştirme → okuma listesinden düşer, `SayacOkuma` kayıtları durur; (6) ayar false → menü maddesi yok; (7) hepsi `DenetimIzi`'ne yazılır.

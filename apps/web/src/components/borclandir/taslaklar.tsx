@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { CheckCircle2, FileClock, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ export function Taslaklar({ islemler }: { islemler: IslemOzet[] }) {
       if (!s.ok) { setHata(s.hata); return; }
       setAcik(null); setOn(null);
       setMesaj(`“${i.ad}” onaylandı: ${s.sonuc.tahakkukSayisi} daireye toplam ${paraBicim(s.sonuc.toplamKurus)} borç yazıldı. Hatalıysa İşlem geçmişi’nden geri alabilirsiniz.`);
-      router.refresh();
+      sonraYenile(router);
     });
   }
 

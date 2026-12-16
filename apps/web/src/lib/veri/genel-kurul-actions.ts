@@ -1,9 +1,11 @@
 "use server";
-import { yetkiMesaji } from "@/lib/oturum";
+import { izinMesaji } from "@/lib/yetki";
+import { demoModuAcik } from "@/lib/oturum-imza";
 
-import { nisapHesapla, vekaletKontrol } from "@sitezeka/genel-kurul";
+import { gundemeBagliMi, oyKullanabilirMi, vekaletKontrol } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
 import { siteGetir } from "./daireler";
+import { iptalYukumluluguEkle } from "./genel-kurul-gk5";
 import {
   hazirunDurumu, kararAlinmazMi, kararMetni, kodSirala, malikListesi, motorDaireleri, motorKatilimlari, toplantiGetir, type KatilimSatiri,
 } from "./genel-kurul";
@@ -22,7 +24,7 @@ async function daireBul(siteId: string, kod: string) {
 export async function katilimKaydet(girdi: {
   daireKod: string; katilanAd: string; vekilMi?: boolean; vekaletVerenAd?: string; vekaletBelgeNo?: string;
 }): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { ok: false, hata: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   const [t, malikler] = await Promise.all([toplantiGetir(), malikListesi()]);
   const d = await daireBul(site.id, girdi.daireKod);
@@ -38,7 +40,7 @@ export async function katilimKaydet(girdi: {
   const liste = [...t.katilimlar.filter((k) => k.daireKod !== girdi.daireKod), yeni];
   const v = vekaletKontrol(motorKatilimlari(liste), motorDaireleri(malikler).length);
   if (vekilMi && v.dusenDaireler.includes(girdi.daireKod)) {
-    return { ok: false, hata: `Vekil sınırı aşıldı: bir vekil en fazla ${v.sinir} bölümü temsil edebilir (K-19, DOĞRULANMADI). Kayıt yapılmadı.` };
+    return { ok: false, hata: `Vekil sınırı aşıldı: bir vekil en fazla ${v.sinir} bölümü temsil edebilir (K-19, kaynağı kontrol edin). Kayıt yapılmadı.` };
   }
   const vekaletVeren = vekilMi && girdi.vekaletVerenAd
     ? (await db.kisi.findFirst({ where: { siteId: site.id, ad: girdi.vekaletVerenAd } }))?.id ?? null
@@ -53,11 +55,17 @@ export async function katilimKaydet(girdi: {
 }
 
 export async function oyKaydet(girdi: { gundemId: string; daireKod: string; deger: "KABUL" | "RET" | "CEKIMSER" }): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { ok: false, hata: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   const t = await toplantiGetir();
   if (!["KABUL", "RET", "CEKIMSER"].includes(girdi.deger)) return { ok: false, hata: "Geçersiz oy değeri" };
-  if (!t.gundem.some((g) => g.id === girdi.gundemId)) return { ok: false, hata: "Gündem maddesi bulunamadı" };
+  // GK-5 (GK-08): karar yalnız gündem maddesine bağlı alınır; gündem dışı öneri "dilek ve temenni" olarak kaydedilir.
+  const gb = gundemeBagliMi(girdi.gundemId, t.gundem.map((g) => g.id));
+  if (!gb.ok) return { ok: false, hata: gb.hata };
+  // GK-5 (ONAY-60): ibra edilen yönetici/denetçi malik ibra maddesinde oy kullanamaz.
+  const gd = t.gundem.find((g) => g.id === girdi.gundemId)!;
+  const oyHak = oyKullanabilirMi({ ibra: gd.ibra, ibraEdilenDaireler: gd.ibraEdilenDaireKodlari }, girdi.daireKod);
+  if (!oyHak.ok) return { ok: false, hata: `${girdi.daireKod}: ${oyHak.yazi}.` };
   if (!t.katilimlar.some((k) => k.daireKod === girdi.daireKod)) return { ok: false, hata: "Önce katılım kaydı gerekli" };
   const d = await daireBul(site.id, girdi.daireKod);
   if (!d) return { ok: false, hata: "Daire bulunamadı" };
@@ -70,7 +78,8 @@ export async function oyKaydet(girdi: { gundemId: string; daireKod: string; dege
 
 /** Demo: ilk `adet` bölüm bizzat katılır (varsayılan 32), sonrası katılmaz. Tek tık. */
 export async function hizliDemoKatilim(adet = 32): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { ok: false, hata: y }; }
+  if (!demoModuAcik()) return { ok: false, hata: "Bu işlem yalnızca demo modunda kullanılabilir." };
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   const [t, malikler] = await Promise.all([toplantiGetir(), malikListesi()]);
   const secili = malikler.slice(0, Math.max(0, adet));
@@ -93,7 +102,8 @@ export async function hizliDemoKatilim(adet = 32): Promise<IslemSonucu> {
  * Sonuçları hesaplayan nisap motorudur; burada yalnızca oy dağılımı kurulur. Katılım yoksa önce hizliDemoKatilim çalışır.
  */
 export async function hizliDemoOylama(): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { ok: false, hata: y }; }
+  if (!demoModuAcik()) return { ok: false, hata: "Bu işlem yalnızca demo modunda kullanılabilir." };
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   let t = await toplantiGetir();
   if (t.katilimlar.length === 0) t = (await hizliDemoKatilim(), await toplantiGetir());
@@ -137,7 +147,7 @@ export async function hizliDemoOylama(): Promise<IslemSonucu> {
 
 /** Oylardan karar kayıtlarını (yeniden) üretir; sonuçlar nisap motorundan gelir. */
 export async function kararlariOlustur(): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { ok: false, hata: y }; }
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   const t = await toplantiGetir();
   if (t.oylar.length === 0) return { ok: false, hata: "Oy kaydı yok" };
@@ -155,13 +165,16 @@ export async function kararlariOlustur(): Promise<IslemSonucu> {
       where: { gundemId: g.gundemId }, create: { siteId: site.id, toplantiId: t.id, gundemId: g.gundemId, ...veri }, update: veri,
     });
     await db.denetimIzi.create({ data: { siteId: site.id, tablo: "Karar", kayitId: k.id, islem: "OLUSTUR", kullanici: "demo-yonetici", sonraki: JSON.stringify({ sira: gd.sira, sonuc: g.sonuc }) } });
+    // GK-5: iptal süresi hatırlatması takvime (yalnız bilgi).
+    await iptalYukumluluguEkle(site.id, `${t.birinciTarih.slice(0, 4)}/${gd.sira}`, t.birinciTarih, "demo-yonetici");
   }
   return { ok: true, mesaj: `${adet} karar üretildi` };
 }
 
 /** Yalnızca DEMO: genel kurul katılım/oy/karar kayıtlarını siler (demo sıfırlama; denetim izine yazılır). */
 export async function demoSifirla(): Promise<IslemSonucu> {
-  { const y = await yetkiMesaji(["YONETICI"]); if (y) return { ok: false, hata: y }; }
+  if (!demoModuAcik()) return { ok: false, hata: "Sıfırlama yalnızca demo modunda kullanılabilir." };
+  { const y = await izinMesaji("ayar.degistir"); if (y) return { ok: false, hata: y }; }
   const site = await siteGetir();
   const t = await toplantiGetir();
   await db.$transaction([

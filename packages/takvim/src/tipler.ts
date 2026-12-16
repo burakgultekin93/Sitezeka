@@ -1,5 +1,5 @@
 /** Tarihler "YYYY-MM-DD" (UTC gün bazlı), dönemler "YYYY-MM" metnidir. Saat dilimi etkisi yoktur. */
-export type Periyot = "AYLIK" | "IKI_AYLIK" | "UC_AYLIK" | "ALTI_AYLIK" | "YILLIK" | "MEVSIMLIK";
+export type Periyot = "AYLIK" | "IKI_AYLIK" | "UC_AYLIK" | "ALTI_AYLIK" | "YILLIK" | "IKI_YILLIK" | "MEVSIMLIK";
 export type Kategori = "BAKIM" | "FATURA" | "MAAS" | "YASAL" | "HIZMET";
 export type OlayDurum = "YAPILDI" | "GECIKTI" | "YAKLASIYOR" | "BEKLIYOR";
 

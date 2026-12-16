@@ -14,6 +14,10 @@ Sakin, güvenilir, modern. "Banka uygulaması kadar güvenli, Notion kadar kolay
 - `--success` #1F9D55 (ödendi/alacak) · `--warning` #D97706 (borç/gecikme) · `--danger` #DC2626 (yalnızca kritik hata)
 - Nötrler: zinc skalası; arka plan #FAFAFA, kart #FFFFFF, kenar #E4E4E7
 - Karanlık mod destekli (shadcn tema değişkenleri).
+- **Temalar (2026-12-04):** `<html data-tema="...">` ile değişkenler değişir (globals.css): deniz (varsayılan, öznitelik yok),
+  lacivert, mor, orman, gunbatimi, acik, gece. Kenar menü `--color-sidebar*` değişkenlerini kullanır. Yeni ekranda sabit
+  renk (#hex, bg-white) yazma; `bg-card`, `text-foreground`, `text-primary` gibi değişken sınıflarını kullan ki her temada çalışsın.
+  İstisna: menü başlıklarının ve panel görev kartlarının renkli ikon kutuları temadan bağımsızdır (başlıklar rengiyle tanınır).
 
 ## Tipografi
 Inter (veya Geist). Başlık 24/20/16 semibold; gövde 14; tablo 13; tutarlar `tabular-nums`.
@@ -28,7 +32,8 @@ Inter (veya Geist). Başlık 24/20/16 semibold; gövde 14; tablo 13; tutarlar `t
 - **Durum rozetleri:** Ödendi · Kısmi · Gecikmiş · Bekliyor · Taslak (hukuki metin).
 
 ## Ekran düzeni
-Sol kenar menü (daraltılabilir): Pano · Daireler · Borç & Tahsilat · Faturalar · Banka · Yükümlülükler ·
+Sol kenar menü **akordeon** (başlığa tıklayınca alt maddeler altında açılır, tek başlık açık; `components/yerlesim/menu.ts`).
+Eski plan: Pano · Daireler · Borç & Tahsilat · Faturalar · Banka · Yükümlülükler ·
 Gelir-Gider · Genel Kurul · Duyurular · Ayarlar. Üstte site seçici + arama + AI Asistan düğmesi (⌘K).
 Sakin portalı: alt sekme çubuğu (Borcum · Öde · Duyurular · Talepler · Profil).
 

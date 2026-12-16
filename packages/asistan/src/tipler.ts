@@ -1,4 +1,4 @@
-import type { HesapAyar } from "@sitezeka/hesap";
+import type { AvansKapsami, HesapAyar } from "@sitezeka/hesap";
 import type { Kayit, Yukumluluk } from "@sitezeka/takvim";
 
 /** Tüm tutarlar kuruş (tam sayı). Veri DB'den apps/web'de derlenir; bu paket DB'ye dokunmaz. */
@@ -8,8 +8,8 @@ export interface DaireKaydi {
   /** Yalnızca yönetici ekranı/taslak için. LLM'e ASLA gitmez. */
   malikAd?: string;
 }
-export interface TahakkukKaydi { id: string; daire: string; kalem: string; donem: string; vade: string; tutarKurus: number }
-export interface OdemeKaydi { daire: string; tarih: string; tutarKurus: number }
+export interface TahakkukKaydi { id: string; daire: string; kalem: string; donem: string; vade: string; tutarKurus: number; sorumlu?: "MALIK" | "KIRACI" }
+export interface OdemeKaydi { daire: string; tarih: string; tutarKurus: number; kapsam?: AvansKapsami }
 export interface BankaBekleyenSatir { sira: number; tarih: string; tutarKurus: number; oneriDaire?: string | null; guven?: number | null }
 export interface GenelKurulBilgi {
   sonToplantiTarihi?: string | null;

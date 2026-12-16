@@ -3,11 +3,14 @@
 // Tüm belgeler TASLAK — AVUKAT ONAYI BEKLİYOR. Ürün hiçbir şey göndermez / icra başlatmaz. ONAY-14: ihtar yalnız borçlu malike (kiracıya kopya YOK).
 // Şablonlar: docs/hukuk/sablonlar/{ihtar-toplu,icra-takip-on-bilgi,vekaletname-genel-kurul}.md (K-01, K-19, K-20, K-23..K-29; hepsi DOĞRULANMADI).
 import { createHash } from "node:crypto";
+import { istanbulTarihi } from "@/lib/bugun";
+import { blokGorunen, daireKodu } from "@/lib/daire-kod";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { Decimal, gunFarki } from "@sitezeka/hesap";
-import { belgeUretDetay, metindenDocx, sablonDoldur, TASLAK_BASLIK, type BelgeTuru, type BelgeVeri } from "@sitezeka/genel-kurul";
+import { Decimal, gunFarki, ihtarKademesi, type IhtarKademe } from "@sitezeka/hesap";
+import { belgeUretDetay, metindenDocx, sablonDoldur, type BelgeTuru, type BelgeVeri } from "@sitezeka/genel-kurul";
 import { db } from "@/lib/db";
+import { demoModuAcik } from "@/lib/oturum-imza";
 import { BUGUN, daireleriGetir, siteGetir, type DaireOzet } from "./daireler";
 
 export class HukukHatasi extends Error {
@@ -15,17 +18,18 @@ export class HukukHatasi extends Error {
 }
 
 const KULLANICI = "yonetici";
-const SITE_ADRES = "Demo Mah. Örnek Sok. No:1 (sahte)";
-const YONETICI_AD = "Demo Yönetici (sahte)";
+export const SITE_ADRES = demoModuAcik() ? "Demo Mah. Örnek Sok. No:1 (sahte)" : ""; // pilot: site adresi kayıtlı değil; belgelerde boş alan bırakılır
+const YONETICI_AD = demoModuAcik() ? "Demo Yönetici (sahte)" : "________________";
 const YONETICI_UNVAN = "Site Yöneticisi";
-const ILETISIM = "yonetim@ornek.test";
+const ILETISIM = demoModuAcik() ? "yonetim@ornek.test" : "________________";
 const IBAN_SAHTE = "________"; // belgelerde IBAN yok: yönetici elle doldurur
 const BOS = "________________";
+const ADRES_BELGE = SITE_ADRES || BOS;
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 export type HukukAsamaKodu = "IHTAR" | "ICRA_HAZIRLIK" | "ICRADA" | "KAPANDI";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 const trTarih = (t: string) => t.split("-").reverse().join(".");
 const tl = (kurus: number) => `${kurus < 0 ? "-" : ""}${String(Math.floor(Math.abs(kurus) / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${String(Math.abs(kurus) % 100).padStart(2, "0")}`;
 const yuzde = (oran: string) => `%${new Decimal(oran).mul(100).toDecimalPlaces(2).toString().replace(".", ",")}`;
@@ -69,8 +73,8 @@ async function baglamKur(): Promise<Baglam> {
   ]);
   const dbDaire: Baglam["dbDaire"] = new Map();
   for (const d of satirlar) {
-    const blok = d.blok.ad.replace(" Blok", "");
-    dbDaire.set(`${blok}-${d.no}`, {
+    const blok = blokGorunen(d.blok.ad);
+    dbDaire.set(daireKodu(d.blok.ad, d.no), {
       id: d.id, blok, no: d.no, arsaPayi: d.arsaPayi, payda: d.arsaPayiPayda,
       malikler: d.kisiler.filter((k) => k.rol === "MALIK").map((k) => k.kisi.ad), kiraciVar: d.kisiler.some((k) => k.rol === "KIRACI"),
     });
@@ -105,14 +109,31 @@ function borcAnlik(b: Baglam, d: DaireOzet): BorcAnlik {
 }
 
 // ---------------------------------------------------------------- hukuk durumu (daire listesi "icrada" işareti)
-export interface DaireHukukDurumu { dosyaId: string; asama: HukukAsamaKodu; acilis: string }
+export interface DaireHukukDurumu { dosyaId: string; asama: HukukAsamaKodu; acilis: string; /** Durumun geldiği kayıt: eski HukukDosyasi ya da P1-7b IcraDosyasi. */ kaynak?: "HUKUK" | "ICRA" }
 
-/** Kapanmamış, iptal edilmemiş dosyası olan daireler (kod -> durum). Daire listesindeki "icrada" işareti: asama === "ICRADA". */
+/**
+ * Kapanmamış, iptal edilmemiş dosyası olan daireler (kod -> durum). Daire listesindeki "icrada" işareti: asama === "ICRADA".
+ * İki kaynak birleşir: HukukDosyasi (AKTIF, KAPANDI değil) + IcraDosyasi (durum ACIK). Açık icra dosyası daireyi her zaman ICRADA yapar.
+ */
+/** Ceza (kural ihlali) hukuk dosyası olan daireler (kod -> dosya). Aidat hukuk işaretinden AYRI; UI sonra eklenecek. */
+export async function daireCezaHukukDurumlari(): Promise<Map<string, { dosyaId: string; asama: HukukAsamaKodu; acilis: string }>> {
+  const site = await siteGetir();
+  const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, konu: "CEZA", durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
+  const m = new Map<string, { dosyaId: string; asama: HukukAsamaKodu; acilis: string }>();
+  for (const d of dosyalar) m.set(`${daireKodu(d.daire.blok.ad, d.daire.no)}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis) });
+  return m;
+}
 export async function daireHukukDurumlari(): Promise<Map<string, DaireHukukDurumu>> {
   const site = await siteGetir();
-  const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
+  const dosyalar = await db.hukukDosyasi.findMany({ where: { siteId: site.id, konu: "AIDAT", durum: "AKTIF", tur: { not: "KAPANDI" } }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
   const m = new Map<string, DaireHukukDurumu>();
-  for (const d of dosyalar) m.set(`${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis) });
+  for (const d of dosyalar) m.set(`${daireKodu(d.daire.blok.ad, d.daire.no)}`, { dosyaId: d.id, asama: d.tur, acilis: iso(d.acilis), kaynak: "HUKUK" });
+  const icralar = await db.icraDosyasi.findMany({ where: { siteId: site.id, durum: "ACIK" }, include: { daire: { include: { blok: true } } }, orderBy: { acilis: "asc" } });
+  for (const d of icralar) {
+    const kod = `${daireKodu(d.daire.blok.ad, d.daire.no)}`;
+    if (m.get(kod)?.asama === "ICRADA") continue; // zaten icrada (hukuk dosyası); ilk kayıt kalır
+    m.set(kod, { dosyaId: d.id, asama: "ICRADA", acilis: iso(d.acilis), kaynak: "ICRA" });
+  }
   return m;
 }
 export async function icradaDaireKodlari(): Promise<Set<string>> {
@@ -124,9 +145,15 @@ export interface IhtarAdayi {
   daireKod: string; malikAd: string; enEskiVade: string; gecikmeAy: number;
   anaparaKurus: number; tazminatKurus: number; toplamKurus: number; borc: BorcAnlik;
   hukukDurumu: DaireHukukDurumu | null; icrada: boolean;
+  /** KR-19/20: öneri kademesi (aidat dönemleri üzerinden) ve eşik; "İhtar hazırla" her zaman açıktır (KR-21). */
+  kademe: IhtarKademe; ihtarEsikKurus: number;
 }
 
-/** Borçlu listesi (motor) içinden en eski ödenmemiş anaparasının gecikmesi en az `minAy` ay (başlamış ay dahil, yukarı yuvarlama) olan daireler; büyük borç önce. */
+/**
+ * Borçlu listesi (motor) içinden "başlamış ay" (vadesi geçmiş, kalan anaparası > 0 aidat dönemi; KR-20) en az `minAy` olan daireler; büyük borç önce.
+ * minAy >= 3 iken tutar eşiği de aranır: kalan anapara >= ihtarEsikTutar (varsayılan 2 x son dönem aidatı; yalnız anapara).
+ * // ONAY-18 (2026-12-04) onaylı varsayılan (Q-5)
+ */
 export async function ihtarAdaylari(secenek: { minAy?: number; minTutarKurus?: number } = {}): Promise<IhtarAdayi[]> {
   const minAy = secenek.minAy ?? 3;
   if (!Number.isInteger(minAy) || minAy < 0) throw new HukukHatasi("minAy 0 veya pozitif tam sayı olmalı.");
@@ -138,15 +165,17 @@ export async function ihtarAdaylari(secenek: { minAy?: number; minTutarKurus?: n
     const acik = borc.kalemler.filter((k) => k.kalanAnaparaKurus > 0);
     if (!acik.length) continue;
     const enEski = acik.reduce((m, k) => (k.vade < m ? k.vade : m), acik[0]!.vade);
-    // Gecikme ayı = başlamış ay dahil (yukarı yuvarlama, 30 günlük ay): 84 gün = 3 ay. Tam takvim ayı değil; yalnızca aday listesi süzgeci.
-    const ay = Math.ceil(Math.max(0, gunFarki(enEski, BUGUN)) / 30);
+    const aidat = borc.kalemler.filter((k) => k.kalem === "AIDAT").map((k) => ({ vade: k.vade, tutarKurus: k.tutarKurus, kalanAnaparaKurus: k.kalanAnaparaKurus }));
+    const kd = ihtarKademesi({ donemler: aidat, kalanTazminatKurus: borc.toplamTazminatKurus, hesapTarihi: BUGUN });
+    const ay = kd.baslamisAy;
     if (ay < minAy) continue;
+    if (minAy >= 3 && kd.toplamKalanAnaparaKurus < kd.ihtarEsikTutarKurus) continue;
     if (borc.genelToplamKurus < (secenek.minTutarKurus ?? 0)) continue;
     const hd = durum.get(d.id) ?? null;
     out.push({
       daireKod: d.id, malikAd: b.dbDaire.get(d.id)?.malikler.join("; ") || "—", enEskiVade: enEski, gecikmeAy: ay,
       anaparaKurus: borc.toplamAnaparaKurus, tazminatKurus: borc.toplamTazminatKurus, toplamKurus: borc.genelToplamKurus, borc,
-      hukukDurumu: hd, icrada: hd?.asama === "ICRADA",
+      hukukDurumu: hd, icrada: hd?.asama === "ICRADA", kademe: kd.kademe, ihtarEsikKurus: kd.ihtarEsikTutarKurus,
     });
   }
   return out.sort((x, y) => y.toplamKurus - x.toplamKurus || x.daireKod.localeCompare(y.daireKod, "tr", { numeric: true }));
@@ -167,11 +196,11 @@ function kalemSatirlari(borc: BorcAnlik, icra: boolean): BelgeVeri[] {
 function ihtarVerisi(b: Baglam, borc: BorcAnlik, tarih: string, sonOdemeGunu: number, ihtarNo: string, yontem: string): BelgeVeri {
   const dd = b.dbDaire.get(borc.daireKod)!;
   return {
-    site_adi: b.site.ad, site_adres: SITE_ADRES, ihtar_tarihi: trTarih(tarih), ihtar_no: ihtarNo, gonderim_yontemi: yontem,
+    site_adi: b.site.ad, site_adres: ADRES_BELGE, ihtar_tarihi: trTarih(tarih), ihtar_no: ihtarNo, gonderim_yontemi: yontem,
     muhatap_ad: dd.malikler.join("; "), muhatap_sifat: "Kat Maliki", blok: dd.blok, daire_kodu: borc.daireKod, malik_hitap: "Kat Maliki",
     // ONAY-14: kiracıya kopya yok.
     kiraciya_kopya: false, kiraci_ad: "",
-    borc_dayanagi: "yönetim planı ve işletme projesi (demo)", dayanak_tarih_sayi: BOS,
+    borc_dayanagi: "yönetim planı ve işletme projesi", dayanak_tarih_sayi: BOS,
     kalemler: kalemSatirlari(borc, false),
     toplam_anapara: tl(borc.toplamAnaparaKurus), toplam_tazminat: tl(borc.toplamTazminatKurus), genel_toplam: tl(borc.genelToplamKurus),
     hesap_tarihi: trTarih(borc.hesapTarihi), tazminat_yontemi_aciklama: yontemMetni(borc.ayar),
@@ -216,7 +245,7 @@ export async function topluIhtarOlustur(
     const borc = borcAnlik(b, d);
     if (borc.genelToplamKurus <= 0) { atlanan.push({ daireKod: kod, neden: "Borç yok." }); continue; }
     if (!dd.malikler.length) { atlanan.push({ daireKod: kod, neden: "Aktif malik kaydı yok; ihtar muhatabı belirlenemedi." }); continue; }
-    const mevcut = await db.hukukDosyasi.findFirst({ where: { siteId, daireId: dd.id, durum: "AKTIF", tur: { not: "KAPANDI" } } });
+    const mevcut = await db.hukukDosyasi.findFirst({ where: { siteId, daireId: dd.id, konu: "AIDAT", durum: "AKTIF", tur: { not: "KAPANDI" } } });
     if (mevcut && mevcut.tur !== "IHTAR") { atlanan.push({ daireKod: kod, neden: `Açık hukuk dosyası var (${mevcut.tur}); yeni ihtar üretilmedi.` }); continue; }
 
     const ihtarNo = `IHT-${yil}-${String(++no).padStart(4, "0")}`;
@@ -255,19 +284,19 @@ export async function icraOnBilgi(dosyaId: string): Promise<IcraOnBilgiSonucu> {
   const dosya = await db.hukukDosyasi.findFirst({ where: { id: dosyaId, siteId }, include: { daire: { include: { blok: true } } } });
   if (!dosya || dosya.durum !== "AKTIF") throw new HukukHatasi("Hukuk dosyası bulunamadı.");
   if (dosya.tur === "KAPANDI") throw new HukukHatasi("Kapanmış dosya için icra ön bilgi formu üretilmez.");
-  const kod = `${dosya.daire.blok.ad.replace(" Blok", "")}-${dosya.daire.no}`;
+  const kod = `${daireKodu(dosya.daire.blok.ad, dosya.daire.no)}`;
   const dd = b.dbDaire.get(kod)!;
   const borc = JSON.parse(dosya.borcAnlik) as BorcAnlik; // açılıştaki anlık görüntü: sonraki hareketler formu sessizce değiştirmez
   const onceki = await db.hukukBelgesi.findFirst({ where: { siteId, dosyaId, tur: "IHTAR" }, orderBy: { olusturma: "desc" } });
   const sira = (await db.hukukDosyasi.findMany({ where: { siteId }, orderBy: [{ acilis: "asc" }, { id: "asc" }], select: { id: true } })).findIndex((x) => x.id === dosyaId) + 1;
   const diger = dd.malikler.slice(1);
   const veri: BelgeVeri = {
-    form_tarihi: trTarih(BUGUN), yonetici_ad: YONETICI_AD, site_adi: b.site.ad, alacakli_ad: b.site.ad, site_adres: SITE_ADRES,
+    form_tarihi: trTarih(BUGUN), yonetici_ad: YONETICI_AD, site_adi: b.site.ad, alacakli_ad: b.site.ad, site_adres: ADRES_BELGE,
     on_kayit_no: `HD-${iso(dosya.acilis).slice(0, 4)}-${String(sira).padStart(4, "0")}`,
     borclu_ad: dd.malikler[0] ?? BOS, borclu_sifat: "Kat Maliki", blok: dd.blok, daire_kodu: kod,
-    tapu_bilgisi: `${BOS} (yönetici/avukat tamamlar)`, borclu_adres: `${SITE_ADRES}, ${dd.blok} Blok D:${dd.no}`,
+    tapu_bilgisi: `${BOS} (yönetici/avukat tamamlar)`, borclu_adres: `${ADRES_BELGE}, ${dd.blok} Blok D:${dd.no}`,
     diger_sorumlular: diger.length ? diger.join("; ") : "Yok (kayıtlı tek malik)", kiraci_var_mi: dd.kiraciVar ? "Evet" : "Hayır",
-    borc_dayanagi: "yönetim planı ve işletme projesi (demo)", proje_teblig_tarihi: BOS, proje_itiraz_durumu: BOS, proje_kesinlesme_tarihi: BOS, kurul_karar_tarih_sayi: BOS,
+    borc_dayanagi: "yönetim planı ve işletme projesi", proje_teblig_tarihi: BOS, proje_itiraz_durumu: BOS, proje_kesinlesme_tarihi: BOS, kurul_karar_tarih_sayi: BOS,
     ihtar_bilgisi: onceki ? `${onceki.no} — ${trTarih(iso(onceki.olusturma))} (üretim tarihi; gönderim/tebliğ bilgisini yönetici tamamlar)` : "İhtar kaydı yok",
     kalemler: kalemSatirlari(borc, true),
     toplam_anapara: tl(borc.toplamTutarKurus), toplam_odenen: tl(borc.toplamOdenenKurus), toplam_kalan_anapara: tl(borc.toplamAnaparaKurus),
@@ -311,16 +340,16 @@ export async function durumGuncelle(dosyaId: string, asama: "ICRADA" | "KAPANDI"
 }
 
 export interface HukukDosyaOzeti {
-  id: string; daireKod: string; malikAd: string; asama: HukukAsamaKodu; acilis: string; avukatAd: string | null; not: string | null;
+  id: string; daireKod: string; malikAd: string; /** AIDAT (ihtar/icra) | CEZA (kural ihlali cezası; KI-2) */ konu: string; asama: HukukAsamaKodu; acilis: string; avukatAd: string | null; not: string | null;
   borcAcilisKurus: number; belgeler: { id: string; tur: string; no: string | null; olusturma: string; hash: string; indirUrl: string }[];
 }
 export async function hukukDosyalari(): Promise<HukukDosyaOzeti[]> {
   const b = await baglamKur();
   const l = await db.hukukDosyasi.findMany({ where: { siteId: b.site.id, durum: "AKTIF" }, include: { daire: { include: { blok: true } }, belgeler: { orderBy: { olusturma: "asc" } } }, orderBy: { acilis: "desc" } });
   return l.map((d) => {
-    const kod = `${d.daire.blok.ad.replace(" Blok", "")}-${d.daire.no}`;
+    const kod = `${daireKodu(d.daire.blok.ad, d.daire.no)}`;
     return {
-      id: d.id, daireKod: kod, malikAd: b.dbDaire.get(kod)?.malikler.join("; ") || "—", asama: d.tur, acilis: iso(d.acilis), avukatAd: d.avukatAd, not: d.not,
+      id: d.id, daireKod: kod, malikAd: b.dbDaire.get(kod)?.malikler.join("; ") || "—", konu: d.konu, asama: d.tur, acilis: iso(d.acilis), avukatAd: d.avukatAd, not: d.not,
       borcAcilisKurus: (JSON.parse(d.borcAnlik) as BorcAnlik).genelToplamKurus,
       belgeler: d.belgeler.map((x) => ({ id: x.id, tur: x.tur, no: x.no, olusturma: iso(x.olusturma), hash: x.icerikHash, indirUrl: `/api/hukuk/belge/${x.tur === "IHTAR" ? "ihtar" : "icra-on-bilgi"}?id=${x.id}` })),
     };
@@ -335,7 +364,7 @@ export async function kayitliBelgeDocx(belgeId: string, tur: "IHTAR" | "ICRA_ON_
   const siteId = (await siteGetir()).id;
   const x = await db.hukukBelgesi.findFirst({ where: { id: belgeId, siteId, tur }, include: { dosya: { include: { daire: { include: { blok: true } } } } } });
   if (!x) throw new HukukHatasi("Belge bulunamadı.");
-  const kod = x.dosya ? `${x.dosya.daire.blok.ad.replace(" Blok", "")}-${x.dosya.daire.no}` : "belge";
+  const kod = x.dosya ? `${daireKodu(x.dosya.daire.blok.ad, x.dosya.daire.no)}` : "belge";
   return { buffer: await metindenDocx([x.metin], tur), dosyaAd: `${tur === "IHTAR" ? "ihtar" : "icra-on-bilgi"}-${slug(kod)}-${iso(x.olusturma)}.docx`, uyarilar: [] };
 }
 
@@ -357,10 +386,10 @@ export async function vekaletname(daireKod: string, toplantiId: string, ek: { ve
   if (!t) throw new HukukHatasi("Toplantı bulunamadı.");
   if (!dd.malikler.length) throw new HukukHatasi("Aktif malik kaydı yok; vekâlet veren belirlenemedi.");
   const veri: BelgeVeri = {
-    site_adi: b.site.ad, site_adres: SITE_ADRES, toplanti_tarihi: trTarih(iso(t.birinciTarih)), toplanti_saati: t.saat, toplanti_yeri: t.yer,
+    site_adi: b.site.ad, site_adres: ADRES_BELGE, toplanti_tarihi: trTarih(iso(t.birinciTarih)), toplanti_saati: t.saat, toplanti_yeri: t.yer,
     toplanti_turu: t.tur === "OLAGAN" ? "Olağan" : "Olağanüstü", toplanti_sirasi_2: false, cagri_karar_tarih_sayi: BOS,
     malik_ad: dd.malikler.join("; "), blok: dd.blok, daire_kodu: daireKod, arsa_payi: `${dd.arsaPayi}/${dd.payda}`,
-    malik_adres: `${SITE_ADRES}, ${dd.blok} Blok D:${dd.no}`, malik_iletisim: `${BOS} (isteğe bağlı)`,
+    malik_adres: `${ADRES_BELGE}, ${dd.blok} Blok D:${dd.no}`, malik_iletisim: `${BOS} (isteğe bağlı)`,
     vekil_ad: ek.vekilAd?.trim() || BOS, vekil_iletisim: `${BOS} (isteğe bağlı)`, vekil_sifat: ek.vekilSifat?.trim() || BOS,
     yetki_kapsami: "tüm gündem", gundem_maddeleri: t.gundem.map((g) => `${g.sira}. ${g.baslik}`).join("; ") || "—", oy_talimati: `${BOS} (isteğe bağlı)`,
     gecerlilik: trTarih(iso(t.birinciTarih)), vekalet_tarihi: BOS,
@@ -369,9 +398,7 @@ export async function vekaletname(daireKod: string, toplantiId: string, ek: { ve
   return { buffer: r.buffer, dosyaAd: `vekaletname-${slug(daireKod)}-${iso(t.birinciTarih)}.docx`, uyarilar: r.uyarilar };
 }
 
-const ANTETLI_SABLON = `${TASLAK_BASLIK}
-
-# {{site_adi}}
+const ANTETLI_SABLON = `# {{site_adi}}
 
 {{site_adres}} — {{iletisim}}
 
@@ -392,7 +419,7 @@ export async function antetliEvrak(g: { konu: string; metin?: string }): Promise
   const konu = g.konu.trim();
   if (!konu) throw new HukukHatasi("Konu zorunlu.");
   const metin = g.metin?.trim() || `${BOS}${BOS}${BOS}\n\n${BOS}${BOS}${BOS}`;
-  const r = sablonDoldur(ANTETLI_SABLON, { site_adi: site.ad, site_adres: SITE_ADRES, iletisim: ILETISIM, tarih: trTarih(BUGUN), konu, metin, yonetici_ad: YONETICI_AD, yonetici_unvan: YONETICI_UNVAN });
+  const r = sablonDoldur(ANTETLI_SABLON, { site_adi: site.ad, site_adres: ADRES_BELGE, iletisim: ILETISIM, tarih: trTarih(BUGUN), konu, metin, yonetici_ad: YONETICI_AD, yonetici_unvan: YONETICI_UNVAN });
   return { buffer: await metindenDocx([r.metin], `Antetli evrak — ${konu}`), dosyaAd: `antetli-${slug(konu) || "evrak"}-${BUGUN}.docx`, uyarilar: r.uyarilar };
 }
 

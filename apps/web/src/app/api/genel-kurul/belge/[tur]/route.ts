@@ -1,6 +1,6 @@
 import path from "node:path";
 import { belgeUret, type BelgeTuru } from "@sitezeka/genel-kurul";
-import { belgeVerisiKur } from "@/lib/veri/genel-kurul";
+import { belgeVerisiKur, ToplantiYokHatasi } from "@/lib/veri/genel-kurul";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +22,7 @@ export async function GET(_istek: Request, { params }: { params: Promise<{ tur: 
       headers: { "Content-Type": MIME, "Content-Disposition": `attachment; filename="${ad}"`, "Cache-Control": "no-store" },
     });
   } catch (e) {
+    if (e instanceof ToplantiYokHatasi) return Response.json({ hata: e.message, kod: "TOPLANTI_YOK" }, { status: 404 });
     return Response.json({ hata: e instanceof Error ? e.message : "Belge üretilemedi" }, { status: 500 });
   }
 }

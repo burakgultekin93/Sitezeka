@@ -1,7 +1,7 @@
 // Hazır şablonlar (spec §4, hukuk hatirlatma-incelemesi §4). Başlık etiketi ekranda gösterilir; mesaj gövdesine YAZILMAZ.
 import type { KitleFiltre } from "./tipler";
 
-export const HUKUKI_ETIKET = "TASLAK — AVUKAT ONAYI BEKLİYOR";
+export const HUKUKI_ETIKET = "Hukuki içerikli şablon: gönderimden önce gözden geçirin";
 
 export interface Sablon {
   kod: string;
@@ -29,7 +29,7 @@ export const SISTEM_SABLONLARI: Sablon[] = [
         "Sayın {ad},", "",
         "{site} yönetiminden iyi günler dileriz.",
         "Kayıtlarımıza göre {tarih} itibarıyla {daire} no'lu bağımsız bölümünüze ait ödenmemiş tutar görünmektedir:",
-        "Anapara: {anapara}", "Gecikme tazminatı: {tazminat} (Kat Mülkiyeti Kanunu m.20 uyarınca hesaplanmıştır [DOĞRULANMADI: atıf avukat onayında kesinleşecek])", "Toplam: {borc}",
+        "Anapara: {anapara}", "Gecikme tazminatı: {tazminat} (Kat Mülkiyeti Kanunu m.20 uyarınca hesaplanmıştır)", "Toplam: {borc}",
         "Bu tutarlar bilgilendirme amaçlıdır; ödeme tarihine göre değişebilir.", "",
         "Ödemeyi yaptıysanız bu mesajı dikkate almayınız. Bir yanlışlık gördüğünüzü düşünüyorsanız veya ödeme konusunda görüşmek isterseniz {iletisim} üzerinden bize ulaşabilirsiniz.",
         "Ödeme yolu: {odeme_yolu} (açıklama kısmına daire numaranızı yazmanız eşleştirmeyi kolaylaştırır). Önerilen ödeme tarihi: {son_odeme}.", "",
@@ -47,7 +47,7 @@ export const SISTEM_SABLONLARI: Sablon[] = [
       govde: [
         "Sayın {ad},", "",
         "{tarih} tarihli kayıtlarımıza göre {daire} no'lu bağımsız bölümünüze ait aşağıdaki tutarlar ödenmemiş görünmektedir:",
-        "Anapara: {anapara}", "Gecikme tazminatı: {tazminat} (Kat Mülkiyeti Kanunu m.20 uyarınca hesaplanmıştır [DOĞRULANMADI])", "Toplam: {borc}",
+        "Anapara: {anapara}", "Gecikme tazminatı: {tazminat} (Kat Mülkiyeti Kanunu m.20 uyarınca hesaplanmıştır)", "Toplam: {borc}",
         "Tutarlar bilgi amaçlıdır; ödeme tarihine göre güncellenebilir.", "",
         "Ödemenin {son_odeme} tarihine kadar {odeme_yolu} üzerinden yapılmasını rica ederiz. Ödeme yapılmışsa dekontun, tutarlara itiraz veya düzeltme talebiniz varsa gerekçenizin {iletisim} adresine iletilmesi yeterlidir. Ödeme planı için görüşme talep edebilirsiniz.", "",
         "Bu bildirim yalnızca ilgili bağımsız bölüm maliki için hazırlanmıştır; üçüncü kişilerle veya ortak alanlarda paylaşılmamalıdır. Kişisel verilere ilişkin bilgilendirme: {aydinlatma_linki}", "",

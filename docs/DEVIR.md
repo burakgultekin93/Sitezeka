@@ -1,7 +1,7 @@
 # DEVİR NOTU — SiteZeka (Claude AI / yeni oturum için)
 
-Tarih: 2026-11-29 · Hazırlayan: Müdür (Claude Code, ana oturum) · Repo: github.com/burakgultekin93/Sitezeka
-Dal: `claude/project-thread-geasxu` (çalışılan dal; `main` eski). Son durum: **V2 bitti, demo hazır, testler geçiyor.**
+Tarih: 2026-11-29 · Son güncelleme: 2026-12-04 (V3 dönemi, arşivci) · Hazırlayan: Müdür (Claude Code, ana oturum) · Repo: github.com/burakgultekin93/Sitezeka
+Dal: `claude/project-thread-3y2mkz` (V3 çalışma dalı; ana dal `claude/project-thread-geasxu`). Son durum (2026-12-04): **V3 yarı bitti.** Hukuk kuralları, KVKK metinleri, P0 liste/arama/bildirim işleri ve F-1/F-2/F-3 kodu yazıldı; F-1..F-3 ve P1-7 ekranları QA bekliyor. Ayrıntı: bölüm 14 ve `docs/gunluk/2026-12-04.md`.
 
 Bu dosya, projeyi ilk kez gören bir yapay zekânın her şeyi doğru anlaması için yazıldı.
 Okuma sırası: bu dosya → `CLAUDE.md` → `docs/VIZYON.md` → `docs/gunluk/2026-11-29-v2-hazir.md`.
@@ -144,10 +144,11 @@ CLAUDE.md                         Claude Code ana kılavuzu · README.md, KURULU
 - Tüm hukuki sorular: `docs/BURAK-YAPACAK.md` İŞ-08 (avukat listesi).
 
 ## 9. Testler ve son durum
-- Birim: 9 paketin hepsi geçiyor (`pnpm test`). E2E: **62/62** (`pnpm test:e2e:izole`, ~20 dk; demo provası dahil).
+- Birim: 9 paketin hepsi geçiyor (`pnpm test`). V3-H1 QA: 442/442 (docs/qa/qa-v3-h1.md). E2E son tam koşu sayısı 2026-11-29'da 62/62 idi; V3 sonrası tam koşu yok, v203/v208 düşüyor (V3-D3 açık).
 - Veritabanı ile hesap motoru arasındaki fark her dairede 0 kuruş (`prisma/kontrol.ts`).
 - Kilit demo rakamları (testler bunları kontrol eder; seed değişirse testler kırılır): panel 16 gecikmiş, tahsilat %88,7, B-7 bakiyesi 4.589,78 ₺,
   banka 200 satır / 131 yüksek güven, elektrik faturası 4.872,35 ₺, genel kurul madde 4 RET (arsa payı 5.485/12.000).
+  V3 ek rakamları (2026-12-04): bölüm 14.
 
 ## 10. Bilinen sınırlar / açık işler
 - Gerçek SMS/e-posta, sanal POS, banka API, gerçek Claude API çağrısı yok (DEMO_MODE hazır cevap).
@@ -158,9 +159,10 @@ CLAUDE.md                         Claude Code ana kılavuzu · README.md, KURULU
 - Yasal bakım periyotları ve KMK madde metinleri doğrulanmadı (İŞ-07).
 
 ## 11. Bekleyen kararlar ve Burak'ın işleri
-- ONAY-13 fiyat modeli (öneri: hibrit; AI + SMS kotası pakete dahil).
-- İŞ-08 avukat · İŞ-07 KMK + 7579 sayılı Kanun metni · İŞ-09 muhasebeci (hesap planı) · İŞ-10 kalorimetre oranı ·
-  İŞ-01 Yönetimcell dışa aktarım örneği · İŞ-03 elle hesap kontrolü · İŞ-05 Kalevar demosu · İŞ-06 rakip araştırma · İŞ-04 Drive.
+- ONAY-13 fiyat modeli (öneri: hibrit; AI + SMS kotası pakete dahil) — hâlâ ⏳ Burak.
+- Kapandı (2026-12-04): İŞ-07 KMK metni, İŞ-08 avukat soruları, İŞ-12 bilgi bankası okuma; ONAY-17..20 onaylı.
+- Açık: İŞ-11 Render deploy + log (son tarih 2026-12-05) · İŞ-09 muhasebeci (hesap planı) · İŞ-10 kalorimetre oranı ·
+  İŞ-01 Yönetimcell dışa aktarım örneği · İŞ-02 banka ekstresi örneği · İŞ-03 elle hesap kontrolü · İŞ-05 Kalevar demosu · İŞ-06 rakip araştırma · İŞ-04 Drive (🔄).
 
 ## 12. Önerilen sonraki adımlar
 1. Burak demoyu dener → geri bildirim listesi.
@@ -172,3 +174,34 @@ CLAUDE.md                         Claude Code ana kılavuzu · README.md, KURULU
 - Para/gecikme/dağıtım değişikliği → önce `docs/hukuk/test-senaryolari.md` ile karşılaştırın, testi ekleyin.
 - Seed değişirse `pnpm demo:sifirla` + `npx tsx prisma/kontrol.ts` + `pnpm test:e2e:izole` çalıştırın.
 - Yeni karar → `docs/KARARLAR.md`; onay gereken konu → `docs/ONAY.md`.
+
+## 14. V3 dönemi (2026-12-04): yeni sayfalar, servisler, kısıtlar, açık işler
+**Kısıt (zorunlu):** Menü bileşeni (`apps/web/src/components/yerlesim/menu.ts`, `uygulama-kabugu.tsx`), `globals.css`, tailwind ayarı ve kenar menü bu dönemde başka bir oturumda çalışılıyor; bu oturumda DOKUNULMAZ. O oturumda şunlar eklenmeli: `menu.ts`'e `bildirimBekleyen` rozet anahtarı (tip hazır: `lib/veri/menu-rozet.ts`), ve menü girişleri için `/ileri-tarihli`, `/talimat`, `/ay-sonu`, `/hukuk/bilgi-bankasi`, `/hukuk/icra-dosyalari`, `/hukuk/adres-etiketi`, `/tahsilat/bildirimler`, `/ayarlar/kvkk`.
+
+**Yeni sayfalar (`apps/web/src/app/(yonetici)/`):**
+| Yol | Ne | Durum |
+|---|---|---|
+| `tahsilat/bildirimler` | Sakin ödeme bildirimi onay kuyruğu (P0-5) | ekran var, QA bekliyor |
+| `ileri-tarihli` | Daire x ay borç matrisi, ödeme planı (F-1) | QA bekliyor |
+| `talimat`, `talimat/yeni`, `talimat/[id]` | Ödeme talimatı: liste, yeni, detay, yazdır/Excel, Ödendi (F-2) | QA bekliyor |
+| `ay-sonu` | Dönemi kapat sihirbazı, kontrol listesi, AI açıklama önizleme (F-3) | QA bekliyor |
+| `hukuk/bilgi-bankasi`, `hukuk/bilgi-bankasi/[slug]` | Bilgi bankası (P1-7) | QA bekliyor |
+| `hukuk/icra-dosyalari` | İcra dosyaları (P1-7) | QA bekliyor |
+| `hukuk/adres-etiketi` | Adres etiketi (P1-7) | QA bekliyor |
+| `ayarlar/kvkk` | KVKK metinleri (V3-H2) | V3-H2 ✅ (e2e kriteri) |
+| `giris/kvkk/[kod]` | Sakin portalı KVKK sayfası | ✅ |
+API: `apps/web/src/app/api/ay-sonu/[donem]/route.ts` (GET, POST onay/şablon).
+
+**Servis dosyaları (`apps/web/src/lib/veri/`):** `bildirim.ts` + `bildirim-actions.ts` (kuyruk, eşleşme önerisi, onay, red) · `ileri-tarihli.ts` + `-actions.ts` · `talimat.ts` + `-actions.ts` (yalnız YONETICI) · `ay-sonu.ts`, `ay-sonu-aciklama.ts`, `ay-sonu-yer-tutucu.ts` (doğrulayıcı), `ay-sonu-belge.ts` (HTML), `ay-sonu-actions.ts` · `bilgi-bankasi.ts` + `-actions.ts` (içerik `docs/hukuk/bilgi-bankasi/*.md`'den okunur) · `icra.ts` + `-actions.ts` · `adres-etiketi.ts` + `-actions.ts` · `menu-rozet.ts`.
+
+**Şema (migration):** `20261204131233_odeme_bildirimi` (OdemeBildirimi) · `20261204134807_icra_dosyasi` (IcraDosyasi) · `20261204135454_banka_talimati` (BankaTalimati, BankaTalimatSatiri). F-3 ve V3-D2 şema değiştirmedi. Tam IBAN hiçbir tabloda tutulmaz (yalnız maske).
+
+**Kilit demo rakamları (V3):** 16 gecikmiş · B-7 4.589,78 ₺ · 120 net 59.697,03 ₺ · Ödenecekler 46.540 ₺ (Aralık personel maaşı 26.500 ₺ dahil) · 3 bekleyen ödeme bildirimi · T-1 talimat 42.560 ₺ (Ekim elektrik + asansör + Aralık maaşı, tür KARISIK, taslak). Asansör yenileme taksitleri seed'de tahakkuk değil, borçlandırma planı (tahmin). Not: 46.540 ve 42.560 rakamları Müdür tarafından verildi; seed'den yeniden doğrulanmalı.
+
+**Açık işler (pilot öncesi, Müdür sırası):**
+- V3-H2b: KVKK backend ("Okudum" kaydı, rıza tablosu, KvkkBasvuru) — şu an demoda localStorage.
+- Borç kartında "vadesi gelmemiş" ayrımı (daire kartı vadesi gelmemiş AKTİF tahakkuku da sayıyor; backend + e2e v201).
+- Ay sonu açıklama saklama (kaydedilip saklanması kararı ve uygulaması açık).
+- HS-38 belgesi: "açık ay 4" ile anapara 0 çelişiyor; motor tanımı (başlamış ay = kalan anapara > 0) esas, hukuk belgeyi netleştirecek.
+- P1-7b: "icrada" rozeti eski HukukDosyasi'nden; IcraDosyasi tek kaynağa bağlanmalı.
+- V3-D3 (e2e v203/v208) ve V3-G0 (Render, İŞ-11) açık.

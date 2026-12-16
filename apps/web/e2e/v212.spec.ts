@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 
 test("V2-12 yaşlandırma kartı", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -12,11 +13,11 @@ test("V2-12 yaşlandırma kartı", async ({ page }) => {
   expect(toplam).toBe(Number(await kart.getByTestId("yas-toplam").getAttribute("data-tutar")));
   await expect(page.getByTestId("en-borclu").getByRole("link")).toHaveCount(6);
   await expect(page.getByTestId("son-islemler")).toBeVisible();
-  await page.screenshot({ path: "../../demo-ekran/v212/panel-masaustu.png", fullPage: true });
+  await ekranKaydet(page, { path: "../../demo-ekran/v212/panel-masaustu.png", fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.screenshot({ path: "../../demo-ekran/v212/panel-mobil.png", fullPage: true });
+  await ekranKaydet(page, { path: "../../demo-ekran/v212/panel-mobil.png", fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/panel");
 
@@ -26,5 +27,5 @@ test("V2-12 yaşlandırma kartı", async ({ page }) => {
   await expect(page).toHaveURL(/\/daireler\?yas=31-60/);
   await expect(page.getByTestId("yas-filtre")).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(sayi);
-  await page.screenshot({ path: "../../demo-ekran/v212/daireler-filtreli.png" });
+  await ekranKaydet(page, { path: "../../demo-ekran/v212/daireler-filtreli.png" });
 });

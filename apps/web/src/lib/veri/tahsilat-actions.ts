@@ -13,10 +13,10 @@ export async function tahsilatOnizle(g: TahsilatGirdi): Promise<Sonuc<{ onizleme
   return sar("tahsilatOnizle", async () => ({ onizleme: await onizleCekirdek(g) }));
 }
 export async function tahsilatKaydet(g: TahsilatGirdi): Promise<Sonuc<{ sonuc: TahsilatSonuc }>> {
-  return sarY("tahsilatKaydet", async () => ({ sonuc: await kaydetCekirdek(g) }));
+  return sarY("tahsilatKaydet", async () => ({ sonuc: await kaydetCekirdek(g) }), "tahsilat.gir");
 }
 export async function tahsilatIptal(odemeId: string, gerekce: string): Promise<Sonuc<{ sonuc: TahsilatIptalSonuc }>> {
-  return sarY("tahsilatIptal", async () => ({ sonuc: await iptalCekirdek(odemeId, gerekce) }));
+  return sarY("tahsilatIptal", async () => ({ sonuc: await iptalCekirdek(odemeId, gerekce) }), "kayit.iptal");
 }
 export async function makbuzGetir(no: string): Promise<Sonuc<{ makbuz: MakbuzBilgi }>> {
   return sar("makbuzGetir", async () => ({ makbuz: await makbuzCekirdek(no) }));
@@ -26,5 +26,5 @@ export async function makbuzListesi(limit?: number): Promise<Sonuc<{ makbuzlar: 
 }
 /** ADAPTÖR: banka onayı sonrası çağrılır (bkz. tahsilat.ts bankaOnayiFisle). */
 export async function bankaOnayiFisle(odemeIds: string[]): Promise<Sonuc<{ sonuc: BankaFisSonuc }>> {
-  return sarY("bankaOnayiFisle", async () => ({ sonuc: await bankaCekirdek(odemeIds) }));
+  return sarY("bankaOnayiFisle", async () => ({ sonuc: await bankaCekirdek(odemeIds) }), "tahsilat.gir");
 }

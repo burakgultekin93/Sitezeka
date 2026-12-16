@@ -1,0 +1,35 @@
+# HTTPS ters vekil: ALAN_ADI için sertifikayı otomatik alır. DNS A kaydı sunucu IP'sine işaret etmeli; 80/443 açık olmalı.
+# Content-Security-Policy burada DEĞİL: istek başına nonce gerektirir, uygulama (apps/web/src/middleware.ts) üretir. Caddy dokunmaz.
+{$ALAN_ADI} {
+	encode gzip
+	reverse_proxy web:3000
+	header {
+		# HSTS yalnız burada (pilot HTTPS). Alan adı + HTTPS doğrulandıktan sonra includeSubDomains/preload düşünülebilir.
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		-Server
+	}
+}
+
+# WEB-2: tanıtım sitesi (ana alan adı, örn. dokuyonetim.com). KOK_ALAN_ADI boşsa blok yalnız yerel kullanılmaz bir http adresine düşer (sertifika/ACME denenmez, hata vermez).
+# Uygulama tarafında host ayrımı apps/web/src/middleware.ts'tedir (KOK_ALAN_ADI + UYGULAMA_URL).
+{$KOK_ALAN_ADI:http://127.0.0.1:8081} {
+	encode gzip
+	reverse_proxy web:3000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		-Server
+	}
+}
+
+# www -> kök alan 301 (KOK_WWW compose'ta "www.<KOK_ALAN_ADI>" olarak türetilir; boşsa yerel kullanılmaz adres).
+{$KOK_WWW:http://127.0.0.1:8082} {
+	redir https://{$KOK_ALAN_ADI:localhost}{uri} permanent
+}

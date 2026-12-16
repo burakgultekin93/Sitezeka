@@ -233,3 +233,21 @@ describe("mesajlariUret", () => {
     for (const s of SISTEM_SABLONLARI) expect(parametreler(s.sms)).not.toContain("tazminat");
   });
 });
+
+describe("kitleSec SECILI (UY-1)", () => {
+  const k = (id: string, ad: string) => ({ kisiId: id, ad, telefon: "05550000000", eposta: null });
+  const ds: KitleDaire[] = [
+    D("A-1", { malik: k("m1", "Ayşe"), kiraci: k("k1", "Burcu"), kiraciBorcKurus: 5000 }),
+    D("A-2", { malik: k("m2", "Cem") }),
+  ];
+  it("yalnız seçilen kişi+rol alıcı olur", () => {
+    const r = kitleSec({ tur: "SECILI", kisiler: [{ kisiId: "k1", rol: "KIRACI" }, { kisiId: "m2", rol: "MALIK" }] }, ds);
+    expect(r.map((a) => `${a.rol}:${a.kisiId}`).sort()).toEqual(["KIRACI:k1", "MALIK:m2"]);
+  });
+  it("rol uyuşmazsa alınmaz (kiracı kimliği malik olarak seçilirse yok)", () => {
+    expect(kitleSec({ tur: "SECILI", kisiler: [{ kisiId: "k1", rol: "MALIK" }] }, ds)).toHaveLength(0);
+  });
+  it("boş seçim hata verir", () => {
+    expect(() => kitleSec({ tur: "SECILI", kisiler: [] }, ds)).toThrow(IletisimHatasi);
+  });
+});

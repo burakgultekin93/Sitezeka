@@ -63,16 +63,21 @@ function tablo(satir: string[]): Table {
   return new Table({ rows, width: { size: 100, type: WidthType.PERCENTAGE } });
 }
 
+/** Şablonun iç taslak başlık satırını (ilk satır) ayıklar. */
+function basligiAyikla(metin: string): string {
+  const h = metin.split("\n");
+  while (h.length && (!h[0]!.trim() || /^TASLAK\b/.test(h[0]!.trim()))) h.shift();
+  return h.join("\n");
+}
+
 function paragraflar(metin: string): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [];
   const hatlar = metin.split("\n");
   for (let i = 0; i < hatlar.length; i++) {
     const l = hatlar[i]!;
     if (!l.trim()) continue;
-    if (i === 0 || l.trim() === TASLAK_BASLIK) {
-      out.push(new Paragraph({ children: [new TextRun({ text: TASLAK_BASLIK, bold: true, color: "C00000" })], spacing: { after: 200 } }));
-      continue;
-    }
+    if (l.trim() === TASLAK_BASLIK) continue; // şablon kaynaklarındaki iç taslak başlığı çıktıya yazılmaz
+    if (i === 0 && /^TASLAK\b/.test(l.trim())) continue;
     if (l.trim().startsWith("|")) {
       const blok: string[] = [];
       while (i < hatlar.length && hatlar[i]!.trim().startsWith("|")) blok.push(hatlar[i++]!);
@@ -99,23 +104,27 @@ function paragraflar(metin: string): (Paragraph | Table)[] {
 
 /**
  * Şablondan .docx üretir. Hazirunda malik arsa payı toplamı toplam_pay ile eşit değilse hata fırlatır.
- * Her belgenin ilk paragrafı kalın "TASLAK — AVUKAT ONAYI BEKLİYOR".
+ * Şablon kaynağındaki iç taslak başlığı çıktıya yazılmaz; belge içeriği değişmez.
  */
 export async function belgeUretDetay(tur: BelgeTuru, veri: BelgeVeri, secenek: BelgeSecenek = {}): Promise<BelgeSonucu> {
   if (tur === "HAZIRUN") hazirunKontrol(veri);
   const dosya = resolve(secenek.sablonDizini ?? VARSAYILAN_DIZIN, DOSYA[tur]);
   const sablon = readFileSync(dosya, "utf8");
-  const { metin, uyarilar } = sablonDoldur(sablon, veri);
+  const dolu = sablonDoldur(sablon, veri);
+  const uyarilar = dolu.uyarilar;
+  // GK-5: kat mülkiyeti dışı yapılarda tutanak ve karar çıktısına "bilgi amaçlı" notu eklenir (veri.bilgi_amacli_notu).
+  const bilgiNotu = typeof veri.bilgi_amacli_notu === "string" ? veri.bilgi_amacli_notu.trim() : "";
+  const metin = (tur === "TUTANAK" || tur === "KARAR_DEFTERI") && bilgiNotu ? `${dolu.metin}\n\n> ${bilgiNotu}\n` : dolu.metin;
   const yatay = tur === "HAZIRUN";
   const doc = new Document({
-    creator: "SiteZeka (demo)", title: `${tur} — ${TASLAK_BASLIK}`,
+    creator: "Doku Yönetim", title: tur,
     sections: [{
       properties: yatay ? { page: { size: { orientation: PageOrientation.LANDSCAPE } } } : {},
       children: paragraflar(metin),
     }],
   });
   const buffer = Buffer.from(await Packer.toBuffer(doc));
-  return { buffer, metin, uyarilar };
+  return { buffer, metin: basligiAyikla(metin), uyarilar };
 }
 
 /** Doldurulmuş metin(ler)den .docx. Birden çok metin verilirse her biri ayrı sayfadan başlar (toplu ihtar birleşik dosyası). */
@@ -123,10 +132,10 @@ export async function metindenDocx(metinler: string[], baslik: string): Promise<
   const children: (Paragraph | Table)[] = [];
   metinler.forEach((m, i) => {
     const p = paragraflar(m);
-    if (i > 0 && p[0] instanceof Paragraph) p[0] = new Paragraph({ pageBreakBefore: true, children: [new TextRun({ text: TASLAK_BASLIK, bold: true, color: "C00000" })], spacing: { after: 200 } });
+    if (i > 0) children.push(new Paragraph({ pageBreakBefore: true, children: [] }));
     children.push(...p);
   });
-  const doc = new Document({ creator: "SiteZeka (demo)", title: `${baslik} — ${TASLAK_BASLIK}`, sections: [{ children }] });
+  const doc = new Document({ creator: "Doku Yönetim", title: baslik, sections: [{ children }] });
   return Buffer.from(await Packer.toBuffer(doc));
 }
 

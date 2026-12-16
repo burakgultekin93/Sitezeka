@@ -1,10 +1,13 @@
 // Cari listesi + ekstre (V2-S1; spec §4). Para kuruş Int. Salt okunur.
 // Üye carisi: 120 (B-A) = cari borcu, 340 = avans. Tedarikçi/personel: 320/335 (A-B) = ödenecek.
 import { cariEkstre as cariEkstreMotoru, type Fis, type EkstreSatiri } from "@sitezeka/muhasebe";
+import { istanbulTarihi } from "@/lib/bugun";
+import { daireKodu } from "@/lib/daire-kod";
 import { db } from "@/lib/db";
 import { BUGUN, daireleriGetir, siteGetir } from "./daireler";
+import { aramaEslesir } from "@/lib/arama-normal";
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => istanbulTarihi(d);
 
 export type CariFiltreTur = "MALIK" | "KIRACI" | "TEDARIKCI";
 
@@ -23,6 +26,10 @@ export interface CariSatiri {
   netKurus: number;
   /** Üye: dairenin motor borcBakiyesi (bakiyeHesapla). Dairede tek cari/borçlu varsa bakiyeKurus ile birebir aynıdır; kiracı carisi varsa malik+kiracı toplamı ile aynıdır. */
   daireMotorBorcKurus?: number;
+  /** K3 (RP-3b): dairenin "Borç"u = vadesi gelmiş anapara + tazminat (bakiyeHesapla.vadesiGelmisKurus). cari net (120 − 340) yalnız vadesi gelmiş ve fişi kesilmiş borcu içerir; Yaklaşan cari nete girmez (ONAY-24/25). */
+  daireVadesiGelmisKurus?: number;
+  /** K3: dairenin "Yaklaşan"ı = vadesi gelmemiş açık borç (bakiyeHesapla.yaklasanKurus). */
+  daireYaklasanKurus?: number;
 }
 
 export interface CariListeFiltre {
@@ -59,7 +66,7 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
     where: { siteId, ...(turler ? { tur: { in: turler as ("UYE_MALIK" | "UYE_KIRACI" | "TEDARIKCI" | "PERSONEL")[] } } : {}) },
   });
   const daireler = await db.daire.findMany({ where: { siteId }, include: { blok: true } });
-  const kodOf = new Map(daireler.map((d) => [d.id, `${d.blok.ad.replace(" Blok", "")}-${d.no}`]));
+  const kodOf = new Map(daireler.map((d) => [d.id, `${daireKodu(d.blok.ad, d.no)}`]));
   const gruplar = await db.yevmiyeSatir.groupBy({
     by: ["cariId", "hesapKod"],
     where: { siteId, cariId: { in: cariler.map((c) => c.id) } },
@@ -67,7 +74,9 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
   });
   const b = new Map<string, { b: number; a: number }>();
   for (const g of gruplar) b.set(`${g.cariId}|${g.hesapKod}`, { b: g._sum.borcKurus ?? 0, a: g._sum.alacakKurus ?? 0 });
-  const motor = new Map((await daireleriGetir()).map((d) => [d.id, d.bakiye.borcBakiyesiKurus]));
+  const daireListesi = await daireleriGetir();
+  const motor = new Map(daireListesi.map((d) => [d.id, d.defterBorcKurus])); // YK-B: defter 120 beklenen (yalnız vadesi gelmiş, fişi kesilmiş borç)
+  const vadeBolum = new Map(daireListesi.map((d) => [d.id, { vg: d.bakiye.vadesiGelmisKurus, yk: d.bakiye.yaklasanKurus }]));
 
   let liste: CariSatiri[] = cariler.map((c) => {
     const tur = TUR_ESLE[c.tur];
@@ -81,14 +90,16 @@ export async function cariListesi(f: CariListeFiltre = {}): Promise<CariSatiri[]
         cariId: c.id, tur, ad: c.ad, daireId: daireKod, daireKod, aktif: c.aktif && !c.kapanis,
         bakiyeKurus: bakiye, avansKurus: avans, netKurus: bakiye - avans,
         daireMotorBorcKurus: daireKod ? motor.get(daireKod) : undefined,
+        daireVadesiGelmisKurus: daireKod ? vadeBolum.get(daireKod)?.vg : undefined,
+        daireYaklasanKurus: daireKod ? vadeBolum.get(daireKod)?.yk : undefined,
       };
     }
     const x = [b.get(`${c.id}|320`), b.get(`${c.id}|335`)].reduce((s, y) => s + ((y?.a ?? 0) - (y?.b ?? 0)), 0);
     return { cariId: c.id, tur, ad: c.ad, aktif: c.aktif, bakiyeKurus: x, avansKurus: 0, netKurus: x };
   });
   if (f.arama?.trim()) {
-    const q = f.arama.trim().toLocaleLowerCase("tr");
-    liste = liste.filter((c) => c.ad.toLocaleLowerCase("tr").includes(q) || (c.daireKod ?? "").toLocaleLowerCase("tr").includes(q));
+    const q = f.arama;
+    liste = liste.filter((c) => aramaEslesir([c.ad, c.daireKod], q));
   }
   if (f.sadeceBorclu) liste = liste.filter((c) => c.netKurus > 0);
   const sira = { MALIK: 0, KIRACI: 1, TEDARIKCI: 2, PERSONEL: 3 } as const;
@@ -153,7 +164,7 @@ export async function cariEkstre(cariId: string, donem: EkstreDonem = {}): Promi
   if (cari.daireId) {
     const d = await db.daire.findFirst({ where: { id: cari.daireId, siteId }, include: { blok: true } });
     if (d) {
-      daireKod = `${d.blok.ad.replace(" Blok", "")}-${d.no}`;
+      daireKod = `${daireKodu(d.blok.ad, d.no)}`;
       const o = (await daireleriGetir()).find((x) => x.id === daireKod);
       if (o)
         motor = {

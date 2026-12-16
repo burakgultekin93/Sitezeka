@@ -1,4 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
+import { ekranKaydet } from "./yardimci/ekran";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -51,7 +53,7 @@ async function adim(no: string, ad: string, beklenen: string, fn: () => Promise<
   if (sure > 3000) not = `${not ? not + " · " : ""}YAVAŞ (${(sure / 1000).toFixed(1)} sn)`;
   satirlar.push({ no, adim: ad, beklenen, gercek, durum, sure_ms: sure, not });
   if (opts.shot) {
-    await (globalThis as unknown as { __page: Page }).__page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await (globalThis as unknown as { __page: Page }).__page.screenshot({ path: path.join(PROVA, `${opts.shot}.png`), fullPage: true }).catch(() => {});
+    await (globalThis as unknown as { __page: Page }).__page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet((globalThis as unknown as { __page: Page }).__page, { path: path.join(PROVA, `${opts.shot}.png`), fullPage: true }).catch(() => {});
   }
 }
 
@@ -84,7 +86,10 @@ test("G-35 demo provası", async ({ page }) => {
     await expect(page.getByText("dairenin ödemesi gecikmiş")).toBeVisible();
     const gec = await page.getByText("dairenin ödemesi gecikmiş").locator("xpath=preceding-sibling::p").textContent();
     expect(gec?.trim()).toBe("16");
-    const oran = (await page.getByText("Son 6 ay tahsilat oranı").locator("xpath=following-sibling::p").first().textContent())?.trim() ?? "";
+    // Panel sayaç animasyonu 600 ms (SayacDeger): ara değer okunmasın diye son değere oturmasını bekle (üretimde hidrasyon sonrası oynar).
+    const oranKutu = page.getByTestId("panel-oran");
+    await expect(oranKutu).toHaveText(/%88,7/, { timeout: 10000 }).catch(() => {});
+    const oran = (await oranKutu.textContent())?.trim() ?? "";
     await gorselKontrol(page, "01");
     if (!/%88,7/.test(oran)) throw new Error(`tahsilat oranı beklenen "%88,7", gerçek "${oran}"`);
     return `16 gecikmiş · tahsilat ${oran}`;
@@ -151,7 +156,7 @@ test("G-35 demo provası", async ({ page }) => {
     await page.getByTestId("toplu-onay").click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByTestId("onay-adet")).toHaveText("131");
-    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: path.join(PROVA, "06-banka-toplu-onay-penceresi.png"), fullPage: true });
+    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: path.join(PROVA, "06-banka-toplu-onay-penceresi.png"), fullPage: true });
     await page.getByTestId("onayi-bitir").click();
     await expect(page.getByRole("status").filter({ hasText: "ödeme kaydedildi" })).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId("ozet-serit")).toContainText("69 satır");
@@ -217,7 +222,7 @@ test("G-35 demo provası", async ({ page }) => {
     await page.goto("/takvim"); await sayfaTeslim(page);
     await sifirlaTikla(page);
     await expect(page.getByRole("status").filter({ hasText: /sıfırlandı|yoktu/ })).toBeVisible();
-    await expect(page.getByTestId("eksik-ozet")).toHaveText("Kasım 2026: 4 eksik");
+    await expect(page.getByTestId("eksik-ozet")).toHaveText("4 eksik iş");
     await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Bakım 3");
     await expect(page.getByLabel("Kategoriye göre eksikler")).toContainText("Fatura 1");
     await gorselKontrol(page, "12");
@@ -225,13 +230,13 @@ test("G-35 demo provası", async ({ page }) => {
   }, { shot: "12-takvim-eksik" });
 
   // 7. Genel kurul
-  await adim("13", "Genel kurul: hazırlık ve çağrı kontrolü", "DOĞRULANMADI rozeti · 48 malik", async () => {
+  await adim("13", "Genel kurul: hazırlık ve çağrı kontrolü", "kaynak kontrol rozeti · 48 malik", async () => {
     await page.goto("/genel-kurul"); await sayfaTeslim(page);
     await sifirlaTikla(page);
     await expect(page.getByRole("status").filter({ hasText: "sıfırlandı" })).toBeVisible();
-    await expect(page.getByTestId("cagri-kontrol")).toContainText("DOĞRULANMADI");
+    await expect(page.getByTestId("cagri-kontrol")).toContainText("kontrol edin");
     await gorselKontrol(page, "13");
-    return "DOĞRULANMADI rozeti görüldü";
+    return "kaynak kontrol rozeti görüldü";
   }, { shot: "13-genel-kurul-hazirlik" });
 
   await adim("14", "Genel kurul: hızlı katılım, nisap", "32/48 hazır · SAĞLANDI", async () => {
@@ -264,7 +269,7 @@ test("G-35 demo provası", async ({ page }) => {
 
   await adim("16", "Genel kurul: 4 belge .docx 200", "4 link · 200 · wordprocessingml", async () => {
     await page.getByTestId("adim-4").click();
-    await expect(page.getByTestId("taslak-uyari")).toContainText("TASLAK — AVUKAT ONAYI BEKLİYOR");
+    await expect(page.getByTestId("taslak-uyari")).toContainText("şablondan hazırlanır");
     await page.getByTestId("kararlari-olustur").click();
     await expect(page.getByTestId("belge-kartlari")).toBeVisible();
     const durumlar: string[] = [];
@@ -308,7 +313,7 @@ test("G-35 demo provası", async ({ page }) => {
       await page.goto(yol); await sayfaTeslim(page);
       await page.waitForTimeout(300);
       const tasma = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await page.screenshot({ path: path.join(PROVA, `${no}-mobil-${ad}.png`), fullPage: true });
+      await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await ekranKaydet(page, { path: path.join(PROVA, `${no}-mobil-${ad}.png`), fullPage: true });
       await page.setViewportSize({ width: 1440, height: 900 });
       if (tasma > 0) throw new Error(`yatay taşma ${tasma}px`);
       return "taşma yok";

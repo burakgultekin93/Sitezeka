@@ -80,8 +80,8 @@ async function main() {
       const kayit = await db.hukukBelgesi.findUniqueOrThrow({ where: { id: b.belgeId } });
       const cikti = await H.kayitliBelgeDocx(b.belgeId, "IHTAR");
       const { metin } = docxMetni(cikti.buffer);
-      assert.ok(metin.startsWith("TASLAK — AVUKAT ONAYI BEKLİYOR"), "docx ilk paragraf TASLAK");
-      assert.ok(kayit.metin.startsWith("TASLAK — AVUKAT ONAYI BEKLİYOR"));
+      assert.ok(!metin.includes("TASLAK — AVUKAT"), "docx TASLAK başlığı içermez");
+      assert.ok(!kayit.metin.includes("TASLAK — AVUKAT"));
       assert.ok(metin.includes("KMK m.20"), "KMK m.20 atfı");
       assert.ok(kodVar(metin, b.daireKod), `${b.daireKod} kendi kodu var`);
       for (const diger of SEC.filter((k) => k !== b.daireKod)) assert.ok(!kodVar(metin, diger), `${b.daireKod} ihtarında başka daire kodu: ${diger}`);
@@ -123,7 +123,7 @@ async function main() {
     const icra = await H.icraOnBilgi(b3.dosyaId);
     assert.equal(icra.asama, "ICRA_HAZIRLIK");
     const ic = docxMetni((await H.kayitliBelgeDocx(icra.belgeId, "ICRA_ON_BILGI")).buffer).metin;
-    assert.ok(ic.startsWith("TASLAK — AVUKAT ONAYI BEKLİYOR"));
+    assert.ok(!ic.includes("TASLAK — AVUKAT"));
     assert.ok(ic.includes("18.241,33"), "genel toplam 18.241,33");
     assert.ok(ic.includes("Avukat bölümü") && ic.includes("Takip türü: ____"), "avukat alanları boş");
     for (const diger of ["B-7", "B-11", "B-14"]) assert.ok(!kodVar(ic, diger));
@@ -160,11 +160,11 @@ async function main() {
     adim("Vekâletname + antetli");
     const top = await db.toplanti.findFirstOrThrow({ where: { siteId }, orderBy: { birinciTarih: "desc" } });
     const vm = docxMetni((await H.vekaletname("B-7", top.id, { vekilAd: "Demo Vekil (sahte)" })).buffer).metin;
-    assert.ok(vm.startsWith("TASLAK — AVUKAT ONAYI BEKLİYOR") && vm.includes("VEKÂLETNAMESİ") && vm.includes("B / B-7") && vm.includes("Demo Vekil (sahte)"));
+    assert.ok(!vm.includes("TASLAK — AVUKAT") && vm.includes("VEKÂLETNAMESİ") && vm.includes("B / B-7") && vm.includes("Demo Vekil (sahte)"));
     assert.ok(!kodVar(vm, "B-3"));
     await assert.rejects(() => H.vekaletname("Z-99", top.id), /bulunamadı/);
     const am = docxMetni((await H.antetliEvrak({ konu: "Genel kurul duyurusu", metin: "Sayın Kat Malikleri,\nToplantı bilgisi ekte." })).buffer).metin;
-    assert.ok(am.startsWith("TASLAK — AVUKAT ONAYI BEKLİYOR") && am.includes(site.ad) && am.includes("Konu: Genel kurul duyurusu"));
+    assert.ok(!am.includes("TASLAK — AVUKAT") && am.includes(site.ad) && am.includes("Konu: Genel kurul duyurusu"));
     assert.ok((await H.antetliEvrak({ konu: "Boş" })).buffer.length > 1000);
     await assert.rejects(() => H.antetliEvrak({ konu: " " }), /Konu/);
 

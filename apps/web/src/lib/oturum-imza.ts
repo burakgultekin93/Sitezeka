@@ -1,17 +1,22 @@
 // V2-09: oturum jetonu imzası + yol/rol kuralları. EDGE-GÜVENLİ: yalnız Web Crypto; veritabanı / next/headers YOK
 // (middleware.ts de bunu kullanır). Jeton = base64url(JSON) + "." + HMAC-SHA256.
+import { kodNorm } from "./daire-kod";
 export const OTURUM_COOKIE = "sz_oturum";
 export const SITE_COOKIE = "sz_site";
-export const OTURUM_SURESI_MS = 7 * 24 * 60 * 60 * 1000;
+export const OTURUM_SURESI_MS = 7 * 24 * 60 * 60 * 1000; // telefon+kod (pilot) oturumu: değişmedi
+/** Ticari sürüm B5: e-posta+şifre oturumu 12 saat KAYAN süre (her etkin istekte middleware yeniler; 12 saat hareketsizlikte biter). */
+export const OTURUM_EPOSTA_SURESI_MS = 12 * 60 * 60 * 1000;
+/** Kayan yenileme eşiği: kalan süre bundan azsa (yani son yenilemeden >=5 dk geçtiyse) jeton yeniden imzalanır. */
+export const OTURUM_YENILEME_ESIGI_MS = OTURUM_EPOSTA_SURESI_MS - 5 * 60 * 1000;
 
-export type Rol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN";
-export const ROLLER: readonly Rol[] = ["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN"];
-export const ROL_ADI: Record<Rol, string> = { YONETICI: "Yönetici", KURUL_UYESI: "Kurul üyesi", DENETCI: "Denetçi", SAKIN: "Sakin" };
+export type Rol = "YONETICI" | "KURUL_UYESI" | "DENETCI" | "SAKIN" | "KULLANICI";
+export const ROLLER: readonly Rol[] = ["YONETICI", "KURUL_UYESI", "DENETCI", "SAKIN", "KULLANICI"];
+export const ROL_ADI: Record<Rol, string> = { YONETICI: "Yönetici", KURUL_UYESI: "Kurul üyesi", DENETCI: "Denetçi", SAKIN: "Sakin", KULLANICI: "Kullanıcı (personel)" };
 
 /** Jetondaki rol kaydı (kısa anahtarlar: s=siteId, r=rol, d=sakin için daire kodu "B-7"). */
 export interface RolKaydi { s: string; r: Rol; d?: string | null }
-/** k=kullaniciId, a=ad (denetim izi için), e=bitiş (ms), r=roller. */
-export interface Jeton { k: string; a: string; e: number; r: RolKaydi[] }
+/** k=kullaniciId, a=ad (denetim izi için), e=bitiş (ms), r=roller, m="E" -> e-posta+şifre oturumu (12 saat kayan; yoksa telefon+kod, 7 gün). */
+export interface Jeton { k: string; a: string; e: number; r: RolKaydi[]; m?: "E" }
 
 export const demoModuAcik = () => process.env.DEMO_MODE !== "false";
 
@@ -79,16 +84,17 @@ export const ilkSayfa = (rol: Rol, daireKod?: string | null): string =>
 /** Rol için yol izni (sunucu tarafı; menü gizlemek yetmez). izin=false ise yonlendir hedefi verilir. */
 export function yolIzni(roller: Rol[], daireKod: string | null | undefined, yol: string): { izin: boolean; yonlendir?: string } {
   const bas = (p: string) => yol === p || yol.startsWith(p + "/");
+  if (bas("/hesap")) return { izin: true }; // SG-1: her oturumlu kullanıcı kendi şifresini değiştirebilir
   if (roller.includes("YONETICI")) return { izin: true };
-  if (roller.includes("DENETCI")) {
-    // salt okunur: veri girişi/kurulum ekranları kapalı (action'lar ayrıca reddeder)
-    return bas("/aktarim") || bas("/kurulum") ? { izin: false, yonlendir: "/panel" } : { izin: true };
+  if (roller.includes("DENETCI") || roller.includes("KULLANICI")) {
+    // salt okunur/sınırlı: veri aktarımı, kurulum ve kullanıcı yönetimi ekranları kapalı (action'lar ayrıca reddeder; KY-B: KULLANICI aynı okuma ekranları)
+    return bas("/aktarim") || bas("/kurulum") || bas("/ayarlar/kullanicilar") ? { izin: false, yonlendir: "/panel" } : { izin: true };
   }
   if (roller.includes("KURUL_UYESI")) {
     return bas("/raporlar") || bas("/genel-kurul") || bas("/api/rapor") ? { izin: true } : { izin: false, yonlendir: "/raporlar" };
   }
   if (roller.includes("SAKIN")) {
-    if (daireKod && (yol === `/sakin/${daireKod}` || yol.startsWith(`/sakin/${daireKod}/`) || yol === `/sakin/${encodeURIComponent(daireKod)}` || yol.startsWith(`/sakin/${encodeURIComponent(daireKod)}/`))) return { izin: true };
+    if (daireKod) { const m = /^\/sakin\/([^/]+)(\/.*)?$/.exec(yol); if (m && kodNorm(m[1]!) === kodNorm(daireKod)) return { izin: true }; }
     return { izin: false, yonlendir: ilkSayfa("SAKIN", daireKod) };
   }
   return { izin: false, yonlendir: "/giris" };

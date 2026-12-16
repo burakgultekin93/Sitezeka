@@ -23,7 +23,7 @@ export async function GET(istek: Request, { params }: { params: Promise<{ tur: s
   const baslangic = q.get("baslangic") ?? "";
   const bitis = q.get("bitis") ?? "";
   try {
-    await yetkiKontrol(["YONETICI", "DENETCI", "KURUL_UYESI"]);
+    await yetkiKontrol(["YONETICI", "DENETCI", "KURUL_UYESI", "KULLANICI"]);
     const rapor = await raporGetir(tur, { baslangic, bitis, kasaId: q.get("kasaId") ?? undefined, cariIdleri: q.get("cariIdleri")?.split(",").filter(Boolean) });
     const buffer = bicim === "xlsx" ? await raporuXlsx(rapor) : (await raporuDocx(tur as "denetim" | "faaliyet", rapor)).buffer;
     const siteId = (await siteGetir()).id;

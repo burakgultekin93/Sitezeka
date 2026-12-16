@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="relative w-full max-w-full overflow-x-auto">
       <table className={cn("w-full border-collapse text-[13px]", className)} {...props} />
     </div>
   );

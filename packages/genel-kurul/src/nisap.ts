@@ -5,7 +5,7 @@ import {
   type Olcut, type Oy, type ToplantiBilgisi, type ToplantiNisabi,
 } from "./tipler.js";
 
-const DOGRULANMADI = "Kurallar K-15 taslağı, DOĞRULANMADI (avukat onayı bekliyor).";
+const DOGRULANMADI = "Kuralların kaynağını kontrol edin (K-15).";
 
 /** 2*x > taban */
 const yarıdanFazla = (x: number, taban: number) => 2 * x > taban;
@@ -70,12 +70,34 @@ export function nisapHesapla(
   if (!aranir) {
     tn = { aranir: false, oy: null, pay: null, saglandi: true, aciklama: `İkinci toplantı: toplantı nisabı aranmaz; hazır bulunanlarla yapılır. ${DOGRULANMADI}` };
   } else {
-    const oy = olcut(hazirOy, N, asgariYarıdanFazla(N), yarıdanFazla(hazirOy, N));
-    const pay = olcut(hazirPay, T, asgariYarıdanFazla(T), yarıdanFazla(hazirPay, T));
+    let oy = olcut(hazirOy, N, asgariYarıdanFazla(N), yarıdanFazla(hazirOy, N));
+    let pay = olcut(hazirPay, T, asgariYarıdanFazla(T), yarıdanFazla(hazirPay, T));
+    let modNotu = "";
+    if (ayar.toplantiNisabiModu === "SABIT_SAYI") {
+      const n = ayar.toplantiNisabiSayi;
+      if (!Number.isInteger(n) || n! < 1) uyarilar.push("Toplantı nisabı: yönetim planındaki sayı geçersiz; kanuni nisap uygulandı.");
+      else {
+        if (n! > N) uyarilar.push(`Toplantı nisabı: yönetim planındaki sayı (${n}) toplam birimden (${N}) fazla; en fazla ${N} sayıldı.`);
+        const g = Math.min(n!, N);
+        oy = olcut(hazirOy, N, g, hazirOy >= g);
+        pay = olcut(hazirPay, T, 0, true); // arsa payı ölçütü aranmaz (hukuk varsayımı)
+        modNotu = `Yönetim planındaki sayı uygulandı (en az ${g} bağımsız bölüm; arsa payı aranmadı). TASLAK — AVUKAT ONAYI BEKLİYOR. `;
+      }
+    } else if (ayar.toplantiNisabiModu === "OZEL_ORAN") {
+      const y = ayar.toplantiNisabiYuzde;
+      if (!Number.isInteger(y) || y! < 1 || y! > 100) uyarilar.push("Toplantı nisabı: yönetim planındaki oran geçersiz; kanuni nisap uygulandı.");
+      else {
+        // en az %y: 100*hazir >= y*toplam (tam sayı aritmetiği); gereken = ceil(y*toplam/100)
+        const gereken = (x: number) => Math.ceil((y! * x) / 100);
+        oy = olcut(hazirOy, N, gereken(N), 100 * hazirOy >= y! * N);
+        pay = olcut(hazirPay, T, gereken(T), 100 * hazirPay >= y! * T);
+        modNotu = `Yönetim planındaki oran uygulandı (en az %${y}). TASLAK — AVUKAT ONAYI BEKLİYOR. `;
+      }
+    }
     const saglandi = oy.saglandi && pay.saglandi;
     tn = {
       aranir: true, oy, pay, saglandi,
-      aciklama:
+      aciklama: modNotu +
         `Sayı: ${hazirOy}/${N} (gereken ≥ ${oy.gereken}) ${oy.saglandi ? "sağlandı" : "sağlanmadı"}; ` +
         `arsa payı: ${hazirPay}/${T} (gereken ≥ ${pay.gereken}) ${pay.saglandi ? "sağlandı" : "sağlanmadı"}. ` +
         `${saglandi ? "Toplantı nisabı sağlandı." : "Toplantı nisabı YOK: toplantı yapılamaz, ikinci toplantıya geçilir."} ${DOGRULANMADI}`,
@@ -95,15 +117,30 @@ export function nisapHesapla(
 
   const gundem = gundemler.map((g) => {
     const t = { kabulOy: 0, retOy: 0, cekimserOy: 0, kabulPay: 0, retPay: 0, cekimserPay: 0 };
+    // GK-5 / ONAY-60: ibra maddesinde ibra edilenlerin oyu sayılmaz; payda (toplam ve hazır) bu bölümler düşülerek hesaplanır.
+    // Payda dışı tutma HUKUK ÖNERİSİ/ürün varsayımıdır: DOĞRULANMADI (avukat teyidi gerekir; belgede payda hükmü yok).
+    const oyDisi = new Set<string>(g.ibra ? (g.ibraEdilenDaireler ?? []).filter((id) => daireMap.has(id)) : []);
+    let gN = N, gT = T, gHO = hazirOy, gHP = hazirPay;
+    for (const id of oyDisi) {
+      const d = daireMap.get(id)!;
+      gN -= agirlik(d); gT -= d.arsaPayi;
+      if (sayilan.has(id)) { gHO -= agirlik(d); gHP -= d.arsaPayi; }
+    }
     for (const [key, o] of oyMap) {
       if (!key.startsWith(`${g.id}|`)) continue;
+      if (oyDisi.has(o.daireId)) continue;
       const d = daireMap.get(o.daireId)!;
       const w = agirlik(d);
       if (o.deger === "KABUL") { t.kabulOy += w; t.kabulPay += d.arsaPayi; }
       else if (o.deger === "RET") { t.retOy += w; t.retPay += d.arsaPayi; }
       else { t.cekimserOy += w; t.cekimserPay += d.arsaPayi; }
     }
-    return gundemSonucu(g, t, { N, T, hazirOy, hazirPay, ikinci, ayar, tn });
+    const sonuc = gundemSonucu(g, t, { N: gN, T: gT, hazirOy: gHO, hazirPay: gHP, ikinci, ayar, tn });
+    if (oyDisi.size) {
+      sonuc.oyDisiDaireler = [...oyDisi];
+      sonuc.uyarilar.push(`İbra maddesi: ${oyDisi.size} bölümün (${[...oyDisi].join(", ")}) oyu sayılmadı ve nisap paydasından düşüldü (ONAY-60; payda yöntemi DOĞRULANMADI, avukat teyidi).`);
+    }
+    return sonuc;
   });
 
   return { toplamOy: N, toplamPay: T, hazirOy, hazirPay, toplanti: tn, gundem, vekalet, uyarilar };
@@ -133,13 +170,13 @@ function gundemSonucu(
     pay = olcut(t.kabulPay, T, Math.floor((4 * T + 4) / 5), 5 * t.kabulPay >= 4 * T);
     model = "NITELIKLI";
     metin = `Nitelikli çoğunluk (beşte dört, toplam üzerinden${ikinci ? "; ikinci toplantı kolaylığı yok" : ""})`;
-    uyarilar.push("Nisap türü avukat onayına tabidir (K-17).");
+    uyarilar.push("Nisap türü için kaynağı kontrol edin (K-17).");
   } else if (g.nisapTuru === "OYBIRLIGI") {
     sayi = olcut(t.kabulOy, N, N, t.kabulOy === N);
     pay = olcut(t.kabulPay, T, T, t.kabulPay === T);
     model = "OYBIRLIGI";
     metin = "Oybirliği (tüm bölümler ve tüm arsa payı)";
-    uyarilar.push("Nisap türü avukat onayına tabidir (K-17).");
+    uyarilar.push("Nisap türü için kaynağı kontrol edin (K-17).");
   } else {
     const toplam = (): [Olcut, Olcut] => [
       olcut(t.kabulOy, N, asgariYarıdanFazla(N), yarıdanFazla(t.kabulOy, N)),
@@ -152,18 +189,21 @@ function gundemSonucu(
     const [to, tp] = toplam();
     const [ko, kp] = katilan();
     const tGecti = to.saglandi && tp.saglandi;
-    const kGecti = ko.saglandi && kp.saglandi;
+    // Q-4 (ONAY-18 (2026-12-04) onaylı varsayılan): ikinci toplantıda yalnız sayı ölçütü ayarı.
+    const yalnizSayi = ikinci && ayar.ikinciToplantiKurali === "NISAP_ARANMAZ" && ayar.ikinciToplantiOlcut === "YALNIZ_SAYI";
+    const kGecti = ko.saglandi && (yalnizSayi || kp.saglandi);
     modeller = { TOPLAM: tGecti, KATILAN: kGecti };
     // İkinci toplantıda (nisap aranmaz kuralıyla) karar katılanlara göre (K-16).
     model = ikinci && ayar.ikinciToplantiKurali === "NISAP_ARANMAZ" ? "KATILAN" : ayar.kararNisabiTabani;
     [sayi, pay] = model === "KATILAN" ? [ko, kp] : [to, tp];
     metin = model === "KATILAN" ? "Hazır bulunanların sayı ve arsa payı çoğunluğu" : "Toplam üzerinden sayı ve arsa payı çoğunluğu";
     if (tGecti !== kGecti) {
-      uyarilar.push("TOPLAM ve KATILAN karar modelleri farklı sonuç veriyor: karar modeli avukat onayına tabidir (ONAY-GK-3).");
+      uyarilar.push("TOPLAM ve KATILAN karar modelleri farklı sonuç veriyor: karar modeli için kaynağı kontrol edin (ONAY-GK-3).");
     }
   }
 
-  const gecti = sayi.saglandi && pay.saglandi;
+  const yalnizSayiKarar = model === "KATILAN" && ikinci && ayar.ikinciToplantiKurali === "NISAP_ARANMAZ" && ayar.ikinciToplantiOlcut === "YALNIZ_SAYI" && g.nisapTuru === "BASIT";
+  const gecti = sayi.saglandi && (yalnizSayiKarar || pay.saglandi);
   return {
     ...baz, uygulananModel: model, sayi, pay, gecti, sonuc: sonuc(gecti), modeller, uyarilar,
     aciklama:

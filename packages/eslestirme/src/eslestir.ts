@@ -29,7 +29,10 @@ export async function eslestir(
     .filter((r) => r.satir.tutarKurus > 0 && r.durum !== "ONERI_YUKSEK" && r.oneri?.tur !== "FAIZ_GELIRI")
     .map((r) => r.satir);
   if (aiyeGidecek.length === 0) return kural;
-  const aiSonuc = await aiEslestir(aiyeGidecek, baglam, ai);
+  // RP4-7: AI istemcisi yoksa (DEMO_MODE=false ve anahtar tanımsız) ya da çağrı hata verirse kural önerisiyle devam edilir; ekran kırılmaz.
+  if (!ai.demoMode && !ai.istemci) return kural;
+  let aiSonuc: Awaited<ReturnType<typeof aiEslestir>>;
+  try { aiSonuc = await aiEslestir(aiyeGidecek, baglam, ai); } catch { return kural; }
   return kural.map((r) => {
     const a = aiSonuc.get(r.satir.sira);
     if (!a || (r.oneri && r.oneri.guven >= a.guven)) return r;

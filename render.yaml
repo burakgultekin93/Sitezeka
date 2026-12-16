@@ -1,0 +1,19 @@
+# Render "Blueprint": SiteZeka demosu (ücretsiz plan). Yalnızca sahte veri.
+# ERISIM_SIFRE Render panelinde girilir (repoya yazılmaz).
+services:
+  - type: web
+    name: sitezeka-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: claude/project-thread-3y2mkz
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /robots.txt
+    autoDeploy: true
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: ERISIM_SIFRE
+        sync: false
+      - key: OTURUM_GIZLI
+        generateValue: true

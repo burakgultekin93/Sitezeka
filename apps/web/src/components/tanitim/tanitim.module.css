@@ -1,0 +1,58 @@
+/* Tanıtım sitesine ait stiller (uygulama globals.css'ine dokunmaz). Marka: lacivert #0B2149, turkuaz #14B8C4, açık turkuaz #7FE3E8. */
+.zemin { background: radial-gradient(1200px 600px at 85% -10%, rgb(20 184 196 / 0.35), transparent 60%), radial-gradient(900px 500px at -10% 10%, rgb(127 227 232 / 0.18), transparent 55%), linear-gradient(180deg, #0b2149 0%, #0e2d5c 70%, #0b2149 100%); }
+.izgara { background-image: linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px); background-size: 44px 44px; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 70%); }
+.metinDegrade { background: linear-gradient(90deg, #7fe3e8, #14b8c4 55%, #7fe3e8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---- Katmanlı plaka ikonu (logo: 3 plaka + 2 ayak). Yüklenince dağınıktan birleşir, sonra hafif süzülür. ---- */
+.plakaSahne { position: relative; width: 100%; aspect-ratio: 1 / 0.82; filter: drop-shadow(0 0 1.2px rgb(127 227 232 / 0.95)) drop-shadow(0 14px 16px rgb(2 12 40 / 0.35)); }
+.plaka { position: absolute; left: 6%; right: 6%; height: 24%; clip-path: polygon(17% 0, 100% 0, 83% 100%, 0 100%); will-change: transform, opacity; }
+.p1 { top: 14%; background: #0b2149; animation: p1 1.5s cubic-bezier(.2,.8,.2,1) both, yuz 6s ease-in-out 1.6s infinite; }
+.p2 { top: 40%; background: #14b8c4; animation: p2 1.5s cubic-bezier(.2,.8,.2,1) .12s both, yuz 6s ease-in-out 1.9s infinite; }
+.p3 { top: 66%; background: #7fe3e8; animation: p3 1.5s cubic-bezier(.2,.8,.2,1) .24s both, yuz 6s ease-in-out 2.2s infinite; }
+.ayak { position: absolute; width: 7%; background: #0b2149; animation: ayak 1.2s ease-out 1s both; }
+.a1 { left: 26%; top: 36%; height: 42%; } .a2 { left: 66%; top: 36%; height: 42%; }
+@keyframes p1 { from { transform: translate(-30%, -70%) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes p2 { from { transform: translate(34%, -10%) rotate(5deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes p3 { from { transform: translate(-34%, 90%) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ayak { from { transform: scaleY(0); transform-origin: top; opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes yuz { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+
+/* ---- Kaydırınca belirme ---- */
+.gor { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: var(--gec, 0ms); }
+.gor[data-gorundu="1"] { opacity: 1; transform: none; }
+
+/* ---- "Tek düzen": üç plaka kaydırınca üst üste oturur ---- */
+.birles { position: relative; height: 15rem; }
+.birles > div { position: absolute; left: 0; right: 0; height: 5rem; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); display: flex; align-items: center; justify-content: center; font-weight: 600; letter-spacing: .02em; transition: transform 1.1s cubic-bezier(.2,.8,.2,1); }
+.birles > div:nth-child(1) { top: 0; background: #0b2149; color: #fff; transform: translateX(-9%) translateY(-12%); }
+.birles > div:nth-child(2) { top: 5.1rem; background: #14b8c4; color: #0b2149; transform: translateX(10%) translateY(0); }
+.birles > div:nth-child(3) { top: 10.2rem; background: #7fe3e8; color: #0b2149; transform: translateX(-12%) translateY(12%); }
+.birlesGor[data-gorundu="1"] .birles > div { transform: none; }
+
+/* ---- Tarayıcı / telefon çerçevesi ---- */
+.cerceve { border-radius: 14px; background: #fff; box-shadow: 0 30px 60px -20px rgb(2 12 40 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.12); overflow: hidden; }
+.cubuk { display: flex; gap: 6px; align-items: center; height: 28px; padding: 0 12px; background: #e9eef5; }
+.cubuk i { width: 9px; height: 9px; border-radius: 50%; background: #c3ccd9; }
+.egim { transform: perspective(1600px) rotateY(-7deg) rotateX(3deg); transition: transform .6s ease; }
+.egim:hover { transform: perspective(1600px) rotateY(-2deg) rotateX(1deg); }
+.telefon { border-radius: 38px; background: #0b2149; padding: 9px; box-shadow: 0 30px 60px -20px rgb(2 12 40 / 0.6), 0 0 0 1px rgb(127 227 232 / 0.35); }
+.telefon img { border-radius: 30px; display: block; }
+
+.kart { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.kart:hover { transform: translateY(-4px); box-shadow: 0 18px 36px -18px rgb(11 33 73 / 0.35); border-color: #14b8c4; }
+
+.kaydir { scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+.kaydir > * { scroll-snap-align: center; }
+
+.sss summary { list-style: none; cursor: pointer; }
+.sss summary::-webkit-details-marker { display: none; }
+.sss details[open] .artı { transform: rotate(45deg); }
+.artı { transition: transform .2s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plaka, .ayak { animation: none !important; }
+  .gor { opacity: 1; transform: none; transition: none; }
+  .birles > div { transform: none !important; transition: none; }
+  .egim, .kart { transition: none; transform: none; }
+}
+@media (max-width: 767px) { .egim { transform: none; } }

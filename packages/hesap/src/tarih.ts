@@ -47,3 +47,17 @@ export function tamAySayisi(vade: Tarih, odeme: Tarih): number {
   while (ayEkle(vade, n + 1) <= odeme) n++;
   return n;
 }
+
+/** BR-3: "YYYY-AA" dönemine n ay ekler (yıl geçişi dahil; Aralık 2026 + 1 = 2027-01). */
+export function donemEkle(donem: string, n: number): string {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(donem);
+  if (!m) throw new Error(`Geçersiz dönem: ${donem}`);
+  const toplam = Number(m[1]) * 12 + (Number(m[2]) - 1) + n;
+  return `${pad(Math.floor(toplam / 12), 4)}-${pad((toplam % 12) + 1)}`;
+}
+
+/** BR-3: iki dönem arasındaki ay farkı (b - a). */
+export function donemFarki(a: string, b: string): number {
+  const x = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5)) - 1;
+  return x(b) - x(a);
+}

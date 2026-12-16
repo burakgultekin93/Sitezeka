@@ -1,7 +1,8 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, RotateCcw } from "lucide-react";
+import { sonraYenile } from "@/lib/istemci-yenile";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { demoSifirla } from "@/lib/veri/genel-kurul-actions";
 import type { GenelKurulEkranVeri } from "@/lib/veri/genel-kurul-ekran";
@@ -27,7 +28,7 @@ export function Sihirbaz({ veri }: { veri: GenelKurulEkranVeri }) {
       try {
         const s = await is();
         setHaber({ ok: s.ok, mesaj: s.ok ? (s.mesaj ?? basariMesaji ?? "Kaydedildi.") : (s.hata ?? "İşlem tamamlanamadı.") });
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setHaber({ ok: false, mesaj: "İşlem tamamlanamadı. Hiçbir şey kaydedilmedi; tekrar deneyin." });
       }
@@ -58,6 +59,12 @@ export function Sihirbaz({ veri }: { veri: GenelKurulEkranVeri }) {
           })}
         </ol>
       </nav>
+
+      {veri.gk5.bilgiAmacliSerit && (
+        <div role="note" data-testid="bilgi-amacli-serit" className="mb-4 flex gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm font-medium text-warning-text">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{veri.gk5.bilgiAmacliSerit}
+        </div>
+      )}
 
       {haber && <Bildirim ok={haber.ok} mesaj={haber.mesaj} />}
 

@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/.next
+**/.next-e2e
+**/*.db
+**/*.db-journal
+.env
+.env.*
+demo-ekran
+docs/arastirma
+playwright-report
+test-results
+.tmp-bundle

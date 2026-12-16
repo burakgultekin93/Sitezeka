@@ -101,7 +101,7 @@ async function main() {
   for (const t of ["denetim", "faaliyet"] as const) {
     const d = await raporuDocx(t, g(t));
     assert.equal(d.buffer.subarray(0, 2).toString(), "PK", `${t}: docx PK`);
-    assert.ok(d.metin.startsWith("TASLAK — AVUKAT ONAYI BEKLİYOR") || d.metin.trim().startsWith("TASLAK — AVUKAT ONAYI BEKLİYOR"), `${t}: taslak başlığı`);
+    assert.ok(!d.metin.includes("TASLAK — AVUKAT"), `${t}: taslak başlığı yok`);
     assert.ok(d.eksikAlanlar.length > 0 && d.metin.includes("[eksik:"), `${t}: elle alanlar [eksik: …]`);
     assert.ok(!/\{\{/.test(d.metin), `${t}: doldurulmamış etiket kaldı`);
     console.log(`   ${t}: ${d.buffer.length}B, eksik alan ${d.eksikAlanlar.length}, uyarı ${d.uyarilar.length}`);

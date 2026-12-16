@@ -15,6 +15,11 @@
     "vitest": "^2.1.0"
   },
   "dependencies": {
-    "docx": "^9.16.1"
+    "docx": "^9.16.1",
+    "@sitezeka/hesap": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./src/*": "./src/*.ts"
   }
 }

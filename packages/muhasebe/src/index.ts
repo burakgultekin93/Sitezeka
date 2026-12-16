@@ -1,6 +1,7 @@
 export * from "./hata";
 export * from "./tipler";
 export * from "./hesap-plani";
+export * from "./gider-agaci";
 export * from "./fis";
 export * from "./uretici/fisler";
 export * from "./defter";

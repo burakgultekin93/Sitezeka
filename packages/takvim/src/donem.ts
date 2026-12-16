@@ -2,7 +2,7 @@ import type { BeklenenOlay, Periyot, Yukumluluk } from "./tipler.js";
 import { ayinGunSayisi, donemMetni, iso, tarihAyristir } from "./tarih.js";
 
 const ADIM: Record<Exclude<Periyot, "MEVSIMLIK">, number> = {
-  AYLIK: 1, IKI_AYLIK: 2, UC_AYLIK: 3, ALTI_AYLIK: 6, YILLIK: 12,
+  AYLIK: 1, IKI_AYLIK: 2, UC_AYLIK: 3, ALTI_AYLIK: 6, YILLIK: 12, IKI_YILLIK: 24,
 };
 
 function vadeTarihi(y: number, a: number, vg: Yukumluluk["vadeGunu"]): string {

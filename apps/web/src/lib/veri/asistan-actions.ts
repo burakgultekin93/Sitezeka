@@ -1,5 +1,6 @@
 "use server";
-import { okumaYetkisi, yazmaYetkisi } from "@/lib/oturum";
+import { okumaYetkisi } from "@/lib/oturum";
+import { izinGerekli, type Izin } from "@/lib/yetki";
 
 import { cevapUret, claudeFetchIstemcisi, type Cevap, type Taslak } from "@sitezeka/asistan";
 import { db } from "@/lib/db";
@@ -26,7 +27,7 @@ export async function soruSor(soru: string): Promise<Cevap> {
 
 /** Taslağı kaydeder (GÖNDERİLMEZ). Denetim izi yazılır. */
 export async function taslakKaydet(taslak: Pick<Taslak, "daire" | "ton" | "metin">, kaynak: "ASISTAN" | "ELLE" = "ASISTAN"): Promise<TaslakKayit> {
-  await yazmaYetkisi();
+  await izinGerekli("iletisim.gonder");
   const site = await siteGetir();
   const metin = String(taslak.metin ?? "").trim();
   if (!metin) throw new Error("Taslak metni boş olamaz");

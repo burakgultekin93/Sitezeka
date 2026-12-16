@@ -29,6 +29,7 @@ export const ALANLAR: Record<HedefTur, AlanTanim[]> = {
     A("arsaPayiPayda", "Arsa payı paydası", false, ["Arsa Payı Payda", "Payda", "Arsa Payda"]),
     A("m2", "m²", false, ["m2", "m²", "Metrekare", "Brüt Alan", "Brüt m2", "Alan", "Net Alan", "Brüt", "Daire Alanı", "Brüt Metrekare"]),
     A("kisiSayisi", "Kişi sayısı", false, ["Kişi Sayısı", "Kişi", "Nüfus", "Yaşayan Sayısı", "Kişi Adedi", "Ikamet Eden Sayısı"]),
+    A("tur", "Tür", false, ["Tür", "Tur", "Bölüm Türü", "Bağımsız Bölüm Türü", "Bölüm Tipi", "Birim Türü", "Kullanım Türü"]),
     A("telefon", "Telefon", false, ["Telefon", "Tel", "Cep", "Cep Telefonu", "GSM", "Telefon 1", "GSM No", "Tel No", "Telefon No", "Cep Tel"]),
     A("eposta", "E-posta", false, ["E-Posta", "E-Posta 1", "Eposta", "Mail", "E-Mail", "Email", "E Posta Adresi"]),
   ],
@@ -60,10 +61,10 @@ export interface BicimTanim {
 
 export const BICIMLER: Record<Exclude<Bicim, "DIGER">, BicimTanim> = {
   SITEZEKA_SABLONU: {
-    ad: "SiteZeka şablonu",
+    ad: "Doku Yönetim şablonu",
     dogrulandi: true,
     basliklar: {
-      DAIRE_MALIK: ["Blok", "Daire No", "Malik Adı", "Kiracı Adı", "Arsa Payı", "m²", "Kişi Sayısı", "Telefon"],
+      DAIRE_MALIK: ["Blok", "Daire No", "Malik Adı", "Kiracı Adı", "Arsa Payı", "m²", "Kişi Sayısı", "Telefon", "Tür"],
       DEVIR: ["Blok", "Daire No", "Devir Bakiyesi", "Yön", "Tarih"],
       BANKA: ["Tarih", "Açıklama", "Tutar"],
     },

@@ -1,6 +1,8 @@
 "use client";
 import * as React from "react";
+import { aramaEslesir } from "@/lib/arama-normal";
 import { useRouter } from "next/navigation";
+import { sonraYenile } from "@/lib/istemci-yenile";
 import { AlertCircle, CheckCircle2, Download, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -22,7 +24,7 @@ function VekilFormu({ m, onKaydet, onIptal, bekliyor }: { m: MalikSatiri; onKayd
     <form className="mt-3 grid gap-3 rounded-lg bg-muted p-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); onKaydet(ad, belge); }}>
       <p className="text-sm sm:col-span-3">Vekâlet veren: <strong>{m.malikler[0] ?? "—"}</strong></p>
       <label className="grid gap-1 text-sm font-medium" htmlFor={`${id}-ad`}>Vekilin adı soyadı
-        <Input id={`${id}-ad`} value={ad} onChange={(e) => setAd(e.target.value)} placeholder="Örn. Demo Vekil" required />
+        <Input id={`${id}-ad`} value={ad} onChange={(e) => setAd(e.target.value)} placeholder="Vekilin adı soyadı" required />
       </label>
       <label className="grid gap-1 text-sm font-medium" htmlFor={`${id}-belge`}>Vekâletname belge no
         <Input id={`${id}-belge`} value={belge} onChange={(e) => setBelge(e.target.value)} placeholder="Örn. VK-101" required />
@@ -40,6 +42,7 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
   const [mesgul, basla] = React.useTransition();
   const [vekilAcik, setVekilAcik] = React.useState<string | null>(null);
   const [hatalar, setHatalar] = React.useState<Record<string, string>>({});
+  const [ara, setAra] = React.useState("");
   const { malikler, toplanti: t, nisap } = veri;
   const katilim = new Map<string, KatilimSatiri>(t.katilimlar.map((k) => [k.daireKod, k]));
   const dusen = new Set(nisap.vekalet.dusenDaireler);
@@ -51,7 +54,7 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
         const s = await is();
         setHatalar((h) => { const y = { ...h }; if (s.ok) delete y[kod]; else y[kod] = s.hata ?? "Kaydedilemedi."; return y; });
         if (s.ok) { setVekilAcik(null); setHaber(null); }
-        router.refresh();
+        sonraYenile(router);
       } catch {
         setHatalar((h) => ({ ...h, [kod]: "Kaydedilemedi. Tekrar deneyin." }));
       }
@@ -81,14 +84,15 @@ export function AdimHazirun({ veri, bekliyor, calistir, setHaber }: AdimProps & 
       </Card>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={mesul} onClick={() => calistir(() => hizliDemoKatilim(32))} data-testid="hizli-katilim"><Users /> Demo: 32 katılımcı ekle</Button>
+        {veri.demoMode && <Button disabled={mesul} onClick={() => calistir(() => hizliDemoKatilim(32))} data-testid="hizli-katilim"><Users /> Demo: 32 katılımcı ekle</Button>}
         <LinkButton variant="outline" href="/api/genel-kurul/belge/hazirun" download data-testid="hazirun-indir"><Download /> Hazirun cetvelini indir (.docx)</LinkButton>
         <p className="text-sm text-muted-foreground">Vekâlet: bir kişi en fazla {nisap.vekalet.sinir} bölümü temsil edebilir <DogrulanmadiRozeti /></p>
       </div>
 
+      <Input type="search" value={ara} onChange={(e) => setAra(e.target.value)} placeholder="Daire ya da malik adı ara…" aria-label="Daire ya da malik adı ara" className="max-w-sm" data-testid="hazirun-ara" />
       <Card>
         <ul className="divide-y divide-border" aria-label="Daire listesi" data-testid="hazirun-listesi">
-          {malikler.map((m) => {
+          {malikler.filter((m) => aramaEslesir([m.kod, ...m.malikler], ara)).map((m) => {
             const d = durumu(m.kod);
             const k = katilim.get(m.kod);
             const hata = hatalar[m.kod];

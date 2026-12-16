@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./yardimci/test";
 
 // V2-08 sayaç: Aralık okumaları -> dağıtım önizle -> uygula -> geri al. Kasım yalnız görüntülenir.
 test("sayaç: okuma, önizleme (oran boşsa uyarı), uygula, geri al; Kasım salt görüntü", async ({ page }) => {
@@ -24,7 +24,7 @@ test("sayaç: okuma, önizleme (oran boşsa uyarı), uygula, geri al; Kasım sal
 
   // Oran boş: uyarı + uygulanamaz
   await page.getByTestId("dagitim-onizle").click();
-  await expect(page.getByTestId("mevzuat-uyari")).toContainText("mevzuat doğrulanmadı");
+  await expect(page.getByTestId("mevzuat-uyari")).toContainText("mevzuat kaynağını kontrol edin");
   await expect(page.getByTestId("dagitim-uygula")).toBeDisabled();
 
   // Oran 20: uygulanabilir

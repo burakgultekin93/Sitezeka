@@ -35,6 +35,8 @@ export const KALEM_ADI: Record<string, string> = {
   SU: "Su",
   DOGALGAZ: "Doğalgaz",
   DIGER: "Diğer gider",
+  ISLETME_AVANSI: "İşletme avansı",
+  CEZAI_SART: "Cezai şart (kural ihlali bedeli)",
 };
 
 /** Kuruş -> giriş kutusu metni "4.872,35" (₺ işareti yok). */

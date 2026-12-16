@@ -24,7 +24,7 @@ export function DurumRozet({ durum, className }: { durum: OlayDurum; className?:
 export const KATEGORI_ADI: Record<Kategori, string> = { BAKIM: "Bakım", FATURA: "Fatura", MAAS: "Maaş", YASAL: "Yasal kontrol", HIZMET: "Hizmet" };
 
 const PERIYOT_ADI: Record<Periyot, string> = {
-  AYLIK: "Her ay", IKI_AYLIK: "2 ayda bir", UC_AYLIK: "3 ayda bir", ALTI_AYLIK: "6 ayda bir", YILLIK: "Yılda bir", MEVSIMLIK: "Mevsimlik",
+  AYLIK: "Her ay", IKI_AYLIK: "2 ayda bir", UC_AYLIK: "3 ayda bir", ALTI_AYLIK: "6 ayda bir", YILLIK: "Yılda bir", IKI_YILLIK: "2 yılda bir", MEVSIMLIK: "Mevsimlik",
 };
 const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 

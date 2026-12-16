@@ -12,7 +12,7 @@ Backend bu senaryoları birebir teste çevirir (test adı `HS-xx:` ile başlar).
 - Gün = ödeme tarihi − vade (vade günü dahil değil, ödeme günü dahil). Negatifse 0.
 - Yuvarlama her dönem/kalem sonunda, toplam yuvarlanmış değerlerin toplamıdır.
 - Tazminat bazı = ödenmemiş anapara; birikmiş tazminat bazdan hariç (basit).
-- Dağıtım: her pay kuruşa `floor`, artık kuruşlar kalan (kesir) büyükten küçüğe; beraberlikte arsa payı büyük, sonra bölüm sırası (A-1 önce). Toplam = gider.
+- Dağıtım: her pay kuruşa `floor`, artık kuruşlar kalan (kesir) büyükten küçüğe; beraberlikte yalnız daire sırası (A-1 önce; ONAY-07/17, KR-10; değişiklik 2026-12-04). Toplam = gider.
 - Mahsup varsayılanı (taslak): `ESKI_BORC_ONCE` + kalem içinde `TAZMINAT_ONCE`.
 - Tüm beklenen değerler "bu taslağın kurallarına göre"dir; hukuki kesinlik iddiası taşımaz (DOĞRULANMADI işaretli kurallara dayanır).
 
@@ -135,7 +135,7 @@ Backend bu senaryoları birebir teste çevirir (test adı `HS-xx:` ile başlar).
 - Kural kartı: K-05, K-06
 - Girdi: gider 100,00 ₺; A-1, A-2, A-3 arsa payı 100/300 (eşit); anahtar ARSA_PAYI.
 - Adımlar: 10000 kuruş / 3 = 3333,33…; floor 3333 × 3 = 9999; artık 1 kuruş; kesirler eşit → beraberlik: bölüm sırası → A-1.
-- Beklenen: A-1 **33,34**, A-2 **33,33**, A-3 **33,33**; toplam **100,00 ₺**. Artık, dağıtıma dahil bölümler arasında yazılır (beraberlik kuralı DOĞRULANMADI/ONAY).
+- Beklenen: A-1 **33,34**, A-2 **33,33**, A-3 **33,33**; toplam **100,00 ₺**. Artık, dağıtıma dahil bölümler arasında yazılır (beraberlik: yalnız daire sırası, ONAY-07/17; değerler eski kuralla da aynı).
 
 ### HS-18 — Arsa payı, farklı kesirler
 - Kural kartı: K-05, K-06
@@ -178,6 +178,48 @@ Backend bu senaryoları birebir teste çevirir (test adı `HS-xx:` ile başlar).
 - Girdi: aidat 1.000,00 ₺; vade 2026-03-10; ödeme 1.100,00 ₺ aynı gün (2026-03-10).
 - Adımlar: gün 0, tazminat 0; anapara kapanır; fazla 100,00.
 - Beklenen: borç bakiyesi **0,00**; alacak bakiyesi **100,00 ₺** (mahsup/iade site ayarı, DOĞRULANMADI).
+
+## F. Devir (açılış) bakiyesi (RP-7, ONAY-79 A) — TASLAK, AVUKAT ONAYI BEKLİYOR
+
+Ortak: kalem DEVIR; varsayılan `devirTazminat=kapalı` (DEVIR tazminatsız, ONAY-79 A); açık ise vade = açılış tarihi, gün bazlı %5/30, ROUND_HALF_UP. Mahsup ESKI_BORC_ONCE + TAZMINAT_ONCE. Kaynak test: `packages/hesap/tests/rp7-devir.test.ts`. Hukuki dayanak (KMK m.20 vb.) DOĞRULANMADI; senaryolar ürün varsayımıdır. Elle doğrulama: HS-59, HS-61, HS-64 kuruşuna kadar yapıldı, test ile uyumlu.
+
+### HS-59 — Devir borcu, ilk ödeme önce devire
+- Kural kartı: K-04, K-07, ONAY-79 A
+- Girdi: devir 1.250,00 ₺ (vade 2026-01-01); aidat 1.000,00 ₺ (vade 2026-02-01); 2026-02-10'da ödeme 500,00 ₺; hesap 2026-02-10; ayar kapalı.
+- Adımlar: en eski borç devir, tazminatsız → 500,00 tamamı devir anaparasına (kalan 750,00); aidat 9 gün: 100000 × 0,05 / 30 × 9 = 1500 kuruş.
+- Beklenen: devir kalan **750,00**; aidat anapara 1.000,00 dokunulmamış, aidat tazminatı **15,00**; borç bakiyesi **1.765,00 ₺** (176500 kuruş). Devir yokken aynı ödeme: 15,00 tazminat + 485,00 anapara → bakiye **515,00 ₺**.
+
+### HS-60 — Devir alacağı = avans
+- Kural kartı: K-12, HS-24, ONAY-24
+- Girdi: açılışta alacak 752,50 ₺ (2026-01-01); aidat 1.000,00 ₺ vade 2026-02-01.
+- Beklenen: borç yokken (01-15) alacak **752,50**, borç 0. 02-01 (vade günü): avans mahsup → alacak **0**, vadesi gelmiş = borç = **247,50 ₺**, tazminat 0. 01-20: avans durur (**752,50**), vadesi gelmiş 0, Yaklaşan **1.000,00 ₺**.
+
+### HS-61 — devirTazminat ayarı
+- Kural kartı: ONAY-79 A
+- Girdi: devir 1.250,00 ₺, vade 2026-01-01, ödeme yok.
+- Adımlar (açık): 01-01 → 06-30 = 30+28+31+30+31+30 = 180 gün; 125000 × 0,05 / 30 = 208,333…/gün × 180 = 37500.
+- Beklenen: kapalı → tazminat **0**, borç **1.250,00**. Açık → tazminat **375,00**, borç **1.625,00 ₺**. Açık, vade günü **0**; ertesi gün 208,33 → **2,08 ₺**. Kapalıyken diğer kalemler (aidat) etkilenmez.
+
+### HS-62 — Kiracıya devir yansımaz
+- Kural kartı: K-09 (kiracı yalnız anapara), ONAY-79
+- Girdi: kira başı 2026-01-15, sonu yok; kalanlar: DEVIR 1.250,00 (dönem 2026-01), AIDAT 500,00 (dönem 2026-02).
+- Beklenen: kiracı en çok **500,00**; malik sorumlu **1.750,00**; kesişen dönemler yalnız `2026-02` (DEVIR hariç). Kalem alanı yoksa eski davranış aynı.
+
+### HS-63 — Devir tek ödemeyle kapanır
+- Girdi / Beklenen: ödeme 1.250,00 (2026-03-01) → borç **0**, alacak **0**. Ödeme 1.262,34 → borç 0, alacak **12,34 ₺** (avans). Borç ve ödeme yoksa bakiye **0**. Not: ayar kapalıyken 03-01'de devir tazminatı 0 olduğundan tam kapanır.
+
+### HS-64 — Kısmi ödeme, ayar açık, kuruş yuvarlama
+- Girdi: devir 1.250,50 ₺ (2026-01-01); 2026-01-11 ödeme 500,00 ₺; hesap 2026-01-31; ayar açık; TAZMINAT_ONCE.
+- Adımlar: t1 = 125050 × 0,05 / 30 × 10 = 2084,1666… → **2084**; ödeme: önce tazminat 2084, kalan 47916 anaparaya → anapara 77134. t2 = 77134 × 0,05 / 30 × 20 = 2571,1333… → **2571** (20 gün).
+- Beklenen: toplam tazminat **46,55 ₺** (4655); borç bakiyesi 771,34 + 25,71 = **797,05 ₺** (79705 kuruş).
+
+### HS-65 — Malik devir alacağı kiracı dönem borcuna otomatik mahsup edilmez (ONAY-80 A) — TASLAK, AVUKAT ONAYI BEKLİYOR
+- Kural kartı: K-09 (kiracı yalnız anapara ve kendi dönemi), HS-60, HS-62; kaynak test: `packages/hesap/tests/rp8-malik-avansi.test.ts`. Dayanak DOĞRULANMADI; ürün varsayımıdır (Burak 2026-12-15 onayı).
+- (a) Girdi: malik devir alacağı 1.000,00 ₺ (2026-01-01); kiracı sorumlu aidat 800,00 ₺ vade 2026-02-01. Beklenen: 02-01'de mahsup **yok**; alacak **1.000,00** bekler, borç **800,00**; bekleyen malik avansı 1.000,00, kiracı borcuna uygulanabilir **800,00**. 02-10 (9 gün): tazminat 80000 × 0,05 / 30 × 9 = **12,00 ₺**; uygulanabilir **812,00**. Kapsamsız (eski davranış) aynı veri: avans 02-01'de aidata 800,00 düşerdi.
+- (b) Aynı alacak + malik demirbaşı 600,00 (vade 02-01): demirbaşa **600,00** düşer; kalan **400,00** bekler; kiracı aidatı aynı vadede ve kalem sırasında önde olsa bile dokunulmaz (800,00 açık).
+- (c) Onaylı uygulama 300,00 (02-01): kiracı borcu **500,00**, malik avansı **700,00** bekler; net (alacak − borç) değişmez (200,00). Tam uygulama 800,00: borç 0, malik avansı 200,00. 02-10'da uygulama, 12.345 kuruş aidat: tazminat 12345 × 0,05 / 30 × 9 = 185,175 → **185**; 125,30 ₺ uygulama borcu sıfırlar (önce tazminat, sonra anapara).
+- (d) Uygulanan parça kiracı borcundan fazlaysa fazlası malik borcuna **gitmez** (avans olarak kalır). Ödeme ve borç yoksa tüm değerler 0.
+- Muhasebe: 340 B (malik carisi) / 120 A (kiracı carisi, kalem bazlı), kasa yok; tazminat payı ONAY-65 gereği 380 B / 642 A. Geri al: ters fiş + malik devir alacağı eski tarihiyle yeniden.
 
 ---
 

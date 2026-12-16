@@ -1,5 +1,24 @@
+/** ESKİ (OCR çıktı sözlüğü). GD-1'den beri fatura türü = gider ALT GRUBU; OCR/DEMO hâlâ bu 4 değeri üretir, `faturaTuruAltGrubaCoz` ile alt gruba eşlenir. */
 export type FaturaTuru = "ELEKTRIK" | "SU" | "DOGALGAZ" | "DIGER";
 export const FATURA_TURLERI: readonly FaturaTuru[] = ["ELEKTRIK", "SU", "DOGALGAZ", "DIGER"];
+
+/** Eski tür -> varsayılan gider alt grubu kodu (packages/muhasebe gider-agaci.ts ile aynı kodlar). */
+export const FATURA_TURU_ALT_GRUP_KODU: Readonly<Record<FaturaTuru, string>> = {
+  ELEKTRIK: "ENERJI.ELEKTRIK", SU: "ENERJI.SU", DOGALGAZ: "ENERJI.DOGALGAZ", DIGER: "DIGER.DIGER",
+};
+
+/**
+ * Fatura türü değerini (alt grup ID'si, alt grup kodu ya da eski ELEKTRIK/SU/DOGALGAZ/DIGER) gider alt grubuna çözer.
+ * Bulunamazsa null. Pasif alt grup da çözülür (eski kayıt görünür kalır); seçim ekranı pasifleri ayrıca gizler.
+ */
+export function faturaTuruAltGrubaCoz<T extends { id: string; kod: string | null }>(deger: string | null | undefined, altGruplar: readonly T[]): T | null {
+  const d = (deger ?? "").trim();
+  if (!d) return null;
+  const dogrudan = altGruplar.find((g) => g.id === d || g.kod === d);
+  if (dogrudan) return dogrudan;
+  const kod = (FATURA_TURU_ALT_GRUP_KODU as Record<string, string | undefined>)[d];
+  return kod ? altGruplar.find((g) => g.kod === kod) ?? null : null;
+}
 
 /** Doğrulanabilir alan adları (güven haritası anahtarları). */
 export type FaturaAlani = "tedarikci" | "faturaTuru" | "donem" | "sonOdemeTarihi" | "tutar" | "aboneNo";
@@ -20,7 +39,8 @@ export interface Uyari {
 /** Okunan fatura. Okunamayan alan null; alanGuven yalnızca okunan alanlar için. Tarihler ISO (YYYY-MM-DD). */
 export interface FaturaTaslagi {
   tedarikci: string | null;
-  faturaTuru: FaturaTuru | null;
+  /** Eski OCR değeri (FaturaTuru) ya da alt grup ID'si/kodu (GD-1). */
+  faturaTuru: FaturaTuru | string | null;
   donemBaslangic: string | null;
   donemBitis: string | null;
   sonOdemeTarihi: string | null;

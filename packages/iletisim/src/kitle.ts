@@ -97,6 +97,15 @@ export function kitleSec(filtre: KitleFiltre, daireler: KitleDaire[], secenek: {
         ham.push(aliciUret(d.malik!, "MALIK", { daireKod: d.daireKod, borcKurus: d.kiraciBorcKurus, anaparaKurus: d.kiraciBorcKurus, tazminatKurus: 0 }, { kiraciAd: d.kiraci!.ad }));
       }
       break;
+    case "SECILI": {
+      if (!Array.isArray(f.kisiler) || f.kisiler.length === 0) throw new IletisimHatasi("Kişi seçilmedi.");
+      const hedef = new Set(f.kisiler.map((k) => `${k.rol}|${k.kisiId}`));
+      for (const d of daireler) {
+        if (d.malik && hedef.has(`MALIK|${d.malik.kisiId}`)) { const m = malikAlici(d); if (m) ham.push(m); }
+        if (d.kiraci && hedef.has(`KIRACI|${d.kiraci.kisiId}`)) ham.push(aliciUret(d.kiraci, "KIRACI", { daireKod: d.daireKod, borcKurus: d.kiraciBorcKurus, anaparaKurus: d.kiraciBorcKurus, tazminatKurus: 0 }));
+      }
+      break;
+    }
     default:
       throw new IletisimHatasi(`Bilinmeyen kitle türü: ${String((f as { tur?: string }).tur)}`);
   }
